@@ -1,0 +1,192 @@
+// App-wide state. Slow data (status, library, settings) lives in a small
+// subscribable store; fast meter data lives in a plain mutable object that
+// canvas/rAF loops read directly, so 120 Hz updates never re-render React.
+import { useSyncExternalStore } from "react";
+import { api, on } from "./api";
+import type { DeviceStatus, EngineEvent, MeterFrame, PlayerStatus, Settings, Track } from "./types";
+
+export interface Toast {
+  id: number;
+  text: string;
+  kind: "info" | "error";
+}
+
+export interface AppState {
+  ready: boolean;
+  settings: Settings | null;
+  library: Track[];
+  queue: Track[];
+  queueIndex: number | null;
+  player: PlayerStatus | null;
+  device: DeviceStatus | null;
+  statusAt: number;
+  scan: { done: number; total: number; finished: boolean } | null;
+  analysisProgress: Record<string, number>;
+  toasts: Toast[];
+}
+
+let state: AppState = {
+  ready: false,
+  settings: null,
+  library: [],
+  queue: [],
+  queueIndex: null,
+  player: null,
+  device: null,
+  statusAt: 0,
+  scan: null,
+  analysisProgress: {},
+  toasts: [],
+};
+
+const listeners = new Set<() => void>();
+
+/** When this window last changed settings itself (to ignore its own echo). */
+let localEditAt = 0;
+
+export function getState() {
+  return state;
+}
+
+export function setState(patch: Partial<AppState> | ((s: AppState) => Partial<AppState>)) {
+  const p = typeof patch === "function" ? patch(state) : patch;
+  state = { ...state, ...p };
+  listeners.forEach((l) => l());
+}
+
+export function useStore<T>(select: (s: AppState) => T): T {
+  return useSyncExternalStore(
+    (cb) => {
+      listeners.add(cb);
+      return () => listeners.delete(cb);
+    },
+    () => select(state),
+  );
+}
+
+/** Latest meters plus smoothed copies for drawing. */
+export const meters: { raw: MeterFrame; smooth: MeterFrame; at: number } = {
+  raw: { out_l: 0, out_r: 0, sub: 0, bass: 0, kick: 0, music_l: 0, music_r: 0, limiter_db: 0, auto_gain_db: 0, position: 0 },
+  smooth: { out_l: 0, out_r: 0, sub: 0, bass: 0, kick: 0, music_l: 0, music_r: 0, limiter_db: 0, auto_gain_db: 0, position: 0 },
+  at: 0,
+};
+
+/** Smooth meters towards the latest values; call once per animation frame. */
+export function stepMeters(dt: number) {
+  const r = meters.raw;
+  const s = meters.smooth;
+  const att = 1 - Math.exp(-dt / 0.02);
+  const rel = 1 - Math.exp(-dt / 0.12);
+  for (const k of ["out_l", "out_r", "sub", "bass", "kick", "music_l", "music_r"] as const) {
+    const target = r[k];
+    s[k] += (target - s[k]) * (target > s[k] ? att : rel);
+  }
+  s.limiter_db = r.limiter_db;
+  s.auto_gain_db = r.auto_gain_db;
+  s.position = r.position;
+}
+
+let toastId = 0;
+export function toast(text: string, kind: Toast["kind"] = "info") {
+  const id = ++toastId;
+  setState((s) => ({ toasts: [...s.toasts, { id, text, kind }] }));
+  setTimeout(() => setState((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), kind === "error" ? 6000 : 3200);
+}
+
+/** Interpolated playback position for smooth seek bars. */
+export function livePosition(): number {
+  const p = state.player;
+  if (!p) return 0;
+  if (p.state !== "playing") return p.position;
+  return Math.min(p.duration, p.position + (performance.now() - state.statusAt) / 1000);
+}
+
+export async function connect() {
+  startMeterLoop();
+  const b = await api.bootstrap();
+  setState({
+    ready: true,
+    settings: b.settings,
+    library: b.library,
+    queue: b.queue,
+    queueIndex: b.queueIndex,
+    player: b.player,
+    device: b.device,
+    statusAt: performance.now(),
+  });
+  await on.meters((m) => {
+    meters.raw = m;
+    meters.at = performance.now();
+  });
+  await on.status(({ player, device }) => setState({ player, device, statusAt: performance.now() }));
+  await on.library((library) => setState({ library }));
+  await on.queue(([queue, queueIndex]) => setState({ queue, queueIndex }));
+  await on.settings((settings) => {
+    // Our own change echoed back while still dragging would snap sliders back.
+    if (performance.now() - localEditAt > 400) setState({ settings });
+  });
+  await on.scan((scan) => setState({ scan: scan.finished ? null : scan }));
+  await on.engine((e: EngineEvent) => {
+    switch (e.type) {
+      case "analysisProgress":
+        setState((s) => ({ analysisProgress: { ...s.analysisProgress, [e.path]: e.progress } }));
+        break;
+      case "analysisReady":
+        setState((s) => {
+          const a = { ...s.analysisProgress };
+          delete a[e.path];
+          return { analysisProgress: a };
+        });
+        break;
+      case "analysisFailed":
+        toast(`Analysis failed: ${e.message}`, "error");
+        break;
+      case "playbackError":
+        toast(e.message, "error");
+        break;
+      case "trackChanged":
+        api.status().then(({ player, device }) => setState({ player, device, statusAt: performance.now() }));
+        break;
+    }
+  });
+}
+
+/** Update settings optimistically and persist. */
+export function updateSettings(f: (s: Settings) => Settings) {
+  const cur = state.settings;
+  if (!cur) return;
+  const next = f(structuredClone(cur));
+  localEditAt = performance.now();
+  setState({ settings: next });
+  api.setSettings(next);
+}
+
+let paramsTimer: number | undefined;
+/** Feel params change continuously while dragging; send at most every 16 ms. */
+export function updateParams(f: (p: Settings["params"]) => Settings["params"]) {
+  const cur = state.settings;
+  if (!cur) return;
+  const params = f(structuredClone(cur.params));
+  localEditAt = performance.now();
+  setState({ settings: { ...cur, params } });
+  if (paramsTimer === undefined) {
+    paramsTimer = window.setTimeout(() => {
+      paramsTimer = undefined;
+      const p = state.settings?.params;
+      if (p) api.setParams(p);
+    }, 16);
+  }
+}
+
+let meterLoop = 0;
+/** One rAF loop smooths meters for every component that draws them. */
+export function startMeterLoop() {
+  if (meterLoop) return;
+  let last = performance.now();
+  const loop = (now: number) => {
+    stepMeters(Math.min(0.1, (now - last) / 1000));
+    last = now;
+    meterLoop = requestAnimationFrame(loop);
+  };
+  meterLoop = requestAnimationFrame(loop);
+}

@@ -1,0 +1,68 @@
+// Thin typed wrappers over Tauri commands and events.
+import { convertFileSrc, invoke } from "@tauri-apps/api/core";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import type {
+  Bootstrap,
+  Diagnostics,
+  DeviceStatus,
+  EngineEvent,
+  FeelParams,
+  MeterFrame,
+  PlayerStatus,
+  Settings,
+  TestRoute,
+  Track,
+} from "./types";
+
+export const api = {
+  bootstrap: () => invoke<Bootstrap>("bootstrap"),
+  status: () => invoke<{ player: PlayerStatus; device: DeviceStatus }>("get_status"),
+  libraryAdd: (paths: string[], play = false) => invoke<void>("library_add", { paths, play }),
+  libraryRemove: (ids: string[]) => invoke<void>("library_remove", { ids }),
+  libraryClear: () => invoke<void>("library_clear"),
+  queueSet: (ids: string[], start: number | null) => invoke<void>("queue_set", { ids, start }),
+  queueAdd: (ids: string[]) => invoke<void>("queue_add", { ids }),
+  queueRemove: (index: number) => invoke<void>("queue_remove", { index }),
+  playIndex: (index: number) => invoke<void>("play_index", { index }),
+  transport: (action: "toggle" | "play" | "pause" | "next" | "prev" | "stop") =>
+    invoke<void>("transport", { action }),
+  seek: (secs: number) => invoke<void>("seek", { secs }),
+  setParams: (params: FeelParams) => invoke<void>("set_params", { params }),
+  setSettings: (settings: Settings) => invoke<void>("set_settings", { settings }),
+  deviceTest: (signal: string, route: TestRoute) => invoke<void>("device_test", { signal, route }),
+  deviceStopTest: () => invoke<void>("device_stop_test"),
+  deviceBlink: () => invoke<void>("device_blink"),
+  diagnostics: () => invoke<Diagnostics>("diagnostics"),
+  openMain: () => invoke<void>("open_main"),
+  quit: () => invoke<void>("quit_app"),
+};
+
+export const on = {
+  meters: (f: (m: MeterFrame) => void): Promise<UnlistenFn> => listen<MeterFrame>("meters", (e) => f(e.payload)),
+  status: (f: (s: { player: PlayerStatus; device: DeviceStatus }) => void) =>
+    listen<{ player: PlayerStatus; device: DeviceStatus }>("status", (e) => f(e.payload)),
+  library: (f: (t: Track[]) => void) => listen<Track[]>("library", (e) => f(e.payload)),
+  queue: (f: (q: [Track[], number | null]) => void) => listen<[Track[], number | null]>("queue", (e) => f(e.payload)),
+  settings: (f: (s: Settings) => void) => listen<Settings>("settings", (e) => f(e.payload)),
+  engine: (f: (e: EngineEvent) => void) => listen<EngineEvent>("engine-event", (e) => f(e.payload)),
+  scan: (f: (p: { done: number; total: number; finished: boolean }) => void) =>
+    listen<{ done: number; total: number; finished: boolean }>("scan-progress", (e) => f(e.payload)),
+};
+
+export const coverUrl = (path: string | null | undefined) => (path ? convertFileSrc(path) : null);
+
+export const AUDIO_EXTENSIONS = ["mp3", "flac", "wav", "wave", "aif", "aiff", "aifc", "m4a", "mp4", "aac", "alac", "ogg", "oga", "caf"];
+
+export function fmtTime(s: number | null | undefined): string {
+  if (s == null || !isFinite(s) || s < 0) return "–:––";
+  const m = Math.floor(s / 60);
+  const sec = Math.floor(s % 60);
+  return `${m}:${sec.toString().padStart(2, "0")}`;
+}
+
+export function formatBadge(t: Track): string {
+  const codec = (t.codec ?? "").replace(/^pcm_.*/, "PCM").toUpperCase();
+  const rate = t.sample_rate ? `${(t.sample_rate / 1000).toFixed(t.sample_rate % 1000 ? 1 : 0)}k` : "";
+  const bits = t.bits ? `${t.bits}/` : "";
+  return [codec, `${bits}${rate}`].filter(Boolean).join(" ");
+}

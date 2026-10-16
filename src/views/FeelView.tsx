@@ -1,0 +1,308 @@
+// The home screen: drop a song, hit play, feel it. Subwoofer first.
+import { open } from "@tauri-apps/plugin-dialog";
+import { AnimatePresence, motion } from "motion/react";
+import { useRef } from "react";
+import { AUDIO_EXTENSIONS, api } from "../lib/api";
+import { meters, updateParams, updateSettings, useStore } from "../lib/store";
+import { PRESETS, matchPreset, type FeelMode, type Preset } from "../lib/types";
+import { ControllerArt } from "../components/ControllerArt";
+import { Segmented, Slider, Toggle, useFrame } from "../components/Controls";
+import { IconFolder, IconPlus } from "../components/Icons";
+import { Visualizer } from "../components/Visualizer";
+
+export async function pickFiles(folder = false) {
+  const res = await open(
+    folder
+      ? { directory: true, multiple: true }
+      : { multiple: true, filters: [{ name: "Audio", extensions: AUDIO_EXTENSIONS }] },
+  );
+  if (!res) return;
+  const paths = Array.isArray(res) ? res : [res];
+  if (paths.length) api.libraryAdd(paths, true);
+}
+
+const PRESET_INFO: Record<Preset, { name: string; desc: string; glyph: string }> = {
+  punchy: { name: "Punchy", desc: "Kicks hit like fists", glyph: "M2 12h4l2-9 2 18 2-9h12" },
+  deep: { name: "Deep", desc: "808s and sub drops", glyph: "M2 12c3 0 4-8 8-8s5 16 8 16 3-8 4-8" },
+  rumble: { name: "Rumble", desc: "Full, continuous bass", glyph: "M2 12c1-3 2 3 3 0s2 3 3 0 2 3 3 0 2 3 3 0 2 3 3 0 2 3 3 0" },
+  clean: { name: "Clean", desc: "Tight and subtle", glyph: "M2 12h6l2-4 2 4h12" },
+};
+
+const MODE_TITLE: Record<FeelMode, string> = { subwoofer: "Subwoofer", beat: "Beat", hybrid: "Hybrid" };
+
+function Readouts() {
+  const player = useStore((s) => s.player);
+  const device = useStore((s) => s.device);
+  const ag = useRef<HTMLDivElement>(null);
+  useFrame(() => {
+    if (ag.current) {
+      const v = meters.smooth.auto_gain_db;
+      ag.current.textContent = `${v >= 0 ? "+" : ""}${v.toFixed(1)} dB`;
+    }
+  });
+  const a = player?.analysis;
+  return (
+    <div className="stage-readouts">
+      <div className="row" style={{ gap: 26 }}>
+        <div className="readout">
+          <div className="readout-value">{a ? Math.round(a.tempo) : player?.analyzing ? "…" : "–"}</div>
+          <div className="readout-label">BPM</div>
+        </div>
+        <div className="readout">
+          <div className="readout-value" ref={ag}>
+            0.0 dB
+          </div>
+          <div className="readout-label">Auto gain</div>
+        </div>
+        {a && (
+          <div className="readout">
+            <div className="readout-value">{a.kicks}</div>
+            <div className="readout-label">Kicks found</div>
+          </div>
+        )}
+      </div>
+      <div className="readout" style={{ alignItems: "flex-end" }}>
+        <div className="row" style={{ gap: 6 }}>
+          <span className={`dot ${device?.haptic_stream ? "on" : device?.connected ? "warn" : ""}`} />
+          <span style={{ fontWeight: 600 }}>
+            {device?.haptic_stream
+              ? "Haptics live"
+              : device?.connected
+                ? device.path === "rumble"
+                  ? "Rumble mode"
+                  : "Connecting audio…"
+                : device?.bluetooth_only
+                  ? "Bluetooth: plug in USB"
+                  : "No controller"}
+          </span>
+        </div>
+        <div className="readout-label">{device?.connected ? `USB · ${device.battery ?? "–"}%` : "Plug in with a USB-C data cable"}</div>
+      </div>
+    </div>
+  );
+}
+
+function SubwooferControls() {
+  const params = useStore((s) => s.settings!.params);
+  const sub = params.sub;
+  const current = matchPreset(sub);
+  const set = (patch: Partial<typeof sub>) => updateParams((p) => ({ ...p, sub: { ...p.sub, ...patch } }));
+  return (
+    <>
+      <div className="card">
+        <div className="card-head">
+          <h3>Presets</h3>
+          {!current && <span className="badge">Custom</span>}
+        </div>
+        <div className="presets">
+          {(Object.keys(PRESETS) as Preset[]).map((p) => (
+            <button key={p} className={`preset ${current === p ? "on" : ""}`} onClick={() => set({ ...PRESETS[p], mono: sub.mono })}>
+              {current === p && <motion.div layoutId="preset-ring" className="preset-ring" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
+              <svg className="preset-glyph" viewBox="0 0 26 24" fill="none" stroke="url(#preset-grad)" strokeWidth="2" strokeLinecap="round">
+                <defs>
+                  <linearGradient id="preset-grad" x1="0" x2="1">
+                    <stop offset="0" stopColor="#8b5cf6" />
+                    <stop offset="0.6" stopColor="#ec4899" />
+                    <stop offset="1" stopColor="#fb923c" />
+                  </linearGradient>
+                </defs>
+                <path d={PRESET_INFO[p].glyph} />
+              </svg>
+              <div className="preset-name">{PRESET_INFO[p].name}</div>
+              <div className="preset-desc">{PRESET_INFO[p].desc}</div>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="card">
+        <div className="card-head">
+          <h3>Tuning</h3>
+          <span className="faint" style={{ fontSize: 11.5 }}>
+            Applies instantly
+          </span>
+        </div>
+        <div className="sliders">
+          <Slider label="Intensity" value={sub.intensity} min={0} max={1} onChange={(v) => set({ intensity: v })} />
+          <Slider label="Punch" value={sub.punch} min={0} max={1} onChange={(v) => set({ punch: v })} hint="How hard kicks and attacks hit over the bass body" />
+          <Slider label="Depth" value={sub.depth} min={0} max={1} onChange={(v) => set({ depth: v })} hint="Weight of the deepest sub-bass, moved up into the range the actuators feel best" />
+          <Slider
+            label="Crossover"
+            value={sub.crossover}
+            min={60}
+            max={150}
+            step={1}
+            format={(v) => `${Math.round(v)} Hz`}
+            onChange={(v) => set({ crossover: v })}
+            hint="Upper limit of what you feel"
+          />
+          <Slider label="Smoothness" value={sub.smoothness} min={0} max={1} onChange={(v) => set({ smoothness: v })} hint="Tight hits (low) or continuous rumble (high)" />
+          <Slider
+            label="Width"
+            value={sub.mono ? 0 : sub.width}
+            min={0}
+            max={1.5}
+            format={(v) => (sub.mono ? "Mono" : `${Math.round(v * 100)}%`)}
+            onChange={(v) => set({ width: v, mono: false })}
+            hint="Stereo image across the two grips"
+          />
+          <div className="row" style={{ justifyContent: "space-between" }}>
+            <span className="slider-label">Mono</span>
+            <Toggle on={sub.mono} onChange={(m) => set({ mono: m })} />
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function BeatControls({ hybrid }: { hybrid: boolean }) {
+  const params = useStore((s) => s.settings!.params);
+  const b = params.beat;
+  const set = (patch: Partial<typeof b>) => updateParams((p) => ({ ...p, beat: { ...p.beat, ...patch } }));
+  return (
+    <div className="card">
+      <div className="card-head">
+        <h3>{hybrid ? "Beat events + bass bed" : "Beat events"}</h3>
+      </div>
+      <div className="sliders">
+        {hybrid && (
+          <Slider label="Bass bed" value={params.hybrid_bed} min={0} max={1} onChange={(v) => updateParams((p) => ({ ...p, hybrid_bed: v }))} hint="Level of the Subwoofer signal under the events" />
+        )}
+        <Slider label="Events" value={b.intensity} min={0} max={1} onChange={(v) => set({ intensity: v })} />
+        <Slider label="Kick thump" value={b.kick} min={0} max={1} onChange={(v) => set({ kick: v })} />
+        <Slider label="Snare tap" value={b.snare} min={0} max={1} onChange={(v) => set({ snare: v })} />
+        <Slider label="Hi-hat tick" value={b.hat} min={0} max={1} onChange={(v) => set({ hat: v })} />
+      </div>
+    </div>
+  );
+}
+
+function QuickFx() {
+  const s = useStore((st) => st.settings!);
+  return (
+    <div className="card">
+      <div className="card-head">
+        <h3>Triggers & light</h3>
+      </div>
+      <div className="col" style={{ gap: 12 }}>
+        <div className="row" style={{ justifyContent: "space-between" }}>
+          <span className="slider-label">Triggers</span>
+          <Segmented
+            id="trig-quick"
+            value={s.triggers.mode}
+            options={[
+              { value: "off", label: "Off" },
+              { value: "downbeats", label: "Pulse" },
+              { value: "tension", label: "Build" },
+              { value: "both", label: "Both" },
+            ]}
+            onChange={(mode) => updateSettings((x) => ({ ...x, triggers: { ...x.triggers, mode } }))}
+          />
+        </div>
+        <div className="row" style={{ justifyContent: "space-between" }}>
+          <span className="slider-label">Lightbar</span>
+          <Segmented
+            id="light-quick"
+            value={s.lights.mode}
+            options={[
+              { value: "off", label: "Off" },
+              { value: "energy", label: "Energy" },
+              { value: "static", label: "Color" },
+            ]}
+            onChange={(mode) => updateSettings((x) => ({ ...x, lights: { ...x.lights, mode } }))}
+          />
+        </div>
+        <div className="row" style={{ justifyContent: "space-between" }}>
+          <span className="slider-label">Flash on beats</span>
+          <Toggle on={s.lights.flash_on_beats} onChange={(v) => updateSettings((x) => ({ ...x, lights: { ...x.lights, flash_on_beats: v } }))} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function FeelView() {
+  const settings = useStore((s) => s.settings);
+  const player = useStore((s) => s.player);
+  const libraryEmpty = useStore((s) => s.library.length === 0);
+  if (!settings) return null;
+  const mode = settings.params.mode;
+  const hasTrack = !!player?.track;
+  return (
+    <div className="feel">
+      <div className="col" style={{ gap: 0, minWidth: 0 }}>
+        <div className="feel-head">
+          <div>
+            <AnimatePresence mode="wait">
+              <motion.h1 key={mode} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18 }}>
+                <span className="hot-text">{MODE_TITLE[mode]}</span>
+              </motion.h1>
+            </AnimatePresence>
+            <div className="muted" style={{ marginTop: 4 }}>
+              {mode === "subwoofer"
+                ? "Your music's bass, in your hands."
+                : mode === "beat"
+                  ? "Designed hits for every kick, snare and hat."
+                  : "A soft bass bed with beat hits on top."}
+            </div>
+          </div>
+          <Segmented
+            id="mode"
+            big
+            hot
+            value={mode}
+            options={[
+              { value: "subwoofer", label: "Subwoofer" },
+              { value: "beat", label: "Beat" },
+              { value: "hybrid", label: "Hybrid" },
+            ]}
+            onChange={(m) => updateParams((p) => ({ ...p, mode: m }))}
+          />
+        </div>
+        <div className="stage">
+          <div className="stage-controller">
+            <Readouts />
+            <ControllerArt active={player?.state === "playing"} triggers={settings.triggers.mode !== "off"} />
+            {!hasTrack && (
+              <motion.div className="empty-drop" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                <div style={{ marginTop: 210 }} className="col">
+                  <div className="big">Drop a song to feel it</div>
+                  <div className="row" style={{ justifyContent: "center" }}>
+                    <button className="btn primary" onClick={() => pickFiles(false)}>
+                      <IconPlus /> Choose files
+                    </button>
+                    <button className="btn" onClick={() => pickFiles(true)}>
+                      <IconFolder /> Add folder
+                    </button>
+                  </div>
+                  {!libraryEmpty && <div className="faint">or pick one from the Library</div>}
+                </div>
+              </motion.div>
+            )}
+          </div>
+          <Visualizer />
+        </div>
+      </div>
+      <div className="side">
+        <div className="card">
+          <Slider
+            label="Master intensity"
+            value={settings.params.master}
+            min={0}
+            max={1}
+            onChange={(v) => updateParams((p) => ({ ...p, master: v }))}
+          />
+        </div>
+        {mode === "subwoofer" && <SubwooferControls />}
+        {mode === "beat" && <BeatControls hybrid={false} />}
+        {mode === "hybrid" && (
+          <>
+            <BeatControls hybrid />
+            <SubwooferControls />
+          </>
+        )}
+        <QuickFx />
+      </div>
+    </div>
+  );
+}

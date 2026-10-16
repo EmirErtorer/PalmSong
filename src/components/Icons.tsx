@@ -1,0 +1,140 @@
+// Inline stroke icons (24px grid), drawn for this app.
+import type { SVGProps } from "react";
+
+type P = SVGProps<SVGSVGElement>;
+const base = (props: P) => ({
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 1.8,
+  strokeLinecap: "round" as const,
+  strokeLinejoin: "round" as const,
+  ...props,
+});
+
+export const IconWave = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M2 12c2 0 2.5-6 5-6s3 12 5 12 3-12 5-12 2.5 6 5 6" />
+  </svg>
+);
+export const IconLibrary = (p: P) => (
+  <svg {...base(p)}>
+    <rect x="3" y="4" width="4" height="16" rx="1" />
+    <rect x="9" y="4" width="4" height="16" rx="1" />
+    <path d="m15.5 5.2 3.8-1 3.2 15.6-3.8 1z" />
+  </svg>
+);
+export const IconGame = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M7 6h10a5 5 0 0 1 4.8 6.3l-1.3 4.6a2.5 2.5 0 0 1-4.3 1L14 15.5h-4L7.8 18a2.5 2.5 0 0 1-4.3-1l-1.3-4.7A5 5 0 0 1 7 6Z" />
+    <path d="M8 9.5v4M6 11.5h4" />
+    <circle cx="16" cy="10.5" r=".6" fill="currentColor" />
+    <circle cx="17.8" cy="12.6" r=".6" fill="currentColor" />
+  </svg>
+);
+export const IconTarget = (p: P) => (
+  <svg {...base(p)}>
+    <circle cx="12" cy="12" r="8.5" />
+    <circle cx="12" cy="12" r="4.5" />
+    <circle cx="12" cy="12" r="1" fill="currentColor" />
+  </svg>
+);
+export const IconPulse = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M3 12h4l2.5-6 4 13 2.5-7H21" />
+  </svg>
+);
+export const IconSliders = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+    <circle cx="16" cy="7" r="2" />
+    <circle cx="10" cy="17" r="2" />
+  </svg>
+);
+export const IconPlay = (p: P) => (
+  <svg {...base(p)} fill="currentColor" stroke="none">
+    <path d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.4-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6Z" />
+  </svg>
+);
+export const IconPause = (p: P) => (
+  <svg {...base(p)} fill="currentColor" stroke="none">
+    <rect x="6.5" y="5" width="4" height="14" rx="1.2" />
+    <rect x="13.5" y="5" width="4" height="14" rx="1.2" />
+  </svg>
+);
+export const IconNext = (p: P) => (
+  <svg {...base(p)} fill="currentColor" stroke="none">
+    <path d="M5 6.3v11.4a.8.8 0 0 0 1.25.66l8.2-5.7a.8.8 0 0 0 0-1.32l-8.2-5.7A.8.8 0 0 0 5 6.3Z" />
+    <rect x="16.5" y="5.5" width="2.6" height="13" rx="1" />
+  </svg>
+);
+export const IconPrev = (p: P) => (
+  <svg {...base(p)} fill="currentColor" stroke="none" transform="scale(-1,1)">
+    <path d="M5 6.3v11.4a.8.8 0 0 0 1.25.66l8.2-5.7a.8.8 0 0 0 0-1.32l-8.2-5.7A.8.8 0 0 0 5 6.3Z" />
+    <rect x="16.5" y="5.5" width="2.6" height="13" rx="1" />
+  </svg>
+);
+export const IconPlus = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M12 5v14M5 12h14" />
+  </svg>
+);
+export const IconFolder = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z" />
+  </svg>
+);
+export const IconNote = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M9 18V5l11-2v13" />
+    <circle cx="6.5" cy="18" r="2.5" />
+    <circle cx="17.5" cy="16" r="2.5" />
+  </svg>
+);
+export const IconX = (p: P) => (
+  <svg {...base(p)}>
+    <path d="m6 6 12 12M18 6 6 18" />
+  </svg>
+);
+export const IconBolt = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M13 3 5 13.5h6L10 21l8-10.5h-6z" />
+  </svg>
+);
+export const IconUsb = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M12 3v14M9 6l3-3 3 3M7 10v2.5a2 2 0 0 0 2 2h3M17 9v3a2 2 0 0 1-2 2h-3" />
+    <circle cx="12" cy="19" r="2" />
+  </svg>
+);
+export const IconBattery = (p: P & { level?: number }) => {
+  const { level = 0, ...rest } = p;
+  return (
+    <svg {...base(rest)}>
+      <rect x="2.5" y="7" width="17" height="10" rx="2.5" />
+      <path d="M21.5 10.5v3" />
+      <rect x="4.5" y="9" width={Math.max(0.5, 13 * Math.min(1, level / 100))} height="6" rx="1" fill="currentColor" stroke="none" />
+    </svg>
+  );
+};
+export const IconRefresh = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6" />
+  </svg>
+);
+export const IconSpeaker = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
+    <path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" />
+  </svg>
+);
+export const IconLight = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3Z" />
+  </svg>
+);
+export const IconTrigger = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M7 20c0-6 2-12 7-15h3c1.5 0 2.5 1.6 1.8 3L15 15c-.8 1.6-1 3.3-1 5" />
+  </svg>
+);

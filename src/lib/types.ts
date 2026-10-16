@@ -1,0 +1,205 @@
+// Mirrors of the Rust types sent over Tauri. Field names follow serde:
+// engine structs are snake_case, app-level payloads camelCase.
+
+export type FeelMode = "subwoofer" | "beat" | "hybrid";
+export type Preset = "punchy" | "deep" | "rumble" | "clean";
+export type PlayState = "playing" | "paused" | "stopped";
+export type HapticsPath = "audio" | "rumble" | "off";
+export type TestRoute = "audio" | "rumble" | "front";
+export type LightMode = "off" | "energy" | "static";
+export type TriggerMode = "off" | "downbeats" | "tension" | "both";
+
+export interface SubwooferParams {
+  intensity: number;
+  punch: number;
+  depth: number;
+  crossover: number;
+  smoothness: number;
+  width: number;
+  mono: boolean;
+}
+
+export interface BeatParams {
+  kick: number;
+  snare: number;
+  hat: number;
+  intensity: number;
+}
+
+export interface FeelParams {
+  mode: FeelMode;
+  master: number;
+  sub: SubwooferParams;
+  beat: BeatParams;
+  hybrid_bed: number;
+}
+
+export interface LightSettings {
+  mode: LightMode;
+  flash_on_beats: boolean;
+  color: [number, number, number];
+  brightness: number;
+  led_meter: boolean;
+}
+
+export interface TriggerSettings {
+  mode: TriggerMode;
+  strength: number;
+}
+
+export interface GameSettings {
+  audioOffsetMs: number;
+  inputOffsetMs: number;
+  perfectMs: number;
+  goodMs: number;
+  scrollSpeed: number;
+  calibrated: boolean;
+}
+
+export interface Settings {
+  params: FeelParams;
+  lights: LightSettings;
+  triggers: TriggerSettings;
+  hapticsPath: HapticsPath;
+  lowpass: boolean;
+  offsetMs: number;
+  volume: number;
+  hideDock: boolean;
+  trayPulse: boolean;
+  game: GameSettings;
+}
+
+export interface Track {
+  id: string;
+  path: string;
+  title: string;
+  artist: string | null;
+  album: string | null;
+  track_number: number | null;
+  start: number;
+  end: number | null;
+  duration: number | null;
+  sample_rate: number | null;
+  bits: number | null;
+  channels: number | null;
+  codec: string | null;
+  cover: string | null;
+  error: string | null;
+}
+
+export interface AnalysisSummary {
+  tempo: number;
+  beats: number;
+  kicks: number;
+  snares: number;
+  hats: number;
+  drops: number[];
+  bass_loudness: number;
+  cached: boolean;
+}
+
+export interface EngineStats {
+  music_underruns: number;
+  haptic_underruns: number;
+  music_callbacks: number;
+  haptic_callbacks: number;
+  sync_error_ms: number;
+  drift_ppm: number;
+  resyncs: number;
+  music_rate: number;
+  music_device: string | null;
+  controller_stream: boolean;
+}
+
+export interface PlayerStatus {
+  state: PlayState;
+  position: number;
+  duration: number;
+  index: number | null;
+  track: Track | null;
+  volume: number;
+  offset_ms: number;
+  analysis: AnalysisSummary | null;
+  analyzing: boolean;
+  stats: EngineStats;
+}
+
+export interface DeviceStatus {
+  connected: boolean;
+  link: "Usb" | "Bluetooth" | "Unknown" | null;
+  product: string | null;
+  edge: boolean;
+  battery: number | null;
+  charging: string | null;
+  firmware: string | null;
+  rumble_v2: boolean;
+  audio_device: string | null;
+  audio_channels: number;
+  path: HapticsPath;
+  haptic_stream: boolean;
+  bluetooth_only: boolean;
+  reports_per_sec: number;
+  error: string | null;
+  test_playing: string | null;
+}
+
+export interface MeterFrame {
+  out_l: number;
+  out_r: number;
+  sub: number;
+  bass: number;
+  kick: number;
+  music_l: number;
+  music_r: number;
+  limiter_db: number;
+  auto_gain_db: number;
+  position: number;
+}
+
+export interface Bootstrap {
+  settings: Settings;
+  library: Track[];
+  queue: Track[];
+  queueIndex: number | null;
+  player: PlayerStatus;
+  device: DeviceStatus;
+}
+
+export interface Diagnostics {
+  hid: { product: string | null; productId: string; link: string; interface: number; path: string }[];
+  audio: { name: string; maxChannels: number; rates: string[]; isDefault: boolean; isController: boolean }[];
+  device: DeviceStatus;
+  player: PlayerStatus;
+  hidError: string | null;
+}
+
+export type EngineEvent =
+  | { type: "trackChanged"; index: number | null }
+  | { type: "analysisProgress"; path: string; progress: number }
+  | { type: "analysisReady"; path: string; summary: AnalysisSummary }
+  | { type: "analysisFailed"; path: string; message: string }
+  | { type: "playbackError"; message: string };
+
+export const PRESETS: Record<Preset, SubwooferParams> = {
+  punchy: { intensity: 0.85, punch: 0.8, depth: 0.55, crossover: 110, smoothness: 0.3, width: 1, mono: false },
+  deep: { intensity: 0.85, punch: 0.35, depth: 0.95, crossover: 90, smoothness: 0.6, width: 0.9, mono: false },
+  rumble: { intensity: 0.95, punch: 0.2, depth: 0.8, crossover: 140, smoothness: 0.9, width: 1, mono: false },
+  clean: { intensity: 0.7, punch: 0.5, depth: 0.3, crossover: 80, smoothness: 0.4, width: 1, mono: false },
+};
+
+export function matchPreset(p: SubwooferParams): Preset | null {
+  for (const [name, v] of Object.entries(PRESETS) as [Preset, SubwooferParams][]) {
+    const close = (a: number, b: number, tol: number) => Math.abs(a - b) <= tol;
+    if (
+      close(p.intensity, v.intensity, 0.005) &&
+      close(p.punch, v.punch, 0.005) &&
+      close(p.depth, v.depth, 0.005) &&
+      close(p.crossover, v.crossover, 0.5) &&
+      close(p.smoothness, v.smoothness, 0.005) &&
+      close(p.width, v.width, 0.005) &&
+      p.mono === v.mono
+    )
+      return name;
+  }
+  return null;
+}

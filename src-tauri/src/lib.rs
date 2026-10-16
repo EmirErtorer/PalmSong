@@ -335,6 +335,16 @@ fn diagnostics(st: State<'_, AppState>) -> Diagnostics {
 }
 
 #[tauri::command]
+fn calibration_start(st: State<'_, AppState>, bpm: f64) {
+    st.engine.play_click_track(bpm);
+}
+
+#[tauri::command]
+fn calibration_stop(st: State<'_, AppState>) {
+    st.engine.player.stop();
+}
+
+#[tauri::command]
 fn open_main(app: AppHandle) {
     tray::show_main(&app);
 }
@@ -433,6 +443,8 @@ pub fn run() {
             device_stop_test,
             device_blink,
             diagnostics,
+            calibration_start,
+            calibration_stop,
             open_main,
             quit_app,
         ])

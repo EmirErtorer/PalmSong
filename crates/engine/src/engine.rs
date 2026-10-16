@@ -361,6 +361,14 @@ impl Engine {
         }
     }
 
+    /// Play a click track (for latency calibration) outside the queue.
+    pub fn play_click_track(&self, bpm: f64) {
+        self.queue.lock().index = None;
+        self.player
+            .load(Box::new(crate::source::ClickSource::new(bpm, 600.0)), 0.0, true);
+        let _ = self.events.send(EngineEvent::TrackChanged { index: None });
+    }
+
     pub fn toggle(&self) {
         match self.player.state() {
             PlayState::Playing => self.player.pause(),

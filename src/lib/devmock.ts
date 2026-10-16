@@ -1,0 +1,159 @@
+// Development only: fake engine so the UI can be previewed in a plain
+// browser (`pnpm dev`, then open http://localhost:1420). Never bundled into
+// the app: main.tsx only imports it when Tauri is absent in a dev build.
+import { emit } from "@tauri-apps/api/event";
+import { mockConvertFileSrc, mockIPC, mockWindows } from "@tauri-apps/api/mocks";
+import type { DeviceStatus, PlayerStatus, Settings, Track } from "./types";
+import { PRESETS } from "./types";
+
+const track = (i: number, title: string, artist: string, album: string, dur: number, codec = "flac", bits: number | null = 16): Track => ({
+  id: `t${i}`,
+  path: `/music/${title}.${codec}`,
+  title,
+  artist,
+  album,
+  track_number: i,
+  start: 0,
+  end: null,
+  duration: dur,
+  sample_rate: 44100,
+  bits,
+  channels: 2,
+  codec,
+  cover: null,
+  error: null,
+});
+
+const library: Track[] = [
+  track(1, "Şımarık", "Tarkan", "Ölürüm Sana", 235),
+  track(2, "Hüp (Ozinga Disco Mix)", "Tarkan", "Best Of", 269, "mp3", null),
+  track(3, "Kuzu Kuzu", "Tarkan", "Karma", 233, "mp3", null),
+  track(4, "Vapour", "Aleah", "2020", 469, "flac", 24),
+  { ...track(5, "broken file", "", "", 0), artist: null, album: null, error: "file is damaged: file ends before the audio starts" },
+];
+
+let settings: Settings = {
+  params: { mode: "subwoofer", master: 0.8, sub: { ...PRESETS.punchy }, beat: { kick: 1, snare: 0.7, hat: 0.35, intensity: 0.85 }, hybrid_bed: 0.4 },
+  lights: { mode: "energy", flash_on_beats: true, color: [120, 60, 255], brightness: 0.9, led_meter: true },
+  triggers: { mode: "off", strength: 0.6 },
+  hapticsPath: "audio",
+  lowpass: false,
+  offsetMs: 0,
+  volume: 1,
+  hideDock: false,
+  trayPulse: true,
+  game: { audioOffsetMs: 0, inputOffsetMs: 0, perfectMs: 35, goodMs: 80, scrollSpeed: 1, calibrated: false },
+};
+
+let playing = true;
+let position = 42;
+const start = performance.now();
+
+const player = (): PlayerStatus => ({
+  state: playing ? "playing" : "paused",
+  position,
+  duration: 235,
+  index: 0,
+  track: library[0],
+  volume: settings.volume,
+  offset_ms: settings.offsetMs,
+  analysis: { tempo: 129.1, beats: 507, kicks: 871, snares: 816, hats: 296, drops: [11.1], bass_loudness: 0.162, cached: true },
+  analyzing: false,
+  stats: {
+    music_underruns: 0,
+    haptic_underruns: 0,
+    music_callbacks: 0,
+    haptic_callbacks: 0,
+    sync_error_ms: 0.21,
+    drift_ppm: 22,
+    resyncs: 0,
+    music_rate: 48000,
+    music_device: "MacBook Air Speakers",
+    controller_stream: true,
+  },
+});
+
+const device: DeviceStatus = {
+  connected: true,
+  link: "Usb",
+  product: "DualSense Wireless Controller",
+  edge: false,
+  battery: 95,
+  charging: "charging",
+  firmware: "Jul  4 2025 (update 0x0630)",
+  rumble_v2: true,
+  audio_device: "DualSense Wireless Controller",
+  audio_channels: 4,
+  path: "audio",
+  haptic_stream: true,
+  bluetooth_only: false,
+  reports_per_sec: 250,
+  error: null,
+  test_playing: null,
+};
+
+export function installMock() {
+  mockWindows("main");
+  mockConvertFileSrc("macos");
+  mockIPC(
+    (cmd, args) => {
+      const a = (args ?? {}) as Record<string, unknown>;
+      switch (cmd) {
+        case "bootstrap":
+          return { settings, library, queue: library.slice(0, 4), queueIndex: 0, player: player(), device };
+        case "get_status":
+          return { player: player(), device };
+        case "set_settings":
+          settings = a.settings as Settings;
+          return null;
+        case "set_params":
+          settings = { ...settings, params: a.params as Settings["params"] };
+          return null;
+        case "transport":
+          if (a.action === "toggle") playing = !playing;
+          return null;
+        case "seek":
+          position = a.secs as number;
+          return null;
+        case "diagnostics":
+          return {
+            hid: [{ product: "DualSense Wireless Controller", productId: "0x0ce6", link: "Usb", interface: 3, path: "DevSrvsID:1" }],
+            audio: [
+              { name: "DualSense Wireless Controller", maxChannels: 4, rates: ["48000"], isDefault: false, isController: true },
+              { name: "MacBook Air Speakers", maxChannels: 2, rates: ["44100", "48000", "88200", "96000"], isDefault: true, isController: false },
+            ],
+            device,
+            player: player(),
+            hidError: null,
+          };
+        default:
+          return null;
+      }
+    },
+    { shouldMockEvents: true },
+  );
+  // Fake meters: a 129 BPM kick with a bass line under it.
+  setInterval(() => {
+    const t = (performance.now() - start) / 1000;
+    if (playing) position += 1 / 60;
+    const beat = (t * 129) / 60;
+    const ph = beat - Math.floor(beat);
+    const kick = playing ? Math.exp(-ph * 9) : 0;
+    const bass = playing ? 0.35 + 0.25 * Math.sin(t * 2.1) ** 2 : 0;
+    const sub = playing ? 0.3 + 0.3 * Math.sin(t * 0.7) ** 2 : 0;
+    const out = Math.min(1, kick * 0.5 + bass * 0.5);
+    emit("meters", {
+      out_l: out,
+      out_r: out * (0.85 + 0.15 * Math.sin(t)),
+      sub,
+      bass,
+      kick,
+      music_l: out,
+      music_r: out,
+      limiter_db: 0,
+      auto_gain_db: 1.8,
+      position,
+    });
+  }, 1000 / 60);
+  setInterval(() => emit("status", { player: player(), device }), 250);
+}

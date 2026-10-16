@@ -1,0 +1,164 @@
+// App chrome: now-playing bar, drop overlay, toasts.
+import { getCurrentWebview } from "@tauri-apps/api/webview";
+import { AnimatePresence, motion } from "motion/react";
+import { useEffect, useRef, useState } from "react";
+import { api, fmtTime } from "../lib/api";
+import { livePosition, toast, updateSettings, useStore } from "../lib/store";
+import { Cover, useFrame } from "./Controls";
+import { IconNext, IconPause, IconPlay, IconPrev, IconSpeaker } from "./Icons";
+import { LRMeter } from "./Visualizer";
+
+export function SeekBar() {
+  const player = useStore((s) => s.player);
+  const fill = useRef<HTMLDivElement>(null);
+  const cur = useRef<HTMLSpanElement>(null);
+  const track = useRef<HTMLDivElement>(null);
+  const [hover, setHover] = useState<number | null>(null);
+  const duration = player?.duration ?? 0;
+  useFrame(() => {
+    const p = livePosition();
+    if (fill.current) fill.current.style.width = `${duration > 0 ? (p / duration) * 100 : 0}%`;
+    if (cur.current) cur.current.textContent = fmtTime(player?.track ? p : null);
+  });
+  const at = (x: number) => {
+    const r = track.current!.getBoundingClientRect();
+    return Math.min(1, Math.max(0, (x - r.left) / r.width)) * duration;
+  };
+  return (
+    <div className="seekbar tabular">
+      <span ref={cur} style={{ textAlign: "right" }} />
+      <div
+        className="seek-track"
+        ref={track}
+        onPointerMove={(e) => setHover(at(e.clientX))}
+        onPointerLeave={() => setHover(null)}
+        onClick={(e) => player?.track && api.seek(at(e.clientX))}
+        title={hover != null ? fmtTime(hover) : undefined}
+      >
+        <div className="seek-rail">
+          <div className="seek-fill" ref={fill} />
+        </div>
+      </div>
+      <span>{fmtTime(player?.track ? duration : null)}</span>
+    </div>
+  );
+}
+
+export function NowPlayingBar() {
+  const player = useStore((s) => s.player);
+  const settings = useStore((s) => s.settings);
+  const t = player?.track;
+  const playing = player?.state === "playing";
+  return (
+    <div className="npbar">
+      <div className="np-track">
+        <Cover path={t?.cover} />
+        <div style={{ minWidth: 0 }}>
+          <div className="np-title">{t ? t.title : "Nothing playing"}</div>
+          <div className="np-artist">{t ? (t.artist ?? "Unknown artist") : "Drop a song anywhere to start"}</div>
+        </div>
+      </div>
+      <div className="np-center">
+        <div className="transport">
+          <button className="icon-btn" onClick={() => api.transport("prev")} title="Previous">
+            <IconPrev />
+          </button>
+          <button className="play-btn" onClick={() => api.transport("toggle")} title="Play / Pause (Space)">
+            {playing ? <IconPause /> : <IconPlay style={{ marginLeft: 2 }} />}
+          </button>
+          <button className="icon-btn" onClick={() => api.transport("next")} title="Next">
+            <IconNext />
+          </button>
+        </div>
+        <SeekBar />
+      </div>
+      <div className="np-right">
+        <div className="lr-meter" title="Haptic output, left and right actuators">
+          <LRMeter />
+        </div>
+        <IconSpeaker style={{ width: 16, height: 16, color: "var(--text-3)" }} />
+        <input
+          type="range"
+          min={0}
+          max={1}
+          step={0.01}
+          value={settings?.volume ?? 1}
+          onChange={(e) => {
+            const v = Number(e.target.value);
+            updateSettings((s) => ({ ...s, volume: v }));
+          }}
+          style={{ width: 90, accentColor: "#d946ef" }}
+          title="Music volume (haptics are set separately)"
+        />
+      </div>
+    </div>
+  );
+}
+
+/** Full-window drag-and-drop target for files and folders. */
+export function DropTarget() {
+  const [over, setOver] = useState(false);
+  useEffect(() => {
+    const un = getCurrentWebview().onDragDropEvent((e) => {
+      const p = e.payload;
+      if (p.type === "enter" || p.type === "over") setOver(true);
+      else if (p.type === "leave") setOver(false);
+      else if (p.type === "drop") {
+        setOver(false);
+        if (p.paths.length) {
+          api.libraryAdd(p.paths, true);
+          toast(`Adding ${p.paths.length === 1 ? "1 item" : `${p.paths.length} items`}…`);
+        }
+      }
+    });
+    return () => {
+      un.then((f) => f());
+    };
+  }, []);
+  return (
+    <AnimatePresence>
+      {over && (
+        <motion.div
+          className="drop-overlay"
+          initial={{ opacity: 0, scale: 0.98 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, scale: 0.98 }}
+          transition={{ duration: 0.15 }}
+        >
+          <div style={{ textAlign: "center" }}>
+            <div className="big">Drop to feel it</div>
+            <div style={{ color: "rgba(255,255,255,0.7)", marginTop: 6 }}>MP3, FLAC, WAV, AIFF, M4A, OGG, or whole folders</div>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+export function Toasts() {
+  const toasts = useStore((s) => s.toasts);
+  const scan = useStore((s) => s.scan);
+  return (
+    <div className="toasts">
+      <AnimatePresence>
+        {scan && (
+          <motion.div key="scan" className="toast" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+            Scanning {scan.done} / {scan.total}…
+          </motion.div>
+        )}
+        {toasts.map((t) => (
+          <motion.div
+            key={t.id}
+            className={`toast ${t.kind}`}
+            initial={{ opacity: 0, y: 10, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, x: 20 }}
+            transition={{ type: "spring", stiffness: 500, damping: 35 }}
+          >
+            {t.text}
+          </motion.div>
+        ))}
+      </AnimatePresence>
+    </div>
+  );
+}

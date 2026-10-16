@@ -51,6 +51,8 @@ enum Cmd {
         #[arg(default_value_t = 6)]
         strength: u8,
     },
+    /// Decode an audio file and print what the engine sees.
+    File { path: std::path::PathBuf },
     /// Print input reports (buttons, triggers, battery) for a few seconds.
     Input {
         #[arg(long, default_value_t = 5.0)]
@@ -119,7 +121,37 @@ fn main() -> Result<()> {
             Ok(())
         }),
         Cmd::Input { secs } => input(secs),
+        Cmd::File { path } => file_info(&path),
     }
+}
+
+fn file_info(path: &std::path::Path) -> Result<()> {
+    let t0 = Instant::now();
+    let mut d = engine::decode::FileDecoder::open(path)?;
+    println!("{:#?}", d.info);
+    println!("{:#?}", d.tags);
+    println!("downmix music {:?}", d.downmix.music);
+    println!("downmix haptic {:?}", d.downmix.haptic);
+    if let Some(c) = &d.cover {
+        println!("cover: {} ({} bytes)", c.mime, c.data.len());
+    }
+    for c in &d.chapters {
+        println!("chapter {:8.3}..{:?} {:?}", c.start, c.end, c.title);
+    }
+    let (mut m, mut h) = (Vec::new(), Vec::new());
+    let mut frames = 0u64;
+    let mut peak = 0.0f32;
+    while let Some(n) = d.next_stereo(&mut m, &mut h)? {
+        frames += n as u64;
+        peak = m.iter().fold(peak, |p, &x| p.max(x.abs()));
+    }
+    println!(
+        "decoded {frames} frames ({:.3}s) peak {peak:.3} in {:.0} ms, {} damaged packets skipped",
+        frames as f64 / d.info.sample_rate as f64,
+        t0.elapsed().as_secs_f64() * 1000.0,
+        d.damaged_packets()
+    );
+    Ok(())
 }
 
 fn with_controller(f: impl FnOnce(&mut UsbHid) -> Result<()>) -> Result<()> {

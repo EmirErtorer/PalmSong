@@ -176,6 +176,18 @@ enum VoiceKind {
     Kick,
     Snare,
     Hat,
+    Click,
+    Soft,
+}
+
+/// Feedback effects fired by game mode, played on top of everything.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum FxKind {
+    /// Crisp click (a Perfect hit).
+    Click,
+    /// Softer tap (a Good hit).
+    Soft,
 }
 
 #[derive(Clone, Copy)]
@@ -224,6 +236,13 @@ impl Voice {
                 (1.0 - (-t / 0.0005).exp()) * (-t / 0.008).exp(),
                 0.05,
             ),
+            // Crisp click: two fast cycles, very short decay.
+            VoiceKind::Click => (
+                if t < 0.003 { 260.0 } else { 150.0 },
+                (1.0 - (-t / 0.0003).exp()) * (-t / 0.012).exp(),
+                0.06,
+            ),
+            VoiceKind::Soft => (130.0, (1.0 - (-t / 0.001).exp()) * (-t / 0.018).exp(), 0.08),
         };
         self.phase += std::f32::consts::TAU * f / RATE;
         if self.phase > std::f32::consts::TAU {
@@ -264,6 +283,8 @@ pub struct FeelEngine {
     tone_cut: f32,
     pub fade: Fade,
     voices: [Voice; 24],
+    fx_voices: [Voice; 8],
+    game_bed: Smoothed,
     next_onset: usize,
     kick_idx: usize,
     last_time: f64,
@@ -324,6 +345,8 @@ impl FeelEngine {
             tone_cut: 220.0,
             fade: Fade::new(RATE, 0.025),
             voices: [Voice::IDLE; 24],
+            fx_voices: [Voice::IDLE; 8],
+            game_bed: Smoothed::new(RATE, 1.0, 0.04),
             next_onset: 0,
             kick_idx: 0,
             last_time: -1.0,
@@ -382,6 +405,31 @@ impl FeelEngine {
         self.sub_mix.set(sub_mix);
         self.beat_mix.set(beat_mix);
         self.bed.set(bed);
+    }
+
+    /// Fire a feedback effect (game hits). Plays in every mode.
+    pub fn trigger_fx(&mut self, kind: FxKind, amp: f32, pan: f32) {
+        let (gl, gr) = pan_gains(pan);
+        let slot = self.fx_voices.iter().position(|v| !v.active).unwrap_or(0);
+        self.fx_voices[slot] = Voice {
+            kind: match kind {
+                FxKind::Click => VoiceKind::Click,
+                FxKind::Soft => VoiceKind::Soft,
+            },
+            t: 0.0,
+            phase: 0.0,
+            amp,
+            gl,
+            gr,
+            noise: 1,
+            active: true,
+        };
+    }
+
+    /// Scale the music-driven haptics (game mode: combo fills the bed out,
+    /// a miss drops it for a beat). 1.0 = normal.
+    pub fn set_game_bed(&mut self, gain: f32) {
+        self.game_bed.set(gain.clamp(0.0, 1.5));
     }
 
     fn spawn(&mut self, kind: VoiceKind, amp: f32, pan: f32, seed: u32) {
@@ -536,7 +584,8 @@ impl FeelEngine {
             }
             let cg = self.comp.gain(body[0].abs().max(body[1].abs()));
             let intensity = self.intensity.tick();
-            let sub_mix = self.sub_mix.tick() * self.bed.tick();
+            let game_bed = self.game_bed.tick();
+            let sub_mix = self.sub_mix.tick() * self.bed.tick() * game_bed;
             let mut l = body[0] * cg * intensity * sub_mix;
             let mut r = body[1] * cg * intensity * sub_mix;
 
@@ -549,12 +598,17 @@ impl FeelEngine {
                     bl += s * v.gl;
                     br += s * v.gr;
                 }
-                l += bl * beat_mix;
-                r += br * beat_mix;
+                l += bl * beat_mix * game_bed.min(1.0);
+                r += br * beat_mix * game_bed.min(1.0);
             } else {
                 for v in self.voices.iter_mut() {
                     v.active = false;
                 }
+            }
+            for v in self.fx_voices.iter_mut().filter(|v| v.active) {
+                let s = v.tick();
+                l += s * v.gl;
+                r += s * v.gr;
             }
 
             let (ll, lr) = self.limiter.process(l, r);

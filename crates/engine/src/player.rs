@@ -27,7 +27,7 @@ use rtrb::{Consumer, Producer, RingBuffer};
 use crate::analysis::Analysis;
 use crate::clock::{AtomicF32, AtomicF64, MusicClock, now_ns};
 use crate::dsp::{Fade, soft_clip};
-use crate::feel::{FeelEngine, FeelParams};
+use crate::feel::{FeelEngine, FeelParams, FxKind};
 use crate::resample::StreamResampler;
 use crate::source::AudioSource;
 
@@ -103,6 +103,21 @@ pub struct Shared {
     /// A real controller stream is consuming haptics (the virtual sink idles).
     pub controller_active: AtomicBool,
     pub duration: AtomicF64,
+    /// Game feedback effects for the haptic core.
+    pub fx: parking_lot::Mutex<Option<Producer<Fx>>>,
+    /// Game mode multiplier on the music haptics (1 = normal).
+    pub game_bed: AtomicF32,
+    /// Host time until which music haptics are dropped (a missed note).
+    pub duck_until_ns: AtomicU64,
+    /// Silence the actuators entirely (calibrating to sound only).
+    pub haptic_mute: AtomicBool,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct Fx {
+    pub kind: FxKind,
+    pub amp: f32,
+    pub pan: f32,
 }
 
 impl Shared {
@@ -127,6 +142,17 @@ impl Shared {
             music_rate: AtomicU32::new(48_000),
             controller_active: AtomicBool::new(false),
             duration: AtomicF64::new(0.0),
+            fx: parking_lot::Mutex::new(None),
+            game_bed: AtomicF32::new(1.0),
+            duck_until_ns: AtomicU64::new(0),
+            haptic_mute: AtomicBool::new(false),
+        }
+    }
+
+    /// Queue a feedback effect (non-real-time callers only).
+    pub fn fire_fx(&self, fx: Fx) {
+        if let Some(p) = self.fx.lock().as_mut() {
+            let _ = p.push(fx);
         }
     }
 
@@ -328,11 +354,15 @@ pub struct HapticCore {
     in_block: Box<[[f32; 2]]>,
     out_block: Box<[[f32; 2]]>,
     analysis_ptr: usize,
+    fx: Consumer<Fx>,
 }
 
 impl HapticCore {
     fn new(cons: Consumer<f32>, shared: Arc<Shared>) -> HapticCore {
+        let (fx_p, fx) = RingBuffer::<Fx>::new(64);
+        *shared.fx.lock() = Some(fx_p);
         HapticCore {
+            fx,
             cons,
             shared,
             my_gen: u32::MAX,
@@ -436,6 +466,12 @@ impl HapticCore {
             self.feel.set_analysis_gain(analysis.as_deref());
         }
         let params = sh.params.load();
+        while let Ok(fx) = self.fx.pop() {
+            self.feel.trigger_fx(fx.kind, fx.amp, fx.pan);
+        }
+        let ducked = playback_ns < sh.duck_until_ns.load(Ordering::Relaxed);
+        self.feel
+            .set_game_bed(if ducked { 0.06 } else { sh.game_bed.get() });
         let playing = sh.state() == PlayState::Playing;
         if playing {
             self.feel.fade.fade_in();
@@ -509,6 +545,9 @@ impl HapticCore {
                 &params,
                 a,
             );
+            if sh.haptic_mute.load(Ordering::Relaxed) {
+                self.out_block[..n].fill([0.0, 0.0]);
+            }
             for k in 0..n {
                 let f = (done + k) * channels;
                 if ch_l < channels {

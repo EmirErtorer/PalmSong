@@ -42,7 +42,7 @@ let settings: Settings = {
   volume: 1,
   hideDock: false,
   trayPulse: true,
-  game: { audioOffsetMs: 0, inputOffsetMs: 0, perfectMs: 35, goodMs: 80, scrollSpeed: 1, calibrated: false },
+  game: { audioOffsetMs: 0, inputOffsetMs: 0, perfectMs: 35, goodMs: 80, scrollSpeed: 1, calibrated: true },
 };
 
 let playing = true;
@@ -92,6 +92,40 @@ const device: DeviceStatus = {
   test_playing: null,
 };
 
+let gameTimer: number | undefined;
+function simulateGame() {
+  clearInterval(gameTimer);
+  const notes = [] as { time: number; lane: number; hold: number }[];
+  for (let i = 0; i < 400; i++) {
+    const t = 0.5 + i * 0.465;
+    notes.push({ time: t, lane: i % 2 ? 5 : 0, hold: i % 16 === 0 ? 1.2 : 0 });
+    if (i % 2) notes.push({ time: t + 0.23, lane: 1 + ((i >> 1) % 4), hold: 0 });
+  }
+  notes.sort((a, b) => a.time - b.time);
+  emit("game", { type: "chart", notes, difficulty: "medium", tempo: 129, duration: 200, title: "Şımarık", start: 0 });
+  const t0 = performance.now();
+  let next = 0;
+  const score = { score: 0, combo: 0, max_combo: 0, perfect: 0, good: 0, miss: 0, hold_ticks: 0, multiplier: 1, accuracy: 1 };
+  gameTimer = window.setInterval(() => {
+    const time = (performance.now() - t0) / 1000 - 3;
+    while (next < notes.length && notes[next].time < time - 0.02) {
+      const r = Math.random();
+      const judgment = r < 0.7 ? "perfect" : r < 0.9 ? "good" : "miss";
+      if (judgment === "miss") { score.miss++; score.combo = 0; } else { score.combo++; judgment === "perfect" ? score.perfect++ : score.good++; score.score += judgment === "perfect" ? 100 : 50; }
+      score.max_combo = Math.max(score.max_combo, score.combo);
+      score.multiplier = 1 + Math.min(3, Math.floor(score.combo / 10));
+      const judged = score.perfect + score.good + score.miss;
+      score.accuracy = (score.perfect + score.good * 0.5) / judged;
+      emit("game", { type: "press", lane: notes[next].lane, down: true });
+      emit("game", { type: "judgment", hit: { index: next, lane: notes[next].lane, judgment, error_ms: 5 }, score: { ...score } });
+      const lane = notes[next].lane;
+      setTimeout(() => emit("game", { type: "press", lane, down: false }), 80);
+      next++;
+    }
+    emit("game", { type: "state", time, playing: true, score: { ...score } });
+  }, 16);
+}
+
 export function installMock() {
   mockWindows("main");
   mockConvertFileSrc("macos");
@@ -114,6 +148,11 @@ export function installMock() {
           return null;
         case "seek":
           position = a.secs as number;
+          return null;
+        case "game_scores":
+          return { medium: { score: 48250, accuracy: 0.91, grade: "A", maxCombo: 112, date: 0 } };
+        case "game_start":
+          simulateGame();
           return null;
         case "diagnostics":
           return {

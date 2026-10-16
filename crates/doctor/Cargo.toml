@@ -12,3 +12,4 @@ anyhow.workspace = true
 cpal.workspace = true
 clap = { version = "4", features = ["derive"] }
 engine.workspace = true
+crossbeam-channel.workspace = true

@@ -274,6 +274,10 @@ impl Engine {
             .map(|t| t.path.clone())
     }
 
+    pub fn cache(&self) -> &AnalysisCache {
+        &self.cache
+    }
+
     pub fn analysis_for(&self, path: &Path) -> Option<Arc<Analysis>> {
         self.results.lock().get(path).map(|(a, _)| a.clone())
     }
@@ -364,8 +368,11 @@ impl Engine {
     /// Play a click track (for latency calibration) outside the queue.
     pub fn play_click_track(&self, bpm: f64) {
         self.queue.lock().index = None;
-        self.player
-            .load(Box::new(crate::source::ClickSource::new(bpm, 600.0)), 0.0, true);
+        self.player.load(
+            Box::new(crate::source::ClickSource::new(bpm, 600.0)),
+            0.0,
+            true,
+        );
         let _ = self.events.send(EngineEvent::TrackChanged { index: None });
     }
 

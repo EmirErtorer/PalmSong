@@ -8,10 +8,12 @@ pub mod device;
 pub mod dsp;
 pub mod engine;
 pub mod feel;
+pub mod game;
 pub mod library;
 pub mod lights;
 pub mod player;
 pub mod resample;
+pub mod session;
 pub mod source;
 pub mod testsignals;
 

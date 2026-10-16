@@ -55,6 +55,16 @@ enum Cmd {
     File { path: std::path::PathBuf },
     /// Run the pre-playback analysis on a file and print the summary.
     Analyze { paths: Vec<std::path::PathBuf> },
+    /// Print game chart statistics for each difficulty.
+    Chart { path: std::path::PathBuf },
+    /// Run a game session headless for a few seconds and print its events.
+    Game {
+        path: std::path::PathBuf,
+        #[arg(long, default_value = "medium")]
+        difficulty: String,
+        #[arg(long, default_value_t = 12.0)]
+        secs: f32,
+    },
     /// Play a file through the full engine (music + haptics) and log stats.
     Play {
         path: std::path::PathBuf,
@@ -152,6 +162,12 @@ fn main() -> Result<()> {
             volume,
             path_mode,
         } => play(&path, secs, start, &mode, &preset, volume, &path_mode),
+        Cmd::Chart { path } => chart(&path),
+        Cmd::Game {
+            path,
+            difficulty,
+            secs,
+        } => game(&path, &difficulty, secs),
         Cmd::Analyze { paths } => {
             for p in paths {
                 analyze(&p)?;
@@ -249,6 +265,98 @@ fn play(
         s.stats.music_rate,
         s.stats.controller_stream
     );
+    eng.player.stop();
+    std::thread::sleep(Duration::from_millis(300));
+    Ok(())
+}
+
+fn chart(path: &std::path::Path) -> Result<()> {
+    use engine::game::{Difficulty, generate};
+    let a = engine::analysis::analyze_file(path, |_| {})?;
+    for d in Difficulty::ALL {
+        let c = generate(&a, d);
+        let mut lanes = [0usize; 6];
+        for n in &c.notes {
+            lanes[n.lane as usize] += 1;
+        }
+        let holds = c.notes.iter().filter(|n| n.hold > 0.0).count();
+        let min_gap = c
+            .notes
+            .windows(2)
+            .map(|w| w[1].time - w[0].time)
+            .filter(|g| *g > 0.01)
+            .fold(f64::MAX, f64::min);
+        println!(
+            "{d:?}: {} notes ({:.2}/s), lanes L2/□/✕/○/△/R2 {:?}, holds {holds}, min gap {:.0} ms",
+            c.notes.len(),
+            c.notes.len() as f64 / a.duration,
+            lanes,
+            min_gap * 1000.0
+        );
+    }
+    Ok(())
+}
+
+fn game(path: &std::path::Path, difficulty: &str, secs: f32) -> Result<()> {
+    use engine::game::Difficulty;
+    use engine::session::{GameEvent, GameTuning, start_game};
+    let d = match difficulty {
+        "easy" => Difficulty::Easy,
+        "hard" => Difficulty::Hard,
+        "expert" => Difficulty::Expert,
+        _ => Difficulty::Medium,
+    };
+    let eng = engine::Engine::new(std::env::temp_dir().join("music-haptics-doctor-cache"))?;
+    eng.set_volume(0.3);
+    std::thread::sleep(Duration::from_millis(2500));
+    let track = engine::library::scan_file(path, &std::env::temp_dir()).remove(0);
+    let (tx, rx) = crossbeam_channel::unbounded();
+    let tuning = GameTuning {
+        perfect_ms: 35.0,
+        good_ms: 80.0,
+        audio_offset_ms: 0.0,
+        input_offset_ms: 0.0,
+    };
+    let ctl = start_game(eng.clone(), track, d, tuning, tx);
+    let t0 = Instant::now();
+    let mut judgments = 0;
+    let mut last_state = None;
+    while t0.elapsed().as_secs_f32() < secs {
+        if let Ok(ev) = rx.recv_timeout(Duration::from_millis(50)) {
+            match ev {
+                GameEvent::Chart { notes, tempo, .. } => println!(
+                    "chart: {} notes at {tempo:.1} BPM, first at {:.2}s, {:.2}s, {:.2}s",
+                    notes.len(),
+                    notes[0].time,
+                    notes[1].time,
+                    notes[2].time
+                ),
+                GameEvent::Judgment { hit, score } => {
+                    judgments += 1;
+                    if judgments <= 3 {
+                        println!(
+                            "judgment: note {} lane {} {:?} combo {} misses {}",
+                            hit.index, hit.lane, hit.judgment, score.combo, score.miss
+                        );
+                    }
+                }
+                GameEvent::State { time, score, .. } => last_state = Some((time, score)),
+                GameEvent::Over { results } => {
+                    println!("over: {results:?}");
+                    break;
+                }
+                GameEvent::Error { message } => println!("error: {message}"),
+                _ => {}
+            }
+        }
+    }
+    if let Some((t, s)) = last_state {
+        println!(
+            "after {secs}s: song time {t:.2}, {judgments} judgments, score {}, misses {}, ducking and trigger overrides exercised",
+            s.score, s.miss
+        );
+    }
+    ctl.stop();
     eng.player.stop();
     std::thread::sleep(Duration::from_millis(300));
     Ok(())

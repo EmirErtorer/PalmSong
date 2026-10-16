@@ -1,6 +1,7 @@
 //! Tauri shell: owns the engine, exposes commands, streams meters and status
 //! to the windows, and runs the menu-bar extra.
 
+mod game;
 mod library;
 mod settings;
 mod tray;
@@ -30,6 +31,11 @@ pub struct AppState {
 }
 
 impl AppState {
+    pub fn save_settings(&self, s: &Settings) {
+        self.store.save(s);
+        *self.settings.lock() = s.clone();
+    }
+
     fn apply_settings(&self, s: &Settings) {
         let e = &self.engine;
         e.set_params(s.params);
@@ -368,7 +374,7 @@ fn spawn_emitter(app: AppHandle) {
                 tick += 1;
                 let m = st.engine.meters();
                 let _ = app.emit("meters", m);
-                if tick % 30 == 0 {
+                if tick.is_multiple_of(30) {
                     let _ = app.emit("status", status_payload(&st));
                 }
                 while let Ok(ev) = events.try_recv() {
@@ -410,6 +416,13 @@ pub fn run() {
                 let _ = app.handle().set_dock_visibility(false);
             }
             app.manage(state);
+            let (gtx, grx) = crossbeam_channel::unbounded();
+            app.manage(game::GameState {
+                session: Mutex::new(None),
+                tx: gtx,
+                scores: Mutex::new(game::Scores::load(&data)),
+            });
+            game::spawn_forwarder(app.handle().clone(), grx);
             tray::build(app.handle())?;
             spawn_emitter(app.handle().clone());
             Ok(())
@@ -445,6 +458,12 @@ pub fn run() {
             diagnostics,
             calibration_start,
             calibration_stop,
+            game::game_start,
+            game::game_stop,
+            game::game_pause,
+            game::calib_tap_start,
+            game::calib_tap_stop,
+            game::game_scores,
             open_main,
             quit_app,
         ])

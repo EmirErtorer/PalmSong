@@ -924,6 +924,7 @@ dependencies = [
  "anyhow",
  "clap",
  "cpal",
+ "crossbeam-channel",
  "dualsense",
  "engine",
 ]

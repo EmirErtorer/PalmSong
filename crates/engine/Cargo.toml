@@ -26,3 +26,8 @@ anyhow.workspace = true
 
 [dev-dependencies]
 serde_json.workspace = true
+criterion = "0.8"
+
+[[bench]]
+name = "analysis"
+harness = false

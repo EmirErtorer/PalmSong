@@ -188,7 +188,7 @@ fn play(
 ) -> Result<()> {
     use engine::device::{DeviceCmd, HapticsPath};
     use engine::feel::{FeelMode, Preset};
-    let cache = std::env::temp_dir().join("music-haptics-doctor-cache");
+    let cache = std::env::temp_dir().join("haptics-doctor-cache");
     let eng = engine::Engine::new(cache)?;
     let hp = match path_mode {
         "rumble" => HapticsPath::Rumble,
@@ -306,7 +306,7 @@ fn game(path: &std::path::Path, difficulty: &str, secs: f32) -> Result<()> {
         "expert" => Difficulty::Expert,
         _ => Difficulty::Medium,
     };
-    let eng = engine::Engine::new(std::env::temp_dir().join("music-haptics-doctor-cache"))?;
+    let eng = engine::Engine::new(std::env::temp_dir().join("haptics-doctor-cache"))?;
     eng.set_volume(0.3);
     std::thread::sleep(Duration::from_millis(2500));
     let track = engine::library::scan_file(path, &std::env::temp_dir()).remove(0);

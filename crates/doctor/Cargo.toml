@@ -1,0 +1,14 @@
+[package]
+name = "doctor"
+description = "Hardware checks for the controller: HID, audio devices, haptics test signals"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+dualsense.workspace = true
+anyhow.workspace = true
+cpal.workspace = true
+clap = { version = "4", features = ["derive"] }
+engine.workspace = true

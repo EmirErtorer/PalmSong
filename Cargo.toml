@@ -1,0 +1,34 @@
+[workspace]
+resolver = "3"
+members = ["crates/dualsense", "crates/engine", "crates/doctor"]
+default-members = ["crates/dualsense", "crates/engine", "crates/doctor"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[workspace.dependencies]
+dualsense = { path = "crates/dualsense" }
+engine = { path = "crates/engine" }
+anyhow = "1"
+thiserror = "2"
+log = "0.4"
+env_logger = "0.11"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+parking_lot = "0.12"
+crossbeam-channel = "0.5"
+hidapi = { version = "2.6", default-features = false, features = ["macos-shared-device"] }
+cpal = "0.18"
+
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+lto = "thin"
+codegen-units = 4

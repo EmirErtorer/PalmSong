@@ -1,0 +1,483 @@
+//! `doctor`: proves the hardware paths before any UI exists.
+//!
+//! Runs HID enumeration, battery and firmware reads, lightbar writes, a Core
+//! Audio device survey, and haptic test signals through every path.
+
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::time::{Duration, Instant};
+
+use anyhow::{Context, Result, anyhow, bail};
+use clap::{Parser, Subcommand, ValueEnum};
+use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
+use dualsense::{HidApi, OutputState, Transport, UsbHid, VibrationMode, triggers};
+use engine::testsignals::{RATE, TestSignal};
+
+#[derive(Parser)]
+#[command(about = "Controller hardware checks")]
+struct Cli {
+    #[command(subcommand)]
+    cmd: Option<Cmd>,
+}
+
+#[derive(Subcommand)]
+enum Cmd {
+    /// Everything read-only: HID devices, controller status, audio devices.
+    Report,
+    /// Set the lightbar colour.
+    Led { r: u8, g: u8, b: u8 },
+    /// Cycle red, green, blue and the player LEDs (visible proof of HID writes).
+    Blink,
+    /// List Core Audio output devices with channel counts and rates.
+    Audio,
+    /// Play a haptic test signal.
+    Haptics {
+        /// left-pulse, right-pulse, sweep, beat-120, bass-loop or all
+        #[arg(default_value = "all")]
+        signal: String,
+        #[arg(long, value_enum, default_value_t = Path::Audio)]
+        path: Path,
+        /// Output gain 0..1
+        #[arg(long, default_value_t = 1.0)]
+        gain: f32,
+        /// Turn on the firmware haptic low-pass filter.
+        #[arg(long)]
+        lowpass: bool,
+    },
+    /// Set an adaptive trigger effect on both triggers.
+    Trigger {
+        #[arg(value_enum)]
+        effect: TriggerArg,
+        #[arg(default_value_t = 6)]
+        strength: u8,
+    },
+    /// Print input reports (buttons, triggers, battery) for a few seconds.
+    Input {
+        #[arg(long, default_value_t = 5.0)]
+        secs: f32,
+    },
+}
+
+#[derive(Clone, Copy, ValueEnum, PartialEq, Eq, Debug)]
+enum Path {
+    /// Core Audio 4-channel device, haptics on channels 3/4.
+    Audio,
+    /// Classic rumble emulation through HID output reports.
+    Rumble,
+    /// Channels 1/2 of the controller device (speaker/headset): diagnostic only.
+    Front,
+}
+
+#[derive(Clone, Copy, ValueEnum, Debug)]
+enum TriggerArg {
+    Off,
+    Feedback,
+    Vibration,
+    Weapon,
+}
+
+fn main() -> Result<()> {
+    let cli = Cli::parse();
+    match cli.cmd.unwrap_or(Cmd::Report) {
+        Cmd::Report => report(),
+        Cmd::Led { r, g, b } => with_controller(|c| {
+            prepare_lightbar(c)?;
+            c.send(&OutputState {
+                lightbar: Some((r, g, b)),
+                ..Default::default()
+            })?;
+            println!("lightbar set to {r},{g},{b}");
+            Ok(())
+        }),
+        Cmd::Blink => blink(),
+        Cmd::Audio => {
+            audio_report()?;
+            Ok(())
+        }
+        Cmd::Haptics {
+            signal,
+            path,
+            gain,
+            lowpass,
+        } => haptics(&signal, path, gain, lowpass),
+        Cmd::Trigger { effect, strength } => with_controller(|c| {
+            let e = match effect {
+                TriggerArg::Off => triggers::off(),
+                TriggerArg::Feedback => triggers::feedback(2, strength),
+                TriggerArg::Vibration => triggers::vibration(2, strength, 30),
+                TriggerArg::Weapon => triggers::weapon(3, 6, strength),
+            };
+            c.send(&OutputState {
+                left_trigger: Some(e),
+                right_trigger: Some(e),
+                ..Default::default()
+            })?;
+            println!(
+                "triggers: {effect:?} (mode 0x{:02x}, params {:02x?})",
+                e.mode, e.params
+            );
+            Ok(())
+        }),
+        Cmd::Input { secs } => input(secs),
+    }
+}
+
+fn with_controller(f: impl FnOnce(&mut UsbHid) -> Result<()>) -> Result<()> {
+    let api = HidApi::new().context("hidapi init")?;
+    let mut c = UsbHid::open_first(&api).context("open controller")?;
+    f(&mut c)
+}
+
+/// USB starts with the lightbar off; fade out the firmware default so our
+/// colour takes over (Linux `dualsense_reset_leds`).
+fn prepare_lightbar(c: &mut UsbHid) -> Result<()> {
+    c.send(&OutputState {
+        lightbar_setup_fade_out: true,
+        ..Default::default()
+    })?;
+    std::thread::sleep(Duration::from_millis(20));
+    Ok(())
+}
+
+fn report() -> Result<()> {
+    println!("== HID ==");
+    let api = HidApi::new().context("hidapi init")?;
+    let list = dualsense::enumerate(&api);
+    if list.is_empty() {
+        println!("no DualSense found over HID (check the cable is a data cable)");
+    }
+    for c in &list {
+        println!(
+            "found {} pid=0x{:04x} link={:?} interface={} serial={:?} path={}",
+            c.product.as_deref().unwrap_or("?"),
+            c.product_id,
+            c.link,
+            c.interface,
+            c.serial,
+            c.path
+        );
+    }
+    if let Some(info) = list.iter().find(|c| c.link == dualsense::Link::Usb) {
+        match UsbHid::open(&api, info) {
+            Ok(mut c) => {
+                match c.firmware() {
+                    Ok(fw) => println!(
+                        "firmware: built {} {} hw=0x{:08x} fw=0x{:08x} update=0x{:04x} rumble_v2={}",
+                        fw.build_date,
+                        fw.build_time,
+                        fw.hardware,
+                        fw.firmware_version,
+                        fw.update_version,
+                        fw.rumble_v2()
+                    ),
+                    Err(e) => println!("firmware read failed: {e}"),
+                }
+                match c.mac() {
+                    Ok(m) => println!("bluetooth address: {m}"),
+                    Err(e) => println!("pairing info read failed: {e}"),
+                }
+                let mut got = false;
+                let t0 = Instant::now();
+                while t0.elapsed() < Duration::from_millis(500) {
+                    if let Some(s) = c.read(100)? {
+                        println!(
+                            "battery: {}% {:?}, usb_data={}, headphones={}, mic={}",
+                            s.battery_percent, s.charge, s.usb_data, s.headphones, s.mic_plugged
+                        );
+                        got = true;
+                        break;
+                    }
+                }
+                if !got {
+                    println!(
+                        "no input report within 500 ms (Input Monitoring permission may be needed)"
+                    );
+                }
+            }
+            Err(e) => println!("open failed: {e}"),
+        }
+    }
+    println!();
+    audio_report()?;
+    Ok(())
+}
+
+struct AudioDev {
+    device: cpal::Device,
+    name: String,
+    max_channels: u16,
+}
+
+fn audio_report() -> Result<Vec<AudioDev>> {
+    println!("== Core Audio outputs ==");
+    let host = cpal::default_host();
+    let default_name = host
+        .default_output_device()
+        .and_then(|d| d.description().ok())
+        .map(|d| d.name().to_string());
+    let mut out = Vec::new();
+    for d in host.output_devices()? {
+        let name = d
+            .description()
+            .map(|x| x.name().to_string())
+            .unwrap_or_else(|_| "?".into());
+        let mut max_channels = 0;
+        let mut lines = Vec::new();
+        if let Ok(cfgs) = d.supported_output_configs() {
+            for c in cfgs {
+                max_channels = max_channels.max(c.channels());
+                lines.push(format!(
+                    "{}ch {}-{} Hz {:?}",
+                    c.channels(),
+                    c.min_sample_rate(),
+                    c.max_sample_rate(),
+                    c.sample_format()
+                ));
+            }
+        }
+        lines.dedup();
+        let mark = if Some(&name) == default_name.as_ref() {
+            " (default)"
+        } else {
+            ""
+        };
+        println!("- {name}{mark}: max {max_channels} ch");
+        for l in &lines {
+            println!("    {l}");
+        }
+        out.push(AudioDev {
+            device: d,
+            name,
+            max_channels,
+        });
+    }
+    Ok(out)
+}
+
+fn is_controller_audio(name: &str) -> bool {
+    let n = name.to_lowercase();
+    n.contains("dualsense") || n.contains("wireless controller")
+}
+
+fn blink() -> Result<()> {
+    with_controller(|c| {
+        prepare_lightbar(c)?;
+        let steps: [(u8, u8, u8, u8); 4] = [
+            (255, 0, 0, 0b00100),
+            (0, 255, 0, 0b01010),
+            (0, 0, 255, 0b10101),
+            (255, 0, 255, 0b11111),
+        ];
+        for (r, g, b, leds) in steps {
+            c.send(&OutputState {
+                lightbar: Some((r, g, b)),
+                player_leds: Some(leds),
+                ..Default::default()
+            })?;
+            println!("lightbar {r},{g},{b} leds {leds:05b}");
+            std::thread::sleep(Duration::from_millis(600));
+        }
+        Ok(())
+    })
+}
+
+fn input(secs: f32) -> Result<()> {
+    with_controller(|c| {
+        let t0 = Instant::now();
+        let mut n = 0u32;
+        let mut last = None;
+        while t0.elapsed().as_secs_f32() < secs {
+            if let Some(s) = c.read(50)? {
+                n += 1;
+                let key = (s.buttons, s.l2 / 16, s.r2 / 16);
+                if last != Some(key) {
+                    println!(
+                        "{:7.3}s buttons={:#06x} hat={} L2={:3} R2={:3} battery={}%",
+                        t0.elapsed().as_secs_f32(),
+                        s.buttons.mask(),
+                        s.buttons.hat,
+                        s.l2,
+                        s.r2,
+                        s.battery_percent
+                    );
+                    last = Some(key);
+                }
+            }
+        }
+        println!("{n} input reports in {secs}s ({:.0} Hz)", n as f32 / secs);
+        Ok(())
+    })
+}
+
+fn haptics(signal: &str, path: Path, gain: f32, lowpass: bool) -> Result<()> {
+    let signals: Vec<TestSignal> = if signal == "all" {
+        TestSignal::ALL.to_vec()
+    } else {
+        vec![TestSignal::from_name(signal).ok_or_else(|| anyhow!("unknown signal {signal}"))?]
+    };
+    let api = HidApi::new().context("hidapi init")?;
+    let mut hid = UsbHid::open_first(&api).context("open controller over USB HID")?;
+    let fw = hid.firmware().ok();
+    let v2 = fw.as_ref().map(|f| f.rumble_v2()).unwrap_or(true);
+    prepare_lightbar(&mut hid)?;
+
+    match path {
+        Path::Audio | Path::Front => {
+            let devs = audio_report()?;
+            let dev = devs
+                .into_iter()
+                .find(|d| is_controller_audio(&d.name))
+                .ok_or_else(|| anyhow!("controller audio device not found in Core Audio"))?;
+            println!(
+                "\nusing audio device '{}' ({} ch max)",
+                dev.name, dev.max_channels
+            );
+            if path == Path::Audio && dev.max_channels < 4 {
+                bail!(
+                    "device exposes {} channels; haptics need channels 3/4",
+                    dev.max_channels
+                );
+            }
+            let mut on = OutputState::audio_haptics();
+            on.haptic_low_pass = Some(lowpass);
+            on.lightbar = Some((120, 0, 255));
+            hid.send(&on)?;
+            println!(
+                "HID: audio haptics enabled (rumble bits clear, haptics powered, lowpass={lowpass})"
+            );
+            for s in signals {
+                play_audio(&dev, s, path, gain, &mut hid, &on)?;
+            }
+        }
+        Path::Rumble => {
+            for s in signals {
+                play_rumble(&mut hid, s, gain, v2)?;
+            }
+            hid.send(&OutputState::audio_haptics())?;
+        }
+    }
+    hid.send(&OutputState {
+        lightbar: Some((0, 40, 120)),
+        ..Default::default()
+    })?;
+    Ok(())
+}
+
+fn play_audio(
+    dev: &AudioDev,
+    signal: TestSignal,
+    path: Path,
+    gain: f32,
+    hid: &mut UsbHid,
+    on: &OutputState,
+) -> Result<()> {
+    let samples = Arc::new(signal.render());
+    let channels = if path == Path::Audio {
+        dev.max_channels
+    } else {
+        2
+    };
+    let cfg = cpal::StreamConfig {
+        channels,
+        sample_rate: RATE,
+        buffer_size: cpal::BufferSize::Default,
+    };
+    let (lc, rc) = if path == Path::Audio { (2, 3) } else { (0, 1) };
+    let pos = Arc::new(AtomicUsize::new(0));
+    let done = Arc::new(AtomicBool::new(false));
+    let callbacks = Arc::new(AtomicUsize::new(0));
+    let (s2, p2, d2, c2) = (
+        samples.clone(),
+        pos.clone(),
+        done.clone(),
+        callbacks.clone(),
+    );
+    let ch = channels as usize;
+    let stream = dev.device.build_output_stream::<f32, _, _>(
+        cfg,
+        move |data: &mut [f32], _info: &cpal::OutputCallbackInfo| {
+            c2.fetch_add(1, Ordering::Relaxed);
+            let mut p = p2.load(Ordering::Relaxed);
+            for frame in data.chunks_mut(ch) {
+                frame.fill(0.0);
+                if let Some(s) = s2.get(p) {
+                    frame[lc] = s[0] * gain;
+                    frame[rc] = s[1] * gain;
+                    p += 1;
+                } else {
+                    d2.store(true, Ordering::Relaxed);
+                }
+            }
+            p2.store(p, Ordering::Relaxed);
+        },
+        |e| eprintln!("stream error: {e}"),
+        None,
+    )?;
+    stream.play()?;
+    println!(
+        "playing {} ({:.1}s) on channels {}/{}",
+        signal.name(),
+        samples.len() as f32 / RATE as f32,
+        lc + 1,
+        rc + 1
+    );
+    let t0 = Instant::now();
+    let mut last_assert = Instant::now();
+    while !done.load(Ordering::Relaxed) {
+        std::thread::sleep(Duration::from_millis(50));
+        if last_assert.elapsed() > Duration::from_secs(1) {
+            hid.send(on)?;
+            last_assert = Instant::now();
+        }
+        if t0.elapsed() > Duration::from_secs(30) {
+            bail!("playback stalled");
+        }
+    }
+    std::thread::sleep(Duration::from_millis(150));
+    drop(stream);
+    println!(
+        "  done: {} frames in {:.2}s, {} callbacks",
+        pos.load(Ordering::Relaxed),
+        t0.elapsed().as_secs_f32(),
+        callbacks.load(Ordering::Relaxed)
+    );
+    Ok(())
+}
+
+/// Envelope of the test signal sent as rumble motor values at 100 Hz.
+fn play_rumble(hid: &mut UsbHid, signal: TestSignal, gain: f32, v2: bool) -> Result<()> {
+    let samples = signal.render();
+    let hop = (RATE / 100) as usize;
+    println!(
+        "rumble {} ({:.1}s) at 100 Hz, v2={v2}",
+        signal.name(),
+        samples.len() as f32 / RATE as f32
+    );
+    let t0 = Instant::now();
+    for (i, block) in samples.chunks(hop).enumerate() {
+        let rms =
+            |c: usize| (block.iter().map(|f| f[c] * f[c]).sum::<f32>() / block.len() as f32).sqrt();
+        let to_motor = |x: f32| ((x * 1.414 * gain).clamp(0.0, 1.0) * 255.0) as u8;
+        hid.send(&OutputState {
+            vibration: Some(VibrationMode::Rumble {
+                left: to_motor(rms(0)),
+                right: to_motor(rms(1)),
+                v2,
+            }),
+            ..Default::default()
+        })?;
+        let due = Duration::from_millis(10 * (i as u64 + 1));
+        if let Some(wait) = due.checked_sub(t0.elapsed()) {
+            std::thread::sleep(wait);
+        }
+    }
+    hid.send(&OutputState {
+        vibration: Some(VibrationMode::Rumble {
+            left: 0,
+            right: 0,
+            v2,
+        }),
+        ..Default::default()
+    })?;
+    Ok(())
+}

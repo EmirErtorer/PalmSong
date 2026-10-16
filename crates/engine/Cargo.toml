@@ -16,6 +16,13 @@ rustfft = "6"
 blake3 = "1"
 postcard = { version = "1", features = ["use-std"] }
 log.workspace = true
+rtrb = "0.4"
+arc-swap = "1"
+mach2 = "0.7"
+cpal.workspace = true
+crossbeam-channel.workspace = true
+parking_lot.workspace = true
+anyhow.workspace = true
 
 [dev-dependencies]
 serde_json.workspace = true

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/dualsense", "crates/engine", "crates/doctor"]
+members = ["crates/dualsense", "crates/engine", "crates/doctor", "src-tauri"]
 default-members = ["crates/dualsense", "crates/engine", "crates/doctor"]
 
 [workspace.package]

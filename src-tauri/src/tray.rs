@@ -1,0 +1,113 @@
+//! Menu-bar extra: a template icon that opens the panel window under it,
+//! with an optional beat pulse.
+
+use std::time::Instant;
+
+use tauri::image::Image;
+use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
+use tauri::tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
+use tauri::{AppHandle, Manager};
+use tauri_plugin_positioner::{Position, WindowExt};
+
+const TRAY_ID: &str = "main";
+
+fn icon() -> Image<'static> {
+    Image::from_bytes(include_bytes!("../icons/tray.png")).expect("tray icon")
+}
+
+fn icon_pulse() -> Image<'static> {
+    Image::from_bytes(include_bytes!("../icons/tray-pulse.png")).expect("tray pulse icon")
+}
+
+pub fn show_main(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.show();
+        let _ = w.unminimize();
+        let _ = w.set_focus();
+    }
+    if let Some(p) = app.get_webview_window("panel") {
+        let _ = p.hide();
+    }
+}
+
+fn toggle_panel(app: &AppHandle) {
+    let Some(panel) = app.get_webview_window("panel") else {
+        return;
+    };
+    if panel.is_visible().unwrap_or(false) {
+        let _ = panel.hide();
+    } else {
+        let _ = panel.move_window(Position::TrayBottomCenter);
+        let _ = panel.show();
+        let _ = panel.set_focus();
+    }
+}
+
+pub fn build(app: &AppHandle) -> tauri::Result<TrayIcon> {
+    let open = MenuItem::with_id(app, "open", "Open app", true, None::<&str>)?;
+    let toggle = MenuItem::with_id(app, "toggle", "Play / Pause", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
+    let sep = PredefinedMenuItem::separator(app)?;
+    let menu = Menu::with_items(app, &[&open, &toggle, &sep, &quit])?;
+    TrayIconBuilder::with_id(TRAY_ID)
+        .icon(icon())
+        .icon_as_template(true)
+        .tooltip("music-haptics")
+        .menu(&menu)
+        .show_menu_on_left_click(false)
+        .on_menu_event(|app, ev| match ev.id().as_ref() {
+            "open" => show_main(app),
+            "toggle" => {
+                if let Some(st) = app.try_state::<crate::AppState>() {
+                    st.engine.toggle();
+                }
+            }
+            "quit" => app.exit(0),
+            _ => {}
+        })
+        .on_tray_icon_event(|tray, event| {
+            tauri_plugin_positioner::on_tray_event(tray.app_handle(), &event);
+            if let TrayIconEvent::Click {
+                button: MouseButton::Left,
+                button_state: MouseButtonState::Up,
+                ..
+            } = event
+            {
+                toggle_panel(tray.app_handle());
+            }
+        })
+        .build(app)
+}
+
+/// Swaps the tray icon to its "pulse" variant briefly on each beat.
+#[derive(Default)]
+pub struct Pulse {
+    on_since: Option<Instant>,
+    armed: bool,
+}
+
+impl Pulse {
+    pub fn update(&mut self, app: &AppHandle, enabled: bool, level: f32) {
+        let Some(tray) = app.tray_by_id(TRAY_ID) else {
+            return;
+        };
+        if let Some(t) = self.on_since
+            && (t.elapsed().as_millis() > 90 || !enabled)
+        {
+            let _ = tray.set_icon(Some(icon()));
+            let _ = tray.set_icon_as_template(true);
+            self.on_since = None;
+        }
+        if !enabled {
+            return;
+        }
+        if level < 0.25 {
+            self.armed = true;
+        } else if self.armed && level > 0.55 && self.on_since.is_none() {
+            self.armed = false;
+            let _ = tray.set_icon(Some(icon_pulse()));
+            let _ = tray.set_icon_as_template(true);
+            self.on_since = Some(Instant::now());
+        }
+    }
+}

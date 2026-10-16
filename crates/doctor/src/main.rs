@@ -53,6 +53,8 @@ enum Cmd {
     },
     /// Decode an audio file and print what the engine sees.
     File { path: std::path::PathBuf },
+    /// Run the pre-playback analysis on a file and print the summary.
+    Analyze { paths: Vec<std::path::PathBuf> },
     /// Print input reports (buttons, triggers, battery) for a few seconds.
     Input {
         #[arg(long, default_value_t = 5.0)]
@@ -122,7 +124,40 @@ fn main() -> Result<()> {
         }),
         Cmd::Input { secs } => input(secs),
         Cmd::File { path } => file_info(&path),
+        Cmd::Analyze { paths } => {
+            for p in paths {
+                analyze(&p)?;
+            }
+            Ok(())
+        }
     }
+}
+
+fn analyze(path: &std::path::Path) -> Result<()> {
+    use engine::analysis::{HAT, KICK, SNARE};
+    let t0 = Instant::now();
+    let a = engine::analysis::analyze_file(path, |_| {})?;
+    let count = |k: u8| a.onsets.iter().filter(|o| o.is(k)).count();
+    println!(
+        "{}\n  {:.1}s analysed in {:.0} ms | tempo {:.1} BPM | {} beats | {} onsets (kick {}, snare {}, hat {}) | bass loudness {:.3} | loudness {:.3} | drops {:?} | {} sections",
+        path.file_name().unwrap_or_default().to_string_lossy(),
+        a.duration,
+        t0.elapsed().as_secs_f64() * 1000.0,
+        a.tempo,
+        a.beats.len(),
+        a.onsets.len(),
+        count(KICK),
+        count(SNARE),
+        count(HAT),
+        a.bass_loudness,
+        a.loudness,
+        a.drops
+            .iter()
+            .map(|d| (d * 10.0).round() / 10.0)
+            .collect::<Vec<_>>(),
+        a.sections.len()
+    );
+    Ok(())
 }
 
 fn file_info(path: &std::path::Path) -> Result<()> {

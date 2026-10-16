@@ -98,7 +98,7 @@ tools/rename.sh "New Name" com.example.newname
 
 ## Intel Macs
 
-The code is portable and the Intel Rust target is installed. To build a universal app:
+A universal (Intel + Apple silicon) build has been tested and works. Its result is `target/universal-apple-darwin/release/bundle/macos/music-haptics.app`:
 
 ```bash
 pnpm tauri build --target universal-apple-darwin

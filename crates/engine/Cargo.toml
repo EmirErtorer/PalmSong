@@ -9,3 +9,5 @@ publish.workspace = true
 [dependencies]
 dualsense.workspace = true
 serde.workspace = true
+symphonia = { version = "0.6", features = ["all"] }
+rubato = "5"

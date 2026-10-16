@@ -1,0 +1,496 @@
+//! The engine as the app sees it: a queue of tracks, transport controls,
+//! feel settings, analysis in the background, and status snapshots.
+
+use std::collections::{HashMap, VecDeque};
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::Ordering;
+use std::time::Duration;
+
+use crossbeam_channel::{Receiver, Sender};
+use parking_lot::{Condvar, Mutex};
+use serde::Serialize;
+
+use crate::analysis::{Analysis, HAT, KICK, SNARE};
+use crate::cache::AnalysisCache;
+use crate::device::{DeviceCmd, DeviceManager, DeviceStatus};
+use crate::feel::FeelParams;
+use crate::library::Track;
+use crate::player::{PlayState, Player};
+use crate::source::LocalFileSource;
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(tag = "type", rename_all = "camelCase")]
+pub enum EngineEvent {
+    TrackChanged {
+        index: Option<usize>,
+    },
+    AnalysisProgress {
+        path: PathBuf,
+        progress: f32,
+    },
+    AnalysisReady {
+        path: PathBuf,
+        summary: AnalysisSummary,
+    },
+    AnalysisFailed {
+        path: PathBuf,
+        message: String,
+    },
+    PlaybackError {
+        message: String,
+    },
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct AnalysisSummary {
+    pub tempo: f32,
+    pub beats: usize,
+    pub kicks: usize,
+    pub snares: usize,
+    pub hats: usize,
+    pub drops: Vec<f64>,
+    pub bass_loudness: f32,
+    pub cached: bool,
+}
+
+impl AnalysisSummary {
+    fn of(a: &Analysis, cached: bool) -> AnalysisSummary {
+        let count = |k: u8| a.onsets.iter().filter(|o| o.is(k)).count();
+        AnalysisSummary {
+            tempo: a.tempo,
+            beats: a.beats.len(),
+            kicks: count(KICK),
+            snares: count(SNARE),
+            hats: count(HAT),
+            drops: a.drops.clone(),
+            bass_loudness: a.bass_loudness,
+            cached,
+        }
+    }
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct Stats {
+    pub music_underruns: u64,
+    pub haptic_underruns: u64,
+    pub music_callbacks: u64,
+    pub haptic_callbacks: u64,
+    pub sync_error_ms: f32,
+    pub drift_ppm: f32,
+    pub resyncs: u64,
+    pub music_rate: u32,
+    pub music_device: Option<String>,
+    pub controller_stream: bool,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct PlayerStatus {
+    pub state: PlayState,
+    /// Seconds into the current track (cue tracks start at 0).
+    pub position: f64,
+    pub duration: f64,
+    pub index: Option<usize>,
+    pub track: Option<Track>,
+    pub volume: f32,
+    pub offset_ms: f32,
+    pub analysis: Option<AnalysisSummary>,
+    pub analyzing: bool,
+    pub stats: Stats,
+}
+
+/// One frame for the meters / visualiser.
+#[derive(Clone, Copy, Debug, Serialize, Default)]
+pub struct MeterFrame {
+    pub out_l: f32,
+    pub out_r: f32,
+    pub sub: f32,
+    pub bass: f32,
+    pub kick: f32,
+    pub music_l: f32,
+    pub music_r: f32,
+    pub limiter_db: f32,
+    pub auto_gain_db: f32,
+    pub position: f64,
+}
+
+#[derive(Default)]
+struct QueueState {
+    tracks: Vec<Track>,
+    index: Option<usize>,
+}
+
+/// Finished analyses by file path, with whether they came from the cache.
+type Results = Arc<Mutex<HashMap<PathBuf, (Arc<Analysis>, bool)>>>;
+
+struct AnalysisJobs {
+    queue: Mutex<VecDeque<PathBuf>>,
+    cv: Condvar,
+}
+
+pub struct Engine {
+    pub player: Player,
+    pub device: DeviceManager,
+    cache: Arc<AnalysisCache>,
+    queue: Arc<Mutex<QueueState>>,
+    results: Results,
+    jobs: Arc<AnalysisJobs>,
+    running_job: Arc<Mutex<Option<PathBuf>>>,
+    events: Sender<EngineEvent>,
+    events_rx: Receiver<EngineEvent>,
+}
+
+impl Engine {
+    pub fn new(cache_dir: impl Into<PathBuf>) -> anyhow::Result<Arc<Engine>> {
+        let player = Player::new()?;
+        let device = DeviceManager::start(player.shared.clone(), player.haptic.clone());
+        let (events, events_rx) = crossbeam_channel::unbounded();
+        let engine = Arc::new(Engine {
+            player,
+            device,
+            cache: Arc::new(AnalysisCache::new(cache_dir.into())),
+            queue: Arc::new(Mutex::new(QueueState::default())),
+            results: Arc::new(Mutex::new(HashMap::new())),
+            jobs: Arc::new(AnalysisJobs {
+                queue: Mutex::new(VecDeque::new()),
+                cv: Condvar::new(),
+            }),
+            running_job: Arc::new(Mutex::new(None)),
+            events,
+            events_rx,
+        });
+        Engine::spawn_analysis_worker(&engine);
+        Engine::spawn_watcher(&engine);
+        Ok(engine)
+    }
+
+    /// Engine events for the UI (track changes, analysis progress, errors).
+    pub fn events(&self) -> Receiver<EngineEvent> {
+        self.events_rx.clone()
+    }
+
+    fn spawn_analysis_worker(this: &Arc<Engine>) {
+        let weak = Arc::downgrade(this);
+        let jobs = this.jobs.clone();
+        std::thread::Builder::new()
+            .name("analysis".into())
+            .spawn(move || {
+                loop {
+                    let path = {
+                        let mut q = jobs.queue.lock();
+                        while q.is_empty() {
+                            jobs.cv.wait_for(&mut q, Duration::from_millis(500));
+                            if weak.strong_count() == 0 {
+                                return;
+                            }
+                        }
+                        q.pop_front().unwrap()
+                    };
+                    let Some(eng) = weak.upgrade() else { return };
+                    if eng.results.lock().contains_key(&path) {
+                        continue;
+                    }
+                    *eng.running_job.lock() = Some(path.clone());
+                    let ev = eng.events.clone();
+                    let p2 = path.clone();
+                    let res = eng.cache.get_or_analyze(&path, |p| {
+                        let _ = ev.send(EngineEvent::AnalysisProgress {
+                            path: p2.clone(),
+                            progress: p,
+                        });
+                    });
+                    *eng.running_job.lock() = None;
+                    match res {
+                        Ok((_, a, cached)) => {
+                            let summary = AnalysisSummary::of(&a, cached);
+                            let a = Arc::new(a);
+                            eng.results.lock().insert(path.clone(), (a.clone(), cached));
+                            if eng.current_path().as_deref() == Some(path.as_path()) {
+                                eng.player.set_analysis(Some(a));
+                            }
+                            let _ = eng
+                                .events
+                                .send(EngineEvent::AnalysisReady { path, summary });
+                        }
+                        Err(e) => {
+                            let _ = eng.events.send(EngineEvent::AnalysisFailed {
+                                path,
+                                message: e.to_string(),
+                            });
+                        }
+                    }
+                }
+            })
+            .expect("spawn analysis worker");
+    }
+
+    /// Advances the queue when a track ends.
+    fn spawn_watcher(this: &Arc<Engine>) {
+        let weak = Arc::downgrade(this);
+        std::thread::Builder::new()
+            .name("queue-watch".into())
+            .spawn(move || {
+                loop {
+                    std::thread::sleep(Duration::from_millis(100));
+                    let Some(eng) = weak.upgrade() else { return };
+                    if eng.player.shared.ended() && eng.player.state() == PlayState::Playing {
+                        let next = {
+                            let q = eng.queue.lock();
+                            q.index.map(|i| i + 1).filter(|&n| n < q.tracks.len())
+                        };
+                        match next {
+                            Some(n) => eng.play_index(n),
+                            None => {
+                                eng.player.pause();
+                                eng.player.seek(0.0);
+                            }
+                        }
+                        // Wait for the flush so we don't advance twice.
+                        std::thread::sleep(Duration::from_millis(400));
+                    }
+                }
+            })
+            .expect("spawn watcher");
+    }
+
+    fn analyze_soon(&self, path: &Path, front: bool) {
+        if self.results.lock().contains_key(path) {
+            return;
+        }
+        let mut q = self.jobs.queue.lock();
+        q.retain(|p| p != path);
+        if front {
+            q.push_front(path.to_path_buf());
+        } else {
+            q.push_back(path.to_path_buf());
+        }
+        self.jobs.cv.notify_one();
+    }
+
+    fn current_path(&self) -> Option<PathBuf> {
+        let q = self.queue.lock();
+        q.index
+            .and_then(|i| q.tracks.get(i))
+            .map(|t| t.path.clone())
+    }
+
+    pub fn analysis_for(&self, path: &Path) -> Option<Arc<Analysis>> {
+        self.results.lock().get(path).map(|(a, _)| a.clone())
+    }
+
+    // ---- queue -----------------------------------------------------------
+
+    pub fn set_queue(&self, tracks: Vec<Track>, start: Option<usize>) {
+        {
+            let mut q = self.queue.lock();
+            q.tracks = tracks;
+            q.index = None;
+        }
+        let paths: Vec<PathBuf> = self
+            .queue
+            .lock()
+            .tracks
+            .iter()
+            .map(|t| t.path.clone())
+            .collect();
+        for p in paths.iter().take(30) {
+            self.analyze_soon(p, false);
+        }
+        if let Some(i) = start {
+            self.play_index(i);
+        }
+    }
+
+    pub fn add_to_queue(&self, tracks: Vec<Track>) {
+        let paths: Vec<PathBuf> = tracks.iter().map(|t| t.path.clone()).collect();
+        self.queue.lock().tracks.extend(tracks);
+        for p in &paths {
+            self.analyze_soon(p, false);
+        }
+    }
+
+    pub fn queue(&self) -> (Vec<Track>, Option<usize>) {
+        let q = self.queue.lock();
+        (q.tracks.clone(), q.index)
+    }
+
+    pub fn remove_from_queue(&self, index: usize) {
+        let mut q = self.queue.lock();
+        if index < q.tracks.len() {
+            q.tracks.remove(index);
+            q.index = match q.index {
+                Some(i) if i == index => None,
+                Some(i) if i > index => Some(i - 1),
+                other => other,
+            };
+        }
+    }
+
+    pub fn play_index(&self, index: usize) {
+        let track = {
+            let mut q = self.queue.lock();
+            let Some(t) = q.tracks.get(index).cloned() else {
+                return;
+            };
+            q.index = Some(index);
+            t
+        };
+        if let Some(e) = &track.error {
+            let _ = self.events.send(EngineEvent::PlaybackError {
+                message: format!("{}: {e}", track.title),
+            });
+            return;
+        }
+        match LocalFileSource::open_range(&track.path, track.start, track.end) {
+            Ok(src) => {
+                self.player.load(Box::new(src), track.start, true);
+                if let Some(a) = self.analysis_for(&track.path) {
+                    self.player.set_analysis(Some(a));
+                } else {
+                    self.analyze_soon(&track.path, true);
+                }
+                let _ = self
+                    .events
+                    .send(EngineEvent::TrackChanged { index: Some(index) });
+            }
+            Err(e) => {
+                let _ = self.events.send(EngineEvent::PlaybackError {
+                    message: format!("{}: {e}", track.title),
+                });
+            }
+        }
+    }
+
+    pub fn toggle(&self) {
+        match self.player.state() {
+            PlayState::Playing => self.player.pause(),
+            PlayState::Paused => self.player.play(),
+            PlayState::Stopped => {
+                let idx = self.queue.lock().index.unwrap_or(0);
+                self.play_index(idx);
+            }
+        }
+    }
+
+    pub fn next(&self) {
+        let n = {
+            let q = self.queue.lock();
+            q.index.map_or(0, |i| i + 1)
+        };
+        if n < self.queue.lock().tracks.len() {
+            self.play_index(n);
+        }
+    }
+
+    pub fn prev(&self) {
+        // Restart the track unless we are at its very beginning.
+        if self.status().position > 3.0 {
+            self.seek(0.0);
+            return;
+        }
+        let i = self.queue.lock().index.unwrap_or(0);
+        self.play_index(i.saturating_sub(1));
+    }
+
+    /// Seek within the current track (seconds from its start).
+    pub fn seek(&self, secs: f64) {
+        let start = {
+            let q = self.queue.lock();
+            q.index
+                .and_then(|i| q.tracks.get(i))
+                .map_or(0.0, |t| t.start)
+        };
+        self.player.seek(start + secs.max(0.0));
+    }
+
+    // ---- settings --------------------------------------------------------
+
+    pub fn set_params(&self, p: FeelParams) {
+        self.player.set_params(p);
+    }
+
+    pub fn params(&self) -> FeelParams {
+        self.player.params()
+    }
+
+    pub fn set_volume(&self, v: f32) {
+        self.player.shared.volume.set(v.clamp(0.0, 1.0));
+    }
+
+    pub fn set_offset_ms(&self, ms: f32) {
+        self.player.shared.offset_ms.set(ms.clamp(-500.0, 500.0));
+    }
+
+    pub fn device_cmd(&self, c: DeviceCmd) {
+        self.device.send(c);
+    }
+
+    pub fn device_status(&self) -> DeviceStatus {
+        self.device.status()
+    }
+
+    // ---- snapshots -------------------------------------------------------
+
+    pub fn status(&self) -> PlayerStatus {
+        let sh = &self.player.shared;
+        let (track, index) = {
+            let q = self.queue.lock();
+            (q.index.and_then(|i| q.tracks.get(i)).cloned(), q.index)
+        };
+        let start = track.as_ref().map_or(0.0, |t| t.start);
+        let duration = track
+            .as_ref()
+            .and_then(|t| t.duration)
+            .unwrap_or_else(|| sh.duration.get() - start);
+        let position = (self.player.position() - start).clamp(0.0, duration.max(0.0));
+        let analysis = track.as_ref().and_then(|t| {
+            self.results
+                .lock()
+                .get(&t.path)
+                .map(|(a, c)| AnalysisSummary::of(a, *c))
+        });
+        let analyzing = track
+            .as_ref()
+            .is_some_and(|t| self.running_job.lock().as_deref() == Some(t.path.as_path()));
+        let st = &sh.stats;
+        PlayerStatus {
+            state: self.player.state(),
+            position,
+            duration,
+            index,
+            track,
+            volume: sh.volume.get(),
+            offset_ms: sh.offset_ms.get(),
+            analysis,
+            analyzing,
+            stats: Stats {
+                music_underruns: st.music_underruns.load(Ordering::Relaxed),
+                haptic_underruns: st.haptic_underruns.load(Ordering::Relaxed),
+                music_callbacks: st.music_callbacks.load(Ordering::Relaxed),
+                haptic_callbacks: st.haptic_callbacks.load(Ordering::Relaxed),
+                sync_error_ms: st.sync_error_ms.get(),
+                drift_ppm: st.drift_ppm.get(),
+                resyncs: st.resyncs.load(Ordering::Relaxed),
+                music_rate: sh.music_rate.load(Ordering::Relaxed),
+                music_device: self.player.music_device_name().map(str::to_owned),
+                controller_stream: sh.controller_active.load(Ordering::Relaxed),
+            },
+        }
+    }
+
+    pub fn meters(&self) -> MeterFrame {
+        let m = &self.player.shared.meters;
+        MeterFrame {
+            out_l: m.out_l.get(),
+            out_r: m.out_r.get(),
+            sub: m.sub.get(),
+            bass: m.bass.get(),
+            kick: m.kick.get(),
+            music_l: m.music_l.get(),
+            music_r: m.music_r.get(),
+            limiter_db: m.limiter_db.get(),
+            auto_gain_db: m.auto_gain_db.get(),
+            position: self.player.position(),
+        }
+    }
+}

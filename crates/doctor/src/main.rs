@@ -55,6 +55,25 @@ enum Cmd {
     File { path: std::path::PathBuf },
     /// Run the pre-playback analysis on a file and print the summary.
     Analyze { paths: Vec<std::path::PathBuf> },
+    /// Play a file through the full engine (music + haptics) and log stats.
+    Play {
+        path: std::path::PathBuf,
+        #[arg(long, default_value_t = 15.0)]
+        secs: f32,
+        #[arg(long, default_value_t = 0.0)]
+        start: f64,
+        /// subwoofer, beat or hybrid
+        #[arg(long, default_value = "subwoofer")]
+        mode: String,
+        /// punchy, deep, rumble or clean
+        #[arg(long, default_value = "punchy")]
+        preset: String,
+        #[arg(long, default_value_t = 0.35)]
+        volume: f32,
+        /// audio, rumble or off
+        #[arg(long, default_value = "audio")]
+        path_mode: String,
+    },
     /// Print input reports (buttons, triggers, battery) for a few seconds.
     Input {
         #[arg(long, default_value_t = 5.0)]
@@ -124,6 +143,15 @@ fn main() -> Result<()> {
         }),
         Cmd::Input { secs } => input(secs),
         Cmd::File { path } => file_info(&path),
+        Cmd::Play {
+            path,
+            secs,
+            start,
+            mode,
+            preset,
+            volume,
+            path_mode,
+        } => play(&path, secs, start, &mode, &preset, volume, &path_mode),
         Cmd::Analyze { paths } => {
             for p in paths {
                 analyze(&p)?;
@@ -131,6 +159,99 @@ fn main() -> Result<()> {
             Ok(())
         }
     }
+}
+
+fn play(
+    path: &std::path::Path,
+    secs: f32,
+    start: f64,
+    mode: &str,
+    preset: &str,
+    volume: f32,
+    path_mode: &str,
+) -> Result<()> {
+    use engine::device::{DeviceCmd, HapticsPath};
+    use engine::feel::{FeelMode, Preset};
+    let cache = std::env::temp_dir().join("music-haptics-doctor-cache");
+    let eng = engine::Engine::new(cache)?;
+    let hp = match path_mode {
+        "rumble" => HapticsPath::Rumble,
+        "off" => HapticsPath::Off,
+        _ => HapticsPath::Audio,
+    };
+    eng.device_cmd(DeviceCmd::SetPath(hp));
+    let mut p = eng.params();
+    p.mode = match mode {
+        "beat" => FeelMode::Beat,
+        "hybrid" => FeelMode::Hybrid,
+        _ => FeelMode::Subwoofer,
+    };
+    p.sub = match preset {
+        "deep" => Preset::Deep,
+        "rumble" => Preset::Rumble,
+        "clean" => Preset::Clean,
+        _ => Preset::Punchy,
+    }
+    .params();
+    eng.set_params(p);
+    eng.set_volume(volume);
+    let tracks = engine::library::scan_file(path, &std::env::temp_dir());
+    println!("track: {} ({:?})", tracks[0].title, tracks[0].error);
+    // Give the controller thread a moment to connect and open its stream.
+    std::thread::sleep(Duration::from_millis(2500));
+    eng.set_queue(tracks, Some(0));
+    if start > 0.0 {
+        std::thread::sleep(Duration::from_millis(300));
+        eng.seek(start);
+    }
+    let t0 = Instant::now();
+    let mut worst_sync = 0.0f32;
+    while t0.elapsed().as_secs_f32() < secs {
+        std::thread::sleep(Duration::from_millis(1000));
+        let s = eng.status();
+        let d = eng.device_status();
+        let m = eng.meters();
+        if t0.elapsed().as_secs_f32() > 3.0 {
+            worst_sync = worst_sync.max(s.stats.sync_error_ms.abs());
+        }
+        println!(
+            "{:5.1}s {:?} pos {:6.2}/{:.0} | underruns music {} haptic {} | sync {:+.2} ms drift {:+.0} ppm resyncs {} | ctrl {} stream {} batt {:?} | out L{:.2} R{:.2} sub {:.2} kick {:.2} | AG {:+.1} dB lim {:.1} dB | {}",
+            t0.elapsed().as_secs_f32(),
+            s.state,
+            s.position,
+            s.duration,
+            s.stats.music_underruns,
+            s.stats.haptic_underruns,
+            s.stats.sync_error_ms,
+            s.stats.drift_ppm,
+            s.stats.resyncs,
+            d.connected,
+            d.haptic_stream,
+            d.battery,
+            m.out_l,
+            m.out_r,
+            m.sub,
+            m.kick,
+            m.auto_gain_db,
+            m.limiter_db,
+            s.analysis
+                .map(|a| format!("{:.1} BPM", a.tempo))
+                .unwrap_or("analysing".into())
+        );
+    }
+    let s = eng.status();
+    println!(
+        "summary: music underruns {}, haptic underruns {}, worst sync error after lock {:.2} ms, music device {:?} @ {} Hz, controller stream {}",
+        s.stats.music_underruns,
+        s.stats.haptic_underruns,
+        worst_sync,
+        s.stats.music_device,
+        s.stats.music_rate,
+        s.stats.controller_stream
+    );
+    eng.player.stop();
+    std::thread::sleep(Duration::from_millis(300));
+    Ok(())
 }
 
 fn analyze(path: &std::path::Path) -> Result<()> {

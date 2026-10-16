@@ -4,9 +4,15 @@ pub mod analysis;
 pub mod cache;
 pub mod clock;
 pub mod decode;
+pub mod device;
 pub mod dsp;
+pub mod engine;
 pub mod feel;
+pub mod library;
+pub mod lights;
 pub mod player;
 pub mod resample;
 pub mod source;
 pub mod testsignals;
+
+pub use engine::{Engine, EngineEvent, MeterFrame, PlayerStatus};

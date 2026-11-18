@@ -18,8 +18,9 @@ if [[ $# -ne 2 ]]; then
 fi
 NEW_NAME="$1"
 NEW_ID="$2"
-OLD_NAME="music-haptics"
-OLD_ID="dev.emir.musichaptics"
+OLD_NAME="PalmSong"
+OLD_SLUG="palmsong"
+OLD_ID="dev.emir.palmsong"
 SLUG=$(echo "$NEW_NAME" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+|-+$//g')
 if [[ -z "$SLUG" ]]; then
   echo "name must contain letters or digits" >&2
@@ -48,10 +49,10 @@ for f in README.md TESTING.md docs/ARCHITECTURE.md; do
   replace "$f" "$OLD_ID" "$NEW_ID"
 done
 # Package names (slug).
-replace package.json "\"name\": \"$OLD_NAME\"" "\"name\": \"$SLUG\""
-replace src-tauri/Cargo.toml "name = \"$OLD_NAME\"" "name = \"$SLUG\""
+replace package.json "\"name\": \"$OLD_SLUG\"" "\"name\": \"$SLUG\""
+replace src-tauri/Cargo.toml "name = \"$OLD_SLUG\"" "name = \"$SLUG\""
 
 echo "Renamed to \"$NEW_NAME\" ($SLUG, $NEW_ID)."
 echo "Remaining mentions of the old name:"
-grep -rn --exclude-dir={node_modules,target,dist,.git,testdata} -e "$OLD_NAME" -e "$OLD_ID" . | grep -v "tools/rename.sh" || echo "  none"
+grep -rn --exclude-dir={node_modules,target,dist,.git,testdata} -e "$OLD_NAME" -e "$OLD_ID" . | grep -v -e "tools/rename.sh" -e "docs/PROGRESS.md" -e "docs/DECISIONS.md" || echo "  none"
 echo "Next: cargo build -p $SLUG, then pnpm tauri build."

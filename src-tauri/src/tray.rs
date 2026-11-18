@@ -52,7 +52,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<TrayIcon> {
     TrayIconBuilder::with_id(TRAY_ID)
         .icon(icon())
         .icon_as_template(true)
-        .tooltip("music-haptics")
+        .tooltip("PalmSong")
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, ev| match ev.id().as_ref() {

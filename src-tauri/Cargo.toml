@@ -1,5 +1,5 @@
 [package]
-name = "music-haptics"
+name = "palmsong"
 description = "Feel your music through a DualSense-compatible controller"
 version.workspace = true
 edition.workspace = true

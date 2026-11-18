@@ -1,4 +1,4 @@
-# music-haptics
+# PalmSong
 
 Feel your music in your hands. This macOS app plays your local music files and turns them into haptics on a controller plugged in over USB: the voice-coil actuators, the adaptive triggers and the lightbar. Works with DualSense controllers.
 
@@ -26,7 +26,7 @@ pnpm install
 pnpm tauri dev
 ```
 
-Release build. The result is `target/release/bundle/macos/music-haptics.app` (ad-hoc signed):
+Release build. The result is `target/release/bundle/macos/PalmSong.app` (ad-hoc signed):
 
 ```bash
 pnpm tauri build
@@ -90,7 +90,7 @@ cargo bench -p engine
 
 ## Renaming
 
-`music-haptics` is a placeholder name. To rename everything (product name, window titles, package names, bundle identifier):
+`PalmSong` is a placeholder name. To rename everything (product name, window titles, package names, bundle identifier):
 
 ```bash
 tools/rename.sh "New Name" com.example.newname
@@ -98,7 +98,7 @@ tools/rename.sh "New Name" com.example.newname
 
 ## Intel Macs
 
-A universal (Intel + Apple silicon) build has been tested and works. Its result is `target/universal-apple-darwin/release/bundle/macos/music-haptics.app`:
+A universal (Intel + Apple silicon) build has been tested and works. Its result is `target/universal-apple-darwin/release/bundle/macos/PalmSong.app`:
 
 ```bash
 pnpm tauri build --target universal-apple-darwin

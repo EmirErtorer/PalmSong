@@ -11,10 +11,13 @@ pub mod feel;
 pub mod game;
 pub mod library;
 pub mod lights;
+pub mod palette;
 pub mod player;
 pub mod resample;
 pub mod session;
+pub mod song;
 pub mod source;
 pub mod testsignals;
+pub mod wav;
 
 pub use engine::{Engine, EngineEvent, MeterFrame, PlayerStatus};

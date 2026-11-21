@@ -1,0 +1,13 @@
+# ONNX Runtime's prebuilt Core ML code calls `__isPlatformVersionAtLeast`,
+# which lives in clang's runtime library. Rust links with -nodefaultlibs, so
+# ask the linker to add that runtime explicitly.
+[target.aarch64-apple-darwin]
+rustflags = ["-C", "link-arg=-fapple-link-rtlib"]
+
+[target.x86_64-apple-darwin]
+rustflags = ["-C", "link-arg=-fapple-link-rtlib"]
+
+# Matches the app's minimum macOS (tauri.conf.json) and the prebuilt
+# ONNX Runtime, so the linker doesn't warn about mixed targets.
+[env]
+MACOSX_DEPLOYMENT_TARGET = "13.4"

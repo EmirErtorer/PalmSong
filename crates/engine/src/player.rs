@@ -25,6 +25,7 @@ use crossbeam_channel::{Receiver, Sender, select};
 use rtrb::{Consumer, Producer, RingBuffer};
 
 use crate::analysis::Analysis;
+use crate::song::SongMap;
 use crate::clock::{AtomicF32, AtomicF64, MusicClock, now_ns};
 use crate::dsp::{Fade, soft_clip};
 use crate::feel::{FeelEngine, FeelParams, FxKind};
@@ -67,6 +68,8 @@ pub struct Meters {
     pub auto_gain_db: AtomicF32,
     pub music_l: AtomicF32,
     pub music_r: AtomicF32,
+    /// Song mode melody voice level.
+    pub voice: AtomicF32,
 }
 
 #[derive(Default)]
@@ -97,6 +100,8 @@ pub struct Shared {
     pub offset_ms: AtomicF32,
     pub params: ArcSwap<FeelParams>,
     pub analysis: ArcSwapOption<Analysis>,
+    /// The song map (stems, melody) once it's built, for Song mode.
+    pub song: ArcSwapOption<SongMap>,
     pub meters: Meters,
     pub stats: Stats,
     pub music_rate: AtomicU32,
@@ -137,6 +142,7 @@ impl Shared {
             offset_ms: AtomicF32::new(0.0),
             params: ArcSwap::from_pointee(FeelParams::default()),
             analysis: ArcSwapOption::empty(),
+            song: ArcSwapOption::empty(),
             meters: Meters::default(),
             stats: Stats::default(),
             music_rate: AtomicU32::new(48_000),
@@ -515,6 +521,8 @@ impl HapticCore {
         }
         let eof = sh.eof.load(Ordering::Acquire);
         let a = analysis.as_deref();
+        let song = sh.song.load();
+        let song = song.as_deref();
         let mut done = 0;
         let mut underrun = false;
         while done < frames {
@@ -544,6 +552,7 @@ impl HapticCore {
                 t0,
                 &params,
                 a,
+                song,
             );
             if sh.haptic_mute.load(Ordering::Relaxed) {
                 self.out_block[..n].fill([0.0, 0.0]);
@@ -569,6 +578,7 @@ impl HapticCore {
         mt.sub.set(m.sub);
         mt.bass.set(m.bass);
         mt.kick.set(m.kick);
+        mt.voice.set(m.voice);
         mt.limiter_db.set(m.limiter_db);
         mt.auto_gain_db.set(m.auto_gain_db);
         sh.haptic_silent
@@ -577,7 +587,7 @@ impl HapticCore {
 
     fn decay_meters(&self) {
         let m = &self.shared.meters;
-        for a in [&m.out_l, &m.out_r, &m.sub, &m.bass, &m.kick] {
+        for a in [&m.out_l, &m.out_r, &m.sub, &m.bass, &m.kick, &m.voice] {
             a.set(a.get() * 0.85);
         }
     }
@@ -900,6 +910,7 @@ impl Player {
 
     pub fn load(&self, source: Box<dyn AudioSource>, start: f64, play: bool) {
         self.shared.analysis.store(None);
+        self.shared.song.store(None);
         let _ = self.tx.send(FeederCmd::Load {
             source,
             start,
@@ -909,6 +920,10 @@ impl Player {
 
     pub fn set_analysis(&self, a: Option<Arc<Analysis>>) {
         self.shared.analysis.store(a);
+    }
+
+    pub fn set_song(&self, s: Option<Arc<SongMap>>) {
+        self.shared.song.store(s);
     }
 
     pub fn play(&self) {

@@ -56,6 +56,7 @@ function Panel() {
             { value: "subwoofer", label: "Subwoofer" },
             { value: "beat", label: "Beat" },
             { value: "hybrid", label: "Hybrid" },
+            { value: "song", label: "Song" },
           ]}
           onChange={(mode) => updateParams((x) => ({ ...x, mode }))}
         />

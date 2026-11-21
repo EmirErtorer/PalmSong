@@ -66,8 +66,8 @@ export function useStore<T>(select: (s: AppState) => T): T {
 
 /** Latest meters plus smoothed copies for drawing. */
 export const meters: { raw: MeterFrame; smooth: MeterFrame; at: number } = {
-  raw: { out_l: 0, out_r: 0, sub: 0, bass: 0, kick: 0, music_l: 0, music_r: 0, limiter_db: 0, auto_gain_db: 0, position: 0 },
-  smooth: { out_l: 0, out_r: 0, sub: 0, bass: 0, kick: 0, music_l: 0, music_r: 0, limiter_db: 0, auto_gain_db: 0, position: 0 },
+  raw: { out_l: 0, out_r: 0, sub: 0, bass: 0, kick: 0, music_l: 0, music_r: 0, limiter_db: 0, auto_gain_db: 0, voice: 0, position: 0 },
+  smooth: { out_l: 0, out_r: 0, sub: 0, bass: 0, kick: 0, music_l: 0, music_r: 0, limiter_db: 0, auto_gain_db: 0, voice: 0, position: 0 },
   at: 0,
 };
 

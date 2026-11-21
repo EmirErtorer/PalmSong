@@ -1,7 +1,9 @@
 // Mirrors of the Rust types sent over Tauri. Field names follow serde:
 // engine structs are snake_case, app-level payloads camelCase.
 
-export type FeelMode = "subwoofer" | "beat" | "hybrid";
+export type FeelMode = "subwoofer" | "beat" | "hybrid" | "song";
+export type Hand = "left" | "right";
+export type SongFocus = "all" | "voice" | "bass" | "drums";
 export type Preset = "punchy" | "deep" | "rumble" | "clean";
 export type PlayState = "playing" | "paused" | "stopped";
 export type HapticsPath = "audio" | "rumble" | "off";
@@ -26,12 +28,26 @@ export interface BeatParams {
   intensity: number;
 }
 
+export interface SongParams {
+  voice: number;
+  bass: number;
+  drums: number;
+  rich: boolean;
+  melody_hand: Hand;
+  focus: SongFocus;
+  steps: number;
+  low_hz: number;
+  high_hz: number;
+}
+
 export interface FeelParams {
   mode: FeelMode;
   master: number;
   sub: SubwooferParams;
   beat: BeatParams;
   hybrid_bed: number;
+  /** Song mode settings; the engine fills in defaults when missing. */
+  song?: SongParams;
 }
 
 export interface LightSettings {
@@ -87,6 +103,16 @@ export interface Track {
   error: string | null;
 }
 
+export interface SongSummary {
+  voiced: number;
+  notes: number;
+  low: number;
+  high: number;
+  drum_hits: number;
+  build_secs: number;
+  cached: boolean;
+}
+
 export interface AnalysisSummary {
   tempo: number;
   beats: number;
@@ -121,6 +147,8 @@ export interface PlayerStatus {
   offset_ms: number;
   analysis: AnalysisSummary | null;
   analyzing: boolean;
+  song: SongSummary | null;
+  song_building: boolean;
   stats: EngineStats;
 }
 
@@ -153,6 +181,7 @@ export interface MeterFrame {
   music_r: number;
   limiter_db: number;
   auto_gain_db: number;
+  voice: number;
   position: number;
 }
 
@@ -178,7 +207,10 @@ export type EngineEvent =
   | { type: "analysisProgress"; path: string; progress: number }
   | { type: "analysisReady"; path: string; summary: AnalysisSummary }
   | { type: "analysisFailed"; path: string; message: string }
-  | { type: "playbackError"; message: string };
+  | { type: "playbackError"; message: string }
+  | { type: "songProgress"; path: string; stage: string; progress: number }
+  | { type: "songReady"; path: string; summary: SongSummary }
+  | { type: "songFailed"; path: string; message: string };
 
 export const PRESETS: Record<Preset, SubwooferParams> = {
   punchy: { intensity: 0.85, punch: 0.8, depth: 0.55, crossover: 110, smoothness: 0.3, width: 1, mono: false },

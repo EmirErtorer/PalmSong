@@ -59,6 +59,8 @@ const player = (): PlayerStatus => ({
   offset_ms: settings.offsetMs,
   analysis: { tempo: 129.1, beats: 507, kicks: 871, snares: 816, hats: 296, drops: [11.1], bass_loudness: 0.162, cached: true },
   analyzing: false,
+  song: null,
+  song_building: false,
   stats: {
     music_underruns: 0,
     haptic_underruns: 0,
@@ -191,6 +193,7 @@ export function installMock() {
       music_r: out,
       limiter_db: 0,
       auto_gain_db: 1.8,
+      voice: 0,
       position,
     });
   }, 1000 / 60);

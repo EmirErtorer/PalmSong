@@ -28,7 +28,7 @@ const PRESET_INFO: Record<Preset, { name: string; desc: string; glyph: string }>
   clean: { name: "Clean", desc: "Tight and subtle", glyph: "M2 12h6l2-4 2 4h12" },
 };
 
-const MODE_TITLE: Record<FeelMode, string> = { subwoofer: "Subwoofer", beat: "Beat", hybrid: "Hybrid" };
+const MODE_TITLE: Record<FeelMode, string> = { subwoofer: "Subwoofer", beat: "Beat", hybrid: "Hybrid", song: "Song" };
 
 function Readouts() {
   const player = useStore((s) => s.player);
@@ -243,7 +243,9 @@ export function FeelView() {
                 ? "Your music's bass, in your hands."
                 : mode === "beat"
                   ? "Designed hits for every kick, snare and hat."
-                  : "A soft bass bed with beat hits on top."}
+                  : mode === "hybrid"
+                    ? "A soft bass bed with beat hits on top."
+                    : "The voice's melody in one hand, the bass in the other, drums in both."}
             </div>
           </div>
           <Segmented
@@ -255,6 +257,7 @@ export function FeelView() {
               { value: "subwoofer", label: "Subwoofer" },
               { value: "beat", label: "Beat" },
               { value: "hybrid", label: "Hybrid" },
+              { value: "song", label: "Song" },
             ]}
             onChange={(m) => updateParams((p) => ({ ...p, mode: m }))}
           />

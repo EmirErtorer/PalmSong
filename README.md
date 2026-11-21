@@ -2,6 +2,9 @@
 
 Feel your music in your hands. This macOS app plays your local music files and turns them into haptics on a controller plugged in over USB: the voice-coil actuators, the adaptive triggers and the lightbar. Works with DualSense controllers.
 
+The goal is a music experience that Deaf and hard-of-hearing people can feel: the melody, the voice and the shape of a song, not only its bass. See the [deaf-first plan](docs/DEAF-FIRST-PLAN.md).
+
+- **Song** (new, in development): the song is split into voice, drums, bass and other with a machine-learning model, and the voice's melody is tracked. You feel the melody in one hand as a tone that rises and falls with the singing, the bass in the other hand, and drum hits as taps in both. See [Song mode](#song-mode) below.
 - **Subwoofer** (default): the bass of whatever you play, tuned for the actuators. It uses a steep crossover, moves sub-bass up an octave into the range the coils feel best, keeps kicks punchy, and evens out loudness from song to song. There are six live controls and four presets (Punchy, Deep, Rumble, Clean).
 - **Beat**: designed hits for every kick, snare and hi-hat the analysis finds, panned left and right.
 - **Hybrid**: a soft bass bed with beat hits on top.
@@ -13,7 +16,7 @@ It plays MP3 (MPEG-1/2/2.5, CBR/VBR, gapless), FLAC (8–32-bit, any sample rate
 
 ## Requirements
 
-- macOS 13 or newer on Apple silicon. The code also builds for Intel; see the end of this file.
+- macOS 13.4 or newer on Apple silicon. The code also builds for Intel; see the end of this file.
 - The controller connected with a **USB-C data cable**. Bluetooth has no audio channel, so it can't carry the HD haptics.
 - To build: Rust (stable), Node 20+ and pnpm. Xcode Command Line Tools are needed for the Tauri bundler.
 
@@ -55,6 +58,12 @@ cargo run -p doctor --release -- report
 | `chart <path>` | prints game chart statistics per difficulty |
 | `play <path>` | plays the song with haptics and prints sync and underrun stats each second |
 | `game <path>` | runs a short game session without the UI |
+| `model fetch` | downloads and checks the stem separation model (166 MB, needed for Song mode) |
+| `stems <path>` | splits a file into drums, bass, other and vocals WAVs (`--start`, `--secs`, `--out`) |
+| `song <path>` | builds the song map, prints the melody as text, and with `--export <folder>` writes haptic renders and a chart |
+| `melody <path>` | tracks the melody of a file (for example a vocal stem) and writes it as CSV |
+| `palette list` | lists the tactile palette; `palette play`, `palette render` and `palette test` are in [docs/PALETTE.md](docs/PALETTE.md) |
+| `play <path> --mode song` | plays a file in Song mode (`--focus voice`, `--melody-hand left`, `--rich`) |
 
 ## Tests
 
@@ -76,6 +85,26 @@ cargo bench -p engine
 
 `cargo bench` measures analysis speed.
 
+## Song mode
+
+Song mode needs the stem separation model once. It's HT-Demucs (Meta's Demucs v4) exported to ONNX by StemSplit, 166 MB, downloaded from a pinned revision and checked against its SHA-256. The export is published under MIT; check the licence of the original weights before shipping the app publicly (see [decisions](docs/DECISIONS.md)):
+
+```bash
+cargo run -p doctor --release -- model fetch
+```
+
+It ends with `model ready:` and the path (`~/Library/Application Support/dev.emir.palmsong/models/`).
+
+The first time a song plays in Song mode, the app builds its **song map** in the background: it separates the stems, tracks the melody on the vocal stem, finds drum hits on the drum stem, and caches the result. That takes about a third of the song's length on an M3 (70 s for a 4-minute song). Until it's ready, Song plays like Hybrid. After that it loads instantly.
+
+To check a song without a controller:
+
+```bash
+cargo run -p doctor --release -- song "path/to/song.flac" --export song-out
+```
+
+`song-out/` then holds `haptics-song.wav` (left hand = left channel, right hand = right channel) for 30 seconds from 0:30 (`--plot-from` picks another start), the same stretch in Subwoofer mode for comparison, `notes.csv` for the whole song, and `song-map.svg`, a chart of the melody with the felt frequency, drum hits and stem activity. The haptic signals sit between 40 and 300 Hz, so you can also listen to them on headphones at a low volume.
+
 ## Project layout
 
 | Path | What |
@@ -85,7 +114,7 @@ cargo bench -p engine
 | `crates/doctor` | Hardware check CLI |
 | `src-tauri` | The app shell: commands, menu-bar panel, settings, library, scores |
 | `src` | The UI (React, Motion, PixiJS) |
-| `docs/` | [Architecture](docs/ARCHITECTURE.md), [decisions](docs/DECISIONS.md), [hardware notes](docs/NOTES.md), [protocol](docs/PROTOCOL.md) |
+| `docs/` | [Deaf-first plan](docs/DEAF-FIRST-PLAN.md), [tactile palette](docs/PALETTE.md), [architecture](docs/ARCHITECTURE.md), [decisions](docs/DECISIONS.md), [hardware notes](docs/NOTES.md), [protocol](docs/PROTOCOL.md) |
 | `TESTING.md` | Manual test plan |
 
 ## Renaming
@@ -98,7 +127,7 @@ tools/rename.sh "New Name" com.example.newname
 
 ## Intel Macs
 
-A universal (Intel + Apple silicon) build has been tested and works. Its result is `target/universal-apple-darwin/release/bundle/macos/PalmSong.app`:
+A universal (Intel + Apple silicon) build was tested before Song mode added ONNX Runtime; it hasn't been re-tested since. Its result is `target/universal-apple-darwin/release/bundle/macos/PalmSong.app`:
 
 ```bash
 pnpm tauri build --target universal-apple-darwin

@@ -21,13 +21,15 @@ The Rust side owns audio, haptics, timing and input. The UI never sits in a timi
   ClickSource, later     └───────────────────────────────────────┘                  │ (track time ↔ host time)
   LiveTapSource)                         │                                          ▼
                                          └────haptic ring (48 kHz)──▶ HapticCore ◀── reads clock, PI-locks
-                                                                       │ FeelEngine (Subwoofer/Beat/Hybrid + game fx)
+                                                                       │ FeelEngine (Subwoofer/Beat/Hybrid/Song + game fx)
                                                        controller callback (4 ch, writes ch 3/4)
                                                        or the virtual sink thread when no controller
 
  controller thread: HID hot-plug, haptics enable every 1 s, rumble fallback, lights/triggers at 60 Hz,
                     input reports timestamped on arrival → game session
  analysis worker:   decode → 48 kHz → features → onsets/beats/sections, cached by file hash
+ song-map worker:   (Song mode only) decode → 44.1 kHz → HT-Demucs stems → melody, drum hits, low-rate
+                    bass stem, stem activity; cached by file hash; current and next track only
  queue watcher:     advances the queue when a track ends
  ui emitter (app):  meters every 8 ms, status every 240 ms, engine/game events
  game session:      judges input on the music timeline, drives haptic fx, triggers, lightbar
@@ -80,6 +82,32 @@ Back end, working on the per-hop features:
 - Loudness percentiles for auto-gain.
 
 The result is about 300 KB per song, cached with postcard under the app cache dir and keyed by BLAKE3 of the file contents.
+
+## Song map and Song mode
+
+`engine::song` builds a song map per file, offline, once:
+
+- `stems::Separator` runs HT-Demucs (ONNX Runtime through the `ort` crate, CPU) on 7.8 s windows of 44.1 kHz stereo with a quarter overlap and linear cross-fades, after normalising the whole song by its mono mean and deviation as the Demucs command line does. `separate_streaming` hands finished samples to a sink in order, so memory stays at one window whatever the song's length.
+- The sink keeps:
+  - the vocal stem (mono, 44.1 kHz) for the melody;
+  - the bass stem resampled to 2 kHz mono, stored as i16 (about 1 MB for 4 minutes);
+  - the drum stem resampled to 48 kHz and fed to the existing `Analyzer`, whose onsets become the song's drum hits, then gated by the drum stem's activity so bleed doesn't count;
+  - per-stem RMS at 100 Hz, stored as 0..255 activity.
+- `melody::track` is pYIN: YIN difference function by FFT on 2048-sample frames every 10 ms, Beta(2, 18) threshold prior with Boltzmann trough weights, then Viterbi over 20-cent bins × voiced/unvoiced with triangular pitch transitions and a 1% voicing switch. The vocal stem's level gates voicing. The result is cleaned (runs under 50 ms dropped, 5-frame median), then split into notes at voicing gaps, held pitch changes (> 0.7 semitone for 40 ms) and re-attacks (level dips). Short notes merge into their closest neighbour, and legato neighbours under half a semitone apart join.
+- `SongCache` stores the map with postcard next to the analysis cache, keyed by the file hash plus `SONG_VERSION`.
+
+`FeelEngine` in Song mode (when the map is there; otherwise it plays like Hybrid):
+
+```
+bass stem @ 2 kHz ─interp─▶ Subwoofer chain ──▶ bass hand ×1, melody hand ×0.2 (Rich 0.35)
+melody notes + contour ──▶ MelodyVoice: pitch = note (60%) + contour (40%, within ±2 st of the note)
+                           singing range (≥ 8 st) → 70–280 Hz, log glide 12 ms, gate 8/60 ms,
+                           level 0.45 + 0.55·√level, 30 ms accent on attacks ──▶ melody hand
+drum hits (drum stem) ──▶ Tap (kick) / Click (snare) / Hat (Rich only) voices ──▶ both hands
+each hand ──▶ its own lookahead limiter (a loud bass never ducks the melody) ──▶ fade ──▶ soft clip
+```
+
+Focus routes one layer to both hands (Voice, Bass or Drums) for learning.
 
 ## Game
 

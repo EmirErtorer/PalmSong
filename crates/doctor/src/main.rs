@@ -13,6 +13,10 @@ use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use dualsense::{HidApi, OutputState, Transport, UsbHid, VibrationMode, triggers};
 use engine::testsignals::{RATE, TestSignal};
 
+mod palette_cmd;
+mod song_cmds;
+mod song_render;
+
 #[derive(Parser)]
 #[command(about = "Controller hardware checks")]
 struct Cli {
@@ -72,9 +76,22 @@ enum Cmd {
         secs: f32,
         #[arg(long, default_value_t = 0.0)]
         start: f64,
-        /// subwoofer, beat or hybrid
+        /// subwoofer, beat, hybrid or song
         #[arg(long, default_value = "subwoofer")]
         mode: String,
+        /// Song mode: right or left (the hand that carries the melody)
+        #[arg(long, default_value = "right")]
+        melody_hand: String,
+        /// Song mode: all, voice, bass or drums
+        #[arg(long, default_value = "all")]
+        focus: String,
+        /// Song mode: add hi-hats and more bass in the melody hand
+        #[arg(long)]
+        rich: bool,
+        /// Song mode: don't build the song map first; let the engine build it
+        /// in the background (as the app does) and play like Hybrid meanwhile.
+        #[arg(long)]
+        no_prebuild: bool,
         /// punchy, deep, rumble or clean
         #[arg(long, default_value = "punchy")]
         preset: String,
@@ -84,6 +101,69 @@ enum Cmd {
         #[arg(long, default_value = "audio")]
         path_mode: String,
     },
+    /// Stem separation model: status, fetch (download and verify) or verify.
+    Model {
+        #[arg(default_value = "status")]
+        action: String,
+    },
+    /// Split a file into drums, bass, other and vocals and write them as WAVs.
+    Stems {
+        path: std::path::PathBuf,
+        #[arg(long, default_value = "stems-out")]
+        out: std::path::PathBuf,
+        #[arg(long, default_value_t = 0.0)]
+        start: f64,
+        /// Seconds to separate (0 = the whole file).
+        #[arg(long, default_value_t = 0.0)]
+        secs: f64,
+        /// cpu (default) or coreml (slower for this model today)
+        #[arg(long, default_value = "cpu")]
+        backend: String,
+    },
+    /// Build (or load) the song map: melody, drum hits, bass stem, activity.
+    Song {
+        path: std::path::PathBuf,
+        #[arg(long, default_value = "cpu")]
+        backend: String,
+        /// Ignore the cache and build again.
+        #[arg(long)]
+        rebuild: bool,
+        /// Text plot of the melody from this time (s).
+        #[arg(long, default_value_t = 30.0)]
+        plot_from: f64,
+        /// Seconds to plot (0 = no plot).
+        #[arg(long, default_value_t = 12.0)]
+        plot_secs: f64,
+        /// Write notes, plots and haptic renders to this folder.
+        #[arg(long)]
+        export: Option<std::path::PathBuf>,
+        /// Song mode for the renders: right or left
+        #[arg(long, default_value = "right")]
+        melody_hand: String,
+        /// Song mode for the renders: all, voice, bass or drums
+        #[arg(long, default_value = "all")]
+        focus: String,
+        #[arg(long)]
+        rich: bool,
+    },
+    /// The tactile palette: list, play <name|group|all>, render <folder>, or
+    /// test name|same|pitch (interactive, needs the controller).
+    Palette {
+        #[arg(default_value = "list")]
+        action: String,
+        /// Sensation, group, folder or test kind, depending on the action.
+        arg: Option<String>,
+        #[arg(long, default_value_t = 12)]
+        trials: usize,
+        #[arg(long, default_value_t = 1.0)]
+        gain: f32,
+    },
+    /// Track the melody of an audio file (a vocal stem) and write it as CSV.
+    Melody {
+        path: std::path::PathBuf,
+        #[arg(long, default_value = "melody.csv")]
+        out: std::path::PathBuf,
+    },
     /// Print input reports (buttons, triggers, battery) for a few seconds.
     Input {
         #[arg(long, default_value_t = 5.0)]
@@ -92,7 +172,7 @@ enum Cmd {
 }
 
 #[derive(Clone, Copy, ValueEnum, PartialEq, Eq, Debug)]
-enum Path {
+pub(crate) enum Path {
     /// Core Audio 4-channel device, haptics on channels 3/4.
     Audio,
     /// Classic rumble emulation through HID output reports.
@@ -152,16 +232,62 @@ fn main() -> Result<()> {
             Ok(())
         }),
         Cmd::Input { secs } => input(secs),
+        Cmd::Model { action } => song_cmds::model(&action),
+        Cmd::Palette {
+            action,
+            arg,
+            trials,
+            gain,
+        } => palette_cmd::run(&action, arg.as_deref(), trials, gain),
+        Cmd::Melody { path, out } => song_cmds::melody_cmd(&path, &out),
+        Cmd::Stems {
+            path,
+            out,
+            start,
+            secs,
+            backend,
+        } => song_cmds::stems_cmd(&path, &out, start, secs, &backend),
+        Cmd::Song {
+            path,
+            backend,
+            rebuild,
+            plot_from,
+            plot_secs,
+            export,
+            melody_hand,
+            focus,
+            rich,
+        } => {
+            let mut sp = engine::feel::SongParams::default();
+            SongOpts {
+                melody_hand,
+                focus,
+                rich,
+            }
+            .apply(&mut sp);
+            song_cmds::song_cmd(&path, &backend, rebuild, plot_from, plot_secs, export.as_deref(), sp)
+        }
         Cmd::File { path } => file_info(&path),
         Cmd::Play {
             path,
             secs,
             start,
             mode,
+            melody_hand,
+            focus,
+            rich,
+            no_prebuild,
             preset,
             volume,
             path_mode,
-        } => play(&path, secs, start, &mode, &preset, volume, &path_mode),
+        } => {
+            let song = SongOpts {
+                melody_hand,
+                focus,
+                rich,
+            };
+            play(&path, secs, start, &mode, &song, !no_prebuild, &preset, volume, &path_mode)
+        }
         Cmd::Chart { path } => chart(&path),
         Cmd::Game {
             path,
@@ -177,18 +303,52 @@ fn main() -> Result<()> {
     }
 }
 
+pub struct SongOpts {
+    pub melody_hand: String,
+    pub focus: String,
+    pub rich: bool,
+}
+
+impl SongOpts {
+    pub fn apply(&self, p: &mut engine::feel::SongParams) {
+        use engine::feel::{Focus, Hand};
+        p.melody_hand = if self.melody_hand == "left" { Hand::Left } else { Hand::Right };
+        p.focus = match self.focus.as_str() {
+            "voice" => Focus::Voice,
+            "bass" => Focus::Bass,
+            "drums" => Focus::Drums,
+            _ => Focus::All,
+        };
+        p.rich = self.rich;
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
 fn play(
     path: &std::path::Path,
     secs: f32,
     start: f64,
     mode: &str,
+    song: &SongOpts,
+    prebuild: bool,
     preset: &str,
     volume: f32,
     path_mode: &str,
 ) -> Result<()> {
     use engine::device::{DeviceCmd, HapticsPath};
     use engine::feel::{FeelMode, Preset};
-    let cache = std::env::temp_dir().join("haptics-doctor-cache");
+    if mode == "song" && prebuild {
+        // Build the song map first (cached), so Song mode is complete from
+        // the first second.
+        let m = song_cmds::song_map(path, "cpu", false)?;
+        println!(
+            "song map: voice sings {:.0}% ({} notes), {} drum hits",
+            m.melody.voiced_fraction() * 100.0,
+            m.melody.notes.len(),
+            m.drums.len()
+        );
+    }
+    let cache = song_cmds::cache_dir();
     let eng = engine::Engine::new(cache)?;
     let hp = match path_mode {
         "rumble" => HapticsPath::Rumble,
@@ -200,8 +360,10 @@ fn play(
     p.mode = match mode {
         "beat" => FeelMode::Beat,
         "hybrid" => FeelMode::Hybrid,
+        "song" => FeelMode::Song,
         _ => FeelMode::Subwoofer,
     };
+    song.apply(&mut p.song);
     p.sub = match preset {
         "deep" => Preset::Deep,
         "rumble" => Preset::Rumble,
@@ -231,7 +393,7 @@ fn play(
             worst_sync = worst_sync.max(s.stats.sync_error_ms.abs());
         }
         println!(
-            "{:5.1}s {:?} pos {:6.2}/{:.0} | underruns music {} haptic {} | sync {:+.2} ms drift {:+.0} ppm resyncs {} | ctrl {} stream {} batt {:?} | out L{:.2} R{:.2} sub {:.2} kick {:.2} | AG {:+.1} dB lim {:.1} dB | {}",
+            "{:5.1}s {:?} pos {:6.2}/{:.0} | underruns music {} haptic {} | sync {:+.2} ms drift {:+.0} ppm resyncs {} | ctrl {} stream {} batt {:?} | out L{:.2} R{:.2} sub {:.2} kick {:.2} voice {:.2} | AG {:+.1} dB lim {:.1} dB | {}{}",
             t0.elapsed().as_secs_f32(),
             s.state,
             s.position,
@@ -248,11 +410,17 @@ fn play(
             m.out_r,
             m.sub,
             m.kick,
+            eng.player.shared.meters.voice.get(),
             m.auto_gain_db,
             m.limiter_db,
             s.analysis
                 .map(|a| format!("{:.1} BPM", a.tempo))
-                .unwrap_or("analysing".into())
+                .unwrap_or("analysing".into()),
+            match (&s.song, s.song_building) {
+                (Some(_), _) => " | song map ready",
+                (None, true) => " | building song map",
+                _ => "",
+            }
         );
     }
     let s = eng.status();
@@ -498,13 +666,13 @@ fn report() -> Result<()> {
     Ok(())
 }
 
-struct AudioDev {
+pub(crate) struct AudioDev {
     device: cpal::Device,
     name: String,
     max_channels: u16,
 }
 
-fn audio_report() -> Result<Vec<AudioDev>> {
+pub(crate) fn audio_report() -> Result<Vec<AudioDev>> {
     println!("== Core Audio outputs ==");
     let host = cpal::default_host();
     let default_name = host
@@ -550,7 +718,7 @@ fn audio_report() -> Result<Vec<AudioDev>> {
     Ok(out)
 }
 
-fn is_controller_audio(name: &str) -> bool {
+pub(crate) fn is_controller_audio(name: &str) -> bool {
     let n = name.to_lowercase();
     n.contains("dualsense") || n.contains("wireless controller")
 }
@@ -667,7 +835,21 @@ fn play_audio(
     hid: &mut UsbHid,
     on: &OutputState,
 ) -> Result<()> {
-    let samples = Arc::new(signal.render());
+    play_samples(dev, signal.render(), signal.name(), path, gain, hid, on)
+}
+
+/// Play a stereo buffer (48 kHz, left coil, right coil) on the controller
+/// and wait until it's done.
+pub(crate) fn play_samples(
+    dev: &AudioDev,
+    samples: Vec<[f32; 2]>,
+    name: &str,
+    path: Path,
+    gain: f32,
+    hid: &mut UsbHid,
+    on: &OutputState,
+) -> Result<()> {
+    let samples = Arc::new(samples);
     let channels = if path == Path::Audio {
         dev.max_channels
     } else {
@@ -712,7 +894,7 @@ fn play_audio(
     stream.play()?;
     println!(
         "playing {} ({:.1}s) on channels {}/{}",
-        signal.name(),
+        name,
         samples.len() as f32 / RATE as f32,
         lc + 1,
         rc + 1

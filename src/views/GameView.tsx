@@ -61,11 +61,14 @@ export function GameCalibration({ compact = false }: { compact?: boolean }) {
   const [running, setRunning] = useState<null | "audio" | "feel">(null);
   const [taps, setTaps] = useState<{ count: number; needed: number; last: number } | null>(null);
   const [result, setResult] = useState<string | null>(null);
+  const [feelDone, setFeelDone] = useState(false);
+  const connected = useStore((s) => !!s.device?.connected);
   useEffect(() => {
     const un = listen<GameEv>("game", (e) => {
       const ev = e.payload;
       if (ev.type === "calibTap") setTaps({ count: ev.count, needed: ev.needed, last: ev.error_ms });
       if (ev.type === "calibDone") {
+        if (ev.mode === "feel") setFeelDone(true);
         setRunning(null);
         setTaps(null);
         setResult(`${ev.mode === "feel" ? "Feel" : "Sound"} offset ${ev.offset_ms > 0 ? "+" : ""}${Math.round(ev.offset_ms)} ms (spread ±${Math.round(ev.spread_ms / 2)} ms)`);
@@ -101,12 +104,13 @@ export function GameCalibration({ compact = false }: { compact?: boolean }) {
           </div>
         )}
         <div className="row">
-          <button className="btn" disabled={!!running} onClick={() => start("feel")}>
+          <button className={`btn ${feelDone ? "" : "primary"}`} disabled={!!running || !connected} onClick={() => start("feel")}>
             1 · Tap to what you feel
           </button>
-          <button className="btn primary" disabled={!!running} onClick={() => start("audio")}>
+          <button className={`btn ${feelDone ? "primary" : ""}`} disabled={!!running || !connected} onClick={() => start("audio")}>
             2 · Tap to what you hear
           </button>
+          {!connected && <span className="faint" style={{ fontSize: 12 }}>Plug in the controller: you tap its buttons.</span>}
           {running && (
             <button className="btn" onClick={stop}>
               Stop

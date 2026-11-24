@@ -181,7 +181,7 @@ fn test(kind: &str, trials: usize, gain: f32) -> Result<()> {
         // Two melody-voice notes: which one was higher? The step size
         // shrinks as you get them right, to find your smallest step.
         "pitch" => {
-            println!("You'll feel two notes. Type 1 if the first was higher, 2 if the second was.");
+            println!("You'll feel two notes. Type 1 if the first was higher, 2 if the second was, s if they felt the same.");
             let mut ratio: f32 = 2.0; // start with an octave
             for t in 0..trials {
                 let base = 70.0 + rng.below(80) as f32;
@@ -189,8 +189,14 @@ fn test(kind: &str, trials: usize, gain: f32) -> Result<()> {
                 c.play("1", palette_note(f1))?;
                 std::thread::sleep(Duration::from_millis(400));
                 c.play("2", palette_note(f2))?;
-                let ans = ask(&format!("[{}/{}] which was higher? (1/2) > ", t + 1, trials))?;
-                let ok = (ans == "1") == (f1 > f2);
+                let ans = ask(&format!(
+                    "[{}/{}] which was higher? (1/2, or s if they felt the same) > ",
+                    t + 1,
+                    trials
+                ))?;
+                // Only a correct 1 or 2 counts; "same" (or anything else)
+                // means the step wasn't felt.
+                let ok = (ans == "1" && f1 > f2) || (ans == "2" && f2 > f1);
                 right += ok as usize;
                 let semis = 12.0 * ratio.log2();
                 println!("  {} (step {:.1} semitones of vibration)", if ok { "right" } else { "not quite" }, semis);

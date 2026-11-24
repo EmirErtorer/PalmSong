@@ -87,15 +87,18 @@ cargo bench -p engine
 
 ## Song mode
 
-Song mode needs the stem separation model once. It's HT-Demucs (Meta's Demucs v4) exported to ONNX by StemSplit, 166 MB, downloaded from a pinned revision and checked against its SHA-256. The export is published under MIT; check the licence of the original weights before shipping the app publicly (see [decisions](docs/DECISIONS.md)):
+Song is the first mode on the Feel page, and the default for new installs.
 
-```bash
-cargo run -p doctor --release -- model fetch
-```
+1. **One-time download.** The first time, the Song panel on the right offers **Download (166 MB)**. The model is HT-Demucs (Meta's Demucs v4) exported to ONNX by StemSplit, downloaded from a pinned revision and checked against its SHA-256. It runs on your Mac; nothing is uploaded. The export is published under MIT; check the licence of the original weights before shipping the app publicly (see [decisions](docs/DECISIONS.md)). Without the app, the same download is:
+   ```bash
+   cargo run -p doctor --release -- model fetch
+   ```
+   It ends with `model ready:` and the path (`~/Library/Application Support/dev.emir.palmsong/models/`).
+2. **Pick a song.** Click the song in the now-playing bar, or press **⌘K** anywhere, to open the song picker. Search, then click a song or press Return. When nothing is playing, the Feel page lists songs to pick too.
+3. **The first play of each song prepares it:** the app separates the stems, tracks the voice and the instruments, finds the drum hits, and caches the result (the "song map"). The panel shows the progress. It takes about a third of the song's length on an M3 (70 s for a 4-minute song). Until it's ready, Song feels like Hybrid. After that it loads instantly, and switching songs cancels the preparation of the one you left.
+4. **Controls:** Focus (feel one layer alone, in both hands), Simple or Rich, the melody hand, the level of each layer, and how closely the melody follows the voice. Labels under the controller drawing say what each hand carries.
 
-It ends with `model ready:` and the path (`~/Library/Application Support/dev.emir.palmsong/models/`).
-
-The first time a song plays in Song mode, the app builds its **song map** in the background: it separates the stems, tracks the melody on the vocal stem, finds drum hits on the drum stem, and caches the result. That takes about a third of the song's length on an M3 (70 s for a 4-minute song). Until it's ready, Song plays like Hybrid. After that it loads instantly.
+In the Library, a click on a song plays it, and **+** makes it play next.
 
 To check a song without a controller:
 
@@ -104,6 +107,20 @@ cargo run -p doctor --release -- song "path/to/song.flac" --export song-out
 ```
 
 `song-out/` then holds `haptics-song.wav` (left hand = left channel, right hand = right channel) for 30 seconds from 0:30 (`--plot-from` picks another start), the same stretch in Subwoofer mode for comparison, `notes.csv` for the whole song, and `song-map.svg`, a chart of the melody with the felt frequency, drum hits and stem activity. The haptic signals sit between 40 and 300 Hz, so you can also listen to them on headphones at a low volume.
+
+## Driving the debug app from the shell
+
+Debug builds (`pnpm tauri dev`) include a small test bridge on `127.0.0.1:47811`, reachable only from this Mac and absent from release builds. `tools/dev.sh` runs JavaScript in the app window, takes window-only screenshots, and brings the window forward:
+
+```bash
+tools/dev.sh eval 'return document.querySelector("h1").textContent'
+```
+
+```bash
+tools/dev.sh shot app.png
+```
+
+It's how the UI is tested end to end against the real engine without clicking by hand.
 
 ## Project layout
 

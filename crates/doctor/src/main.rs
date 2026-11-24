@@ -673,7 +673,14 @@ pub(crate) struct AudioDev {
 }
 
 pub(crate) fn audio_report() -> Result<Vec<AudioDev>> {
-    println!("== Core Audio outputs ==");
+    audio_devices(true)
+}
+
+/// Core Audio output devices, optionally printed as a report.
+pub(crate) fn audio_devices(print: bool) -> Result<Vec<AudioDev>> {
+    if print {
+        println!("== Core Audio outputs ==");
+    }
     let host = cpal::default_host();
     let default_name = host
         .default_output_device()
@@ -705,9 +712,13 @@ pub(crate) fn audio_report() -> Result<Vec<AudioDev>> {
         } else {
             ""
         };
-        println!("- {name}{mark}: max {max_channels} ch");
+        if print {
+            println!("- {name}{mark}: max {max_channels} ch");
+        }
         for l in &lines {
-            println!("    {l}");
+            if print {
+                println!("    {l}");
+            }
         }
         out.push(AudioDev {
             device: d,
@@ -835,11 +846,12 @@ fn play_audio(
     hid: &mut UsbHid,
     on: &OutputState,
 ) -> Result<()> {
-    play_samples(dev, signal.render(), signal.name(), path, gain, hid, on)
+    play_samples(dev, signal.render(), signal.name(), path, gain, hid, on, false)
 }
 
 /// Play a stereo buffer (48 kHz, left coil, right coil) on the controller
 /// and wait until it's done.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn play_samples(
     dev: &AudioDev,
     samples: Vec<[f32; 2]>,
@@ -848,6 +860,7 @@ pub(crate) fn play_samples(
     gain: f32,
     hid: &mut UsbHid,
     on: &OutputState,
+    quiet: bool,
 ) -> Result<()> {
     let samples = Arc::new(samples);
     let channels = if path == Path::Audio {
@@ -892,13 +905,15 @@ pub(crate) fn play_samples(
         None,
     )?;
     stream.play()?;
-    println!(
-        "playing {} ({:.1}s) on channels {}/{}",
-        name,
-        samples.len() as f32 / RATE as f32,
-        lc + 1,
-        rc + 1
-    );
+    if !quiet {
+        println!(
+            "playing {} ({:.1}s) on channels {}/{}",
+            name,
+            samples.len() as f32 / RATE as f32,
+            lc + 1,
+            rc + 1
+        );
+    }
     let t0 = Instant::now();
     let mut last_assert = Instant::now();
     while !done.load(Ordering::Relaxed) {
@@ -913,12 +928,14 @@ pub(crate) fn play_samples(
     }
     std::thread::sleep(Duration::from_millis(150));
     drop(stream);
-    println!(
-        "  done: {} frames in {:.2}s, {} callbacks",
-        pos.load(Ordering::Relaxed),
-        t0.elapsed().as_secs_f32(),
-        callbacks.load(Ordering::Relaxed)
-    );
+    if !quiet {
+        println!(
+            "  done: {} frames in {:.2}s, {} callbacks",
+            pos.load(Ordering::Relaxed),
+            t0.elapsed().as_secs_f32(),
+            callbacks.load(Ordering::Relaxed)
+        );
+    }
     Ok(())
 }
 

@@ -10,7 +10,7 @@ use anyhow::{Context, Result, anyhow, bail};
 use dualsense::{HidApi, OutputState, Transport, UsbHid};
 use engine::palette::{self, SENSATIONS};
 
-use crate::{AudioDev, Path, audio_report, is_controller_audio, play_samples};
+use crate::{AudioDev, Path, audio_devices, is_controller_audio, play_samples};
 
 /// The controller, ready to play buffers on its voice coils.
 struct Coils {
@@ -18,6 +18,7 @@ struct Coils {
     dev: AudioDev,
     on: OutputState,
     gain: f32,
+    quiet: bool,
 }
 
 impl Coils {
@@ -25,7 +26,7 @@ impl Coils {
         let api = HidApi::new().context("hidapi init")?;
         let mut hid = UsbHid::open_first(&api)
             .context("no controller found over USB (plug it in with a data cable)")?;
-        let dev = audio_report()?
+        let dev = audio_devices(false)?
             .into_iter()
             .find(|d| is_controller_audio(&d.name))
             .ok_or_else(|| anyhow!("controller audio device not found in Core Audio"))?;
@@ -35,11 +36,26 @@ impl Coils {
         let mut on = OutputState::audio_haptics();
         on.lightbar = Some((40, 160, 90));
         hid.send(&on)?;
-        Ok(Coils { hid, dev, on, gain })
+        Ok(Coils {
+            hid,
+            dev,
+            on,
+            gain,
+            quiet: false,
+        })
     }
 
     fn play(&mut self, name: &str, v: Vec<[f32; 2]>) -> Result<()> {
-        play_samples(&self.dev, v, name, Path::Audio, self.gain, &mut self.hid, &self.on)
+        play_samples(
+            &self.dev,
+            v,
+            name,
+            Path::Audio,
+            self.gain,
+            &mut self.hid,
+            &self.on,
+            self.quiet,
+        )
     }
 }
 
@@ -138,22 +154,56 @@ fn test(kind: &str, trials: usize, gain: f32) -> Result<()> {
         // Feel one sensation from a group and name it.
         "name" => {
             let groups = ["band", "texture", "pattern", "attack"];
-            println!("You'll feel one sensation; type its name. Groups: {groups:?}. Type 'again' to feel it again.");
+            println!("\nNAMING TEST: {trials} rounds.");
+            println!("Each round shows the choices first, counts down 3-2-1, then plays one sensation.");
+            println!("Answer by typing its NUMBER (or its name) and pressing Enter.");
+            println!("Type a to feel it again.\n");
+            let learn = ask("First, feel each sensation once with its name. Press Enter to begin (or type s to skip) > ")?;
+            if learn != "s" {
+                for g in groups {
+                    println!("\n-- {g} --");
+                    for o in SENSATIONS.iter().filter(|o| o.group == g) {
+                        print!("   {:8} {}   ", o.name, o.description);
+                        std::io::stdout().flush()?;
+                        std::thread::sleep(Duration::from_millis(900));
+                        play_quiet(&mut c, palette::render(o.name).expect("known"))?;
+                        println!();
+                        std::thread::sleep(Duration::from_millis(500));
+                    }
+                }
+                println!();
+            }
+            ask("Now the test. Press Enter when you're ready to start > ")?;
             for t in 0..trials {
                 let g = groups[t % groups.len()];
                 let options: Vec<_> = SENSATIONS.iter().filter(|s| s.group == g).collect();
                 let s = options[rng.below(options.len())];
-                let names: Vec<_> = options.iter().map(|o| o.name).collect();
+                println!("\n[{}/{}] {} group. The choices are:", t + 1, trials, g);
+                for (i, o) in options.iter().enumerate() {
+                    println!("   {}  {:8} {}", i + 1, o.name, o.description);
+                }
                 loop {
-                    c.play("?", palette::render(s.name).expect("known"))?;
-                    let a = ask(&format!("[{}/{}] which one? {:?} > ", t + 1, trials, names))?;
-                    if a == "again" {
+                    for n in (1..=3).rev() {
+                        print!("{n}... ");
+                        std::io::stdout().flush()?;
+                        std::thread::sleep(Duration::from_millis(700));
+                    }
+                    println!("feel it now");
+                    play_quiet(&mut c, palette::render(s.name).expect("known"))?;
+                    let a = ask("   which one? type its number > ")?;
+                    if a == "a" || a == "again" {
                         continue;
                     }
-                    let ok = a == s.name;
+                    // A number picks from the list; a name works too.
+                    let answer = a
+                        .parse::<usize>()
+                        .ok()
+                        .and_then(|n| options.get(n.wrapping_sub(1)))
+                        .map_or(a.clone(), |o| o.name.to_string());
+                    let ok = answer == s.name;
                     right += ok as usize;
-                    println!("  {}", if ok { "right".to_string() } else { format!("it was {}", s.name) });
-                    log.push(serde_json::json!({"group": g, "played": s.name, "answer": a, "right": ok}));
+                    println!("   {}", if ok { "right!".to_string() } else { format!("it was {}", s.name) });
+                    log.push(serde_json::json!({"group": g, "played": s.name, "answer": answer, "right": ok}));
                     break;
                 }
             }
@@ -219,6 +269,15 @@ fn test(kind: &str, trials: usize, gain: f32) -> Result<()> {
     std::fs::write(&p, serde_json::to_string_pretty(&serde_json::json!({"test": kind, "gain": gain, "trials": log}))?)?;
     println!("saved {}", p.display());
     Ok(())
+}
+
+/// Play a buffer without printing the usual playback lines (they would
+/// give the answer away and push the choices off screen).
+fn play_quiet(c: &mut Coils, v: Vec<[f32; 2]>) -> Result<()> {
+    c.quiet = true;
+    let r = c.play("?", v);
+    c.quiet = false;
+    r
 }
 
 /// One 0.5 s melody-voice note at `f` Hz.

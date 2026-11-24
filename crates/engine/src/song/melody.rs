@@ -704,6 +704,79 @@ fn median(v: &[f32]) -> f32 {
     s[s.len() / 2]
 }
 
+/// Make an instrument line sustained. Pitch tracking on brass or string
+/// chords hops between the chord's notes, which breaks the line into short
+/// fragments with gaps; felt as is, that's stutters and pauses that aren't
+/// in the music. Gaps under 250 ms are bridged (the earlier note holds),
+/// fragments under 150 ms join the neighbour closest in pitch, and only a
+/// note after a real rest (250 ms or more) counts as an attack.
+pub fn sustain(mel: &mut Melody) {
+    const GAP: f64 = 0.25;
+    const SHORT: f64 = 0.15;
+    let dt = 1.0 / FRAME_RATE as f64;
+    let notes = &mut mel.notes;
+    // Bridge short gaps.
+    for k in 1..notes.len() {
+        let gap = notes[k].start - notes[k - 1].end;
+        if gap < GAP {
+            if gap > 0.0 {
+                let a = (notes[k - 1].end / dt).round() as usize;
+                let b = ((notes[k].start / dt).round() as usize).min(mel.midi.len());
+                let m = notes[k - 1].midi;
+                if a < b {
+                    mel.midi[a..b].iter_mut().for_each(|x| *x = m);
+                }
+                notes[k - 1].end = notes[k].start;
+            }
+            notes[k].attack = false;
+        } else {
+            notes[k].attack = true;
+        }
+    }
+    if let Some(n) = notes.first_mut() {
+        n.attack = true;
+    }
+    // Fold short fragments into their closest touching neighbour.
+    let mut k = 0;
+    while k < notes.len() {
+        if notes[k].end - notes[k].start < SHORT && notes.len() > 1 {
+            let touches_prev = k > 0 && (notes[k].start - notes[k - 1].end).abs() < 1e-6;
+            let touches_next = k + 1 < notes.len() && (notes[k + 1].start - notes[k].end).abs() < 1e-6;
+            let into_prev = match (touches_prev, touches_next) {
+                (true, true) => {
+                    (notes[k - 1].midi - notes[k].midi).abs() <= (notes[k + 1].midi - notes[k].midi).abs()
+                }
+                (true, false) => true,
+                (false, true) => false,
+                _ => {
+                    k += 1;
+                    continue;
+                }
+            };
+            let n = notes.remove(k);
+            if into_prev {
+                notes[k - 1].end = n.end;
+                k -= 1;
+            } else {
+                notes[k].start = n.start;
+                notes[k].attack |= n.attack;
+            }
+            continue;
+        }
+        k += 1;
+    }
+    // Keep the contour in line with the merged notes.
+    for n in notes.iter() {
+        let a = (n.start / dt).round() as usize;
+        let b = ((n.end / dt).round() as usize).min(mel.midi.len());
+        for x in mel.midi[a.min(b)..b].iter_mut() {
+            if *x <= 0.0 || (*x - n.midi).abs() > 2.0 {
+                *x = n.midi;
+            }
+        }
+    }
+}
+
 /// 10th and 90th percentile of note pitch, weighted by duration.
 fn range(notes: &[Note]) -> (f32, f32) {
     if notes.is_empty() {
@@ -829,6 +902,37 @@ mod tests {
         let mut midi = vec![60.0f32; 200];
         prune_outliers(&mut notes, &mut midi);
         assert_eq!(notes.len(), 3);
+    }
+
+    #[test]
+    fn instrument_lines_become_sustained() {
+        let note = |s: f64, e: f64, m: f32| Note { start: s, end: e, midi: m, level: 1.0, attack: true };
+        let mut mel = Melody {
+            midi: vec![0.0; 400],
+            level: vec![1.0; 400],
+            // A horn line broken by chord hopping: a fragment, small gaps.
+            notes: vec![
+                note(0.0, 0.5, 55.0),
+                note(0.6, 0.68, 62.0), // 80 ms fragment after a 100 ms gap
+                note(0.68, 1.2, 56.0),
+                note(1.3, 2.0, 57.0),  // 100 ms gap: bridged, no new attack
+                note(2.5, 3.0, 55.0),  // after a real rest: an attack
+            ],
+            low: 55.0,
+            high: 57.0,
+        };
+        sustain(&mut mel);
+        let spans: Vec<(f64, f64, bool)> = mel.notes.iter().map(|n| (n.start, n.end, n.attack)).collect();
+        // The fragment joins the next note (closer in pitch); the gaps are
+        // bridged without new attacks; the note after the rest attacks.
+        assert_eq!(
+            spans,
+            vec![(0.0, 0.6, true), (0.6, 1.3, false), (1.3, 2.0, false), (2.5, 3.0, true)],
+            "{:#?}",
+            mel.notes
+        );
+        // The bridged gap is filled in the contour too.
+        assert!(mel.midi[55] > 0.0 && mel.midi[125] > 0.0 && mel.midi[220] == 0.0);
     }
 
     #[test]

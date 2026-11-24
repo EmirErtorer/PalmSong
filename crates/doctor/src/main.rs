@@ -88,6 +88,10 @@ enum Cmd {
         /// Song mode: add hi-hats and more bass in the melody hand
         #[arg(long)]
         rich: bool,
+        /// Haptics timing offset in ms (negative = earlier, to make up for
+        /// controller latency).
+        #[arg(long, default_value_t = 0.0, allow_hyphen_values = true)]
+        offset_ms: f32,
         /// Song mode: don't build the song map first; let the engine build it
         /// in the background (as the app does) and play like Hybrid meanwhile.
         #[arg(long)]
@@ -263,6 +267,7 @@ fn main() -> Result<()> {
                 melody_hand,
                 focus,
                 rich,
+                offset_ms: 0.0,
             }
             .apply(&mut sp);
             song_cmds::song_cmd(&path, &backend, rebuild, plot_from, plot_secs, export.as_deref(), sp)
@@ -277,6 +282,7 @@ fn main() -> Result<()> {
             focus,
             rich,
             no_prebuild,
+            offset_ms,
             preset,
             volume,
             path_mode,
@@ -285,6 +291,7 @@ fn main() -> Result<()> {
                 melody_hand,
                 focus,
                 rich,
+                offset_ms,
             };
             play(&path, secs, start, &mode, &song, !no_prebuild, &preset, volume, &path_mode)
         }
@@ -307,6 +314,7 @@ pub struct SongOpts {
     pub melody_hand: String,
     pub focus: String,
     pub rich: bool,
+    pub offset_ms: f32,
 }
 
 impl SongOpts {
@@ -374,6 +382,7 @@ fn play(
     .params();
     eng.set_params(p);
     eng.set_volume(volume);
+    eng.set_offset_ms(song.offset_ms);
     let tracks = engine::library::scan_file(path, &std::env::temp_dir());
     println!("track: {} ({:?})", tracks[0].title, tracks[0].error);
     // Give the controller thread a moment to connect and open its stream.

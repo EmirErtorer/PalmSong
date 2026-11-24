@@ -36,10 +36,10 @@ const CEILING: f32 = 0.92;
 const VOICE_GAIN: f32 = 0.42;
 /// Instrument layer peak level (a little under the voice).
 const INSTRUMENT_GAIN: f32 = 0.36;
-/// The instrument layer's texture: pulsing at 25 Hz, 60% deep. It's the
-/// palette's "rough", which reads as a different thing from the smooth voice.
+/// Rate of the instrument layer's optional rough texture (`instrument_texture`).
+/// Off by default: in the first feel test brass felt wrong rough, so the
+/// instruments are smooth like the voice and differ by when they play.
 const INSTRUMENT_AM_HZ: f32 = 25.0;
-const INSTRUMENT_AM_DEPTH: f32 = 0.6;
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, Default)]
 #[serde(rename_all = "lowercase")]
@@ -148,9 +148,11 @@ pub struct SongParams {
     /// The other instruments (brass, strings, guitar, synths), rough
     /// textured, in the melody hand whenever nobody sings.
     pub instrument: f32,
+    /// 0 = smooth (default), 1 = fully rough (pulsing at 25 Hz).
+    pub instrument_texture: f32,
     pub bass: f32,
     pub drums: f32,
-    /// Simple plays the drum pulse only; Rich plays every drum accent,
+    /// Simple plays the drum pulse and strong accents; Rich plays every drum accent,
     /// hi-hats, the instruments under the voice and more bass in the melody
     /// hand.
     pub rich: bool,
@@ -169,6 +171,7 @@ impl Default for SongParams {
         SongParams {
             voice: 1.0,
             instrument: 0.7,
+            instrument_texture: 0.0,
             bass: 0.8,
             drums: 0.6,
             rich: false,
@@ -219,6 +222,10 @@ pub struct FeelMeters {
     pub auto_gain_db: f32,
     /// Song mode: level of the melody voice 0..1.
     pub voice: f32,
+    /// Song mode: level of the instrument layer 0..1.
+    pub instrument: f32,
+    /// Song mode: level of the drum taps 0..1.
+    pub drums: f32,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -461,7 +468,10 @@ impl MelodyVoice {
             None => 0.0,
         };
         let pitched = midi > 0.0;
-        let voiced = pitched || hold > 0.2;
+        // Hysteresis on the held level (on above 0.2, off under 0.1), so a
+        // stem hovering near the threshold doesn't stutter on and off.
+        let holding = hold > if self.gate > 0.5 { 0.1 } else { 0.2 };
+        let voiced = pitched || holding;
         if pitched {
             let target = self.freq_for(midi, sp).log2();
             self.log_f = target + self.glide * (self.log_f - target);
@@ -483,6 +493,11 @@ impl MelodyVoice {
         }
         self.phase.sin() * self.gate * level * (1.0 + 0.7 * self.accent)
     }
+}
+
+/// Whether the song map has a drum hit within `w` seconds of `t`.
+fn drum_hit_near(sm: &SongMap, t: f64, w: f64) -> bool {
+    sm.drums.get(sm.drum_index(t - w)).is_some_and(|o| o.time <= t + w)
 }
 
 /// The tactile frequency (Hz) Song mode uses for a sung MIDI pitch in this
@@ -546,9 +561,13 @@ pub struct FeelEngine {
     /// fast one jumping above the slow one).
     inst_fast: f32,
     inst_slow: f32,
+    inst_level: f32,
+    last_inst_accent: f64,
     inst_mel: Smoothed,
     inst_bass: Smoothed,
     inst_duck: bool,
+    inst_env: Envelope,
+    drum_env: Envelope,
 }
 
 impl Default for FeelEngine {
@@ -631,9 +650,13 @@ impl FeelEngine {
             inst_am: 0.0,
             inst_fast: 0.0,
             inst_slow: 0.0,
+            inst_level: 0.0,
+            last_inst_accent: -1.0,
             inst_mel: Smoothed::new(RATE, 0.0, 0.05),
             inst_bass: Smoothed::new(RATE, 0.0, 0.05),
             inst_duck: true,
+            inst_env: Envelope::new(RATE, 0.005, 0.12),
+            drum_env: Envelope::new(RATE, 0.001, 0.08),
         }
     }
 
@@ -686,7 +709,10 @@ impl FeelEngine {
     fn apply_params(&mut self, p: &FeelParams, song_on: bool) {
         let s = &p.sub;
         self.intensity.set(s.intensity * p.master);
-        self.punch.set(s.punch);
+        // In Song mode the drums layer owns every hit; the bass carries a
+        // smooth line, so its transient shaping is off (it would turn drum
+        // sound leaking into the bass stem into extra, unaligned pulses).
+        self.punch.set(if song_on { 0.0 } else { s.punch });
         self.depth.set(s.depth);
         self.smooth.set(s.smoothness);
         self.width
@@ -771,20 +797,32 @@ impl FeelEngine {
 
     /// One sample of the instrument layer (before routing): the other
     /// stem's lead line, held through chords by the stem's loudness, with a
-    /// push on every blast and the rough texture.
+    /// push on every blast, smooth unless `instrument_texture` asks for grit.
     fn instrument_tick(&mut self, t: f64, sm: &SongMap, sp: &SongParams) -> f32 {
         let act = sm.activity_at(STEM_OTHER, t);
-        self.inst_fast += (act - self.inst_fast) * (1.0 / (0.01 * RATE));
-        self.inst_slow += (act - self.inst_slow) * (1.0 / (0.15 * RATE));
-        if self.inst_fast - self.inst_slow > 0.2 && self.instrument.accent < 0.3 {
+        // The level follows the stem smoothly (30 ms up, 150 ms down), so
+        // drum hits leaking into the other stem can't flicker it into pulses.
+        let c = if act > self.inst_level { 0.03 } else { 0.15 };
+        self.inst_level += (act - self.inst_level) / (c * RATE);
+        // A blast is a clear jump (30 ms against 300 ms), at least 250 ms
+        // after the last one, and not at a drum hit: the drums layer owns
+        // those, and a jump there is most likely leaked drum sound.
+        self.inst_fast += (act - self.inst_fast) / (0.03 * RATE);
+        self.inst_slow += (act - self.inst_slow) / (0.3 * RATE);
+        if self.inst_fast - self.inst_slow > 0.3
+            && t - self.last_inst_accent > 0.25
+            && !drum_hit_near(sm, t, 0.06)
+        {
             self.instrument.accent = 1.0;
+            self.last_inst_accent = t;
         }
-        let x = self.instrument.tick(t, &sm.instrument, sp, self.inst_fast);
+        let x = self.instrument.tick(t, &sm.instrument, sp, self.inst_level);
         self.inst_am += std::f32::consts::TAU * INSTRUMENT_AM_HZ / RATE;
         if self.inst_am > std::f32::consts::TAU {
             self.inst_am -= std::f32::consts::TAU;
         }
-        let texture = 1.0 - INSTRUMENT_AM_DEPTH * 0.5 * (1.0 - self.inst_am.cos());
+        let depth = sp.instrument_texture.clamp(0.0, 1.0);
+        let texture = 1.0 - depth * 0.5 * (1.0 - self.inst_am.cos());
         x * texture * INSTRUMENT_GAIN
     }
 
@@ -803,8 +841,9 @@ impl FeelEngine {
     }
 
     fn spawn_drum(&mut self, on: &Onset, seed: u32) {
-        // Simple keeps only the pulse; Rich every accent.
-        if !self.hats && on.kinds & BEAT == 0 {
+        // Simple keeps the pulse and the strong accents (so a "da-DUM"
+        // double stays a double); Rich every accent.
+        if !self.hats && on.kinds & BEAT == 0 && on.strength < 0.7 {
             return;
         }
         let (kind, amp) = if on.is(KICK) {
@@ -920,6 +959,8 @@ impl FeelEngine {
             self.next_drum = s.drum_index(t0);
         }
         let mut voice_peak = 0.0f32;
+        let mut inst_peak = 0.0f32;
+        let mut drum_peak = 0.0f32;
         let mut sub_peak = 0.0f32;
         let mut bass_peak = 0.0f32;
         let mut kick_peak = 0.0f32;
@@ -1078,6 +1119,7 @@ impl FeelEngine {
                 };
                 l += xl * game_bed.min(1.0);
                 r += xr * game_bed.min(1.0);
+                inst_peak = inst_peak.max(self.inst_env.process(to_mel.abs().max(to_bass.abs())));
             }
             let (dl, dr) = (self.drums_l.tick(), self.drums_r.tick());
             if dl.max(dr) > 1e-4 {
@@ -1087,6 +1129,7 @@ impl FeelEngine {
                 }
                 l += d * dl * game_bed.min(1.0);
                 r += d * dr * game_bed.min(1.0);
+                drum_peak = drum_peak.max(self.drum_env.process((d * dl.max(dr)).abs()));
             } else {
                 for v in self.drum_voices.iter_mut() {
                     v.active = false;
@@ -1141,6 +1184,8 @@ impl FeelEngine {
             limiter_db: crate::dsp::gain_to_db(self.limiter.gain()),
             auto_gain_db: crate::dsp::gain_to_db(self.auto_gain.value),
             voice: voice_peak.min(1.0),
+            instrument: inst_peak.min(1.0),
+            drums: drum_peak.min(1.0),
         };
     }
 }
@@ -1522,7 +1567,12 @@ mod tests {
         let seg = &out[30_000..80_000];
         let (l, r) = (rms_ch(seg, 0), rms_ch(seg, 1));
         assert!(r > 0.08 && l < r * 0.05, "left {l} right {r}");
-        // The rough texture: the envelope pulses at 25 Hz (40 ms period).
+        // Smooth by default; with the rough texture on, the envelope pulses
+        // at 25 Hz (40 ms period).
+        let mut p = song_params();
+        p.song.instrument_texture = 1.0;
+        let out = run_song(&p, &m, 2.0);
+        let seg = &out[30_000..80_000];
         let env: Vec<f32> = seg.chunks(96).map(|c| c.iter().map(|f| f[1].abs()).fold(0.0, f32::max)).collect();
         let (lo, hi) = env.iter().fold((f32::MAX, 0.0f32), |(a, b), &x| (a.min(x), b.max(x)));
         assert!(lo < hi * 0.6, "texture too flat: {lo}..{hi}");
@@ -1530,10 +1580,12 @@ mod tests {
 
     #[test]
     fn chords_without_a_pitch_are_still_felt() {
-        let m = instrument_map(None, &[]);
-        let out = run_song(&song_params(), &m, 2.0);
+        let mut m = instrument_map(None, &[]);
+        m.duration = 2.6;
+        m.activity[STEM_OTHER].resize(260, 0);
+        let out = run_song(&song_params(), &m, 2.6);
         assert!(rms_ch(&out[30_000..80_000], 1) > 0.05);
-        assert!(rms_ch(&out[90_000..96_000], 1) < 0.01, "silent after the instruments stop");
+        assert!(rms_ch(&out[120_000..124_800], 1) < 0.01, "silent after the instruments stop");
     }
 
     #[test]
@@ -1550,7 +1602,8 @@ mod tests {
     #[test]
     fn simple_drums_play_only_the_pulse() {
         let mut m = song_map(&[], 0.0, &[0.5, 1.0, 1.5], 2.0);
-        m.drums[1].kinds = KICK; // an accent that isn't on the pulse
+        m.drums[1].kinds = KICK; // a weak accent that isn't on the pulse
+        m.drums[1].strength = 0.5;
         let mut p = song_params();
         p.song.focus = Focus::Drums;
         let out = run_song(&p, &m, 2.0);

@@ -68,8 +68,10 @@ pub struct Meters {
     pub auto_gain_db: AtomicF32,
     pub music_l: AtomicF32,
     pub music_r: AtomicF32,
-    /// Song mode melody voice level.
+    /// Song mode layer levels.
     pub voice: AtomicF32,
+    pub instrument: AtomicF32,
+    pub drums: AtomicF32,
 }
 
 #[derive(Default)]
@@ -579,6 +581,8 @@ impl HapticCore {
         mt.bass.set(m.bass);
         mt.kick.set(m.kick);
         mt.voice.set(m.voice);
+        mt.instrument.set(m.instrument);
+        mt.drums.set(m.drums);
         mt.limiter_db.set(m.limiter_db);
         mt.auto_gain_db.set(m.auto_gain_db);
         sh.haptic_silent
@@ -587,7 +591,7 @@ impl HapticCore {
 
     fn decay_meters(&self) {
         let m = &self.shared.meters;
-        for a in [&m.out_l, &m.out_r, &m.sub, &m.bass, &m.kick, &m.voice] {
+        for a in [&m.out_l, &m.out_r, &m.sub, &m.bass, &m.kick, &m.voice, &m.instrument, &m.drums] {
             a.set(a.get() * 0.85);
         }
     }

@@ -58,9 +58,37 @@ pub enum Backend {
     CoreMl,
 }
 
+/// ONNX Runtime allows one environment per process, so it's made once and
+/// shared by every separator (one per song map build).
+fn environment() -> Result<ort::environment::Environment> {
+    static ENV: std::sync::Mutex<Option<ort::environment::Environment>> = std::sync::Mutex::new(None);
+    let mut env = ENV.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(e) = env.as_ref() {
+        return Ok(e.clone());
+    }
+    let e = ort::init().with_name("palmsong").build()?;
+    *env = Some(e.clone());
+    Ok(e)
+}
+
+/// A separation stopped on request (the song isn't wanted any more).
+#[derive(Debug)]
+pub struct Cancelled;
+
+impl std::fmt::Display for Cancelled {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("cancelled")
+    }
+}
+
+impl std::error::Error for Cancelled {}
+
 pub struct Separator {
     session: Session,
     pub backend: Backend,
+    /// When set and raised, separation stops before the next window with
+    /// a `Cancelled` error (the app switched to another song).
+    pub cancel: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
 }
 
 impl Separator {
@@ -68,10 +96,16 @@ impl Separator {
     /// ML Program, which handles this graph); if it can't take the model,
     /// the CPU is used instead and `backend` says so.
     pub fn load(model: &Path, backend: Backend) -> Result<Separator> {
-        let env = ort::init().with_name("palmsong").build()?;
+        let env = environment()?;
         if backend == Backend::CoreMl {
             match Self::session(&env, model, true) {
-                Ok(session) => return Ok(Separator { session, backend }),
+                Ok(session) => {
+                    return Ok(Separator {
+                        session,
+                        backend,
+                        cancel: None,
+                    });
+                }
                 Err(e) => log::warn!("Core ML can't run the separation model, using the CPU: {e}"),
             }
         }
@@ -79,6 +113,7 @@ impl Separator {
         Ok(Separator {
             session,
             backend: Backend::Cpu,
+            cancel: None,
         })
     }
 
@@ -114,6 +149,12 @@ impl Separator {
             bail!("unexpected model inputs {names:?}");
         }
         Ok(session)
+    }
+
+    pub fn cancelled(&self) -> bool {
+        self.cancel
+            .as_ref()
+            .is_some_and(|c| c.load(std::sync::atomic::Ordering::Relaxed))
     }
 
     /// Run the model on one window (`WINDOW` samples per channel, planar).
@@ -194,6 +235,9 @@ impl Separator {
                 l[i] = (a - mean) * scale;
                 r[i] = (b - mean) * scale;
             }
+            if self.cancelled() {
+                return Err(Cancelled.into());
+            }
             let out = self.run_window(&l, &r)?;
             for i in 0..n {
                 for (k, v) in acc[i].iter_mut().enumerate() {
@@ -261,6 +305,14 @@ fn fade_window() -> Vec<f32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_runtime_environment_can_be_had_many_times() {
+        // The app builds a song map per song in one process; ONNX Runtime
+        // refuses a second environment, so it must be shared.
+        assert!(environment().is_ok());
+        assert!(environment().is_ok());
+    }
 
     #[test]
     fn overlapping_fades_sum_to_a_constant() {

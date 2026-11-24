@@ -24,7 +24,7 @@ use crate::decode::{DecodeError, FileDecoder};
 use crate::resample::StreamResampler;
 pub use melody::{Melody, Note};
 
-pub const SONG_VERSION: u32 = 8;
+pub const SONG_VERSION: u32 = 12;
 /// Sample rate of the stored bass stem.
 pub const BASS_RATE: u32 = 2_000;
 /// Frame rate of the activity envelopes (same as the melody).
@@ -53,7 +53,7 @@ pub struct SongMap {
     /// 90th percentile RMS of the bass stem (linear), for auto-gain.
     pub bass_loudness: f32,
     /// Drum accents found on the drum stem alone (kick / snare / hat),
-    /// at most one per 150 ms; `BEAT` marks the ones on the pulse.
+    /// at most one per 90 ms; `BEAT` marks the ones on the pulse.
     pub drums: Vec<Onset>,
     /// Per stem (drums, bass, other, vocals), 0..255 at `ACTIVITY_RATE`:
     /// how much that stem is playing, relative to its own loud parts.
@@ -170,13 +170,57 @@ fn gate_drums(drums: Vec<Onset>, activity: &[u8], stem_loud: f32, mix_loud: f32)
         .collect()
 }
 
+/// Drum sound leaking into the bass stem comes in short bursts at the drum
+/// hits; felt, they're extra pulses next to the drum taps. The drums layer
+/// owns those moments, so a burst in the 2 kHz bass stem (above a quarter
+/// of its loud level for less than 150 ms) that starts within 50 ms of a
+/// drum hit is faded out (10 ms ramps). Longer notes, and short notes away
+/// from the drums (a real staccato bass line), stay.
+fn remove_bass_bursts(bass: &mut [f32], drums: &[Onset]) {
+    let win = (BASS_RATE as f32 * 0.01) as usize; // 10 ms frames
+    let env = rms_frames(bass, win);
+    let thresh = 0.25 * percentile(&env, 0.95);
+    let min_frames = 15; // 150 ms
+    // Everything stays except the short bursts at drum hits.
+    let mut keep = vec![true; env.len()];
+    let mut i = 0;
+    while i < env.len() {
+        if env[i] < thresh {
+            i += 1;
+            continue;
+        }
+        let mut j = i;
+        while j < env.len() && env[j] >= thresh {
+            j += 1;
+        }
+        let start = i as f64 * 0.01;
+        let at_drum = drums.iter().any(|d| (d.time - start).abs() <= 0.05);
+        if j - i < min_frames && at_drum {
+            // The burst plus its decay tail.
+            let b = (j + 3).min(env.len());
+            keep[i.saturating_sub(1)..b].iter_mut().for_each(|k| *k = false);
+        }
+        i = j;
+    }
+    // Smooth the keep mask into a gain with 10 ms ramps.
+    let ramp = 1.0 / win as f32;
+    let mut g = 0.0f32;
+    for (n, x) in bass.iter_mut().enumerate() {
+        let target = if keep.get(n / win).copied().unwrap_or(false) { 1.0 } else { 0.0 };
+        g = if target > g { (g + ramp).min(1.0) } else { (g - ramp).max(0.0) };
+        *x *= g;
+    }
+}
+
 /// Thin the drum hits to what a hand can follow. Drum parts often roll at
 /// 16 hits a second (Woodkid's *Iron*); felt one by one that's a blur with
-/// no pulse. Keep only accents (the strongest hit within 150 ms either
+/// no pulse. Keep only accents (the strongest hit within 90 ms either
 /// side), then mark as `BEAT` the strongest accent within 70 ms of each beat
 /// of the drum part. Without a beat grid, strong accents count as the pulse.
 fn accent_drums(drums: Vec<Onset>, beats: &[f64]) -> Vec<Onset> {
-    const WINDOW: f64 = 0.15;
+    // 90 ms keeps a "da-DUM" double (two 16ths at 130 BPM are 115 ms
+    // apart) while a 16-per-second roll still thins out.
+    const WINDOW: f64 = 0.09;
     let mut kept: Vec<Onset> = drums
         .iter()
         .filter(|o| {
@@ -196,14 +240,14 @@ fn accent_drums(drums: Vec<Onset>, beats: &[f64]) -> Vec<Onset> {
     // The pulse: for every beat, the strongest hit within 70 ms of it,
     // taken from all hits (the thinning may have dropped it for a slightly
     // stronger neighbour off the beat). Off-beat accents crowding a pulse
-    // hit (closer than 120 ms) give way to it.
+    // hit (closer than 90 ms) give way to it.
     for &b in beats {
         let best = drums
             .iter()
             .filter(|o| (o.time - b).abs() <= 0.07)
             .max_by(|x, y| x.strength.total_cmp(&y.strength));
         let Some(best) = best else { continue };
-        kept.retain(|o| o.time == best.time || o.kinds & BEAT != 0 || (o.time - best.time).abs() >= 0.12);
+        kept.retain(|o| o.time == best.time || o.kinds & BEAT != 0 || (o.time - best.time).abs() >= WINDOW);
         match kept.iter_mut().find(|o| o.time == best.time) {
             Some(o) => o.kinds |= BEAT,
             None => {
@@ -320,19 +364,6 @@ pub fn build(
     let other = std::mem::take(&mut col.stem_mono[STEM_OTHER]);
     col.stem_mono = Default::default();
 
-    // Bass at the low rate, stored as i16.
-    col.out.clear();
-    col.bass_rs.finish(&mut col.out);
-    col.bass.extend_from_slice(&col.out);
-    let bass_peak = col.bass.iter().fold(0.0f32, |m, v| m.max(v.abs())).max(1e-6);
-    let bass: Vec<i16> = col
-        .bass
-        .iter()
-        .map(|v| (v / bass_peak * 32767.0).round() as i16)
-        .collect();
-    let bass_win = (BASS_RATE as f32 * 0.05) as usize;
-    let bass_loudness = percentile(&rms_frames(&col.bass, bass_win), 0.9);
-
     // Drum hits from the drum stem.
     col.out.clear();
     col.drums_rs.finish(&mut col.out);
@@ -349,9 +380,27 @@ pub fn build(
         &mix_beats,
     );
 
+    // Bass at the low rate, stored as i16.
+    col.out.clear();
+    col.bass_rs.finish(&mut col.out);
+    col.bass.extend_from_slice(&col.out);
+    remove_bass_bursts(&mut col.bass, &drums);
+    let bass_peak = col.bass.iter().fold(0.0f32, |m, v| m.max(v.abs())).max(1e-6);
+    let bass: Vec<i16> = col
+        .bass
+        .iter()
+        .map(|v| (v / bass_peak * 32767.0).round() as i16)
+        .collect();
+    let bass_win = (BASS_RATE as f32 * 0.05) as usize;
+    let bass_loudness = percentile(&rms_frames(&col.bass, bass_win), 0.9);
+
+    if sep.cancelled() {
+        return Err(stems::Cancelled.into());
+    }
     let vocals = std::mem::take(&mut col.vocals);
     let melody = melody::track(&vocals, stems::RATE, |p| progress("melody", p));
-    let instrument = melody::track(&other, stems::RATE, |p| progress("instrument", p));
+    let mut instrument = melody::track(&other, stems::RATE, |p| progress("instrument", p));
+    melody::sustain(&mut instrument);
     Ok(SongMap {
         version: SONG_VERSION,
         duration,
@@ -469,11 +518,66 @@ mod tests {
         roll.push(hit(1.10, 1.1));
         roll.sort_by(|a, b| a.time.total_cmp(&b.time));
         let d = accent_drums(roll, &beats);
-        // Never two hits closer than 120 ms.
-        assert!(d.windows(2).all(|w| w[1].time - w[0].time >= 0.12), "{:?}", d.iter().map(|o| o.time).collect::<Vec<_>>());
+        // Never two hits closer than 90 ms.
+        assert!(d.windows(2).all(|w| w[1].time - w[0].time >= 0.09), "{:?}", d.iter().map(|o| o.time).collect::<Vec<_>>());
         // Every beat has its accent marked as the pulse, and only those.
         let pulse: Vec<f64> = d.iter().filter(|o| o.kinds & BEAT != 0).map(|o| o.time).collect();
         assert_eq!(pulse, beats);
+    }
+
+    #[test]
+    fn short_bass_bursts_go_and_bass_notes_stay() {
+        let r = BASS_RATE as usize;
+        let mut bass = vec![0.0f32; r * 2];
+        // A 400 ms bass note at 0.2 s, an 80 ms burst at 1.2 s.
+        for (k, x) in bass.iter_mut().enumerate() {
+            let t = k as f32 / r as f32;
+            let s = (std::f32::consts::TAU * 60.0 * t).sin();
+            if (0.2..0.6).contains(&t) || (1.2..1.28).contains(&t) {
+                *x = 0.5 * s;
+            }
+        }
+        let kick = |t: f64| Onset { time: t, strength: 1.0, kinds: crate::analysis::KICK, low: 1.0, mid: 0.0, high: 0.0, pan: 0.0 };
+        let mut lone = bass.clone();
+        remove_bass_bursts(&mut bass, &[kick(1.2)]);
+        let rms = |a: f32, b: f32| {
+            let v = &bass[(a * r as f32) as usize..(b * r as f32) as usize];
+            (v.iter().map(|x| x * x).sum::<f32>() / v.len() as f32).sqrt()
+        };
+        assert!(rms(0.25, 0.55) > 0.3, "the note stays");
+        assert!(rms(1.2, 1.28) < 0.02, "the burst at a drum hit goes");
+        // Without a drum hit there, the short note is a real staccato note.
+        remove_bass_bursts(&mut lone, &[]);
+        let v = &lone[(1.2 * r as f32) as usize..(1.28 * r as f32) as usize];
+        assert!((v.iter().map(|x| x * x).sum::<f32>() / v.len() as f32).sqrt() > 0.3);
+    }
+
+    #[test]
+    fn quiet_bass_is_never_removed() {
+        // A soft, continuous bass line (well under the loud level) with one
+        // loud note: the soft part must stay.
+        let r = BASS_RATE as usize;
+        let mut bass: Vec<f32> = (0..r * 2)
+            .map(|k| 0.05 * (std::f32::consts::TAU * 55.0 * k as f32 / r as f32).sin())
+            .collect();
+        for x in bass[r / 2..r / 2 + r / 5].iter_mut() {
+            *x *= 12.0;
+        }
+        remove_bass_bursts(&mut bass, &[]);
+        let v = &bass[(1.5 * r as f32) as usize..(1.9 * r as f32) as usize];
+        let rms = (v.iter().map(|x| x * x).sum::<f32>() / v.len() as f32).sqrt();
+        assert!(rms > 0.03, "{rms}");
+    }
+
+    #[test]
+    fn a_fast_roll_thins_but_doubles_survive() {
+        let hit = |t: f64, s: f32| Onset { time: t, strength: s, kinds: crate::analysis::KICK, low: 1.0, mid: 0.0, high: 0.0, pan: 0.0 };
+        // A 32nd-note roll (every 62.5 ms) thins to about half.
+        let roll: Vec<Onset> = (0..16).map(|k| hit(k as f64 * 0.0625, 0.5 + 0.03 * (k % 3) as f32)).collect();
+        assert!(accent_drums(roll, &[]).len() <= 9);
+        // A double 115 ms apart keeps both hits.
+        let d = accent_drums(vec![hit(1.0, 0.8), hit(1.115, 1.0)], &[]);
+        assert_eq!(d.len(), 2);
     }
 
     #[test]

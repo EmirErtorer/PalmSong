@@ -157,8 +157,10 @@ pub struct MeterFrame {
     pub music_r: f32,
     pub limiter_db: f32,
     pub auto_gain_db: f32,
-    /// Song mode melody voice level.
+    /// Song mode layer levels.
     pub voice: f32,
+    pub instrument: f32,
+    pub drums: f32,
     pub position: f64,
 }
 
@@ -166,6 +168,9 @@ pub struct MeterFrame {
 struct QueueState {
     tracks: Vec<Track>,
     index: Option<usize>,
+    /// Where the next "add to queue" goes: right after the current track,
+    /// then after the songs added since it started.
+    next_insert: Option<usize>,
 }
 
 /// Finished analyses by file path, with whether they came from the cache.
@@ -192,6 +197,8 @@ pub struct Engine {
     song_cache: Arc<SongCache>,
     song_jobs: Arc<AnalysisJobs>,
     song_running: Arc<Mutex<Option<PathBuf>>>,
+    /// Raised to stop the build that's running (the song was left).
+    song_cancel: Arc<std::sync::atomic::AtomicBool>,
     /// Folder holding the stem separation model.
     pub models_dir: PathBuf,
 }
@@ -222,6 +229,7 @@ impl Engine {
                 cv: Condvar::new(),
             }),
             song_running: Arc::new(Mutex::new(None)),
+            song_cancel: Arc::new(std::sync::atomic::AtomicBool::new(false)),
             #[cfg(feature = "stems")]
             models_dir: crate::song::models::default_dir(),
             #[cfg(not(feature = "stems"))]
@@ -317,9 +325,19 @@ impl Engine {
                     if eng.songs.lock().contains_key(&path) {
                         continue;
                     }
+                    eng.song_cancel.store(false, Ordering::Relaxed);
                     *eng.song_running.lock() = Some(path.clone());
                     let res = eng.load_or_build_song(&path);
                     *eng.song_running.lock() = None;
+                    #[cfg(feature = "stems")]
+                    if res
+                        .as_ref()
+                        .err()
+                        .is_some_and(|e| e.downcast_ref::<crate::song::stems::Cancelled>().is_some())
+                    {
+                        // Left for another song; it'll be built when played again.
+                        continue;
+                    }
                     match res {
                         Ok((m, cached)) => {
                             let summary = SongSummary::of(&m, cached);
@@ -355,6 +373,7 @@ impl Engine {
                 anyhow::anyhow!("the stem separation model isn't downloaded yet")
             })?;
             let mut sep = Separator::load(&model, Backend::Cpu)?;
+            sep.cancel = Some(self.song_cancel.clone());
             let ev = self.events.clone();
             let p2 = path.to_path_buf();
             let mut last = 0.0f32;
@@ -396,8 +415,9 @@ impl Engine {
     }
 
     /// Hand the current track's song map to the player, or queue it (and
-    /// the next track's) when Song mode is on.
-    fn prepare_song(&self) {
+    /// the next track's) when Song mode is on. Call again to retry after a
+    /// failure (for example once the model has been downloaded).
+    pub fn prepare_song(&self) {
         let (cur, next) = {
             let q = self.queue.lock();
             let cur = q.index.and_then(|i| q.tracks.get(i)).map(|t| t.path.clone());
@@ -408,6 +428,15 @@ impl Engine {
             (cur, next)
         };
         let Some(cur) = cur else { return };
+        // A build for a song that isn't playing any more gives way.
+        if self
+            .song_running
+            .lock()
+            .as_ref()
+            .is_some_and(|running| running != &cur)
+        {
+            self.song_cancel.store(true, Ordering::Relaxed);
+        }
         if let Some(m) = self.song_for(&cur) {
             self.player.set_song(Some(m));
         }
@@ -485,6 +514,7 @@ impl Engine {
             let mut q = self.queue.lock();
             q.tracks = tracks;
             q.index = None;
+            q.next_insert = None;
         }
         let paths: Vec<PathBuf> = self
             .queue
@@ -501,9 +531,21 @@ impl Engine {
         }
     }
 
+    /// Queue songs to play next: after the current track and after songs
+    /// added before them (so several adds play in the order added).
     pub fn add_to_queue(&self, tracks: Vec<Track>) {
         let paths: Vec<PathBuf> = tracks.iter().map(|t| t.path.clone()).collect();
-        self.queue.lock().tracks.extend(tracks);
+        {
+            let mut q = self.queue.lock();
+            let len = q.tracks.len();
+            let at = q
+                .next_insert
+                .unwrap_or_else(|| q.index.map_or(len, |i| i + 1))
+                .min(len);
+            let n = tracks.len();
+            q.tracks.splice(at..at, tracks);
+            q.next_insert = Some(at + n);
+        }
         for p in &paths {
             self.analyze_soon(p, false);
         }
@@ -523,6 +565,10 @@ impl Engine {
                 Some(i) if i > index => Some(i - 1),
                 other => other,
             };
+            q.next_insert = match q.next_insert {
+                Some(n) if n > index => Some(n - 1),
+                other => other,
+            };
         }
     }
 
@@ -533,6 +579,7 @@ impl Engine {
                 return;
             };
             q.index = Some(index);
+            q.next_insert = None;
             t
         };
         if let Some(e) = &track.error {
@@ -718,6 +765,8 @@ impl Engine {
             limiter_db: m.limiter_db.get(),
             auto_gain_db: m.auto_gain_db.get(),
             voice: m.voice.get(),
+            instrument: m.instrument.get(),
+            drums: m.drums.get(),
             position: self.player.position(),
         }
     }

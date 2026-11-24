@@ -474,7 +474,7 @@ fn game(path: &std::path::Path, difficulty: &str, secs: f32) -> Result<()> {
         "expert" => Difficulty::Expert,
         _ => Difficulty::Medium,
     };
-    let eng = engine::Engine::new(std::env::temp_dir().join("haptics-doctor-cache"))?;
+    let eng = engine::Engine::new(song_cmds::cache_dir())?;
     eng.set_volume(0.3);
     std::thread::sleep(Duration::from_millis(2500));
     let track = engine::library::scan_file(path, &std::env::temp_dir()).remove(0);

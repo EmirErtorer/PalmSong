@@ -141,8 +141,11 @@ pub fn song_map(path: &Path, backend_name: &str, rebuild: bool) -> Result<SongMa
     Ok(m)
 }
 
+/// The app's own analysis cache, so `doctor` and the app build each
+/// song's analysis and song map only once between them.
 pub fn cache_dir() -> PathBuf {
-    std::env::temp_dir().join("haptics-doctor-cache")
+    let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+    home.join("Library/Caches/dev.emir.palmsong/analysis")
 }
 
 fn note_name(m: f32) -> String {

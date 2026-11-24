@@ -24,7 +24,7 @@ use crate::decode::{DecodeError, FileDecoder};
 use crate::resample::StreamResampler;
 pub use melody::{Melody, Note};
 
-pub const SONG_VERSION: u32 = 5;
+pub const SONG_VERSION: u32 = 8;
 /// Sample rate of the stored bass stem.
 pub const BASS_RATE: u32 = 2_000;
 /// Frame rate of the activity envelopes (same as the melody).
@@ -35,17 +35,25 @@ pub const STEM_BASS: usize = 1;
 pub const STEM_OTHER: usize = 2;
 pub const STEM_VOCALS: usize = 3;
 
+/// Extra drum-hit flag (next to `analysis::KICK`/`SNARE`/`HAT`): the hit is
+/// the pulse, the strongest hit at a beat of the drum part.
+pub const BEAT: u8 = 8;
+
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct SongMap {
     pub version: u32,
     pub duration: f64,
     pub melody: Melody,
+    /// The lead line of the other instruments (brass, strings, guitar,
+    /// synths), tracked on the "other" stem the same way as the voice.
+    pub instrument: Melody,
     /// Bass stem, mono, at `BASS_RATE`; sample = i16 / 32767 * `bass_scale`.
     pub bass: Vec<i16>,
     pub bass_scale: f32,
     /// 90th percentile RMS of the bass stem (linear), for auto-gain.
     pub bass_loudness: f32,
-    /// Drum hits found on the drum stem alone (kick / snare / hat).
+    /// Drum accents found on the drum stem alone (kick / snare / hat),
+    /// at most one per 150 ms; `BEAT` marks the ones on the pulse.
     pub drums: Vec<Onset>,
     /// Per stem (drums, bass, other, vocals), 0..255 at `ACTIVITY_RATE`:
     /// how much that stem is playing, relative to its own loud parts.
@@ -162,6 +170,53 @@ fn gate_drums(drums: Vec<Onset>, activity: &[u8], stem_loud: f32, mix_loud: f32)
         .collect()
 }
 
+/// Thin the drum hits to what a hand can follow. Drum parts often roll at
+/// 16 hits a second (Woodkid's *Iron*); felt one by one that's a blur with
+/// no pulse. Keep only accents (the strongest hit within 150 ms either
+/// side), then mark as `BEAT` the strongest accent within 70 ms of each beat
+/// of the drum part. Without a beat grid, strong accents count as the pulse.
+fn accent_drums(drums: Vec<Onset>, beats: &[f64]) -> Vec<Onset> {
+    const WINDOW: f64 = 0.15;
+    let mut kept: Vec<Onset> = drums
+        .iter()
+        .filter(|o| {
+            !drums.iter().any(|p| {
+                (p.time - o.time).abs() <= WINDOW
+                    && (p.strength > o.strength || (p.strength == o.strength && p.time < o.time))
+            })
+        })
+        .copied()
+        .collect();
+    if beats.len() < 4 {
+        for o in kept.iter_mut().filter(|o| o.strength >= 0.8) {
+            o.kinds |= BEAT;
+        }
+        return kept;
+    }
+    // The pulse: for every beat, the strongest hit within 70 ms of it,
+    // taken from all hits (the thinning may have dropped it for a slightly
+    // stronger neighbour off the beat). Off-beat accents crowding a pulse
+    // hit (closer than 120 ms) give way to it.
+    for &b in beats {
+        let best = drums
+            .iter()
+            .filter(|o| (o.time - b).abs() <= 0.07)
+            .max_by(|x, y| x.strength.total_cmp(&y.strength));
+        let Some(best) = best else { continue };
+        kept.retain(|o| o.time == best.time || o.kinds & BEAT != 0 || (o.time - best.time).abs() >= 0.12);
+        match kept.iter_mut().find(|o| o.time == best.time) {
+            Some(o) => o.kinds |= BEAT,
+            None => {
+                let mut p = *best;
+                p.kinds |= BEAT;
+                let at = kept.partition_point(|o| o.time < p.time);
+                kept.insert(at, p);
+            }
+        }
+    }
+    kept
+}
+
 /// Collects what the song map needs while the separator streams out stems.
 #[cfg(feature = "stems")]
 struct Collector {
@@ -232,6 +287,26 @@ pub fn build(
     // Mix loudness, for the activity reference.
     let hop = (stems::RATE as f32 / ACTIVITY_RATE).round() as usize;
     let mix_mono: Vec<f32> = mix[0].iter().zip(&mix[1]).map(|(a, b)| 0.5 * (a + b)).collect();
+    // The beat grid comes from the whole mix: the drum stem alone tracks
+    // worse (rolls and toms confuse the tempo), and the mix grid is what
+    // the rest of the app uses.
+    let mix_beats = {
+        let mut rs = StreamResampler::new(stems::RATE, crate::analysis::RATE, 2);
+        let mut an = crate::analysis::Analyzer::new();
+        let mut inter = Vec::with_capacity(8192);
+        let mut out = Vec::new();
+        for (cl, cr) in mix[0].chunks(4096).zip(mix[1].chunks(4096)) {
+            inter.clear();
+            inter.extend(cl.iter().zip(cr).flat_map(|(a, b)| [*a, *b]));
+            out.clear();
+            rs.process(&inter, &mut out);
+            an.push(&out);
+        }
+        out.clear();
+        rs.finish(&mut out);
+        an.push(&out);
+        an.finish().beats
+    };
     drop(mix);
     let mix_loud = percentile(&rms_frames(&mix_mono, hop), 0.95);
     drop(mix_mono);
@@ -242,6 +317,7 @@ pub fn build(
         act[s] = a;
         stem_loudness[s] = loud;
     }
+    let other = std::mem::take(&mut col.stem_mono[STEM_OTHER]);
     col.stem_mono = Default::default();
 
     // Bass at the low rate, stored as i16.
@@ -262,19 +338,25 @@ pub fn build(
     col.drums_rs.finish(&mut col.out);
     let mut an = std::mem::take(&mut col.drums_an);
     an.push(&col.out);
-    let drums = gate_drums(
-        an.finish().onsets,
-        &act[STEM_DRUMS],
-        stem_loudness[STEM_DRUMS],
-        mix_loud,
+    let drum_analysis = an.finish();
+    let drums = accent_drums(
+        gate_drums(
+            drum_analysis.onsets,
+            &act[STEM_DRUMS],
+            stem_loudness[STEM_DRUMS],
+            mix_loud,
+        ),
+        &mix_beats,
     );
 
     let vocals = std::mem::take(&mut col.vocals);
     let melody = melody::track(&vocals, stems::RATE, |p| progress("melody", p));
+    let instrument = melody::track(&other, stems::RATE, |p| progress("instrument", p));
     Ok(SongMap {
         version: SONG_VERSION,
         duration,
         melody,
+        instrument,
         bass,
         bass_scale: bass_peak,
         bass_loudness,
@@ -328,6 +410,7 @@ mod tests {
             version: SONG_VERSION,
             duration: 1.0,
             melody: Melody::default(),
+            instrument: Melody::default(),
             bass,
             bass_scale: scale,
             bass_loudness: 0.1,
@@ -370,6 +453,27 @@ mod tests {
         assert!((kept[0].time - 0.99).abs() < 1e-9);
         // A nearly silent stem keeps nothing, whatever its own activity says.
         assert!(gate_drums(vec![hit(0.99)], &act, 0.001, 0.3).is_empty());
+    }
+
+    #[test]
+    fn drum_rolls_thin_to_accents_and_the_pulse() {
+        let hit = |t: f64, s: f32| Onset { time: t, strength: s, kinds: crate::analysis::KICK, low: 1.0, mid: 0.0, high: 0.0, pan: 0.0 };
+        // A 16th-note roll at 120 BPM (every 0.125 s) with accents on beats.
+        let roll: Vec<Onset> = (0..32)
+            .map(|k| hit(k as f64 * 0.125, if k % 4 == 0 { 1.0 } else { 0.5 + 0.01 * k as f32 }))
+            .collect();
+        let beats: Vec<f64> = (0..8).map(|k| k as f64 * 0.5).collect();
+        let mut roll = roll;
+        // A stronger hit 100 ms after a beat (outside its window) must not
+        // steal that beat's pulse.
+        roll.push(hit(1.10, 1.1));
+        roll.sort_by(|a, b| a.time.total_cmp(&b.time));
+        let d = accent_drums(roll, &beats);
+        // Never two hits closer than 120 ms.
+        assert!(d.windows(2).all(|w| w[1].time - w[0].time >= 0.12), "{:?}", d.iter().map(|o| o.time).collect::<Vec<_>>());
+        // Every beat has its accent marked as the pulse, and only those.
+        let pulse: Vec<f64> = d.iter().filter(|o| o.kinds & BEAT != 0).map(|o| o.time).collect();
+        assert_eq!(pulse, beats);
     }
 
     #[test]

@@ -74,6 +74,11 @@ pub fn export(path: &Path, m: &SongMap, dir: &Path, from: f64, secs: f64, song: 
         );
     }
     std::fs::write(dir.join("notes.csv"), csv)?;
+    let mut csv = String::from("time,strength,kick,snare,hat\n");
+    for d in &m.drums {
+        let _ = writeln!(csv, "{:.3},{:.2},{},{},{}", d.time, d.strength, d.is(KICK), d.is(SNARE), d.is(HAT));
+    }
+    std::fs::write(dir.join("drums.csv"), csv)?;
 
     let song_params = FeelParams {
         mode: FeelMode::Song,
@@ -125,7 +130,7 @@ pub fn svg(m: &SongMap, sp: &SongParams, from: f64, secs: f64) -> String {
         s,
         r##"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" font-family="-apple-system, Helvetica, sans-serif" font-size="12">
 <rect width="100%" height="100%" fill="#fbfaf7"/>
-<text x="{left}" y="24" font-size="15" fill="#222">Song map {from:.1}–{to:.1} s: melody (left: note, right: felt frequency in the melody hand)</text>
+<text x="{left}" y="24" font-size="15" fill="#222">Song map {from:.1}–{to:.1} s: voice (orange, blue line) and instruments (teal, dashed); left: note, right: felt frequency of the voice</text>
 "##,
         to = from + secs
     );
@@ -188,6 +193,16 @@ pub fn svg(m: &SongMap, sp: &SongParams, from: f64, secs: f64) -> String {
             );
         }
     }
+    // Instrument lead line (dashed), in its own colour.
+    for n in m.instrument.notes.iter().filter(|n| n.end > from && n.start < from + secs) {
+        let x0 = x(n.start.max(from));
+        let x1 = x(n.end.min(from + secs));
+        let yy = y(n.midi.clamp(lo, hi));
+        let _ = writeln!(
+            s,
+            r##"<line x1="{x0:.1}" x2="{x1:.1}" y1="{yy:.1}" y2="{yy:.1}" stroke="#2e8b8b" stroke-width="3" stroke-dasharray="4 2" stroke-opacity="0.8"/>"##
+        );
+    }
     // Contour.
     let f0 = (from * 100.0) as usize;
     let f1 = (((from + secs) * 100.0) as usize).min(mel.midi.len());
@@ -225,17 +240,20 @@ pub fn svg(m: &SongMap, sp: &SongParams, from: f64, secs: f64) -> String {
             continue;
         };
         let xx = x(d.time);
+        // The pulse (what Simple plays) bold, other accents thin.
+        let (sw, op) = if d.kinds & engine::song::BEAT != 0 { (3.5, 1.0) } else { (1.2, 0.45) };
         let _ = writeln!(
             s,
-            r##"<line x1="{xx:.1}" x2="{xx:.1}" y1="{y0}" y2="{y1}" stroke="{col}" stroke-width="2"/>"##
+            r##"<line x1="{xx:.1}" x2="{xx:.1}" y1="{y0}" y2="{y1}" stroke="{col}" stroke-width="{sw}" stroke-opacity="{op}"/>"##
         );
     }
     let _ = writeln!(
         s,
-        r##"<text x="{lx}" y="{ly}" fill="#7a3b8f">kick</text><text x="{lx2}" y="{ly}" fill="#c0392b">snare</text><text x="{lx3}" y="{ly}" fill="#7f8c8d">hat</text>"##,
+        r##"<text x="{lx}" y="{ly}" fill="#7a3b8f">kick</text><text x="{lx2}" y="{ly}" fill="#c0392b">snare</text><text x="{lx3}" y="{ly}" fill="#7f8c8d">hat</text><text x="{lx4}" y="{ly}" fill="#555">(bold = the pulse, played in Simple)</text>"##,
         lx = left,
         lx2 = left + 40.0,
         lx3 = left + 90.0,
+        lx4 = left + 130.0,
         ly = drums_y + 60.0
     );
     // Stem activity lanes.

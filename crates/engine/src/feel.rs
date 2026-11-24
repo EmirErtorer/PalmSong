@@ -21,7 +21,7 @@ use crate::analysis::{Analysis, HAT, KICK, Onset, SNARE};
 use crate::dsp::{
     Biquad, Compressor, Crossover, Envelope, Fade, Limiter, Lr4, Smoothed, soft_clip,
 };
-use crate::song::SongMap;
+use crate::song::{BEAT, Melody, STEM_OTHER, SongMap};
 
 pub const RATE: f32 = 48_000.0;
 
@@ -34,6 +34,12 @@ const CEILING: f32 = 0.92;
 /// Melody voice peak level at full voice and master, before accents: set so
 /// the melody hand sits a little above the bass hand (the voice leads).
 const VOICE_GAIN: f32 = 0.42;
+/// Instrument layer peak level (a little under the voice).
+const INSTRUMENT_GAIN: f32 = 0.36;
+/// The instrument layer's texture: pulsing at 25 Hz, 60% deep. It's the
+/// palette's "rough", which reads as a different thing from the smooth voice.
+const INSTRUMENT_AM_HZ: f32 = 25.0;
+const INSTRUMENT_AM_DEPTH: f32 = 0.6;
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, Default)]
 #[serde(rename_all = "lowercase")]
@@ -131,6 +137,7 @@ pub enum Focus {
     Voice,
     Bass,
     Drums,
+    Instrument,
 }
 
 /// Song mode controls. Levels are 0..1.
@@ -138,9 +145,14 @@ pub enum Focus {
 #[serde(default)]
 pub struct SongParams {
     pub voice: f32,
+    /// The other instruments (brass, strings, guitar, synths), rough
+    /// textured, in the melody hand whenever nobody sings.
+    pub instrument: f32,
     pub bass: f32,
     pub drums: f32,
-    /// Rich adds hi-hats and more bass in the melody hand.
+    /// Simple plays the drum pulse only; Rich plays every drum accent,
+    /// hi-hats, the instruments under the voice and more bass in the melody
+    /// hand.
     pub rich: bool,
     pub melody_hand: Hand,
     pub focus: Focus,
@@ -156,6 +168,7 @@ impl Default for SongParams {
     fn default() -> Self {
         SongParams {
             voice: 1.0,
+            instrument: 0.7,
             bass: 0.8,
             drums: 0.6,
             rich: false,
@@ -403,8 +416,12 @@ impl MelodyVoice {
         a * (b / a).powf(x)
     }
 
-    fn tick(&mut self, t: f64, song: &SongMap, sp: &SongParams) -> f32 {
-        let mel = &song.melody;
+    /// One sample of the line `mel`. `hold` (0..1) keeps the voice sounding
+    /// at its last pitch with that level when there's no note (the
+    /// instrument layer uses its stem's loudness for chords the pitch
+    /// tracker can't follow); the singing voice passes 0. The result is at
+    /// unit level: the caller applies the layer's gain and texture.
+    fn tick(&mut self, t: f64, mel: &Melody, sp: &SongParams, hold: f32) -> f32 {
         // Re-find the note after a seek.
         if t < self.last_t - 0.01 || t > self.last_t + 0.25 {
             self.note_idx = mel.note_index(t);
@@ -443,8 +460,9 @@ impl MelodyVoice {
             }
             None => 0.0,
         };
-        let voiced = midi > 0.0;
-        if voiced {
+        let pitched = midi > 0.0;
+        let voiced = pitched || hold > 0.2;
+        if pitched {
             let target = self.freq_for(midi, sp).log2();
             self.log_f = target + self.glide * (self.log_f - target);
         }
@@ -456,13 +474,14 @@ impl MelodyVoice {
             return 0.0;
         }
         // Quiet singing is still felt; loud singing a bit more.
-        let level = 0.45 + 0.55 * mel.level_at(t).clamp(0.0, 1.0).sqrt();
+        let lv = if pitched { mel.level_at(t) } else { hold };
+        let level = 0.45 + 0.55 * lv.clamp(0.0, 1.0).sqrt();
         let f = self.log_f.exp2();
         self.phase += std::f32::consts::TAU * f / RATE;
         if self.phase > std::f32::consts::TAU {
             self.phase -= std::f32::consts::TAU;
         }
-        self.phase.sin() * self.gate * level * VOICE_GAIN * (1.0 + 0.7 * self.accent)
+        self.phase.sin() * self.gate * level * (1.0 + 0.7 * self.accent)
     }
 }
 
@@ -520,6 +539,16 @@ pub struct FeelEngine {
     drums_r: Smoothed,
     hats: bool,
     voice_env: Envelope,
+    // ---- Song mode: the instrument layer ----
+    instrument: MelodyVoice,
+    inst_am: f32,
+    /// The other stem's activity, smoothed fast and slow (a blast is the
+    /// fast one jumping above the slow one).
+    inst_fast: f32,
+    inst_slow: f32,
+    inst_mel: Smoothed,
+    inst_bass: Smoothed,
+    inst_duck: bool,
 }
 
 impl Default for FeelEngine {
@@ -598,6 +627,13 @@ impl FeelEngine {
             drums_r: Smoothed::new(RATE, 0.0, 0.05),
             hats: false,
             voice_env: Envelope::new(RATE, 0.005, 0.12),
+            instrument: MelodyVoice::new(),
+            inst_am: 0.0,
+            inst_fast: 0.0,
+            inst_slow: 0.0,
+            inst_mel: Smoothed::new(RATE, 0.0, 0.05),
+            inst_bass: Smoothed::new(RATE, 0.0, 0.05),
+            inst_duck: true,
         }
     }
 
@@ -611,6 +647,7 @@ impl FeelEngine {
         self.voices = [Voice::IDLE; 24];
         self.drum_voices = [Voice::IDLE; 12];
         self.melody.last_t = -1.0;
+        self.instrument.last_t = -1.0;
         self.last_time = -1.0;
     }
 
@@ -639,6 +676,8 @@ impl FeelEngine {
             self.song_bass = s.bass_loudness;
             self.melody.set_range(s.melody.low, s.melody.high);
             self.melody.last_t = -1.0;
+            self.instrument.set_range(s.instrument.low, s.instrument.high);
+            self.instrument.last_t = -1.0;
             self.next_drum = 0;
             self.last_time = -1.0;
         }
@@ -682,17 +721,29 @@ impl FeelEngine {
         // Song mode routing: per hand gains for bass, voice and drums.
         let sp = &p.song;
         let (mut bl, mut br, mut vl, mut vr, mut dl, mut dr) = (1.0, 1.0, 0.0, 0.0, 0.0, 0.0);
+        let (mut im, mut ib) = (0.0, 0.0);
+        self.inst_duck = true;
         if song_on {
             let m = p.master;
             let spill = if sp.rich { 0.35 } else { 0.2 };
             let (bass, voice, drums) = (sp.bass * m, sp.voice * m, sp.drums * m);
+            let inst = sp.instrument * m;
             // (melody hand, bass hand) levels for each layer.
             let (b_mel, b_bass, v_mel, v_bass, d) = match sp.focus {
                 Focus::All => (bass * spill, bass, voice, 0.0, drums),
                 Focus::Voice => (0.0, 0.0, voice, voice, 0.0),
                 Focus::Bass => (bass, bass, 0.0, 0.0, 0.0),
                 Focus::Drums => (0.0, 0.0, 0.0, 0.0, drums.max(0.5 * m)),
+                Focus::Instrument => (0.0, 0.0, 0.0, 0.0, 0.0),
             };
+            // Instruments: melody hand when nobody sings (ducked under the
+            // voice), and in Rich a little in the bass hand while singing.
+            (im, ib) = match sp.focus {
+                Focus::All => (inst, if sp.rich { inst * 0.4 } else { 0.0 }),
+                Focus::Instrument => (inst.max(0.5 * m), inst.max(0.5 * m)),
+                _ => (0.0, 0.0),
+            };
+            self.inst_duck = sp.focus != Focus::Instrument;
             // The Subwoofer chain already applies Intensity x master to the
             // bass, so its hand gains are relative (bass / master).
             let rel = |x: f32| if m > 1e-6 { x / m } else { 0.0 };
@@ -713,7 +764,28 @@ impl FeelEngine {
         self.voice_r.set(vr);
         self.drums_l.set(dl);
         self.drums_r.set(dr);
+        self.inst_mel.set(im);
+        self.inst_bass.set(ib);
         self.hats = sp.rich;
+    }
+
+    /// One sample of the instrument layer (before routing): the other
+    /// stem's lead line, held through chords by the stem's loudness, with a
+    /// push on every blast and the rough texture.
+    fn instrument_tick(&mut self, t: f64, sm: &SongMap, sp: &SongParams) -> f32 {
+        let act = sm.activity_at(STEM_OTHER, t);
+        self.inst_fast += (act - self.inst_fast) * (1.0 / (0.01 * RATE));
+        self.inst_slow += (act - self.inst_slow) * (1.0 / (0.15 * RATE));
+        if self.inst_fast - self.inst_slow > 0.2 && self.instrument.accent < 0.3 {
+            self.instrument.accent = 1.0;
+        }
+        let x = self.instrument.tick(t, &sm.instrument, sp, self.inst_fast);
+        self.inst_am += std::f32::consts::TAU * INSTRUMENT_AM_HZ / RATE;
+        if self.inst_am > std::f32::consts::TAU {
+            self.inst_am -= std::f32::consts::TAU;
+        }
+        let texture = 1.0 - INSTRUMENT_AM_DEPTH * 0.5 * (1.0 - self.inst_am.cos());
+        x * texture * INSTRUMENT_GAIN
     }
 
     /// Auto-gain for the bass stem. A song with almost no bass (acoustic,
@@ -731,8 +803,8 @@ impl FeelEngine {
     }
 
     fn spawn_drum(&mut self, on: &Onset, seed: u32) {
-        // Simple keeps the hits that matter: strong kicks and snares.
-        if !self.hats && on.strength < 0.35 {
+        // Simple keeps only the pulse; Rich every accent.
+        if !self.hats && on.kinds & BEAT == 0 {
             return;
         }
         let (kind, amp) = if on.is(KICK) {
@@ -985,11 +1057,27 @@ impl FeelEngine {
 
             // ---- Song mode: melody voice and drum taps ----
             let (vl, vr) = (self.voice_l.tick(), self.voice_r.tick());
-            if let Some(sm) = map.filter(|_| vl.max(vr) > 1e-4) {
-                let v = self.melody.tick(t, sm, &p.song);
+            let (im, ib) = (self.inst_mel.tick(), self.inst_bass.tick());
+            // The voice is tracked whenever either layer plays: the
+            // instruments need to know when someone sings.
+            if let Some(sm) = map.filter(|_| vl.max(vr).max(im).max(ib) > 1e-4) {
+                let v = self.melody.tick(t, &sm.melody, &p.song, 0.0) * VOICE_GAIN;
                 l += v * vl * game_bed.min(1.0);
                 r += v * vr * game_bed.min(1.0);
                 voice_peak = voice_peak.max(self.voice_env.process(v * vl.max(vr)));
+            }
+            if let Some(sm) = map.filter(|_| im.max(ib) > 1e-4) {
+                let x = self.instrument_tick(t, sm, &p.song);
+                // While the voice sings, the instruments step back.
+                let vg = if self.inst_duck { self.melody.gate } else { 0.0 };
+                let to_mel = x * im * (1.0 - 0.75 * vg);
+                let to_bass = x * ib * if self.inst_duck { vg } else { 1.0 };
+                let (xl, xr) = match p.song.melody_hand {
+                    Hand::Right => (to_bass, to_mel),
+                    Hand::Left => (to_mel, to_bass),
+                };
+                l += xl * game_bed.min(1.0);
+                r += xr * game_bed.min(1.0);
             }
             let (dl, dr) = (self.drums_l.tick(), self.drums_r.tick());
             if dl.max(dr) > 1e-4 {
@@ -1276,12 +1364,13 @@ mod tests {
                 low: if notes.is_empty() { 0.0 } else { lo },
                 high: if notes.is_empty() { 0.0 } else { hi },
             },
+            instrument: Melody::default(),
             bass,
             bass_scale: 0.3,
             bass_loudness: 0.2,
             drums: drums
                 .iter()
-                .map(|&t| Onset { time: t, strength: 1.0, kinds: KICK, low: 1.0, mid: 0.0, high: 0.0, pan: 0.0 })
+                .map(|&t| Onset { time: t, strength: 1.0, kinds: KICK | BEAT, low: 1.0, mid: 0.0, high: 0.0, pan: 0.0 })
                 .collect(),
             activity: Default::default(),
             stem_loudness: [0.0; 4],
@@ -1402,6 +1491,74 @@ mod tests {
         // The melody hand carries the voice plus a little bass spill; the
         // voice part must not have been ducked.
         assert!(with_bass >= quiet * 0.95, "voice {quiet} -> {with_bass}");
+    }
+
+    /// Song map where the other stem plays (activity 1.0) from 0.2 s to
+    /// 1.8 s, with an optional instrument note and optional vocal notes.
+    fn instrument_map(inst_note: Option<f32>, vocal: &[(f64, f64, f32)]) -> SongMap {
+        use crate::song::Note;
+        let mut m = song_map(vocal, 0.0, &[], 2.0);
+        let mut act = vec![0u8; 200];
+        act[20..180].fill(255);
+        m.activity[STEM_OTHER] = act;
+        if let Some(n) = inst_note {
+            let mut midi = vec![0.0f32; 200];
+            midi[20..180].fill(n);
+            m.instrument = Melody {
+                midi,
+                level: vec![1.0; 200],
+                notes: vec![Note { start: 0.2, end: 1.8, midi: n, level: 1.0, attack: true }],
+                low: n - 4.0,
+                high: n + 4.0,
+            };
+        }
+        m
+    }
+
+    #[test]
+    fn instruments_fill_the_melody_hand_when_nobody_sings() {
+        let m = instrument_map(Some(60.0), &[]);
+        let out = run_song(&song_params(), &m, 2.0);
+        let seg = &out[30_000..80_000];
+        let (l, r) = (rms_ch(seg, 0), rms_ch(seg, 1));
+        assert!(r > 0.08 && l < r * 0.05, "left {l} right {r}");
+        // The rough texture: the envelope pulses at 25 Hz (40 ms period).
+        let env: Vec<f32> = seg.chunks(96).map(|c| c.iter().map(|f| f[1].abs()).fold(0.0, f32::max)).collect();
+        let (lo, hi) = env.iter().fold((f32::MAX, 0.0f32), |(a, b), &x| (a.min(x), b.max(x)));
+        assert!(lo < hi * 0.6, "texture too flat: {lo}..{hi}");
+    }
+
+    #[test]
+    fn chords_without_a_pitch_are_still_felt() {
+        let m = instrument_map(None, &[]);
+        let out = run_song(&song_params(), &m, 2.0);
+        assert!(rms_ch(&out[30_000..80_000], 1) > 0.05);
+        assert!(rms_ch(&out[90_000..96_000], 1) < 0.01, "silent after the instruments stop");
+    }
+
+    #[test]
+    fn instruments_step_back_while_the_voice_sings() {
+        let alone = instrument_map(Some(60.0), &[]);
+        let with_voice = instrument_map(Some(60.0), &[(0.1, 1.9, 64.0)]);
+        let mut p = song_params();
+        p.song.voice = 0.0; // measure only what the instruments add
+        let a = rms_ch(&run_song(&p, &alone, 2.0)[30_000..80_000], 1);
+        let b = rms_ch(&run_song(&p, &with_voice, 2.0)[30_000..80_000], 1);
+        assert!(b < a * 0.4, "alone {a} under the voice {b}");
+    }
+
+    #[test]
+    fn simple_drums_play_only_the_pulse() {
+        let mut m = song_map(&[], 0.0, &[0.5, 1.0, 1.5], 2.0);
+        m.drums[1].kinds = KICK; // an accent that isn't on the pulse
+        let mut p = song_params();
+        p.song.focus = Focus::Drums;
+        let out = run_song(&p, &m, 2.0);
+        let at = |t: f64| rms_ch(&out[(t * 48_000.0) as usize + 50..(t * 48_000.0) as usize + 1500], 0);
+        assert!(at(0.5) > 0.05 && at(1.5) > 0.05 && at(1.0) < 1e-3);
+        p.song.rich = true;
+        let out = run_song(&p, &m, 2.0);
+        assert!(rms_ch(&out[48_050..49_500], 0) > 0.05, "Rich plays the off-pulse accent");
     }
 
     #[test]

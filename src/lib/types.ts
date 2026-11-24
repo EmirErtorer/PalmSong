@@ -3,7 +3,7 @@
 
 export type FeelMode = "subwoofer" | "beat" | "hybrid" | "song";
 export type Hand = "left" | "right";
-export type SongFocus = "all" | "voice" | "bass" | "drums";
+export type SongFocus = "all" | "voice" | "instrument" | "bass" | "drums";
 export type Preset = "punchy" | "deep" | "rumble" | "clean";
 export type PlayState = "playing" | "paused" | "stopped";
 export type HapticsPath = "audio" | "rumble" | "off";
@@ -30,6 +30,7 @@ export interface BeatParams {
 
 export interface SongParams {
   voice: number;
+  instrument: number;
   bass: number;
   drums: number;
   rich: boolean;

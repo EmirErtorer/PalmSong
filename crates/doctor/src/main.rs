@@ -82,7 +82,7 @@ enum Cmd {
         /// Song mode: right or left (the hand that carries the melody)
         #[arg(long, default_value = "right")]
         melody_hand: String,
-        /// Song mode: all, voice, bass or drums
+        /// Song mode: all, voice, instrument, bass or drums
         #[arg(long, default_value = "all")]
         focus: String,
         /// Song mode: add hi-hats and more bass in the melody hand
@@ -140,7 +140,7 @@ enum Cmd {
         /// Song mode for the renders: right or left
         #[arg(long, default_value = "right")]
         melody_hand: String,
-        /// Song mode for the renders: all, voice, bass or drums
+        /// Song mode for the renders: all, voice, instrument, bass or drums
         #[arg(long, default_value = "all")]
         focus: String,
         #[arg(long)]
@@ -317,6 +317,7 @@ impl SongOpts {
             "voice" => Focus::Voice,
             "bass" => Focus::Bass,
             "drums" => Focus::Drums,
+            "instrument" => Focus::Instrument,
             _ => Focus::All,
         };
         p.rich = self.rich;

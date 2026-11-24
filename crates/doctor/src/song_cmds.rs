@@ -185,6 +185,14 @@ pub fn song_cmd(
         mel.high - mel.low,
         mel.notes.iter().filter(|n| n.attack).count()
     );
+    let inst = &m.instrument;
+    println!(
+        "  instruments: lead line pitched {:.0}% of the song, {} notes, range {} to {}",
+        inst.voiced_fraction() * 100.0,
+        inst.notes.len(),
+        note_name(inst.low),
+        note_name(inst.high)
+    );
     // Octave jumps between neighbouring notes are a typical tracking error.
     let jumps = mel
         .notes
@@ -195,8 +203,9 @@ pub fn song_cmd(
     use engine::analysis::{HAT, KICK, SNARE};
     let count = |k: u8| m.drums.iter().filter(|o| o.is(k)).count();
     println!(
-        "  drums: {} hits (kick {}, snare {}, hat {})",
+        "  drums: {} accents, {} on the pulse (kick {}, snare {}, hat {})",
         m.drums.len(),
+        m.drums.iter().filter(|o| o.kinds & engine::song::BEAT != 0).count(),
         count(KICK),
         count(SNARE),
         count(HAT)

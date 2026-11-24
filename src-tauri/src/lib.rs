@@ -1,6 +1,8 @@
 //! Tauri shell: owns the engine, exposes commands, streams meters and status
 //! to the windows, and runs the menu-bar extra.
 
+#[cfg(debug_assertions)]
+mod devbridge;
 mod game;
 mod library;
 mod settings;
@@ -217,6 +219,88 @@ fn set_params(app: AppHandle, st: State<'_, AppState>, params: FeelParams) {
     let _ = app.emit("settings", s.clone());
 }
 
+/// The stem separation model Song mode needs: is it there, and is a
+/// download running.
+#[derive(Serialize, Clone, Default)]
+#[serde(rename_all = "camelCase")]
+struct ModelStatus {
+    installed: bool,
+    size_mb: f32,
+    downloading: bool,
+    progress: f32,
+    error: Option<String>,
+}
+
+static MODEL: Mutex<ModelStatus> = Mutex::new(ModelStatus {
+    installed: false,
+    size_mb: 0.0,
+    downloading: false,
+    progress: 0.0,
+    error: None,
+});
+
+#[tauri::command]
+fn model_status(st: State<'_, AppState>) -> ModelStatus {
+    use engine::song::models::{HTDEMUCS, installed};
+    let mut m = MODEL.lock();
+    m.installed = installed(&st.engine.models_dir, &HTDEMUCS).is_some();
+    m.size_mb = HTDEMUCS.size as f32 / 1e6;
+    m.clone()
+}
+
+/// Download (and verify) the model in the background, emitting
+/// `model-progress` with a ModelStatus. When it's ready, Song mode starts
+/// preparing the current song.
+#[tauri::command]
+fn model_download(app: AppHandle, st: State<'_, AppState>) {
+    use engine::song::models::{HTDEMUCS, ensure};
+    {
+        let mut m = MODEL.lock();
+        if m.downloading {
+            return;
+        }
+        m.downloading = true;
+        m.progress = 0.0;
+        m.error = None;
+    }
+    let engine = st.engine.clone();
+    std::thread::spawn(move || {
+        let emit = |app: &AppHandle| {
+            let _ = app.emit("model-progress", MODEL.lock().clone());
+        };
+        let mut last = 0.0f32;
+        let res = ensure(&engine.models_dir, &HTDEMUCS, |got, total| {
+            let p = got as f32 / total.max(1) as f32;
+            if p - last > 0.01 || got == total {
+                last = p;
+                MODEL.lock().progress = p;
+                emit(&app);
+            }
+        });
+        {
+            let mut m = MODEL.lock();
+            m.downloading = false;
+            match &res {
+                Ok(_) => {
+                    m.installed = true;
+                    m.progress = 1.0;
+                }
+                Err(e) => m.error = Some(e.to_string()),
+            }
+        }
+        emit(&app);
+        if res.is_ok() {
+            engine.prepare_song();
+        }
+    });
+}
+
+/// Try building the current song's map again (after a failure).
+#[tauri::command]
+fn song_retry(st: State<'_, AppState>) {
+    st.engine.prepare_song();
+}
+
 #[tauri::command]
 fn set_settings(app: AppHandle, st: State<'_, AppState>, settings: Settings) {
     st.apply_settings(&settings);
@@ -425,6 +509,8 @@ pub fn run() {
             game::spawn_forwarder(app.handle().clone(), grx);
             tray::build(app.handle())?;
             spawn_emitter(app.handle().clone());
+            #[cfg(debug_assertions)]
+            devbridge::start(app.handle().clone());
             Ok(())
         })
         .on_window_event(|window, event| match event {
@@ -439,6 +525,8 @@ pub fn run() {
             _ => {}
         })
         .invoke_handler(tauri::generate_handler![
+            #[cfg(debug_assertions)]
+            devbridge::dev_reply,
             bootstrap,
             get_status,
             library_add,
@@ -458,6 +546,9 @@ pub fn run() {
             diagnostics,
             calibration_start,
             calibration_stop,
+            model_status,
+            model_download,
+            song_retry,
             game::game_start,
             game::game_stop,
             game::game_pause,

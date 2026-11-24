@@ -194,6 +194,8 @@ export function installMock() {
       limiter_db: 0,
       auto_gain_db: 1.8,
       voice: 0,
+      instrument: 0,
+      drums: 0,
       position,
     });
   }, 1000 / 60);

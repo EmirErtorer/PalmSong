@@ -52,7 +52,11 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Settings {
-            params: FeelParams::default(),
+            // New installs start in Song mode: the app is built around it.
+            params: FeelParams {
+                mode: engine::feel::FeelMode::Song,
+                ..FeelParams::default()
+            },
             lights: LightSettings::default(),
             triggers: TriggerSettings::default(),
             haptics_path: HapticsPath::Audio,

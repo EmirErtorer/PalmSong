@@ -1,19 +1,25 @@
-import { AnimatePresence, motion } from "motion/react";
+// The library: every song you've added. Click a song to play it; the list
+// you see (search included) becomes what plays next.
 import { useMemo, useState } from "react";
 import { api, fmtTime, formatBadge } from "../lib/api";
-import { useStore } from "../lib/store";
+import { playTrack, toast, useStore } from "../lib/store";
 import type { Track } from "../lib/types";
 import { Cover } from "../components/Controls";
 import { IconFolder, IconPlay, IconPlus, IconX } from "../components/Icons";
+import { SongRow, matches } from "../components/SongPicker";
 import { pickFiles } from "./FeelView";
 
-function matches(t: Track, q: string) {
-  if (!q) return true;
-  const s = `${t.title} ${t.artist ?? ""} ${t.album ?? ""}`.toLowerCase();
-  return q
-    .toLowerCase()
-    .split(/\s+/)
-    .every((w) => s.includes(w));
+type SortKey = "added" | "title" | "artist" | "album" | "time";
+
+function sorted(list: Track[], key: SortKey): Track[] {
+  if (key === "added") return list;
+  const v = (t: Track) =>
+    key === "title" ? t.title : key === "artist" ? (t.artist ?? "") : key === "album" ? (t.album ?? "") : (t.duration ?? 0);
+  return [...list].sort((a, b) => {
+    const x = v(a);
+    const y = v(b);
+    return typeof x === "number" ? x - (y as number) : x.localeCompare(y as string, undefined, { sensitivity: "base" });
+  });
 }
 
 export function LibraryView() {
@@ -22,25 +28,31 @@ export function LibraryView() {
   const queueIndex = useStore((s) => s.queueIndex);
   const player = useStore((s) => s.player);
   const progress = useStore((s) => s.analysisProgress);
+  const songProgress = useStore((s) => s.songProgress);
   const [q, setQ] = useState("");
-  const list = useMemo(() => library.filter((t) => matches(t, q)), [library, q]);
+  const [sort, setSort] = useState<SortKey>("added");
+  const list = useMemo(() => sorted(library.filter((t) => matches(t, q)), sort), [library, q, sort]);
   const playable = list.filter((t) => !t.error);
   const currentId = player?.track?.id;
+  const playing = player?.state === "playing";
+  const upNext = queueIndex != null ? queue.slice(queueIndex + 1) : queue;
+  const now = queueIndex != null ? queue[queueIndex] : undefined;
 
-  const playFrom = (t: Track) => {
-    const ids = playable.map((x) => x.id);
-    const idx = ids.indexOf(t.id);
-    if (idx >= 0) api.queueSet(ids, idx);
-  };
+  const head = (key: SortKey, label: string, right = false) => (
+    <button className={`lib-sort ${sort === key ? "on" : ""}`} style={right ? { justifyContent: "flex-end" } : undefined} onClick={() => setSort(sort === key ? "added" : key)} title={`Sort by ${label.toLowerCase()}`}>
+      {label}
+      {sort === key && " ↓"}
+    </button>
+  );
 
   return (
     <div className="lib">
       <div className="col" style={{ minWidth: 0, gap: 16 }}>
-        <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-end" }}>
+        <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap" }}>
           <div>
             <h1>Library</h1>
             <div className="muted" style={{ marginTop: 4 }}>
-              {library.length} {library.length === 1 ? "track" : "tracks"}
+              {library.length} {library.length === 1 ? "song" : "songs"} · click a song to play it
               {library.some((t) => t.error) && ` · ${library.filter((t) => t.error).length} can't be played`}
             </div>
           </div>
@@ -52,7 +64,7 @@ export function LibraryView() {
             <button className="btn" onClick={() => pickFiles(true)}>
               <IconFolder /> Folder
             </button>
-            <button className="btn primary" disabled={!playable.length} onClick={() => playable[0] && playFrom(playable[0])}>
+            <button className="btn primary" disabled={!playable.length} onClick={() => playable[0] && playTrack(playable[0], playable)}>
               <IconPlay /> Play all
             </button>
           </div>
@@ -61,35 +73,46 @@ export function LibraryView() {
           <div className="card" style={{ padding: 40, textAlign: "center" }}>
             <h2>Your library is empty</h2>
             <div className="muted" style={{ marginTop: 6 }}>
-              Drag files or folders onto the window, or use the buttons above.
+              Drag files or folders onto the window, or use the buttons above. Your files stay where they are.
             </div>
           </div>
         ) : (
           <div className="lib-list">
-            <div className="lib-row lib-head" style={{ background: "none" }}>
+            <div className="lib-row lib-head">
               <span />
-              <span>Title</span>
-              <span>Artist</span>
-              <span>Album</span>
+              {head("title", "Title")}
+              {head("artist", "Artist")}
+              {head("album", "Album")}
               <span>Format</span>
-              <span style={{ textAlign: "right" }}>Time</span>
+              {head("time", "Time", true)}
             </div>
             {list.map((t) => {
               const p = progress[t.path];
+              const sp = songProgress[t.path];
+              const current = t.id === currentId;
               return (
                 <div
                   key={t.id}
-                  className={`lib-row ${t.id === currentId ? "current" : ""}`}
-                  onDoubleClick={() => !t.error && playFrom(t)}
-                  title={t.error ? `Can't play: ${t.error}` : "Double-click to play"}
+                  className={`lib-row ${current ? "current" : ""} ${t.error ? "broken" : ""}`}
+                  onClick={() => (t.error ? toast(`Can't play ${t.title}: ${t.error}`, "error") : playTrack(t, playable))}
+                  title={t.error ? `Can't play: ${t.error}` : `Play ${t.title}`}
+                  role="button"
+                  data-id={t.id}
                 >
-                  <Cover path={t.cover} />
+                  <div className="song-cover" style={{ width: 36, height: 36 }}>
+                    <Cover path={t.cover} />
+                    {!t.error && <div className={`song-cover-play ${current ? "on" : ""}`}>{current && playing ? <span className="eq" /> : <IconPlay />}</div>}
+                  </div>
                   <div style={{ minWidth: 0 }}>
-                    <div className="ellipsis" style={{ fontWeight: 560, opacity: t.error ? 0.6 : 1 }}>
+                    <div className="ellipsis" style={{ fontWeight: 560 }}>
                       {t.title}
                     </div>
                     {t.error ? (
                       <div className="err-text ellipsis">{t.error}</div>
+                    ) : sp ? (
+                      <div className="faint ellipsis" style={{ fontSize: 11 }}>
+                        Preparing Song mode {Math.round(sp.progress * 100)}%
+                      </div>
                     ) : p != null ? (
                       <div className="faint ellipsis" style={{ fontSize: 11 }}>
                         Analysing {Math.round(p * 100)}%
@@ -99,53 +122,63 @@ export function LibraryView() {
                   <div className="ellipsis muted">{t.artist ?? "–"}</div>
                   <div className="ellipsis muted">{t.album ?? "–"}</div>
                   <div>{!t.error && <span className="badge">{formatBadge(t)}</span>}</div>
-                  <div className="tabular muted row" style={{ justifyContent: "flex-end", gap: 4 }}>
+                  <div className="tabular muted row" style={{ justifyContent: "flex-end", gap: 2 }}>
                     {!t.error && (
-                      <button className="icon-btn" style={{ width: 24, height: 24 }} title="Add to queue" onClick={() => api.queueAdd([t.id])}>
-                        <IconPlus style={{ width: 14, height: 14 }} />
+                      <button
+                        className="icon-btn song-action"
+                        title="Play next"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          api.queueAdd([t.id]);
+                          toast(`${t.title} plays next`);
+                        }}
+                      >
+                        <IconPlus />
                       </button>
                     )}
-                    {fmtTime(t.duration)}
+                    <button
+                      className="icon-btn song-action"
+                      title="Remove from library (the file stays on your Mac)"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        api.libraryRemove([t.id]);
+                        toast(`Removed ${t.title} from the library`);
+                      }}
+                    >
+                      <IconX />
+                    </button>
+                    <span style={{ width: 34, textAlign: "right" }}>{fmtTime(t.duration)}</span>
                   </div>
                 </div>
               );
             })}
+            {q && list.length === 0 && <div className="faint" style={{ padding: 16 }}>Nothing matches “{q}”.</div>}
           </div>
         )}
       </div>
-      <div className="card" style={{ alignSelf: "start", position: "sticky", top: 0, maxHeight: "calc(100vh - 170px)", overflow: "auto" }}>
-        <div className="card-head">
-          <h3>Queue</h3>
-          <span className="faint">{queue.length}</span>
+      <div className="card lib-queue">
+        {now && (
+          <>
+            <div className="card-head" style={{ marginBottom: 6 }}>
+              <h3>Now playing</h3>
+            </div>
+            <SongRow t={now} current playing={playing} onPlay={() => api.transport("toggle")} />
+          </>
+        )}
+        <div className="card-head" style={{ marginTop: now ? 14 : 0, marginBottom: 6 }}>
+          <h3>Up next</h3>
+          <span className="faint">{upNext.length}</span>
         </div>
-        {queue.length === 0 && <div className="faint">Double-click a track to start a queue.</div>}
-        <AnimatePresence initial={false}>
-          {queue.map((t, i) => (
-            <motion.div
-              key={`${t.id}-${i}`}
-              layout
-              initial={{ opacity: 0, x: 10 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -10 }}
-              className={`queue-item ${i === queueIndex ? "current" : ""}`}
-              onDoubleClick={() => api.playIndex(i)}
-            >
-              <Cover path={t.cover} size={32} radius={6} />
-              <div style={{ minWidth: 0, flex: 1 }}>
-                <div className="ellipsis" style={{ fontWeight: 560, fontSize: 12.5 }}>
-                  {i === queueIndex && <span className="hot-text">▶ </span>}
-                  {t.title}
-                </div>
-                <div className="ellipsis faint" style={{ fontSize: 11.5 }}>
-                  {t.artist ?? "–"}
-                </div>
-              </div>
-              <button className="icon-btn" style={{ width: 24, height: 24 }} onClick={() => api.queueRemove(i)} title="Remove">
-                <IconX style={{ width: 13, height: 13 }} />
-              </button>
-            </motion.div>
-          ))}
-        </AnimatePresence>
+        {upNext.length === 0 && <div className="faint" style={{ fontSize: 12.5 }}>Songs you add with + play right after the current one.</div>}
+        {upNext.slice(0, 30).map((t, i) => {
+          const index = (queueIndex ?? -1) + 1 + i;
+          return <SongRow key={`${t.id}-${index}`} t={t} current={false} playing={false} onPlay={() => api.playIndex(index)} onRemove={() => api.queueRemove(index)} />;
+        })}
+        {upNext.length > 30 && (
+          <div className="faint" style={{ fontSize: 12, padding: "6px 8px" }}>
+            and {upNext.length - 30} more
+          </div>
+        )}
       </div>
     </div>
   );

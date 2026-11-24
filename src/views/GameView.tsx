@@ -213,7 +213,7 @@ function SongPicker({ onStart }: { onStart: (t: Track, d: Difficulty) => void })
             </button>
           ))}
           <button className="btn primary" style={{ height: 44, justifyContent: "center", fontSize: 15 }} disabled={!sel || !calibrated} onClick={() => sel && onStart(sel, diff)}>
-            <IconGame /> {calibrated ? "Start" : "Calibrate first"}
+            <IconGame /> {calibrated ? "Start" : "Do the two tap tests above first"}
           </button>
         </div>
       </div>

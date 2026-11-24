@@ -3045,6 +3045,7 @@ dependencies = [
  "engine",
  "env_logger",
  "log",
+ "objc2",
  "parking_lot",
  "serde",
  "serde_json",

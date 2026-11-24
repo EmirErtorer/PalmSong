@@ -8,6 +8,7 @@ import type {
   EngineEvent,
   FeelParams,
   MeterFrame,
+  ModelStatus,
   PlayerStatus,
   Settings,
   TestRoute,
@@ -33,6 +34,9 @@ export const api = {
   deviceStopTest: () => invoke<void>("device_stop_test"),
   deviceBlink: () => invoke<void>("device_blink"),
   diagnostics: () => invoke<Diagnostics>("diagnostics"),
+  modelStatus: () => invoke<ModelStatus>("model_status"),
+  modelDownload: () => invoke<void>("model_download"),
+  songRetry: () => invoke<void>("song_retry"),
   openMain: () => invoke<void>("open_main"),
   quit: () => invoke<void>("quit_app"),
 };
@@ -45,6 +49,7 @@ export const on = {
   queue: (f: (q: [Track[], number | null]) => void) => listen<[Track[], number | null]>("queue", (e) => f(e.payload)),
   settings: (f: (s: Settings) => void) => listen<Settings>("settings", (e) => f(e.payload)),
   engine: (f: (e: EngineEvent) => void) => listen<EngineEvent>("engine-event", (e) => f(e.payload)),
+  model: (f: (m: ModelStatus) => void) => listen<ModelStatus>("model-progress", (e) => f(e.payload)),
   scan: (f: (p: { done: number; total: number; finished: boolean }) => void) =>
     listen<{ done: number; total: number; finished: boolean }>("scan-progress", (e) => f(e.payload)),
 };

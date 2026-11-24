@@ -1,14 +1,16 @@
-// The home screen: drop a song, hit play, feel it. Subwoofer first.
+// The home screen: pick a song, feel it. Song mode first.
 import { open } from "@tauri-apps/plugin-dialog";
 import { AnimatePresence, motion } from "motion/react";
 import { useRef } from "react";
 import { AUDIO_EXTENSIONS, api } from "../lib/api";
-import { meters, updateParams, updateSettings, useStore } from "../lib/store";
+import { meters, openPicker, playTrack, updateParams, updateSettings, useStore } from "../lib/store";
 import { PRESETS, matchPreset, type FeelMode, type Preset } from "../lib/types";
 import { ControllerArt } from "../components/ControllerArt";
 import { Segmented, Slider, Toggle, useFrame } from "../components/Controls";
-import { IconFolder, IconPlus } from "../components/Icons";
+import { IconFolder, IconLibrary, IconPlus } from "../components/Icons";
+import { SongRow } from "../components/SongPicker";
 import { Visualizer } from "../components/Visualizer";
+import { SongControls } from "./SongControls";
 
 export async function pickFiles(folder = false) {
   const res = await open(
@@ -32,6 +34,7 @@ const MODE_TITLE: Record<FeelMode, string> = { subwoofer: "Subwoofer", beat: "Be
 
 function Readouts() {
   const player = useStore((s) => s.player);
+  const songMode = useStore((s) => s.settings?.params.mode === "song");
   const device = useStore((s) => s.device);
   const ag = useRef<HTMLDivElement>(null);
   useFrame(() => {
@@ -54,10 +57,16 @@ function Readouts() {
           </div>
           <div className="readout-label">Auto gain</div>
         </div>
-        {a && (
+        {a && !songMode && (
           <div className="readout">
             <div className="readout-value">{a.kicks}</div>
             <div className="readout-label">Kicks found</div>
+          </div>
+        )}
+        {songMode && player?.song && (
+          <div className="readout">
+            <div className="readout-value">{Math.round(player.song.voiced * 100)}%</div>
+            <div className="readout-label">With singing</div>
           </div>
         )}
       </div>
@@ -221,10 +230,29 @@ function QuickFx() {
   );
 }
 
+/** What each hand carries in Song mode, under the grips. */
+function HandLabels({ hand }: { hand: "left" | "right" }) {
+  const melody = "Voice and instruments";
+  const bass = "Bass";
+  return (
+    <>
+      <div className="hand-label left">
+        <b>Left hand</b>
+        {hand === "left" ? melody : bass} · drums
+      </div>
+      <div className="hand-label right">
+        <b>Right hand</b>
+        {hand === "right" ? melody : bass} · drums
+      </div>
+    </>
+  );
+}
+
 export function FeelView() {
   const settings = useStore((s) => s.settings);
   const player = useStore((s) => s.player);
-  const libraryEmpty = useStore((s) => s.library.length === 0);
+  const library = useStore((s) => s.library);
+  const libraryEmpty = library.length === 0;
   if (!settings) return null;
   const mode = settings.params.mode;
   const hasTrack = !!player?.track;
@@ -239,13 +267,13 @@ export function FeelView() {
               </motion.h1>
             </AnimatePresence>
             <div className="muted" style={{ marginTop: 4 }}>
-              {mode === "subwoofer"
+              {mode === "song"
+                ? "The voice's melody in one hand, the bass in the other, drums in both."
+                : mode === "subwoofer"
                 ? "Your music's bass, in your hands."
                 : mode === "beat"
                   ? "Designed hits for every kick, snare and hat."
-                  : mode === "hybrid"
-                    ? "A soft bass bed with beat hits on top."
-                    : "The voice's melody in one hand, the bass in the other, drums in both."}
+                  : "A soft bass bed with beat hits on top."}
             </div>
           </div>
           <Segmented
@@ -254,10 +282,10 @@ export function FeelView() {
             hot
             value={mode}
             options={[
+              { value: "song", label: "Song" },
               { value: "subwoofer", label: "Subwoofer" },
               { value: "beat", label: "Beat" },
               { value: "hybrid", label: "Hybrid" },
-              { value: "song", label: "Song" },
             ]}
             onChange={(m) => updateParams((p) => ({ ...p, mode: m }))}
           />
@@ -266,10 +294,11 @@ export function FeelView() {
           <div className="stage-controller">
             <Readouts />
             <ControllerArt active={player?.state === "playing"} triggers={settings.triggers.mode !== "off"} />
-            {!hasTrack && (
+            {mode === "song" && hasTrack && <HandLabels hand={settings.params.song?.melody_hand ?? "right"} />}
+            {!hasTrack && libraryEmpty && (
               <motion.div className="empty-drop" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
                 <div style={{ marginTop: 210 }} className="col">
-                  <div className="big">Drop a song to feel it</div>
+                  <div className="big">Add a song to feel it</div>
                   <div className="row" style={{ justifyContent: "center" }}>
                     <button className="btn primary" onClick={() => pickFiles(false)}>
                       <IconPlus /> Choose files
@@ -278,8 +307,26 @@ export function FeelView() {
                       <IconFolder /> Add folder
                     </button>
                   </div>
-                  {!libraryEmpty && <div className="faint">or pick one from the Library</div>}
+                  <div className="faint">or drop files anywhere on this window</div>
                 </div>
+              </motion.div>
+            )}
+            {!hasTrack && !libraryEmpty && (
+              <motion.div className="empty-pick" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                <div className="row" style={{ justifyContent: "space-between", marginBottom: 6 }}>
+                  <div className="big" style={{ fontSize: 20 }}>
+                    Pick a song to feel
+                  </div>
+                  <button className="btn small" onClick={() => openPicker(true)}>
+                    <IconLibrary /> All {library.length} songs
+                  </button>
+                </div>
+                {library
+                  .filter((t) => !t.error)
+                  .slice(0, 8)
+                  .map((t) => (
+                    <SongRow key={t.id} t={t} current={false} playing={false} onPlay={() => playTrack(t)} />
+                  ))}
               </motion.div>
             )}
           </div>
@@ -296,6 +343,7 @@ export function FeelView() {
             onChange={(v) => updateParams((p) => ({ ...p, master: v }))}
           />
         </div>
+        {mode === "song" && <SongControls />}
         {mode === "subwoofer" && <SubwooferControls />}
         {mode === "beat" && <BeatControls hybrid={false} />}
         {mode === "hybrid" && (

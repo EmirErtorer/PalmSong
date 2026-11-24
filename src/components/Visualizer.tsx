@@ -1,14 +1,22 @@
 // Scrolling lanes of what is being felt: sub, bass, kick, and the actuator
 // output. Canvas only; reads the shared meter object every frame.
 import { useRef } from "react";
-import { meters } from "../lib/store";
+import { getState, meters } from "../lib/store";
 import { useFrame } from "./Controls";
 
-const LANES = [
+type LaneKey = "sub" | "bass" | "kick" | "voice" | "instrument" | "drums";
+const LANES: { key: LaneKey; label: string; colors: [string, string] }[] = [
   { key: "sub", label: "SUB", colors: ["#7c3aed", "#a855f7"] },
   { key: "bass", label: "BASS", colors: ["#c026d3", "#ec4899"] },
   { key: "kick", label: "KICK", colors: ["#f43f5e", "#fb923c"] },
-] as const;
+];
+/** Song mode shows its own layers. */
+const SONG_LANES: { key: LaneKey; label: string; colors: [string, string] }[] = [
+  { key: "voice", label: "VOICE", colors: ["#f59e0b", "#fbbf24"] },
+  { key: "instrument", label: "INSTR.", colors: ["#0d9488", "#2dd4bf"] },
+  { key: "bass", label: "BASS", colors: ["#c026d3", "#ec4899"] },
+  { key: "drums", label: "DRUMS", colors: ["#f43f5e", "#fb923c"] },
+];
 
 const HISTORY = 600;
 
@@ -18,6 +26,9 @@ export function Visualizer() {
     sub: new Float32Array(HISTORY),
     bass: new Float32Array(HISTORY),
     kick: new Float32Array(HISTORY),
+    voice: new Float32Array(HISTORY),
+    instrument: new Float32Array(HISTORY),
+    drums: new Float32Array(HISTORY),
     out: new Float32Array(HISTORY),
     head: 0,
     acc: 0,
@@ -35,6 +46,9 @@ export function Visualizer() {
       h.sub[h.head] = Math.min(1, m.sub * 1.4);
       h.bass[h.head] = Math.min(1, m.bass * 1.6);
       h.kick[h.head] = Math.min(1, m.kick);
+      h.voice[h.head] = Math.min(1, m.voice * 2.4);
+      h.instrument[h.head] = Math.min(1, m.instrument * 2.6);
+      h.drums[h.head] = Math.min(1, m.drums * 2.2);
       h.out[h.head] = Math.min(1, Math.max(m.out_l, m.out_r) * 1.5);
       h.head = (h.head + 1) % HISTORY;
     }
@@ -48,14 +62,15 @@ export function Visualizer() {
     const g = c.getContext("2d")!;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, W, H);
+    const lanes = getState().settings?.params.mode === "song" ? SONG_LANES : LANES;
     const left = 56;
-    const laneH = (H - 16) / LANES.length;
+    const laneH = (H - 16) / lanes.length;
     const n = Math.min(HISTORY, Math.floor((W - left) / 1.6));
     const step = (W - left) / n;
     const css = getComputedStyle(document.documentElement);
     const faint = css.getPropertyValue("--text-3");
     const line = css.getPropertyValue("--line");
-    LANES.forEach((lane, li) => {
+    lanes.forEach((lane, li) => {
       const y0 = 8 + li * laneH;
       const mid = y0 + laneH / 2;
       g.strokeStyle = line;

@@ -1,13 +1,15 @@
 // The menu-bar panel: now feeling, mode, intensity, preset, triggers,
 // controller status and transport.
+import { emit } from "@tauri-apps/api/event";
 import { motion } from "motion/react";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { api } from "./lib/api";
 import { connect, updateParams, updateSettings, useStore } from "./lib/store";
-import { PRESETS, matchPreset, type Preset } from "./lib/types";
+import { PRESETS, matchPreset, type Preset, type SongFocus } from "./lib/types";
+import { SONG_DEFAULTS } from "./views/SongControls";
 import { Cover, Segmented, Slider, Toggle } from "./components/Controls";
-import { IconBattery, IconNext, IconPause, IconPlay, IconPrev, IconUsb } from "./components/Icons";
+import { IconBattery, IconLibrary, IconNext, IconPause, IconPlay, IconPrev, IconUsb } from "./components/Icons";
 import { SeekBar } from "./components/Chrome";
 import { LRMeter } from "./components/Visualizer";
 import "./styles.css";
@@ -30,12 +32,22 @@ function Panel() {
           <div className="faint" style={{ fontSize: 10.5, textTransform: "uppercase", letterSpacing: "0.08em", fontWeight: 600 }}>
             Now feeling
           </div>
-          <div className="np-title">{t?.title ?? (player?.state === "playing" ? "Click track" : "Nothing playing")}</div>
+          <div className="np-title">{t?.title ?? "Nothing playing"}</div>
           <div className="np-artist">{t?.artist ?? " "}</div>
         </div>
         <LRMeter width={56} height={22} />
       </div>
       <div className="row" style={{ justifyContent: "center", gap: 6 }}>
+        <button
+          className="icon-btn"
+          title="Choose a song"
+          onClick={async () => {
+            await api.openMain();
+            emit("open-picker");
+          }}
+        >
+          <IconLibrary />
+        </button>
         <button className="icon-btn" onClick={() => api.transport("prev")}>
           <IconPrev />
         </button>
@@ -53,15 +65,31 @@ function Panel() {
           hot
           value={p.mode}
           options={[
+            { value: "song", label: "Song" },
             { value: "subwoofer", label: "Subwoofer" },
             { value: "beat", label: "Beat" },
             { value: "hybrid", label: "Hybrid" },
-            { value: "song", label: "Song" },
           ]}
           onChange={(mode) => updateParams((x) => ({ ...x, mode }))}
         />
         <Slider label="Intensity" value={p.master} min={0} max={1} onChange={(v) => updateParams((x) => ({ ...x, master: v }))} />
       </div>
+      {p.mode === "song" ? (
+        <div className="seg-full">
+          <Segmented<SongFocus>
+            id="panel-focus"
+            value={p.song?.focus ?? "all"}
+            options={[
+              { value: "all", label: "All" },
+              { value: "voice", label: "Voice" },
+              { value: "instrument", label: "Instr." },
+              { value: "bass", label: "Bass" },
+              { value: "drums", label: "Drums" },
+            ]}
+            onChange={(focus) => updateParams((x) => ({ ...x, song: { ...SONG_DEFAULTS, ...x.song, focus } }))}
+          />
+        </div>
+      ) : (
       <div className="panel-presets">
         {(Object.keys(PRESETS) as Preset[]).map((name) => (
           <button key={name} className={preset === name ? "on" : ""} onClick={() => updateParams((x) => ({ ...x, sub: { ...PRESETS[name], mono: x.sub.mono } }))}>
@@ -70,6 +98,7 @@ function Panel() {
           </button>
         ))}
       </div>
+      )}
       <div className="panel-row">
         <span className="slider-label">Adaptive triggers</span>
         <Toggle

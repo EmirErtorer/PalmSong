@@ -3,7 +3,7 @@
 // canvas/rAF loops read directly, so 120 Hz updates never re-render React.
 import { useSyncExternalStore } from "react";
 import { api, on } from "./api";
-import type { DeviceStatus, EngineEvent, MeterFrame, PlayerStatus, Settings, Track } from "./types";
+import type { DeviceStatus, EngineEvent, MeterFrame, ModelStatus, PlayerStatus, Settings, Track } from "./types";
 
 export interface Toast {
   id: number;
@@ -22,6 +22,13 @@ export interface AppState {
   statusAt: number;
   scan: { done: number; total: number; finished: boolean } | null;
   analysisProgress: Record<string, number>;
+  /** Song map builds in progress, by file path. */
+  songProgress: Record<string, { stage: string; progress: number }>;
+  /** Why a song map couldn't be built, by file path. */
+  songError: Record<string, string>;
+  model: ModelStatus | null;
+  /** The song picker sheet is open. */
+  picker: boolean;
   toasts: Toast[];
 }
 
@@ -36,6 +43,10 @@ let state: AppState = {
   statusAt: 0,
   scan: null,
   analysisProgress: {},
+  songProgress: {},
+  songError: {},
+  model: null,
+  picker: false,
   toasts: [],
 };
 
@@ -66,8 +77,8 @@ export function useStore<T>(select: (s: AppState) => T): T {
 
 /** Latest meters plus smoothed copies for drawing. */
 export const meters: { raw: MeterFrame; smooth: MeterFrame; at: number } = {
-  raw: { out_l: 0, out_r: 0, sub: 0, bass: 0, kick: 0, music_l: 0, music_r: 0, limiter_db: 0, auto_gain_db: 0, voice: 0, position: 0 },
-  smooth: { out_l: 0, out_r: 0, sub: 0, bass: 0, kick: 0, music_l: 0, music_r: 0, limiter_db: 0, auto_gain_db: 0, voice: 0, position: 0 },
+  raw: { out_l: 0, out_r: 0, sub: 0, bass: 0, kick: 0, music_l: 0, music_r: 0, limiter_db: 0, auto_gain_db: 0, voice: 0, instrument: 0, drums: 0, position: 0 },
+  smooth: { out_l: 0, out_r: 0, sub: 0, bass: 0, kick: 0, music_l: 0, music_r: 0, limiter_db: 0, auto_gain_db: 0, voice: 0, instrument: 0, drums: 0, position: 0 },
   at: 0,
 };
 
@@ -77,7 +88,7 @@ export function stepMeters(dt: number) {
   const s = meters.smooth;
   const att = 1 - Math.exp(-dt / 0.02);
   const rel = 1 - Math.exp(-dt / 0.12);
-  for (const k of ["out_l", "out_r", "sub", "bass", "kick", "music_l", "music_r"] as const) {
+  for (const k of ["out_l", "out_r", "sub", "bass", "kick", "music_l", "music_r", "voice", "instrument", "drums"] as const) {
     const target = r[k];
     s[k] += (target - s[k]) * (target > s[k] ? att : rel);
   }
@@ -126,6 +137,12 @@ export async function connect() {
     if (performance.now() - localEditAt > 400) setState({ settings });
   });
   await on.scan((scan) => setState({ scan: scan.finished ? null : scan }));
+  api.modelStatus().then((model) => setState({ model }));
+  await on.model((model) => {
+    setState({ model });
+    if (model.error) toast(`Download failed: ${model.error}`, "error");
+    else if (model.installed && !model.downloading) toast("Song mode is ready");
+  });
   await on.engine((e: EngineEvent) => {
     switch (e.type) {
       case "analysisProgress":
@@ -144,11 +161,49 @@ export async function connect() {
       case "playbackError":
         toast(e.message, "error");
         break;
+      case "songProgress":
+        setState((s) => {
+          const err = { ...s.songError };
+          delete err[e.path];
+          return { songProgress: { ...s.songProgress, [e.path]: { stage: e.stage, progress: e.progress } }, songError: err };
+        });
+        break;
+      case "songReady":
+        setState((s) => {
+          const p = { ...s.songProgress };
+          delete p[e.path];
+          return { songProgress: p };
+        });
+        api.status().then(({ player, device }) => setState({ player, device, statusAt: performance.now() }));
+        break;
+      case "songFailed":
+        setState((s) => {
+          const p = { ...s.songProgress };
+          delete p[e.path];
+          return { songProgress: p, songError: { ...s.songError, [e.path]: e.message } };
+        });
+        break;
       case "trackChanged":
         api.status().then(({ player, device }) => setState({ player, device, statusAt: performance.now() }));
         break;
     }
   });
+}
+
+export function openPicker(open = true) {
+  setState({ picker: open });
+}
+
+/** Play a track from the library: the visible list becomes the queue. */
+export function playTrack(t: Track, list?: Track[]) {
+  const pool = (list ?? state.library).filter((x) => !x.error);
+  const ids = pool.map((x) => x.id);
+  let idx = ids.indexOf(t.id);
+  if (idx < 0) {
+    ids.unshift(t.id);
+    idx = 0;
+  }
+  api.queueSet(ids, idx);
 }
 
 /** Update settings optimistically and persist. */

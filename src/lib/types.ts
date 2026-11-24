@@ -31,6 +31,7 @@ export interface BeatParams {
 export interface SongParams {
   voice: number;
   instrument: number;
+  instrument_texture: number;
   bass: number;
   drums: number;
   rich: boolean;
@@ -101,6 +102,15 @@ export interface Track {
   channels: number | null;
   codec: string | null;
   cover: string | null;
+  error: string | null;
+}
+
+/** The stem separation model Song mode needs. */
+export interface ModelStatus {
+  installed: boolean;
+  sizeMb: number;
+  downloading: boolean;
+  progress: number;
   error: string | null;
 }
 
@@ -183,6 +193,8 @@ export interface MeterFrame {
   limiter_db: number;
   auto_gain_db: number;
   voice: number;
+  instrument: number;
+  drums: number;
   position: number;
 }
 

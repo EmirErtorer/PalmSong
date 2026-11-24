@@ -64,7 +64,7 @@ export function DiagnosticsView() {
           </dl>
           {device?.error && <div className="err-text" style={{ marginTop: 10 }}>{device.error}</div>}
           <div className="row" style={{ marginTop: 14 }}>
-            <button className="btn small" onClick={() => api.deviceBlink()}>
+            <button className="btn small" disabled={!device?.connected} title={device?.connected ? undefined : "Plug in the controller first"} onClick={() => api.deviceBlink()}>
               <IconLight /> Blink lightbar
             </button>
           </div>
@@ -119,6 +119,8 @@ export function DiagnosticsView() {
             <button
               key={t.id}
               className={`test-btn ${device?.test_playing === t.id ? "playing" : ""}`}
+              disabled={!device?.connected}
+              title={device?.connected ? undefined : "Plug in the controller to run this test"}
               onClick={() => api.deviceTest(t.id, route)}
             >
               <t.icon />
@@ -126,6 +128,11 @@ export function DiagnosticsView() {
             </button>
           ))}
         </div>
+        {!device?.connected && (
+          <div className="notice" style={{ marginTop: 10 }}>
+            No controller found. Plug it in with a USB-C data cable to run these tests.
+          </div>
+        )}
         <div className="faint" style={{ fontSize: 12, marginTop: 10 }}>
           Left then right pulse should land on the matching grip. "Speaker" plays on channels 1/2 to prove the channel map; you'll hear it from the controller.
         </div>

@@ -3,9 +3,9 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { api, fmtTime } from "../lib/api";
-import { livePosition, toast, updateSettings, useStore } from "../lib/store";
+import { livePosition, openPicker, toast, updateSettings, useStore } from "../lib/store";
 import { Cover, useFrame } from "./Controls";
-import { IconNext, IconPause, IconPlay, IconPrev, IconSpeaker } from "./Icons";
+import { IconLibrary, IconNext, IconPause, IconPlay, IconPrev, IconSpeaker } from "./Icons";
 import { LRMeter } from "./Visualizer";
 
 export function SeekBar() {
@@ -47,19 +47,31 @@ export function SeekBar() {
 export function NowPlayingBar() {
   const player = useStore((s) => s.player);
   const settings = useStore((s) => s.settings);
+  const songProgress = useStore((s) => s.songProgress);
   const t = player?.track;
   const playing = player?.state === "playing";
+  const building = t ? (songProgress[t.path] ?? (player?.song_building ? { stage: "start", progress: 0 } : undefined)) : undefined;
+  const songMode = settings?.params.mode === "song";
   return (
     <div className="npbar">
-      <div className="np-track">
+      <div className="np-track clickable" onClick={() => openPicker(true)} title="Choose a song (⌘K)">
         <Cover path={t?.cover} />
         <div style={{ minWidth: 0 }}>
           <div className="np-title">{t ? t.title : "Nothing playing"}</div>
-          <div className="np-artist">{t ? (t.artist ?? "Unknown artist") : "Drop a song anywhere to start"}</div>
+          <div className="np-artist">
+            {t
+              ? songMode && building
+                ? `Preparing Song mode · ${Math.round(building.progress * 100)}%`
+                : (t.artist ?? "Unknown artist")
+              : "Click to choose a song"}
+          </div>
         </div>
       </div>
       <div className="np-center">
         <div className="transport">
+          <button className="icon-btn" onClick={() => openPicker(true)} title="Songs (⌘K)">
+            <IconLibrary />
+          </button>
           <button className="icon-btn" onClick={() => api.transport("prev")} title="Previous">
             <IconPrev />
           </button>

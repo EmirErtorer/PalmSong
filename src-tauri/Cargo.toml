@@ -27,3 +27,7 @@ log.workspace = true
 env_logger.workspace = true
 crossbeam-channel.workspace = true
 cpal.workspace = true
+
+# Debug-only dev bridge: find the window number for window screenshots.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"

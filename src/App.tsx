@@ -1,8 +1,10 @@
+import { listen } from "@tauri-apps/api/event";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useState, type ComponentType } from "react";
+import { useEffect, useRef, useState, type ComponentType } from "react";
 import { api } from "./lib/api";
-import { useStore } from "./lib/store";
+import { getState, openPicker, useStore } from "./lib/store";
 import { DropTarget, NowPlayingBar, Toasts } from "./components/Chrome";
+import { SongPicker } from "./components/SongPicker";
 import { IconBattery, IconGame, IconLibrary, IconPulse, IconSliders, IconTarget, IconWave } from "./components/Icons";
 import { CalibrateView } from "./views/CalibrateView";
 import { DiagnosticsView } from "./views/DiagnosticsView";
@@ -45,6 +47,11 @@ export function App() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        openPicker(!getState().picker);
+        return;
+      }
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA") return;
       if (e.code === "Space" && view !== "game") {
@@ -55,6 +62,20 @@ export function App() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
+  }, [view]);
+
+  // The menu-bar panel's "Choose a song" opens the picker here.
+  useEffect(() => {
+    const un = listen("open-picker", () => openPicker(true));
+    return () => {
+      un.then((f) => f());
+    };
+  }, []);
+
+  // Each page starts at its top.
+  const viewRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    viewRef.current?.scrollTo({ top: 0 });
   }, [view]);
 
   const Current = VIEWS.find((v) => v.id === view)!.view;
@@ -74,7 +95,7 @@ export function App() {
       </nav>
       <main className="main">
         <div className="topbar drag" data-tauri-drag-region />
-        <div className="view">
+        <div className="view" ref={viewRef}>
           {ready && (
             <AnimatePresence mode="wait">
               <motion.div
@@ -92,6 +113,7 @@ export function App() {
         </div>
       </main>
       <NowPlayingBar />
+      <SongPicker />
       <DropTarget />
       <Toasts />
     </div>

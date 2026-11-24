@@ -361,13 +361,24 @@ struct Diagnostics {
 }
 
 /// Everything `doctor report` shows, for the Diagnostics page.
+/// Hardware survey for the Diagnose page. Runs off the main thread (a slow
+/// Core Audio or HID call must never freeze the window), and asks the
+/// device thread for the HID list instead of opening HID a second time.
 #[tauri::command]
-fn diagnostics(st: State<'_, AppState>) -> Diagnostics {
+async fn diagnostics(app: AppHandle) -> Result<Diagnostics, String> {
+    tauri::async_runtime::spawn_blocking(move || diagnostics_blocking(&app.state::<AppState>()))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+fn diagnostics_blocking(st: &AppState) -> Diagnostics {
     let mut hid = Vec::new();
     let mut hid_error = None;
-    match dualsense::HidApi::new() {
-        Ok(api) => {
-            for c in dualsense::enumerate(&api) {
+    let (tx, rx) = crossbeam_channel::bounded(1);
+    st.engine.device_cmd(DeviceCmd::ListHid(tx));
+    match rx.recv_timeout(Duration::from_secs(3)) {
+        Ok(list) => {
+            for c in list {
                 hid.push(HidInfo {
                     product: c.product,
                     product_id: format!("0x{:04x}", c.product_id),
@@ -377,7 +388,7 @@ fn diagnostics(st: State<'_, AppState>) -> Diagnostics {
                 });
             }
         }
-        Err(e) => hid_error = Some(e.to_string()),
+        Err(_) => hid_error = Some("the controller thread didn't answer".into()),
     }
     let host = cpal::default_host();
     let default_name = host

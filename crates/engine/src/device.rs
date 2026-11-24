@@ -82,6 +82,10 @@ pub enum DeviceCmd {
     TriggerOverride(Option<(TriggerEffect, TriggerEffect)>),
     SubscribeInput(Option<Sender<InputEvent>>),
     Blink,
+    /// Answer with the controllers HID can see. Asked here because the HID
+    /// library isn't safe to use from two places at once: a second HidApi
+    /// next to this thread's deadlocked the app's main thread.
+    ListHid(Sender<Vec<dualsense::ControllerInfo>>),
 }
 
 struct TestPlayback {
@@ -237,6 +241,7 @@ impl Worker {
             DeviceCmd::LightOverride(c) => self.light_override = c,
             DeviceCmd::TriggerOverride(t) => self.trigger_override = t,
             DeviceCmd::SubscribeInput(s) => self.input_sub = s,
+            DeviceCmd::ListHid(_) => {}
             DeviceCmd::Blink => {
                 if let Some(h) = self.hid.as_mut() {
                     for c in [(255, 0, 0), (0, 255, 0), (0, 0, 255)] {
@@ -492,6 +497,10 @@ impl Worker {
         loop {
             loop {
                 match rx.try_recv() {
+                    Ok(DeviceCmd::ListHid(reply)) => {
+                        let _ = api.refresh_devices();
+                        let _ = reply.send(dualsense::enumerate(&api));
+                    }
                     Ok(c) => self.handle(c),
                     Err(crossbeam_channel::TryRecvError::Empty) => break,
                     Err(_) => return,

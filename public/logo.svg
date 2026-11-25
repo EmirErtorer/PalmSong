@@ -1,28 +1,28 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <rect x="32" y="32" width="960" height="960" rx="210" fill="#11120f"/>
-    <circle cx="212" cy="212" r="20" fill="#edeae0" opacity="0.22"/>
-  <circle cx="212" cy="362" r="20" fill="#edeae0" opacity="0.22"/>
-  <circle cx="212" cy="512" r="20" fill="#edeae0" opacity="0.22"/>
-  <circle cx="212" cy="662" r="44" fill="#d4f53c"/>
-  <circle cx="212" cy="812" r="20" fill="#edeae0" opacity="0.22"/>
-  <circle cx="362" cy="212" r="20" fill="#edeae0" opacity="0.22"/>
-  <circle cx="362" cy="362" r="20" fill="#edeae0" opacity="0.22"/>
-  <circle cx="362" cy="512" r="44" fill="#d4f53c"/>
-  <circle cx="362" cy="662" r="44" fill="#d4f53c"/>
-  <circle cx="362" cy="812" r="20" fill="#edeae0" opacity="0.22"/>
-  <circle cx="512" cy="212" r="20" fill="#edeae0" opacity="0.22"/>
-  <circle cx="512" cy="362" r="20" fill="#edeae0" opacity="0.22"/>
-  <circle cx="512" cy="512" r="44" fill="#d4f53c"/>
-  <circle cx="512" cy="662" r="20" fill="#edeae0" opacity="0.22"/>
-  <circle cx="512" cy="812" r="20" fill="#edeae0" opacity="0.22"/>
-  <circle cx="662" cy="212" r="20" fill="#edeae0" opacity="0.22"/>
-  <circle cx="662" cy="362" r="44" fill="#d4f53c"/>
-  <circle cx="662" cy="512" r="20" fill="#edeae0" opacity="0.22"/>
-  <circle cx="662" cy="662" r="20" fill="#edeae0" opacity="0.22"/>
-  <circle cx="662" cy="812" r="20" fill="#edeae0" opacity="0.22"/>
-  <circle cx="812" cy="212" r="44" fill="#d4f53c"/>
-  <circle cx="812" cy="362" r="44" fill="#d4f53c"/>
-  <circle cx="812" cy="512" r="20" fill="#edeae0" opacity="0.22"/>
-  <circle cx="812" cy="662" r="20" fill="#edeae0" opacity="0.22"/>
-  <circle cx="812" cy="812" r="20" fill="#edeae0" opacity="0.22"/>
+  <rect x="32" y="32" width="960" height="960" rx="210" fill="#120c0d"/>
+    <circle cx="212" cy="212" r="20" fill="#c0122a" opacity="0.55"/>
+  <circle cx="212" cy="362" r="20" fill="#c0122a" opacity="0.55"/>
+  <circle cx="212" cy="512" r="20" fill="#c0122a" opacity="0.55"/>
+  <circle cx="212" cy="662" r="44" fill="#ff3d7f"/>
+  <circle cx="212" cy="812" r="20" fill="#c0122a" opacity="0.55"/>
+  <circle cx="362" cy="212" r="20" fill="#c0122a" opacity="0.55"/>
+  <circle cx="362" cy="362" r="20" fill="#c0122a" opacity="0.55"/>
+  <circle cx="362" cy="512" r="44" fill="#ff3d7f"/>
+  <circle cx="362" cy="662" r="44" fill="#ff3d7f"/>
+  <circle cx="362" cy="812" r="20" fill="#c0122a" opacity="0.55"/>
+  <circle cx="512" cy="212" r="20" fill="#c0122a" opacity="0.55"/>
+  <circle cx="512" cy="362" r="20" fill="#c0122a" opacity="0.55"/>
+  <circle cx="512" cy="512" r="44" fill="#ff3d7f"/>
+  <circle cx="512" cy="662" r="20" fill="#c0122a" opacity="0.55"/>
+  <circle cx="512" cy="812" r="20" fill="#c0122a" opacity="0.55"/>
+  <circle cx="662" cy="212" r="20" fill="#c0122a" opacity="0.55"/>
+  <circle cx="662" cy="362" r="44" fill="#ff3d7f"/>
+  <circle cx="662" cy="512" r="20" fill="#c0122a" opacity="0.55"/>
+  <circle cx="662" cy="662" r="20" fill="#c0122a" opacity="0.55"/>
+  <circle cx="662" cy="812" r="20" fill="#c0122a" opacity="0.55"/>
+  <circle cx="812" cy="212" r="44" fill="#ff3d7f"/>
+  <circle cx="812" cy="362" r="44" fill="#ff3d7f"/>
+  <circle cx="812" cy="512" r="20" fill="#c0122a" opacity="0.55"/>
+  <circle cx="812" cy="662" r="20" fill="#c0122a" opacity="0.55"/>
+  <circle cx="812" cy="812" r="20" fill="#c0122a" opacity="0.55"/>
 </svg>

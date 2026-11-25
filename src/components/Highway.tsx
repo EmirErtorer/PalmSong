@@ -19,7 +19,7 @@ export interface HighwayHandle {
 
 export const LANE_LABELS = ["L2", "□", "✕", "○", "△", "R2"];
 // L2, square, cross, circle, triangle, R2: the app's flat palette (no orange).
-const LANE_COLORS = [0xa996ff, 0xff6688, 0x79c6f2, 0xff6b6b, 0x7be0a5, 0xd4f53c];
+const LANE_COLORS = [0xd3162f, 0xff3d7f, 0xffb4c8, 0xf4ecea, 0xb98cff, 0xff6b9c];
 const LOOKAHEAD = 1.6;
 
 export function Highway({ notes, speed, handleRef }: { notes: HwNote[]; speed: number; handleRef: React.MutableRefObject<HighwayHandle | null> }) {

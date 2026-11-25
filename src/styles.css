@@ -1,7 +1,8 @@
 /* PalmSong design tokens.
-   Ink and paper with one flat signal colour; every layer of a song has its
-   own flat colour. No gradients, no glow, no frosted glass. Headings are an
-   editorial serif, labels are small monospaced capitals. */
+   Wine-black ink with cherry pink as the signal colour and blood red beside
+   it. Every layer of a song has its own flat colour from the same family.
+   No gradients, no glow, no frosted glass. Headings are an editorial serif,
+   labels are small monospaced capitals. */
 :root {
   color-scheme: light dark;
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
@@ -9,59 +10,63 @@
   --mono: ui-monospace, "SF Mono", Menlo, monospace;
 
   /* The signal colour: primary actions, what's on, what's live. */
-  --accent: #d4f53c;
-  --on-accent: #141510;
+  --accent: #ff3d7f;
+  --on-accent: #16070b;
+  /* Blood red: the second voice of the palette. */
+  --blood: #c0122a;
   /* One colour per layer of a song. */
-  --c-voice: #d4f53c;
-  --c-inst: #79c6f2;
-  --c-bass: #a996ff;
-  --c-drums: #ff6688;
-  --ok: #7be0a5;
-  --warn: #f2d14e;
-  --bad: #ff6b6b;
+  --c-voice: #ff3d7f;
+  --c-inst: #ffb4c8;
+  --c-bass: #d3162f;
+  --c-drums: #f4ecea;
+  --ok: #ff8fb1;
+  --warn: #f2b84e;
+  --bad: #ff4a4a;
 
   --radius-lg: 10px;
   --radius: 8px;
   --radius-sm: 6px;
 
-  /* dark (default): warm ink */
-  --bg: #11120f;
-  --bg-solid: #11120f;
-  --surface: #181915;
-  --surface-2: #20211c;
-  --surface-hover: #262721;
-  --line: #2a2b25;
-  --line-strong: #3a3b33;
-  --text: #edeae0;
-  --text-2: #a7a499;
-  --text-3: #6f6d64;
-  --track: #2c2d27;
-  --dot-off: rgba(237, 234, 224, 0.13);
-  --palm-off: rgba(237, 234, 224, 0.22);
+  /* dark (default): wine-black ink */
+  --bg: #120c0d;
+  --bg-solid: #120c0d;
+  --surface: #1a1213;
+  --surface-2: #231718;
+  --surface-hover: #2b1c1e;
+  --line: #2e2022;
+  --line-strong: #43302f;
+  --text: #f4ecea;
+  --text-2: #b4a3a2;
+  --text-3: #7a6667;
+  --track: #33242a;
+  --dot-off: rgba(244, 236, 234, 0.12);
+  --palm-off: rgba(244, 236, 234, 0.2);
   --shadow: 0 1px 0 rgba(0, 0, 0, 0.4);
 }
 
 @media (prefers-color-scheme: light) {
   :root {
-    /* light: paper */
-    --accent: #c8ec22;
-    --c-voice: #9bbf00;
-    --c-inst: #2a8fc9;
-    --c-bass: #6d55e0;
-    --c-drums: #e0335a;
-    --bg: #efebe1;
-    --bg-solid: #efebe1;
-    --surface: #f7f4ec;
-    --surface-2: #e6e2d6;
-    --surface-hover: #ddd8cb;
-    --line: #d6d1c3;
-    --line-strong: #c2bcac;
-    --text: #17170f;
-    --text-2: #55534a;
-    --text-3: #8d8a7e;
-    --track: #d9d4c6;
-    --dot-off: rgba(23, 23, 15, 0.13);
-    --palm-off: rgba(23, 23, 15, 0.2);
+    /* light: blush paper */
+    --accent: #e8195e;
+    --on-accent: #fff6f8;
+    --blood: #a50f24;
+    --c-voice: #e8195e;
+    --c-inst: #e787a3;
+    --c-bass: #a50f24;
+    --c-drums: #1d1112;
+    --bg: #f6ecea;
+    --bg-solid: #f6ecea;
+    --surface: #fbf4f2;
+    --surface-2: #efe0dd;
+    --surface-hover: #e7d3d0;
+    --line: #e3cfcb;
+    --line-strong: #d0b5b0;
+    --text: #1d1112;
+    --text-2: #5e4a4b;
+    --text-3: #977f7f;
+    --track: #e2cdc9;
+    --dot-off: rgba(29, 17, 18, 0.12);
+    --palm-off: rgba(29, 17, 18, 0.18);
     --shadow: 0 1px 0 rgba(0, 0, 0, 0.06);
   }
 }
@@ -1589,7 +1594,7 @@ table.devices th,
   color: var(--text-2);
 }
 
-/* Shell: a quiet rail with a lime notch for the page you're on. */
+/* Shell: a quiet rail with a blood-red notch for the page you're on. */
 .nav {
   background: var(--bg-solid);
   border-right: 1px solid var(--line);
@@ -1615,7 +1620,7 @@ table.devices th,
   border: none;
   border-radius: 0;
   background: transparent;
-  box-shadow: inset 3px 0 0 var(--accent);
+  box-shadow: inset 3px 0 0 var(--blood);
 }
 
 .nav-item.active svg {
@@ -1698,7 +1703,7 @@ table.devices th,
   font-weight: 500;
 }
 
-/* Now-playing bar: ink strip, lime play button. */
+/* Now-playing bar: ink strip, cherry play button. */
 .npbar {
   background: var(--bg-solid);
 }
@@ -1866,4 +1871,73 @@ kbd {
   text-transform: uppercase;
   color: var(--text-3);
   margin-bottom: 6px;
+}
+
+/* The Feel page fills the window exactly: no page scroll, the left side
+   stretches to the bottom, and only the controls column scrolls. */
+.view:has(.feel) {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.view:has(.feel) > div {
+  flex: 1;
+  min-height: 0 !important;
+  display: flex;
+  flex-direction: column;
+}
+
+.feel {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.feel > .col {
+  min-height: 0;
+}
+
+.feel .stage {
+  flex: 1;
+  min-height: 0;
+}
+
+.feel .stage-controller {
+  flex: 1;
+  height: auto;
+  min-height: 260px;
+}
+
+.feel .side {
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+  margin-right: -4px;
+}
+
+.feel .side::-webkit-scrollbar {
+  width: 6px;
+}
+
+.feel .side::-webkit-scrollbar-thumb {
+  background: var(--track);
+  border-radius: 3px;
+}
+
+/* Blood red carries the "how much" marks: slider fills, the seek bar and
+   the notch on selected rows. Cherry pink stays the signal colour. */
+.slider-fill,
+.seek-fill {
+  background: var(--blood);
+}
+
+.song-row.current,
+.lib-row.current {
+  box-shadow: inset 3px 0 0 var(--blood);
+}
+
+.toast {
+  box-shadow: inset 3px 0 0 var(--blood);
 }

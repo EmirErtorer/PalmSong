@@ -142,6 +142,8 @@ pub struct PlayerStatus {
     /// The current track's song map, once built (Song mode).
     pub song: Option<SongSummary>,
     pub song_building: bool,
+    /// The current track is held until its song map is ready.
+    pub waiting_for_song: bool,
     pub stats: Stats,
 }
 
@@ -199,6 +201,8 @@ pub struct Engine {
     song_running: Arc<Mutex<Option<PathBuf>>>,
     /// Raised to stop the build that's running (the song was left).
     song_cancel: Arc<std::sync::atomic::AtomicBool>,
+    /// A song held paused until its song map is ready; it starts by itself.
+    song_autoplay: Mutex<Option<PathBuf>>,
     /// Folder holding the stem separation model.
     pub models_dir: PathBuf,
 }
@@ -230,6 +234,7 @@ impl Engine {
             }),
             song_running: Arc::new(Mutex::new(None)),
             song_cancel: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            song_autoplay: Mutex::new(None),
             #[cfg(feature = "stems")]
             models_dir: crate::song::models::default_dir(),
             #[cfg(not(feature = "stems"))]
@@ -346,9 +351,12 @@ impl Engine {
                             if eng.current_path().as_deref() == Some(path.as_path()) {
                                 eng.player.set_song(Some(m));
                             }
+                            eng.release_autoplay(&path);
                             let _ = eng.events.send(EngineEvent::SongReady { path, summary });
                         }
                         Err(e) => {
+                            // Don't leave a held song stuck: play it anyway.
+                            eng.release_autoplay(&path);
                             let _ = eng.events.send(EngineEvent::SongFailed {
                                 path,
                                 message: e.to_string(),
@@ -394,6 +402,38 @@ impl Engine {
         }
         #[cfg(not(feature = "stems"))]
         anyhow::bail!("this build has no stem separation")
+    }
+
+    /// Start the song that was held for its song map, if it's this one and
+    /// still the current track.
+    fn release_autoplay(&self, path: &Path) {
+        let mut held = self.song_autoplay.lock();
+        if held.as_deref() == Some(path) {
+            *held = None;
+            if self.current_path().as_deref() == Some(path) {
+                self.player.play();
+            }
+        }
+    }
+
+    /// Whether the current track is held until its song map is ready.
+    pub fn waiting_for_song(&self) -> bool {
+        self.song_autoplay.lock().is_some()
+    }
+
+    /// Should a song that's about to start wait for its song map?
+    fn should_wait_for_song(&self, path: &Path) -> bool {
+        let p = self.player.params();
+        if p.mode != crate::feel::FeelMode::Song || !p.song.wait_until_ready || self.song_for(path).is_some() {
+            return false;
+        }
+        #[cfg(feature = "stems")]
+        {
+            // Without the model nothing will be built: don't hold.
+            crate::song::models::installed(&self.models_dir, &crate::song::models::HTDEMUCS).is_some()
+        }
+        #[cfg(not(feature = "stems"))]
+        false
     }
 
     fn song_soon(&self, path: &Path, front: bool) {
@@ -590,7 +630,9 @@ impl Engine {
         }
         match LocalFileSource::open_range(&track.path, track.start, track.end) {
             Ok(src) => {
-                self.player.load(Box::new(src), track.start, true);
+                let wait = self.should_wait_for_song(&track.path);
+                *self.song_autoplay.lock() = wait.then(|| track.path.clone());
+                self.player.load(Box::new(src), track.start, !wait);
                 if let Some(a) = self.analysis_for(&track.path) {
                     self.player.set_analysis(Some(a));
                 } else {
@@ -620,10 +662,19 @@ impl Engine {
         let _ = self.events.send(EngineEvent::TrackChanged { index: None });
     }
 
+    /// Play (also starts a song held for its song map, as Hybrid for now).
+    pub fn play(&self) {
+        *self.song_autoplay.lock() = None;
+        self.player.play();
+    }
+
     pub fn toggle(&self) {
         match self.player.state() {
-            PlayState::Playing => self.player.pause(),
-            PlayState::Paused => self.player.play(),
+            PlayState::Playing => {
+                *self.song_autoplay.lock() = None;
+                self.player.pause();
+            }
+            PlayState::Paused => self.play(),
             PlayState::Stopped => {
                 let idx = self.queue.lock().index.unwrap_or(0);
                 self.play_index(idx);
@@ -737,6 +788,7 @@ impl Engine {
             analyzing,
             song,
             song_building,
+            waiting_for_song: self.waiting_for_song(),
             stats: Stats {
                 music_underruns: st.music_underruns.load(Ordering::Relaxed),
                 haptic_underruns: st.haptic_underruns.load(Ordering::Relaxed),

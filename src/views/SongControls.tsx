@@ -3,7 +3,7 @@
 import { api } from "../lib/api";
 import { openPicker, updateParams, useStore } from "../lib/store";
 import type { SongFocus, SongParams } from "../lib/types";
-import { Segmented, Slider } from "../components/Controls";
+import { Segmented, Slider, Toggle } from "../components/Controls";
 
 /** Song mode settings as the engine fills them in when missing. */
 export const SONG_DEFAULTS: SongParams = {
@@ -18,6 +18,7 @@ export const SONG_DEFAULTS: SongParams = {
   steps: 0.6,
   low_hz: 70,
   high_hz: 280,
+  wait_until_ready: true,
 };
 
 const NOTE = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
@@ -112,8 +113,8 @@ export function SongStatus() {
         </div>
         <ProgressBar value={building.progress} />
         <div className="faint" style={{ fontSize: 12, marginTop: 8 }}>
-          {STAGE[building.stage] ?? building.stage}. Takes about a third of the song's length, once per song. Until it's ready it feels like
-          Hybrid.
+          {STAGE[building.stage] ?? building.stage}. Takes about a third of the song's length, once per song.{" "}
+          {player?.waiting_for_song ? "The song starts by itself when it's ready." : "Until it's ready it feels like Hybrid."}
         </div>
       </div>
     );
@@ -265,6 +266,17 @@ export function SongControls() {
             onChange={(v) => set({ instrument_texture: v })}
             hint="Smooth like the voice, or rough so instruments stand apart from it"
           />
+          <div className="setting" style={{ padding: "4px 0 0", border: "none" }}>
+            <div className="setting-text">
+              <div className="setting-title">Wait until a song is ready</div>
+              <div className="setting-sub">
+                {sp.wait_until_ready
+                  ? "A new song starts once Song mode has prepared it."
+                  : "A new song starts right away and feels like Hybrid until it's prepared."}
+              </div>
+            </div>
+            <Toggle on={sp.wait_until_ready} onChange={(v) => set({ wait_until_ready: v })} />
+          </div>
         </div>
       </div>
     </>

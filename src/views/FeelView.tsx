@@ -223,6 +223,44 @@ function QuickFx() {
   );
 }
 
+/** On the stage while Song mode isn't ready for this song yet: says so,
+ * shows the progress, and offers to start anyway. */
+function SongNotice() {
+  const player = useStore((s) => s.player);
+  const songProgress = useStore((s) => s.songProgress);
+  const t = player?.track;
+  if (!t || player?.song) return null;
+  const p = songProgress[t.path];
+  const building = !!p || !!player?.song_building;
+  const waiting = !!player?.waiting_for_song;
+  if (!building && !waiting) return null;
+  const pct = Math.round((p?.progress ?? 0) * 100);
+  if (waiting) {
+    return (
+      <div className="song-notice">
+        <div className="kicker" style={{ marginBottom: 2 }}>
+          Song mode · {pct}%
+        </div>
+        <div className="song-notice-title">Getting this song ready to feel</div>
+        <div className="progress" style={{ width: 260 }}>
+          <div className="progress-fill" style={{ width: `${pct}%` }} />
+        </div>
+        <div className="muted" style={{ fontSize: 12.5, maxWidth: 360, textAlign: "center" }}>
+          Separating the voice, instruments, bass and drums. It starts by itself when ready; this happens once per song.
+        </div>
+        <button className="btn" onClick={() => api.transport("play")}>
+          Start now (feels like Hybrid until ready)
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className="song-strip">
+      Song mode isn't ready for this song yet: you're feeling Hybrid · {pct}%
+    </div>
+  );
+}
+
 /** What each hand carries in Song mode, under the grips. */
 function HandLabels({ hand, song }: { hand: "left" | "right"; song: boolean }) {
   const melody = "Voice and instruments";
@@ -288,6 +326,7 @@ export function FeelView() {
           <div className="stage-controller">
             <Readouts />
             <PalmField />
+            {mode === "song" && hasTrack && <SongNotice />}
             {hasTrack && <HandLabels hand={settings.params.song?.melody_hand ?? "right"} song={mode === "song"} />}
             {!hasTrack && libraryEmpty && (
               <motion.div className="empty-drop" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>

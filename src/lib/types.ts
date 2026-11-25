@@ -40,6 +40,7 @@ export interface SongParams {
   steps: number;
   low_hz: number;
   high_hz: number;
+  wait_until_ready: boolean;
 }
 
 export interface FeelParams {
@@ -160,6 +161,7 @@ export interface PlayerStatus {
   analyzing: boolean;
   song: SongSummary | null;
   song_building: boolean;
+  waiting_for_song: boolean;
   stats: EngineStats;
 }
 

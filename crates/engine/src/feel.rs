@@ -164,6 +164,9 @@ pub struct SongParams {
     /// Tactile frequency range the singing range is spread over (Hz).
     pub low_hz: f32,
     pub high_hz: f32,
+    /// Hold a song that isn't prepared yet until its song map is ready
+    /// (instead of starting it in the Hybrid stand-in).
+    pub wait_until_ready: bool,
 }
 
 impl Default for SongParams {
@@ -180,6 +183,7 @@ impl Default for SongParams {
             steps: 0.6,
             low_hz: 70.0,
             high_hz: 280.0,
+            wait_until_ready: true,
         }
     }
 }

@@ -3,7 +3,7 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { api, fmtTime } from "../lib/api";
-import { livePosition, openPicker, toast, updateSettings, useStore } from "../lib/store";
+import { livePosition, openPicker, setState, toast, updateSettings, useStore } from "../lib/store";
 import { Cover, useFrame } from "./Controls";
 import { IconLibrary, IconNext, IconPause, IconPlay, IconPrev, IconSpeaker } from "./Icons";
 import { LRMeter } from "./Visualizer";
@@ -14,9 +14,11 @@ export function SeekBar() {
   const cur = useRef<HTMLSpanElement>(null);
   const track = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<number | null>(null);
+  // While dragging, the bar follows the pointer; the seek happens on release.
+  const drag = useRef<number | null>(null);
   const duration = player?.duration ?? 0;
   useFrame(() => {
-    const p = livePosition();
+    const p = drag.current ?? livePosition();
     if (fill.current) fill.current.style.width = `${duration > 0 ? (p / duration) * 100 : 0}%`;
     if (cur.current) cur.current.textContent = fmtTime(player?.track ? p : null);
   });
@@ -28,11 +30,33 @@ export function SeekBar() {
     <div className="seekbar tabular">
       <span ref={cur} style={{ textAlign: "right" }} />
       <div
-        className="seek-track"
+        className={`seek-track ${drag.current != null ? "dragging" : ""}`}
         ref={track}
-        onPointerMove={(e) => setHover(at(e.clientX))}
+        onPointerDown={(e) => {
+          if (!player?.track) return;
+          drag.current = at(e.clientX);
+          // Keep receiving moves outside the bar while dragging (best effort).
+          try {
+            e.currentTarget.setPointerCapture(e.pointerId);
+          } catch {
+            /* no capture: the drag still works while over the bar */
+          }
+        }}
+        onPointerMove={(e) => {
+          const t = at(e.clientX);
+          setHover(t);
+          if (drag.current != null) drag.current = t;
+        }}
+        onPointerUp={(e) => {
+          if (drag.current == null) return;
+          const t = at(e.clientX);
+          drag.current = null;
+          api.seek(t);
+          // Show the new position right away instead of waiting for status.
+          setState((st) => ({ player: st.player ? { ...st.player, position: t } : st.player, statusAt: performance.now() }));
+        }}
+        onPointerCancel={() => (drag.current = null)}
         onPointerLeave={() => setHover(null)}
-        onClick={(e) => player?.track && api.seek(at(e.clientX))}
         title={hover != null ? fmtTime(hover) : undefined}
       >
         <div className="seek-rail">

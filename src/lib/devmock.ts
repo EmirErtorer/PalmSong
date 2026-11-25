@@ -61,6 +61,7 @@ const player = (): PlayerStatus => ({
   analyzing: false,
   song: null,
   song_building: false,
+  waiting_for_song: false,
   stats: {
     music_underruns: 0,
     haptic_underruns: 0,

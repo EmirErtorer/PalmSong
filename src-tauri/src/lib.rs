@@ -196,7 +196,7 @@ fn transport(st: State<'_, AppState>, action: String) {
     let e = &st.engine;
     match action.as_str() {
         "toggle" => e.toggle(),
-        "play" => e.player.play(),
+        "play" => e.play(),
         "pause" => e.player.pause(),
         "next" => e.next(),
         "prev" => e.prev(),

@@ -5,17 +5,18 @@ import { getState, meters } from "../lib/store";
 import { useFrame } from "./Controls";
 
 type LaneKey = "sub" | "bass" | "kick" | "voice" | "instrument" | "drums";
-const LANES: { key: LaneKey; label: string; colors: [string, string] }[] = [
-  { key: "sub", label: "SUB", colors: ["#7c3aed", "#a855f7"] },
-  { key: "bass", label: "BASS", colors: ["#c026d3", "#ec4899"] },
-  { key: "kick", label: "KICK", colors: ["#f43f5e", "#fb923c"] },
+/** Each lane is drawn in one flat colour, a CSS variable. */
+const LANES: { key: LaneKey; label: string; color: string }[] = [
+  { key: "sub", label: "SUB", color: "--c-bass" },
+  { key: "bass", label: "BASS", color: "--c-inst" },
+  { key: "kick", label: "KICK", color: "--c-drums" },
 ];
 /** Song mode shows its own layers. */
-const SONG_LANES: { key: LaneKey; label: string; colors: [string, string] }[] = [
-  { key: "voice", label: "VOICE", colors: ["#f59e0b", "#fbbf24"] },
-  { key: "instrument", label: "INSTR.", colors: ["#0d9488", "#2dd4bf"] },
-  { key: "bass", label: "BASS", colors: ["#c026d3", "#ec4899"] },
-  { key: "drums", label: "DRUMS", colors: ["#f43f5e", "#fb923c"] },
+const SONG_LANES: { key: LaneKey; label: string; color: string }[] = [
+  { key: "voice", label: "VOICE", color: "--c-voice" },
+  { key: "instrument", label: "INSTR.", color: "--c-inst" },
+  { key: "bass", label: "BASS", color: "--c-bass" },
+  { key: "drums", label: "DRUMS", color: "--c-drums" },
 ];
 
 const HISTORY = 600;
@@ -65,11 +66,13 @@ export function Visualizer() {
     const lanes = getState().settings?.params.mode === "song" ? SONG_LANES : LANES;
     const left = 56;
     const laneH = (H - 16) / lanes.length;
-    const n = Math.min(HISTORY, Math.floor((W - left) / 1.6));
-    const step = (W - left) / n;
     const css = getComputedStyle(document.documentElement);
     const faint = css.getPropertyValue("--text-3");
     const line = css.getPropertyValue("--line");
+    // Ticker-tape lanes: one thin vertical bar per history step, centred on
+    // the lane's line, in the lane's flat colour.
+    const gap = 3;
+    const bars = Math.floor((W - left) / gap);
     lanes.forEach((lane, li) => {
       const y0 = 8 + li * laneH;
       const mid = y0 + laneH / 2;
@@ -80,44 +83,19 @@ export function Visualizer() {
       g.lineTo(W, mid);
       g.stroke();
       g.fillStyle = faint;
-      g.font = "600 10px -apple-system, system-ui";
-      g.fillText(lane.label, 18, mid + 3.5);
+      g.font = "500 9.5px ui-monospace, SFMono-Regular, monospace";
+      g.fillText(lane.label, 16, mid + 3.5);
       const data = h[lane.key];
-      const grad = g.createLinearGradient(left, 0, W, 0);
-      grad.addColorStop(0, lane.colors[0] + "22");
-      grad.addColorStop(0.7, lane.colors[0] + "aa");
-      grad.addColorStop(1, lane.colors[1]);
-      g.fillStyle = grad;
-      g.beginPath();
-      for (let i = 0; i <= n; i++) {
-        const idx = (h.head - n + i + HISTORY * 2) % HISTORY;
-        const v = data[idx] * (laneH * 0.46);
-        const x = left + i * step;
-        if (i === 0) g.moveTo(x, mid - v);
-        else g.lineTo(x, mid - v);
+      g.fillStyle = css.getPropertyValue(lane.color).trim() || "#ccc";
+      for (let i = 0; i < bars; i++) {
+        const idx = (h.head - bars + i + HISTORY * 2) % HISTORY;
+        const v = Math.max(0.5, data[idx] * (laneH * 0.44));
+        // Older history fades a little so the present stands out.
+        g.globalAlpha = 0.35 + 0.65 * (i / bars);
+        g.fillRect(left + i * gap, mid - v, 1.6, v * 2);
       }
-      for (let i = n; i >= 0; i--) {
-        const idx = (h.head - n + i + HISTORY * 2) % HISTORY;
-        const v = data[idx] * (laneH * 0.46);
-        g.lineTo(left + i * step, mid + v);
-      }
-      g.closePath();
-      g.fill();
+      g.globalAlpha = 1;
     });
-    // Actuator output as a thin line over everything.
-    g.strokeStyle = "rgba(255,255,255,0.55)";
-    g.lineWidth = 1.2;
-    g.beginPath();
-    for (let i = 0; i <= n; i++) {
-      const idx = (h.head - n + i + HISTORY * 2) % HISTORY;
-      const y = H - 6 - h.out[idx] * (H - 20);
-      const x = left + i * step;
-      if (i === 0) g.moveTo(x, y);
-      else g.lineTo(x, y);
-    }
-    g.globalAlpha = 0.2;
-    g.stroke();
-    g.globalAlpha = 1;
   });
 
   return (
@@ -151,11 +129,7 @@ export function LRMeter({ width = 90, height = 18 }: { width?: number; height?: 
       g.beginPath();
       g.roundRect(0, y, width, h, h / 2);
       g.fill();
-      const grad = g.createLinearGradient(0, 0, width, 0);
-      grad.addColorStop(0, "#8b5cf6");
-      grad.addColorStop(0.6, "#ec4899");
-      grad.addColorStop(1, "#fb923c");
-      g.fillStyle = grad;
+      g.fillStyle = css.getPropertyValue("--text").trim();
       g.beginPath();
       g.roundRect(0, y, Math.max(h, Math.min(1, v * 1.6) * width), h, h / 2);
       g.fill();

@@ -124,7 +124,7 @@ export function GameCalibration({ compact = false }: { compact?: boolean }) {
                 key={i}
                 className="dot"
                 animate={{ scale: i < taps.count ? 1.3 : 1 }}
-                style={{ background: i < taps.count ? "#ec4899" : undefined }}
+                style={{ background: i < taps.count ? "var(--accent)" : undefined }}
               />
             ))}
             <span className="faint tabular" style={{ marginLeft: 8 }}>

@@ -5,7 +5,7 @@ import { useRef } from "react";
 import { AUDIO_EXTENSIONS, api } from "../lib/api";
 import { meters, openPicker, playTrack, updateParams, updateSettings, useStore } from "../lib/store";
 import { PRESETS, matchPreset, type FeelMode, type Preset } from "../lib/types";
-import { ControllerArt } from "../components/ControllerArt";
+import { PalmField } from "../components/PalmField";
 import { Segmented, Slider, Toggle, useFrame } from "../components/Controls";
 import { IconFolder, IconLibrary, IconPlus } from "../components/Icons";
 import { SongRow } from "../components/SongPicker";
@@ -107,14 +107,7 @@ function SubwooferControls() {
           {(Object.keys(PRESETS) as Preset[]).map((p) => (
             <button key={p} className={`preset ${current === p ? "on" : ""}`} onClick={() => set({ ...PRESETS[p], mono: sub.mono })}>
               {current === p && <motion.div layoutId="preset-ring" className="preset-ring" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
-              <svg className="preset-glyph" viewBox="0 0 26 24" fill="none" stroke="url(#preset-grad)" strokeWidth="2" strokeLinecap="round">
-                <defs>
-                  <linearGradient id="preset-grad" x1="0" x2="1">
-                    <stop offset="0" stopColor="#8b5cf6" />
-                    <stop offset="0.6" stopColor="#ec4899" />
-                    <stop offset="1" stopColor="#fb923c" />
-                  </linearGradient>
-                </defs>
+              <svg className="preset-glyph" viewBox="0 0 26 24" fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round">
                 <path d={PRESET_INFO[p].glyph} />
               </svg>
               <div className="preset-name">{PRESET_INFO[p].name}</div>
@@ -231,18 +224,19 @@ function QuickFx() {
 }
 
 /** What each hand carries in Song mode, under the grips. */
-function HandLabels({ hand }: { hand: "left" | "right" }) {
+function HandLabels({ hand, song }: { hand: "left" | "right"; song: boolean }) {
   const melody = "Voice and instruments";
   const bass = "Bass";
+  const say = (side: "left" | "right") => (song ? `${hand === side ? melody : bass} · drums` : "What this hand feels");
   return (
     <>
       <div className="hand-label left">
         <b>Left hand</b>
-        {hand === "left" ? melody : bass} · drums
+        {say("left")}
       </div>
       <div className="hand-label right">
         <b>Right hand</b>
-        {hand === "right" ? melody : bass} · drums
+        {say("right")}
       </div>
     </>
   );
@@ -293,8 +287,8 @@ export function FeelView() {
         <div className="stage">
           <div className="stage-controller">
             <Readouts />
-            <ControllerArt active={player?.state === "playing"} triggers={settings.triggers.mode !== "off"} />
-            {mode === "song" && hasTrack && <HandLabels hand={settings.params.song?.melody_hand ?? "right"} />}
+            <PalmField />
+            {hasTrack && <HandLabels hand={settings.params.song?.melody_hand ?? "right"} song={mode === "song"} />}
             {!hasTrack && libraryEmpty && (
               <motion.div className="empty-drop" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
                 <div style={{ marginTop: 210 }} className="col">

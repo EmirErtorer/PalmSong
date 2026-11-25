@@ -99,7 +99,7 @@ export function NowPlayingBar() {
             const v = Number(e.target.value);
             updateSettings((s) => ({ ...s, volume: v }));
           }}
-          style={{ width: 90, accentColor: "#d946ef" }}
+          style={{ width: 90, accentColor: "var(--accent)" }}
           title="Music volume (haptics are set separately)"
         />
       </div>

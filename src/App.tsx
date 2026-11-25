@@ -106,6 +106,9 @@ export function App() {
                 transition={{ type: "spring", stiffness: 420, damping: 36, mass: 0.7 }}
                 style={{ minHeight: "100%" }}
               >
+                <div className="kicker">
+                  {String(VIEWS.findIndex((v) => v.id === view) + 1).padStart(2, "0")} — {VIEWS.find((v) => v.id === view)!.label}
+                </div>
                 <Current />
               </motion.div>
             </AnimatePresence>

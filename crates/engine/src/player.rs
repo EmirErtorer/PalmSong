@@ -72,6 +72,11 @@ pub struct Meters {
     pub voice: AtomicF32,
     pub instrument: AtomicF32,
     pub drums: AtomicF32,
+    /// Controller orientation quaternion (w, x, y, z), sensor axes.
+    pub orient_w: AtomicF32,
+    pub orient_x: AtomicF32,
+    pub orient_y: AtomicF32,
+    pub orient_z: AtomicF32,
 }
 
 #[derive(Default)]

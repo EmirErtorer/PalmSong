@@ -163,6 +163,8 @@ pub struct MeterFrame {
     pub voice: f32,
     pub instrument: f32,
     pub drums: f32,
+    /// Controller orientation (w, x, y, z) from its motion sensors.
+    pub orient: [f32; 4],
     pub position: f64,
 }
 
@@ -819,6 +821,7 @@ impl Engine {
             voice: m.voice.get(),
             instrument: m.instrument.get(),
             drums: m.drums.get(),
+            orient: [m.orient_w.get(), m.orient_x.get(), m.orient_y.get(), m.orient_z.get()],
             position: self.player.position(),
         }
     }

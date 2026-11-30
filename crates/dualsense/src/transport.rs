@@ -124,6 +124,15 @@ impl UsbHid {
         Ok(buf)
     }
 
+    /// Motion sensor calibration (feature 0x05), or typical values if the
+    /// report can't be read or makes no sense.
+    pub fn motion_calibration(&self) -> crate::MotionCalibration {
+        self.feature(crate::motion::FEATURE_CALIBRATION, crate::motion::FEATURE_CALIBRATION_LEN)
+            .ok()
+            .and_then(|b| crate::MotionCalibration::parse(&b))
+            .unwrap_or_default()
+    }
+
     /// Firmware info (feature 0x20), offsets from Linux `dualsense_get_firmware_info`.
     pub fn firmware(&self) -> Result<FirmwareInfo> {
         let d = self.feature(FEATURE_FIRMWARE_INFO, 64)?;

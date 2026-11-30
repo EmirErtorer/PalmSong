@@ -197,6 +197,8 @@ export interface MeterFrame {
   voice: number;
   instrument: number;
   drums: number;
+  /** Controller orientation quaternion (w, x, y, z), sensor axes. */
+  orient: [number, number, number, number];
   position: number;
 }
 

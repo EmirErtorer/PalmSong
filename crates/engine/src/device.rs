@@ -130,6 +130,9 @@ impl DeviceManager {
             rumble_v2: true,
             light_engine: LightEngine::new(),
             last_sent: None,
+            motion_cal: dualsense::MotionCalibration::default(),
+            orientation: crate::motion::Orientation::new(),
+            last_motion: None,
         };
         std::thread::Builder::new()
             .name("controller".into())
@@ -177,6 +180,11 @@ struct Worker {
     rumble_v2: bool,
     light_engine: LightEngine,
     last_sent: Option<Sent>,
+    /// Motion: the controller's calibration, the orientation filter, and
+    /// when the last sample arrived (for its time step).
+    motion_cal: dualsense::MotionCalibration,
+    orientation: crate::motion::Orientation,
+    last_motion: Option<Instant>,
 }
 
 fn charge_text(c: ChargeState) -> String {
@@ -189,6 +197,24 @@ fn charge_text(c: ChargeState) -> String {
 }
 
 impl Worker {
+    /// Update the orientation from one input report and publish it.
+    fn feed_motion(&mut self, s: &InputState) {
+        let now = Instant::now();
+        let dt = self
+            .last_motion
+            .map_or(0.004, |t| now.duration_since(t).as_secs_f32());
+        self.last_motion = Some(now);
+        let g = self.motion_cal.gyro_dps(s.gyro);
+        let a = self.motion_cal.accel_g(s.accel);
+        self.orientation.update(g, a, dt);
+        let q = self.orientation.quat();
+        let m = &self.shared.meters;
+        m.orient_w.set(q[0]);
+        m.orient_x.set(q[1]);
+        m.orient_y.set(q[2]);
+        m.orient_z.set(q[3]);
+    }
+
     fn haptics_state(&self) -> OutputState {
         let mut s = OutputState::audio_haptics();
         s.haptic_low_pass = Some(self.lowpass);
@@ -280,6 +306,9 @@ impl Worker {
             Ok(mut h) => {
                 let fw = h.firmware().ok();
                 self.rumble_v2 = fw.as_ref().map(|f| f.rumble_v2()).unwrap_or(true);
+                self.motion_cal = h.motion_calibration();
+                self.orientation = crate::motion::Orientation::new();
+                self.last_motion = None;
                 let _ = h.send(&OutputState {
                     lightbar_setup_fade_out: true,
                     ..Default::default()
@@ -523,6 +552,7 @@ impl Worker {
                 Some(Ok(Some(state))) => {
                     let at_ns = now_ns();
                     reports += 1;
+                    self.feed_motion(&state);
                     *self.last_input.lock() = Some(state);
                     if let Some(sub) = &self.input_sub
                         && sub.send(InputEvent { state, at_ns }).is_err()

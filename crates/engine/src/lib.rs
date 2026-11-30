@@ -11,6 +11,7 @@ pub mod feel;
 pub mod game;
 pub mod library;
 pub mod lights;
+pub mod motion;
 pub mod palette;
 pub mod player;
 pub mod resample;

@@ -168,6 +168,12 @@ enum Cmd {
         #[arg(long, default_value = "melody.csv")]
         out: std::path::PathBuf,
     },
+    /// Print the motion sensors (calibrated gyro in deg/s, accelerometer
+    /// in g) ten times a second.
+    Motion {
+        #[arg(long, default_value_t = 5.0)]
+        secs: f32,
+    },
     /// Print input reports (buttons, triggers, battery) for a few seconds.
     Input {
         #[arg(long, default_value_t = 5.0)]
@@ -236,6 +242,7 @@ fn main() -> Result<()> {
             Ok(())
         }),
         Cmd::Input { secs } => input(secs),
+        Cmd::Motion { secs } => motion(secs),
         Cmd::Model { action } => song_cmds::model(&action),
         Cmd::Palette {
             action,
@@ -761,6 +768,31 @@ fn blink() -> Result<()> {
             })?;
             println!("lightbar {r},{g},{b} leds {leds:05b}");
             std::thread::sleep(Duration::from_millis(600));
+        }
+        Ok(())
+    })
+}
+
+fn motion(secs: f32) -> Result<()> {
+    with_controller(|c| {
+        let cal = c.motion_calibration();
+        println!("calibration: {cal:?}");
+        let t0 = Instant::now();
+        let mut last = Instant::now() - Duration::from_secs(1);
+        while t0.elapsed().as_secs_f32() < secs {
+            if let Some(s) = c.read(50)?
+                && last.elapsed() > Duration::from_millis(100)
+            {
+                last = Instant::now();
+                let g = cal.gyro_dps(s.gyro);
+                let a = cal.accel_g(s.accel);
+                let mag = (a[0] * a[0] + a[1] * a[1] + a[2] * a[2]).sqrt();
+                println!(
+                    "{:5.1}s gyro {:+7.1} {:+7.1} {:+7.1} deg/s | accel {:+5.2} {:+5.2} {:+5.2} g (|a| {:.2}) | raw g {:?} a {:?}",
+                    t0.elapsed().as_secs_f32(),
+                    g[0], g[1], g[2], a[0], a[1], a[2], mag, s.gyro, s.accel
+                );
+            }
         }
         Ok(())
     })

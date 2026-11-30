@@ -273,12 +273,20 @@ pub struct InputState {
     pub seq: u8,
     pub buttons: Buttons,
     pub sensor_timestamp: u32,
+    /// Raw gyro (pitch, yaw, roll) and accelerometer (x, y, z) counts; see
+    /// `MotionCalibration` to turn them into deg/s and g.
+    pub gyro: [i16; 3],
+    pub accel: [i16; 3],
     /// Battery level in percent (the controller reports tenths).
     pub battery_percent: u8,
     pub charge: ChargeState,
     pub headphones: bool,
     pub mic_plugged: bool,
     pub usb_data: bool,
+}
+
+fn i16_at(d: &[u8], i: usize) -> i16 {
+    i16::from_le_bytes([d[i], d[i + 1]])
 }
 
 impl InputState {
@@ -330,6 +338,8 @@ impl InputState {
             seq: d[6],
             buttons,
             sensor_timestamp: u32::from_le_bytes([d[27], d[28], d[29], d[30]]),
+            gyro: [i16_at(d, 15), i16_at(d, 17), i16_at(d, 19)],
+            accel: [i16_at(d, 21), i16_at(d, 23), i16_at(d, 25)],
             battery_percent,
             charge,
             headphones: status1 & 0x01 != 0,

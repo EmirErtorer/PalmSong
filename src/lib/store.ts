@@ -77,8 +77,8 @@ export function useStore<T>(select: (s: AppState) => T): T {
 
 /** Latest meters plus smoothed copies for drawing. */
 export const meters: { raw: MeterFrame; smooth: MeterFrame; at: number } = {
-  raw: { out_l: 0, out_r: 0, sub: 0, bass: 0, kick: 0, music_l: 0, music_r: 0, limiter_db: 0, auto_gain_db: 0, voice: 0, instrument: 0, drums: 0, position: 0 },
-  smooth: { out_l: 0, out_r: 0, sub: 0, bass: 0, kick: 0, music_l: 0, music_r: 0, limiter_db: 0, auto_gain_db: 0, voice: 0, instrument: 0, drums: 0, position: 0 },
+  raw: { out_l: 0, out_r: 0, sub: 0, bass: 0, kick: 0, music_l: 0, music_r: 0, limiter_db: 0, auto_gain_db: 0, voice: 0, instrument: 0, drums: 0, orient: [1, 0, 0, 0], position: 0 },
+  smooth: { out_l: 0, out_r: 0, sub: 0, bass: 0, kick: 0, music_l: 0, music_r: 0, limiter_db: 0, auto_gain_db: 0, voice: 0, instrument: 0, drums: 0, orient: [1, 0, 0, 0], position: 0 },
   at: 0,
 };
 
@@ -92,6 +92,7 @@ export function stepMeters(dt: number) {
     const target = r[k];
     s[k] += (target - s[k]) * (target > s[k] ? att : rel);
   }
+  s.orient = r.orient ?? s.orient;
   s.limiter_db = r.limiter_db;
   s.auto_gain_db = r.auto_gain_db;
   s.position = r.position;

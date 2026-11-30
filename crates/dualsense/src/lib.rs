@@ -5,6 +5,8 @@ pub mod protocol;
 pub mod transport;
 pub mod triggers;
 
+pub mod motion;
 pub use hidapi::HidApi;
+pub use motion::MotionCalibration;
 pub use protocol::{Buttons, ChargeState, InputState, OutputState, TriggerEffect, VibrationMode};
 pub use transport::{ControllerInfo, Error, Link, Transport, UsbHid, enumerate};

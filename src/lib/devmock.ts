@@ -197,6 +197,7 @@ export function installMock() {
       voice: 0,
       instrument: 0,
       drums: 0,
+      orient: [1, 0, 0, 0],
       position,
     });
   }, 1000 / 60);

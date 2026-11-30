@@ -40,7 +40,6 @@
   --text-3: #7a6667;
   --track: #33242a;
   --dot-off: rgba(244, 236, 234, 0.12);
-  --palm-off: rgba(244, 236, 234, 0.2);
   --shadow: 0 1px 0 rgba(0, 0, 0, 0.4);
 }
 
@@ -66,7 +65,6 @@
     --text-3: #977f7f;
     --track: #e2cdc9;
     --dot-off: rgba(29, 17, 18, 0.12);
-    --palm-off: rgba(29, 17, 18, 0.18);
     --shadow: 0 1px 0 rgba(0, 0, 0, 0.06);
   }
 }
@@ -1831,14 +1829,6 @@ kbd {
   color: var(--on-accent);
 }
 
-/* Palm field: fills the stage behind the readouts. */
-.palm-field {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
 .stage-controller {
   height: 380px;
 }
@@ -1852,13 +1842,19 @@ kbd {
   text-align: center;
 }
 
+/* Under each grip of the 3D controller, which is scaled to the stage's
+   height (or width, when the stage is narrow). */
+.stage-controller {
+  container-type: size;
+}
+
 .hand-label.left {
-  left: calc(50% - min(20%, 190px) - 107px);
+  left: calc(50% - min(37cqh, 28cqw));
   transform: translateX(-50%);
 }
 
 .hand-label.right {
-  left: calc(50% + min(20%, 190px) + 107px);
+  left: calc(50% + min(37cqh, 28cqw));
   right: auto;
   transform: translateX(-50%);
 }
@@ -1974,4 +1970,38 @@ kbd {
   color: var(--text);
   font-size: 12.5px;
   background: var(--bg-solid);
+}
+
+/* The 3D controller fills the stage behind the readouts. */
+.controller-3d {
+  position: absolute;
+  inset: 0;
+}
+
+.controller-3d-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.controller-3d .recentre {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 4px 9px;
+  cursor: pointer;
+}
+
+.controller-3d .recentre:hover {
+  color: var(--text);
+  border-color: var(--text-3);
 }

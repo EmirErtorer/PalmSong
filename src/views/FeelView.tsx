@@ -5,7 +5,7 @@ import { useRef } from "react";
 import { AUDIO_EXTENSIONS, api } from "../lib/api";
 import { meters, openPicker, playTrack, updateParams, updateSettings, useStore } from "../lib/store";
 import { PRESETS, matchPreset, type FeelMode, type Preset } from "../lib/types";
-import { PalmField } from "../components/PalmField";
+import { Controller3D } from "../components/Controller3D";
 import { Segmented, Slider, Toggle, useFrame } from "../components/Controls";
 import { IconFolder, IconLibrary, IconPlus } from "../components/Icons";
 import { SongRow } from "../components/SongPicker";
@@ -325,7 +325,7 @@ export function FeelView() {
         <div className="stage">
           <div className="stage-controller">
             <Readouts />
-            <PalmField />
+            <Controller3D />
             {mode === "song" && hasTrack && <SongNotice />}
             {hasTrack && <HandLabels hand={settings.params.song?.melody_hand ?? "right"} song={mode === "song"} />}
             {!hasTrack && libraryEmpty && (

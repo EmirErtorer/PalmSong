@@ -12,13 +12,31 @@ import { addVibration, vibeUniforms, type ControllerModel } from "./build";
 
 export const MODEL_URL = "/models/dualsense.glb";
 
-/** Turns the file's pose (face towards the viewer, grips down) into ours. */
-const FILE_TO_CONTROLLER = new THREE.Euler(-Math.PI / 2, 0, 0);
+/** Turns the file's pose (face away from the viewer, grips down) into ours:
+ * stood face up, then rolled over about the grips' axis. */
+const FILE_TO_CONTROLLER = new THREE.Euler(-Math.PI / 2, 0, Math.PI, "ZYX");
 
 /** Where the fitted model's extremes land, matching the procedural layout
  * (back of the bumpers, tops of the sticks). */
 const BACK_Z = -55;
 const TOP_Y = 26;
+
+/** Plain float copies of a geometry's attributes: the file stores them as
+ * normalised integers, which would clamp to -1..1 once the fit is baked in. */
+function toFloat(src: THREE.BufferGeometry) {
+  const g = src.clone();
+  for (const [name, a] of Object.entries(g.attributes)) {
+    if (a.array instanceof Float32Array && !(a as THREE.BufferAttribute).normalized) continue;
+    const out = new Float32Array(a.count * a.itemSize);
+    for (let i = 0; i < a.count; i++) for (let c = 0; c < a.itemSize; c++) out[i * a.itemSize + c] = a.getComponent(i, c);
+    g.setAttribute(name, new THREE.BufferAttribute(out, a.itemSize));
+  }
+  return g;
+}
+
+/** Parts that stay clean: this file's buttons, sticks and triggers. The
+ * dots belong to the shell the hands hold. */
+const NO_DOTS = new Set(["1001"]);
 
 function isGlow(m: THREE.MeshStandardMaterial) {
   const e = m.emissive;
@@ -54,8 +72,16 @@ export async function loadControllerModel(url = MODEL_URL): Promise<ControllerMo
     let m = mats.get(src);
     if (!m) {
       m = src.clone();
+      // The export marks two parts "blend", so the loader draws them
+      // see-through without depth and the back shell shows through the
+      // face. A real controller is solid.
+      m.transparent = false;
+      m.depthWrite = true;
+      m.alphaTest = 0.5;
+      // A glow map marks the light bar inside a bigger part, which still
+      // carries the dots; a part that glows all over is only light.
       if (isGlow(m)) lightbar.push(m);
-      else addVibration(m, uniforms, false);
+      if (!NO_DOTS.has(m.name) && (m.emissiveMap || !isGlow(m))) addVibration(m, uniforms, false);
       mats.set(src, m);
     }
     return m;
@@ -65,8 +91,19 @@ export async function loadControllerModel(url = MODEL_URL): Promise<ControllerMo
     const mesh = o as THREE.Mesh;
     if (!mesh.isMesh) return;
     const m = fit.clone().multiply(mesh.matrixWorld);
-    const g = mesh.geometry.clone();
+    const g = toFloat(mesh.geometry);
     g.applyMatrix4(m);
+    // applyMatrix4 leaves tangents alone; the normal maps need them turned too.
+    const tan = g.attributes.tangent as THREE.BufferAttribute | undefined;
+    if (tan) {
+      const r = new THREE.Matrix3().setFromMatrix4(m);
+      const flip = Math.sign(m.determinant());
+      const v = new THREE.Vector3();
+      for (let i = 0; i < tan.count; i++) {
+        v.fromBufferAttribute(tan, i).applyMatrix3(r).normalize();
+        tan.setXYZW(i, v.x, v.y, v.z, tan.getW(i) * flip);
+      }
+    }
     // A mirrored transform turns triangles inside out once baked in.
     if (m.determinant() < 0 && g.index) {
       const idx = g.index.array;

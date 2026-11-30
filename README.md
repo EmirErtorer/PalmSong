@@ -153,3 +153,5 @@ pnpm tauri build --target universal-apple-darwin
 ## License
 
 MIT. See [LICENSE](LICENSE). This project isn't affiliated with or endorsed by Sony; "DualSense" is used only to say which controller it works with.
+
+The 3D controller on the Feel page is based on "[Playstation 5 Dualsense](https://sketchfab.com/3d-models/playstation-5-dualsense-878c1f882808477ab81c2fe86d5a3936)" by [AHarmlessPotato](https://sketchfab.com/AHarmlessPotato), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [public/models/CREDITS.md](public/models/CREDITS.md) for the changes made.

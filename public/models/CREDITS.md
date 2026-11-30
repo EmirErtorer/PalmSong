@@ -7,8 +7,11 @@ licensed under CC BY 4.0:
 - Author: https://sketchfab.com/AHarmlessPotato
 - Licence: https://creativecommons.org/licenses/by/4.0/
 
-Changes: converted to a single binary glTF, textures downsized and
-compressed, and positioned for PalmSong's controller view.
+Changes: converted to a single binary glTF (meshopt), textures downsized
+to 2048 px (glow map 1024 px, turned into a grey mask) and saved as WebP,
+and positioned for PalmSong's controller view. In the app the parts are
+drawn solid rather than blended, and vibration dots are painted on the
+shell.
 
 PlayStation and DualSense are trademarks of Sony Interactive Entertainment.
 PalmSong is not affiliated with or endorsed by Sony.

@@ -71,8 +71,8 @@ float coreEdge(float z) {
 }
 // One hand's vibration on the dot grid: fills outwards through the grip
 // with the level, plus a ring that runs out after a drum hit.
-vec4 handDots(vec2 cellCentre, float distInCell, vec4 h, vec3 col, vec3 drum) {
-  float d = length(cellCentre - h.xy);
+vec4 handDots(vec3 cellCentre, float distInCell, vec4 h, vec3 col, vec3 drum) {
+  float d = length(cellCentre.xz - h.xy);
   float keep = 1.0 - smoothstep(40.0, 48.0, d);
   float lit = clamp((h.z * 46.0 - d) / 8.0, 0.0, 1.0) * keep;
   float ring = 0.0;
@@ -113,12 +113,23 @@ export function addVibration(mat: THREE.MeshStandardMaterial, uniforms: VibeUnif
           "#include <color_fragment>",
           /* glsl */ `#include <color_fragment>
   vec3 ln = normalize(vLocalN);${shell}
-  // Vibration dots, on surfaces that face up or down.
+  // Vibration dots, laid on a grid across whichever axis the surface
+  // faces most, so they stay round on the grips' steep sides.
   float cellSize = 2.7;
-  vec2 q = vLocal.xz;
-  vec2 cc = (floor(q / cellSize) + 0.5) * cellSize;
-  float din = length(q - cc);
-  float facing = smoothstep(0.2, 0.45, abs(ln.y));
+  vec3 an = abs(ln);
+  vec3 cc = vLocal;
+  float din;
+  if (an.y >= an.x && an.y >= an.z) {
+    cc.xz = (floor(vLocal.xz / cellSize) + 0.5) * cellSize;
+    din = length(vLocal.xz - cc.xz);
+  } else if (an.x >= an.z) {
+    cc.zy = (floor(vLocal.zy / cellSize) + 0.5) * cellSize;
+    din = length(vLocal.zy - cc.zy);
+  } else {
+    cc.xy = (floor(vLocal.xy / cellSize) + 0.5) * cellSize;
+    din = length(vLocal.xy - cc.xy);
+  }
+  float facing = 1.0;
   vec3 drum = mix(uDrumDark, uDrumLight, dark);
   vec4 L = handDots(cc, din, uHandL, uColL, drum);
   vec4 R = handDots(cc, din, uHandR, uColR, drum);

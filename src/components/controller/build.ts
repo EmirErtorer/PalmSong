@@ -35,8 +35,9 @@ export type VibeUniforms = {
 export type ControllerModel = {
   group: THREE.Group;
   uniforms: VibeUniforms;
-  lightbar: THREE.MeshStandardMaterial;
-  playerLed: THREE.MeshStandardMaterial;
+  /** Materials that glow with the light bar. */
+  lightbar: THREE.MeshStandardMaterial[];
+  playerLed: THREE.MeshStandardMaterial | null;
   dispose: () => void;
 };
 
@@ -85,29 +86,33 @@ vec4 handDots(vec2 cellCentre, float distInCell, vec4 h, vec3 col, vec3 drum) {
 }
 `;
 
-/** The body's material: plastic with the shell paint and the vibration
- * dots patched into three's standard shader. */
-function shellMaterial(uniforms: VibeUniforms) {
-  const mat = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.55, metalness: 0 });
+/** Patch three's standard shader on `mat` with the vibration dots (and,
+ * for the procedural body, the two-tone shell paint). Positions are read in
+ * the controller's own millimetre frame, so geometry must be in it. */
+export function addVibration(mat: THREE.MeshStandardMaterial, uniforms: VibeUniforms, paintShell: boolean) {
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uniforms);
     sh.vertexShader =
       "varying vec3 vLocal;\nvarying vec3 vLocalN;\n" +
       sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvLocal = position;\nvLocalN = normal;");
-    sh.fragmentShader =
-      SHELL_GLSL +
-      sh.fragmentShader
-        .replace(
-          "#include <color_fragment>",
-          /* glsl */ `#include <color_fragment>
-  vec3 ln = normalize(vLocalN);
+    const shell = paintShell
+      ? /* glsl */ `
   float cd = abs(vLocal.x) - coreEdge(vLocal.z);
   float cw = fwidth(cd) + 0.05;
   float core = 1.0 - smoothstep(-cw, cw, cd);
   float sw = fwidth(ln.y) + 0.01;
   float under = 1.0 - smoothstep(-0.42 - sw, -0.42 + sw, ln.y);
   float dark = max(core, under);
-  diffuseColor.rgb = mix(uShell, uCore, dark);
+  diffuseColor.rgb = mix(uShell, uCore, dark);`
+      : /* glsl */ `
+  float dark = 1.0 - smoothstep(0.25, 0.45, dot(diffuseColor.rgb, vec3(0.3333)));`;
+    sh.fragmentShader =
+      SHELL_GLSL +
+      sh.fragmentShader
+        .replace(
+          "#include <color_fragment>",
+          /* glsl */ `#include <color_fragment>
+  vec3 ln = normalize(vLocalN);${shell}
   // Vibration dots, on surfaces that face up or down.
   float cellSize = 2.7;
   vec2 q = vLocal.xz;
@@ -124,7 +129,27 @@ function shellMaterial(uniforms: VibeUniforms) {
         )
         .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n  totalEmissiveRadiance += vibeEmit;");
   };
+  mat.customProgramCacheKey = () => (paintShell ? "vibe-shell" : "vibe");
   return mat;
+}
+
+/** The procedural body's material: plastic with the shell paint. */
+function shellMaterial(uniforms: VibeUniforms) {
+  return addVibration(new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.55, metalness: 0 }), uniforms, true);
+}
+
+/** The uniforms the frame loop drives, with the actuators in place. */
+export function vibeUniforms(): VibeUniforms {
+  return {
+    uHandL: { value: new THREE.Vector4(LAYOUT.actuatorL[0], LAYOUT.actuatorL[1], 0, 9) },
+    uHandR: { value: new THREE.Vector4(LAYOUT.actuatorR[0], LAYOUT.actuatorR[1], 0, 9) },
+    uColL: { value: new THREE.Color("#d3162f") },
+    uColR: { value: new THREE.Color("#ff3d7f") },
+    uDrumLight: { value: new THREE.Color("#f4ecea") },
+    uDrumDark: { value: new THREE.Color("#2a1216") },
+    uShell: { value: new THREE.Color(COLOURS.shell) },
+    uCore: { value: new THREE.Color(COLOURS.core) },
+  };
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -301,16 +326,7 @@ export function buildController(): ControllerModel {
   const mat = <T extends THREE.Material>(m: T) => (mats.push(m), m);
   const group = new THREE.Group();
 
-  const uniforms: VibeUniforms = {
-    uHandL: { value: new THREE.Vector4(LAYOUT.actuatorL[0], LAYOUT.actuatorL[1], 0, 9) },
-    uHandR: { value: new THREE.Vector4(LAYOUT.actuatorR[0], LAYOUT.actuatorR[1], 0, 9) },
-    uColL: { value: new THREE.Color("#d3162f") },
-    uColR: { value: new THREE.Color("#ff3d7f") },
-    uDrumLight: { value: new THREE.Color("#f4ecea") },
-    uDrumDark: { value: new THREE.Color("#2a1216") },
-    uShell: { value: new THREE.Color(COLOURS.shell) },
-    uCore: { value: new THREE.Color(COLOURS.core) },
-  };
+  const uniforms = vibeUniforms();
 
   // Body.
   const bd = bodyMesh();
@@ -482,7 +498,7 @@ export function buildController(): ControllerModel {
   return {
     group,
     uniforms,
-    lightbar,
+    lightbar: [lightbar],
     playerLed,
     dispose: () => {
       geoms.forEach((g) => g.dispose());

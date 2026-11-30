@@ -8,6 +8,7 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { getState, meters, useStore } from "../lib/store";
 import { buildController, type ControllerModel } from "./controller/build";
+import { loadControllerModel } from "./controller/loadModel";
 import { useFrame } from "./Controls";
 
 /** How the controller sits when there's no motion data: held in front of
@@ -22,7 +23,9 @@ type Scene = {
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
   pivot: THREE.Group;
-  model: ControllerModel;
+  /** Null until the model file has loaded (or the fallback is built). */
+  model: ControllerModel | null;
+  disposed: boolean;
   shown: THREE.Quaternion;
   yaw: THREE.Quaternion;
   drumPrev: number;
@@ -60,11 +63,7 @@ function createScene(host: HTMLDivElement): Scene {
   scene.add(key, rim, fill);
 
   const camera = new THREE.PerspectiveCamera(FOV, 1, 10, 4000);
-  const model = buildController();
-  // Turn about the controller's middle, not the top of its face.
-  model.group.position.set(0, 8, -2);
   const pivot = new THREE.Group();
-  pivot.add(model.group);
   scene.add(pivot);
 
   const s: Scene = {
@@ -72,7 +71,8 @@ function createScene(host: HTMLDivElement): Scene {
     scene,
     camera,
     pivot,
-    model,
+    model: null,
+    disposed: false,
     shown: HELD.clone(),
     yaw: new THREE.Quaternion(),
     drumPrev: 0,
@@ -81,7 +81,8 @@ function createScene(host: HTMLDivElement): Scene {
     colours: { at: -1e9, voice: "", inst: "", bass: "", drums: "", ink: "", accent: "" },
     dispose: () => {
       ro.disconnect();
-      model.dispose();
+      s.disposed = true;
+      s.model?.dispose();
       env.dispose();
       pmrem.dispose();
       renderer.dispose();
@@ -104,6 +105,15 @@ function createScene(host: HTMLDivElement): Scene {
   const ro = new ResizeObserver(fit);
   ro.observe(host);
   fit();
+  // The ready-made model if it's there, otherwise the procedural one.
+  loadControllerModel().then((loaded) => {
+    const model = loaded ?? buildController();
+    if (s.disposed) return model.dispose();
+    // Turn about the controller's middle, not the top of its face.
+    model.group.position.set(0, 8, -2);
+    pivot.add(model.group);
+    s.model = model;
+  });
   return s;
 }
 
@@ -122,6 +132,8 @@ function livePose(s: Scene, o: readonly number[]) {
 }
 
 function frame(s: Scene, dt: number, now: number, live: boolean) {
+  const model = s.model;
+  if (!model) return;
   readColours(s, now);
   const st = getState();
   const connected = live || !!st.device?.connected;
@@ -136,7 +148,7 @@ function frame(s: Scene, dt: number, now: number, live: boolean) {
   const melodyRight = (st.settings?.params.song?.melody_hand ?? "right") === "right";
   const c = s.colours;
   const melody = m.instrument > m.voice * 1.2 ? c.inst : c.voice;
-  const U = s.model.uniforms;
+  const U = model.uniforms;
   U.uColL.value.set(song && !melodyRight ? melody : c.bass);
   U.uColR.value.set(song && melodyRight ? melody : c.bass);
   U.uDrumLight.value.set(c.drums);
@@ -162,9 +174,11 @@ function frame(s: Scene, dt: number, now: number, live: boolean) {
   s.pivot.position.set((Math.random() - 0.5) * amp, (Math.random() - 0.5) * amp, (Math.random() - 0.5) * amp * 0.5);
   s.pivot.quaternion.copy(s.shown);
 
-  s.model.lightbar.emissive.set(c.accent || "#ff3d7f");
-  s.model.lightbar.emissiveIntensity = connected ? 0.55 + 0.9 * s.kick : 0.12;
-  s.model.playerLed.emissiveIntensity = connected ? 0.9 : 0;
+  for (const m of model.lightbar) {
+    m.emissive.set(c.accent || "#ff3d7f");
+    m.emissiveIntensity = connected ? 0.55 + 0.9 * s.kick : 0.12;
+  }
+  if (model.playerLed) model.playerLed.emissiveIntensity = connected ? 0.9 : 0;
   s.renderer.render(s.scene, s.camera);
 }
 

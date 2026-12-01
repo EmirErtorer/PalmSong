@@ -11,7 +11,7 @@ import "../styles.css";
 // Start values can come from the URL, e.g. ?pitch=0&yaw=90&left=0&colour=02.
 const query = new URLSearchParams(location.search);
 // buttons is MeterFrame.buttons (e.g. 2 = cross, 0x20000 = D-pad right).
-const start = { pitch: 34, yaw: 0, roll: 0, left: 0.3, right: 0.6, drums: 0, lx: 0, ly: 0, rx: 0, ry: 0, l2: 0, r2: 0, buttons: 0x80000 };
+const start = { pitch: 34, yaw: 0, roll: 0, left: 0.3, right: 0.6, drums: 0, lx: 0, ly: 0, rx: 0, ry: 0, l2: 0, r2: 0, tx: -1, ty: -1, buttons: 0x80000 };
 for (const k of Object.keys(start) as (keyof typeof start)[]) if (query.has(k)) start[k] = Number(query.get(k));
 
 function orient(v: typeof start) {
@@ -25,9 +25,11 @@ function orient(v: typeof start) {
   meters.raw.buttons = v.buttons;
   meters.raw.sticks = [v.lx, v.ly, v.rx, v.ry];
   meters.raw.triggers = [v.l2, v.r2];
+  meters.raw.touch = [v.tx, v.ty, -1, -1];
 }
 
 const UNIT = new Set(["left", "right", "drums", "l2", "r2"]);
+// Touch is 0..1 with -1 meaning no finger.
 const SIGNED = new Set(["lx", "ly", "rx", "ry"]);
 
 function Lab() {
@@ -50,9 +52,9 @@ function Lab() {
             <input
               id={`lab-${k}`}
               type="range"
-              min={UNIT.has(k) ? 0 : SIGNED.has(k) ? -1 : -180}
-              max={UNIT.has(k) || SIGNED.has(k) ? 1 : 180}
-              step={UNIT.has(k) || SIGNED.has(k) ? 0.01 : 1}
+              min={UNIT.has(k) ? 0 : SIGNED.has(k) || k === "tx" || k === "ty" ? -1 : -180}
+              max={UNIT.has(k) || SIGNED.has(k) || k === "tx" || k === "ty" ? 1 : 180}
+              step={UNIT.has(k) || SIGNED.has(k) || k === "tx" || k === "ty" ? 0.01 : 1}
               value={v[k]}
               onChange={(e) => set(k, Number(e.target.value))}
             />

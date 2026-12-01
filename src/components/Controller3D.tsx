@@ -10,7 +10,7 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { getState, meters, useStore } from "../lib/store";
 import { BODY_COLOURS, bodyColourCode } from "./controller/bodyColours";
-import { COLOURS, PARTS, buildController, type ControllerModel } from "./controller/build";
+import { COLOURS, PARTS, TOUCH_TRAIL, buildController, type ControllerModel } from "./controller/build";
 import { loadControllerModel } from "./controller/loadModel";
 import { useFrame } from "./Controls";
 
@@ -48,6 +48,9 @@ type Scene = {
   still: boolean;
   /** Smoothed press per part, so presses ease in and out. */
   press: number[];
+  /** Recent touchpad points per finger (model x, z and age in seconds),
+   * newest first. */
+  trails: { x: number; z: number; age: number }[][];
   dispose: () => void;
 };
 
@@ -98,6 +101,7 @@ function createScene(host: HTMLDivElement): Scene {
     bodyOverride: null,
     still: false,
     press: new Array(PARTS).fill(0),
+    trails: [[], []],
     dispose: () => {
       ro.disconnect();
       s.disposed = true;
@@ -267,6 +271,42 @@ function showControls(s: Scene, model: ControllerModel, dt: number, connected: b
     U.uTrig.value[j].setFromMatrix4(tmpM.makeRotationFromQuaternion(tmpQ));
   }
   U.uPressGlow.value.set(s.colours.accent || "#ff3d7f");
+  showTouch(s, model, dt, connected);
+}
+
+/** How long a swipe's trail lasts, and how far apart its points are. */
+const TRAIL_SECS = 0.28;
+const TRAIL_STEP = 0.035;
+
+/** Fingers on the touchpad: a spot under each, and a short fading trail
+ * behind a moving one. */
+function showTouch(s: Scene, model: ControllerModel, dt: number, connected: boolean) {
+  const t = connected ? meters.raw.touch : undefined;
+  const box = model.uniforms.uPadBox.value;
+  const out = model.uniforms.uTouch.value;
+  for (let f = 0; f < 2; f++) {
+    const trail = s.trails[f];
+    for (const p of trail) p.age += dt;
+    const u = t?.[f * 2] ?? -1;
+    const v = t?.[f * 2 + 1] ?? -1;
+    if (u >= 0 && v >= 0) {
+      // The pad narrows towards you (about 64 mm across at the far edge,
+      // 50 mm at the near one), so a finger at the edge stays on it.
+      const half = ((box.y - box.x) / 2) * (1 - 0.13 * v - 0.08 * v ** 4) - 1;
+      const x = (box.x + box.y) / 2 + (u * 2 - 1) * half;
+      const z = box.z + v * (box.w - box.z);
+      // Keep the newest point on the finger; start a new one every step.
+      if (trail.length === 0 || trail[0].age >= TRAIL_STEP) trail.unshift({ x, z, age: 0 });
+      else Object.assign(trail[0], { x, z });
+    }
+    const down = u >= 0;
+    while (trail.length > TOUCH_TRAIL || (trail.length && trail[trail.length - 1].age > TRAIL_SECS)) trail.pop();
+    for (let i = 0; i < TOUCH_TRAIL; i++) {
+      const p = trail[i];
+      const strength = !p ? 0 : i === 0 && down ? 1 : Math.max(0, 1 - p.age / TRAIL_SECS) * 0.75;
+      out[f * TOUCH_TRAIL + i].set(p?.x ?? 0, p?.z ?? 0, strength);
+    }
+  }
 }
 
 /** Make the controller's current heading straight ahead. */

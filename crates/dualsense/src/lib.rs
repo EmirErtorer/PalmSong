@@ -10,5 +10,5 @@ pub mod motion;
 pub use hidapi::HidApi;
 pub use colour::BodyColour;
 pub use motion::MotionCalibration;
-pub use protocol::{Buttons, ChargeState, InputState, OutputState, TriggerEffect, VibrationMode};
+pub use protocol::{Buttons, ChargeState, InputState, OutputState, TriggerEffect, Touch, VibrationMode};
 pub use transport::{ControllerInfo, Error, Link, Transport, UsbHid, enumerate};

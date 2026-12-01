@@ -225,6 +225,18 @@ impl Worker {
         m.sticks[3].set(-axis(s.right_stick.1));
         m.triggers[0].set(f32::from(s.l2) / 255.0);
         m.triggers[1].set(f32::from(s.r2) / 255.0);
+        for (i, t) in s.touch.iter().enumerate() {
+            let (x, y) = if t.down {
+                (
+                    f32::from(t.x) / f32::from(dualsense::protocol::TOUCHPAD_W - 1),
+                    f32::from(t.y) / f32::from(dualsense::protocol::TOUCHPAD_H - 1),
+                )
+            } else {
+                (-1.0, -1.0)
+            };
+            m.touch[i * 2].set(x.min(1.0));
+            m.touch[i * 2 + 1].set(y.min(1.0));
+        }
     }
 
     fn haptics_state(&self) -> OutputState {

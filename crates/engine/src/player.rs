@@ -83,6 +83,9 @@ pub struct Meters {
     pub buttons: AtomicU32,
     pub sticks: [AtomicF32; 4],
     pub triggers: [AtomicF32; 2],
+    /// Fingers on the touchpad (x0, y0, x1, y1 in 0..1 from the far left
+    /// corner), -1 for a finger that's not down.
+    pub touch: [AtomicF32; 4],
 }
 
 #[derive(Default)]

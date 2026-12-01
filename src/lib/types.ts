@@ -209,6 +209,9 @@ export interface MeterFrame {
   sticks?: [number, number, number, number];
   /** L2, R2 in 0..1. */
   triggers?: [number, number];
+  /** Touchpad fingers: x0, y0, x1, y1 in 0..1 from the far left corner,
+   * -1 when that finger isn't down. */
+  touch?: [number, number, number, number];
   position: number;
 }
 

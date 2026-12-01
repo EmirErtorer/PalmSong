@@ -47,7 +47,15 @@ export type VibeUniforms = {
   uTrig: { value: THREE.Matrix3[] };
   uTrigPivot: { value: THREE.Vector3[] };
   uPressGlow: { value: THREE.Color };
+  /** Touchpad fingers and their trails: x, z on the model and strength
+   * (0 = unused), TOUCH_TRAIL points per finger; and the pad's extent on the
+   * model (x min, x max, z min, z max). */
+  uTouch: { value: THREE.Vector3[] };
+  uPadBox: { value: THREE.Vector4 };
 };
+
+/** Trail points kept per touchpad finger. */
+export const TOUCH_TRAIL = 6;
 
 /** Number of part ids (0 = not a control). */
 export const PARTS = 20;
@@ -128,6 +136,7 @@ uniform vec2 uStickDown;
 uniform mat3 uTrig[2];
 uniform vec3 uTrigPivot[2];
 varying float vPress;
+varying float vPad;
 `;
 const PRESS_NORMAL = /* glsl */ `
   int nPart = int(aPart + 0.5);
@@ -136,6 +145,7 @@ const PRESS_NORMAL = /* glsl */ `
 const PRESS_VERT = /* glsl */ `
   int part = int(aPart + 0.5);
   vPress = part > 0 ? uPress[part] : 0.0;
+  vPad = part == 14 ? 1.0 : 0.0;
   if (part == 11 || part == 12) {
     int k = part - 11;
     transformed = uStick[k] * (transformed - uStickPivot[k]) + uStickPivot[k];
@@ -145,6 +155,18 @@ const PRESS_VERT = /* glsl */ `
     transformed = uTrig[k] * (transformed - uTrigPivot[k]) + uTrigPivot[k];
   } else if (part > 0) {
     transformed.y -= (part == 14 ? 0.8 : 1.3) * vPress;
+  }`;
+
+// A soft spot of light under each finger on the touchpad, with its trail.
+const TOUCH_FRAG = /* glsl */ `
+  if (vPad > 0.5) {
+    float touchGlow = 0.0;
+    for (int i = 0; i < ${2 * TOUCH_TRAIL}; i++) {
+      vec3 t = uTouch[i];
+      if (t.z > 0.01) touchGlow = max(touchGlow, t.z * (1.0 - smoothstep(1.2, 4.5, length(vLocal.xz - t.xy))));
+    }
+    // Paler than the press glow so it shows on any body colour.
+    totalEmissiveRadiance += mix(uPressGlow, vec3(1.0), 0.5) * touchGlow * 1.4;
   }`;
 
 /** Patch three's standard shader on `mat` with the vibration dots (and,
@@ -224,16 +246,21 @@ export function addVibration(mat: THREE.MeshStandardMaterial, uniforms: VibeUnif
         .replace(
           "#include <emissivemap_fragment>",
           "#include <emissivemap_fragment>\n  totalEmissiveRadiance += vibeEmit;" +
-            (controls ? "\n  totalEmissiveRadiance += uPressGlow * vPress * 0.9;" : ""),
+            (controls ? "\n  totalEmissiveRadiance += uPressGlow * vPress * 0.9;" + TOUCH_FRAG : ""),
         );
-    if (controls) sh.fragmentShader = "uniform vec3 uPressGlow;\nvarying float vPress;\n" + sh.fragmentShader;
-    // The file's buttons are partly metallic, which reads as chrome once
-    // they're tinted dark; a tinted controller's buttons are plain plastic.
+    if (controls)
+      sh.fragmentShader =
+        `uniform vec3 uPressGlow;\nuniform vec3 uTouch[${2 * TOUCH_TRAIL}];\nvarying float vPress;\nvarying float vPad;\n` + sh.fragmentShader;
+    // The file's buttons are glossy and partly metallic, which reads as
+    // chrome once they're tinted dark; a tinted controller's buttons are
+    // plain satin plastic.
     if (kind === "parts")
-      sh.fragmentShader = sh.fragmentShader.replace(
-        "#include <metalnessmap_fragment>",
-        "#include <metalnessmap_fragment>\n  metalnessFactor *= 1.0 - uTint;",
-      );
+      sh.fragmentShader = sh.fragmentShader
+        .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\n  metalnessFactor *= 1.0 - uTint;")
+        .replace(
+          "#include <roughnessmap_fragment>",
+          "#include <roughnessmap_fragment>\n  roughnessFactor = mix(roughnessFactor, max(roughnessFactor, 0.55), uTint);",
+        );
   };
   mat.customProgramCacheKey = () => `vibe-${kind}`;
   return mat;
@@ -267,6 +294,8 @@ export function vibeUniforms(): VibeUniforms {
     uTrig: { value: [new THREE.Matrix3(), new THREE.Matrix3()] },
     uTrigPivot: { value: [new THREE.Vector3(-49, -5, -50), new THREE.Vector3(49, -5, -50)] },
     uPressGlow: { value: new THREE.Color("#ff3d7f") },
+    uTouch: { value: Array.from({ length: 2 * TOUCH_TRAIL }, () => new THREE.Vector3()) },
+    uPadBox: { value: new THREE.Vector4(-31, 31, -54, -20) },
   };
 }
 

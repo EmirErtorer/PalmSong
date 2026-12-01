@@ -263,6 +263,30 @@ pub enum ChargeState {
     Error(u8),
 }
 
+/// One finger on the touchpad. Positions run 0..1919 across (left to
+/// right) and 0..1079 down (far edge to near edge).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+pub struct Touch {
+    pub down: bool,
+    pub x: u16,
+    pub y: u16,
+}
+
+pub const TOUCHPAD_W: u16 = 1920;
+pub const TOUCHPAD_H: u16 = 1080;
+
+impl Touch {
+    /// A touch point at `p` (4 bytes): contact (bit 7 set = lifted), then
+    /// 12-bit x and y packed little-endian.
+    fn parse(p: &[u8]) -> Touch {
+        Touch {
+            down: p[0] & 0x80 == 0,
+            x: u16::from(p[1]) | (u16::from(p[2] & 0x0F) << 8),
+            y: u16::from(p[2] >> 4) | (u16::from(p[3]) << 4),
+        }
+    }
+}
+
 /// Parsed USB input report 0x01.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub struct InputState {
@@ -277,6 +301,8 @@ pub struct InputState {
     /// `MotionCalibration` to turn them into deg/s and g.
     pub gyro: [i16; 3],
     pub accel: [i16; 3],
+    /// Up to two fingers on the touchpad.
+    pub touch: [Touch; 2],
     /// Battery level in percent (the controller reports tenths).
     pub battery_percent: u8,
     pub charge: ChargeState,
@@ -340,6 +366,7 @@ impl InputState {
             sensor_timestamp: u32::from_le_bytes([d[27], d[28], d[29], d[30]]),
             gyro: [i16_at(d, 15), i16_at(d, 17), i16_at(d, 19)],
             accel: [i16_at(d, 21), i16_at(d, 23), i16_at(d, 25)],
+            touch: [Touch::parse(&d[32..36]), Touch::parse(&d[36..40])],
             battery_percent,
             charge,
             headphones: status1 & 0x01 != 0,
@@ -410,5 +437,17 @@ mod tests {
         assert_eq!(s.battery_percent, 75);
         assert_eq!(s.charge, ChargeState::Charging);
         assert!(s.usb_data);
+    }
+
+    #[test]
+    fn parse_touch_points() {
+        let mut d = [0u8; 64];
+        d[0] = 0x01;
+        // Finger one down at (1234, 567); finger two lifted.
+        d[1 + 32..1 + 36].copy_from_slice(&[0x05, 0xD2, 0x74, 0x23]);
+        d[1 + 36] = 0x86;
+        let s = InputState::parse_usb(&d).unwrap();
+        assert_eq!(s.touch[0], Touch { down: true, x: 1234, y: 567 });
+        assert!(!s.touch[1].down);
     }
 }

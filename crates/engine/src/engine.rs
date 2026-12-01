@@ -170,6 +170,9 @@ pub struct MeterFrame {
     pub buttons: u32,
     pub sticks: [f32; 4],
     pub triggers: [f32; 2],
+    /// Touchpad fingers (x0, y0, x1, y1 in 0..1 from the far left corner,
+    /// -1 when not down).
+    pub touch: [f32; 4],
     pub position: f64,
 }
 
@@ -830,6 +833,7 @@ impl Engine {
             buttons: m.buttons.load(std::sync::atomic::Ordering::Relaxed),
             sticks: std::array::from_fn(|i| m.sticks[i].get()),
             triggers: [m.triggers[0].get(), m.triggers[1].get()],
+            touch: std::array::from_fn(|i| m.touch[i].get()),
             position: self.player.position(),
         }
     }

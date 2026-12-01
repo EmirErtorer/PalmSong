@@ -196,6 +196,15 @@ export async function loadControllerModel(url = MODEL_URL): Promise<ControllerMo
     group.add(new THREE.Mesh(g, material));
   });
 
+  // Where the touchpad sits, for drawing fingers on it.
+  const pad = new THREE.Box3();
+  for (const g of geoms) {
+    const part = g.attributes.aPart;
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) if (part.getX(i) === 14) pad.expandByPoint(new THREE.Vector3().fromBufferAttribute(p, i));
+  }
+  if (!pad.isEmpty()) uniforms.uPadBox.value.set(pad.min.x + 1, pad.max.x - 1, pad.min.z + 1, pad.max.z - 1);
+
   return {
     group,
     uniforms,

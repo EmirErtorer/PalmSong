@@ -65,14 +65,16 @@ export function setState(patch: Partial<AppState> | ((s: AppState) => Partial<Ap
   listeners.forEach((l) => l());
 }
 
+/** Call `cb` after every state change; returns the unsubscribe. */
+export function subscribe(cb: () => void) {
+  listeners.add(cb);
+  return () => {
+    listeners.delete(cb);
+  };
+}
+
 export function useStore<T>(select: (s: AppState) => T): T {
-  return useSyncExternalStore(
-    (cb) => {
-      listeners.add(cb);
-      return () => listeners.delete(cb);
-    },
-    () => select(state),
-  );
+  return useSyncExternalStore(subscribe, () => select(state));
 }
 
 /** Latest meters plus smoothed copies for drawing. */

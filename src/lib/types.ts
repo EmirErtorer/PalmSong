@@ -76,6 +76,9 @@ export interface GameSettings {
   calibrated: boolean;
 }
 
+/** Appearance: follow macOS, or always light or dark. */
+export type ThemeChoice = "system" | "light" | "dark";
+
 export interface Settings {
   params: FeelParams;
   lights: LightSettings;
@@ -87,6 +90,7 @@ export interface Settings {
   hideDock: boolean;
   trayPulse: boolean;
   game: GameSettings;
+  theme?: ThemeChoice;
 }
 
 export interface Track {

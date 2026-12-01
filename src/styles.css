@@ -43,30 +43,35 @@
   --shadow: 0 1px 0 rgba(0, 0, 0, 0.4);
 }
 
-@media (prefers-color-scheme: light) {
-  :root {
-    /* light: blush paper */
-    --accent: #e8195e;
-    --on-accent: #fff6f8;
-    --blood: #a50f24;
-    --c-voice: #e8195e;
-    --c-inst: #e787a3;
-    --c-bass: #a50f24;
-    --c-drums: #1d1112;
-    --bg: #f6ecea;
-    --bg-solid: #f6ecea;
-    --surface: #fbf4f2;
-    --surface-2: #efe0dd;
-    --surface-hover: #e7d3d0;
-    --line: #e3cfcb;
-    --line-strong: #d0b5b0;
-    --text: #1d1112;
-    --text-2: #5e4a4b;
-    --text-3: #977f7f;
-    --track: #e2cdc9;
-    --dot-off: rgba(29, 17, 18, 0.12);
-    --shadow: 0 1px 0 rgba(0, 0, 0, 0.06);
-  }
+/* Light: blush paper. The Appearance setting picks the theme (System
+   follows macOS); see src/lib/theme.ts. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  /* light: blush paper */
+  --accent: #e8195e;
+  --on-accent: #fff6f8;
+  --blood: #a50f24;
+  --c-voice: #e8195e;
+  --c-inst: #e787a3;
+  --c-bass: #a50f24;
+  --c-drums: #1d1112;
+  --bg: #f6ecea;
+  --bg-solid: #f6ecea;
+  --surface: #fbf4f2;
+  --surface-2: #efe0dd;
+  --surface-hover: #e7d3d0;
+  --line: #e3cfcb;
+  --line-strong: #d0b5b0;
+  --text: #1d1112;
+  --text-2: #5e4a4b;
+  --text-3: #977f7f;
+  --track: #e2cdc9;
+  --dot-off: rgba(29, 17, 18, 0.12);
+  --shadow: 0 1px 0 rgba(0, 0, 0, 0.06);
 }
 
 * {

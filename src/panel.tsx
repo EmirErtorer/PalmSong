@@ -12,6 +12,7 @@ import { Cover, Segmented, Slider, Toggle } from "./components/Controls";
 import { IconBattery, IconLibrary, IconNext, IconPause, IconPlay, IconPrev, IconUsb } from "./components/Icons";
 import { SeekBar } from "./components/Chrome";
 import { LRMeter } from "./components/Visualizer";
+import { followTheme } from "./lib/theme";
 import "./styles.css";
 
 function Panel() {
@@ -128,6 +129,7 @@ function Panel() {
 }
 
 async function start() {
+  followTheme();
   if (import.meta.env.DEV && !("__TAURI_INTERNALS__" in window)) {
     (await import("./lib/devmock")).installMock();
   }

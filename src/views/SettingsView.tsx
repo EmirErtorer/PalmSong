@@ -125,6 +125,22 @@ export function SettingsView() {
         </div>
         <div className="setting">
           <div className="setting-text">
+            <div className="setting-title">Appearance</div>
+            <div className="setting-sub">System follows your Mac's light or dark mode.</div>
+          </div>
+          <Segmented
+            id="theme"
+            value={s.theme ?? "system"}
+            options={[
+              { value: "system", label: "System" },
+              { value: "light", label: "Light" },
+              { value: "dark", label: "Dark" },
+            ]}
+            onChange={(theme) => updateSettings((x) => ({ ...x, theme }))}
+          />
+        </div>
+        <div className="setting">
+          <div className="setting-text">
             <div className="setting-title">Hide Dock icon</div>
             <div className="setting-sub">Run from the menu bar only. Closing the window always keeps the app in the menu bar.</div>
           </div>

@@ -47,6 +47,17 @@ pub struct Settings {
     pub hide_dock: bool,
     pub tray_pulse: bool,
     pub game: GameSettings,
+    pub theme: Theme,
+}
+
+/// Appearance: follow macOS, or always light or dark.
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum Theme {
+    #[default]
+    System,
+    Light,
+    Dark,
 }
 
 impl Default for Settings {
@@ -66,6 +77,7 @@ impl Default for Settings {
             hide_dock: false,
             tray_pulse: true,
             game: GameSettings::default(),
+            theme: Theme::System,
         }
     }
 }

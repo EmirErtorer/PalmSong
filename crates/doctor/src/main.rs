@@ -327,7 +327,11 @@ pub struct SongOpts {
 impl SongOpts {
     pub fn apply(&self, p: &mut engine::feel::SongParams) {
         use engine::feel::{Focus, Hand};
-        p.melody_hand = if self.melody_hand == "left" { Hand::Left } else { Hand::Right };
+        p.melody_hand = match self.melody_hand.as_str() {
+            "left" => Hand::Left,
+            "both" => Hand::Both,
+            _ => Hand::Right,
+        };
         p.focus = match self.focus.as_str() {
             "voice" => Focus::Voice,
             "bass" => Focus::Bass,

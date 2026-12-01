@@ -1483,18 +1483,6 @@ kbd {
   justify-content: center;
 }
 
-.empty-pick {
-  position: absolute;
-  inset: 58px 28px 12px 28px;
-  overflow-y: auto;
-  padding: 14px;
-  border-radius: var(--radius);
-  background: var(--bg-solid);
-  border: 1px solid var(--line-strong);
-  box-shadow: var(--shadow);
-  z-index: 3;
-}
-
 /* A segmented control that fills its row (for long option lists). */
 .seg-full .seg {
   display: flex;
@@ -1806,7 +1794,6 @@ kbd {
 }
 
 .empty-drop .big,
-.empty-pick .big,
 .drop-overlay .big,
 .picker-empty h2 {
   font-family: var(--font-display);
@@ -1986,20 +1973,22 @@ kbd {
 
 .controller-3d-tools {
   position: absolute;
-  left: 50%;
-  bottom: 12px;
-  transform: translateX(-50%);
+  /* The corner, above the hand labels: the moving controller rarely
+     reaches it. */
+  right: 18px;
+  bottom: 60px;
   display: flex;
   gap: 8px;
+  z-index: 2;
 }
 
 .controller-3d-tools button {
+  background: var(--bg-solid);
   font-family: var(--mono);
   font-size: 10.5px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--text-3);
-  background: none;
   border: 1px solid var(--line);
   border-radius: 4px;
   padding: 4px 9px;
@@ -2014,4 +2003,18 @@ kbd {
 .controller-3d-tools button:hover {
   color: var(--text);
   border-color: var(--text-3);
+}
+
+/* With nothing playing, a slim bar in the corner instead of a list that
+   would cover the controller. */
+.empty-pick-bar {
+  position: absolute;
+  left: 18px;
+  bottom: 60px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12.5px;
+  white-space: nowrap;
+  z-index: 3;
 }

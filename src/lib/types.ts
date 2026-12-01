@@ -2,7 +2,8 @@
 // engine structs are snake_case, app-level payloads camelCase.
 
 export type FeelMode = "subwoofer" | "beat" | "hybrid" | "song";
-export type Hand = "left" | "right";
+/** The melody hand in Song mode; "both" puts everything in both hands. */
+export type Hand = "left" | "right" | "both";
 export type SongFocus = "all" | "voice" | "instrument" | "bass" | "drums";
 export type Preset = "punchy" | "deep" | "rumble" | "clean";
 export type PlayState = "playing" | "paused" | "stopped";

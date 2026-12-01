@@ -3,12 +3,11 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { AnimatePresence, motion } from "motion/react";
 import { useRef } from "react";
 import { AUDIO_EXTENSIONS, api } from "../lib/api";
-import { meters, openPicker, playTrack, updateParams, updateSettings, useStore } from "../lib/store";
-import { PRESETS, matchPreset, type FeelMode, type Preset } from "../lib/types";
+import { meters, openPicker, updateParams, updateSettings, useStore } from "../lib/store";
+import { PRESETS, matchPreset, type FeelMode, type Hand, type Preset } from "../lib/types";
 import { Controller3D } from "../components/Controller3D";
 import { Segmented, Slider, Toggle, useFrame } from "../components/Controls";
 import { IconFolder, IconLibrary, IconPlus } from "../components/Icons";
-import { SongRow } from "../components/SongPicker";
 import { Visualizer } from "../components/Visualizer";
 import { SongControls } from "./SongControls";
 
@@ -262,10 +261,11 @@ function SongNotice() {
 }
 
 /** What each hand carries in Song mode, under the grips. */
-function HandLabels({ hand, song }: { hand: "left" | "right"; song: boolean }) {
+function HandLabels({ hand, song }: { hand: Hand; song: boolean }) {
   const melody = "Voice and instruments";
   const bass = "Bass";
-  const say = (side: "left" | "right") => (song ? `${hand === side ? melody : bass} · drums` : "What this hand feels");
+  const say = (side: "left" | "right") =>
+    !song ? "What this hand feels" : hand === "both" ? "Everything" : `${hand === side ? melody : bass} · drums`;
   return (
     <>
       <div className="hand-label left">
@@ -300,7 +300,9 @@ export function FeelView() {
             </AnimatePresence>
             <div className="muted" style={{ marginTop: 4 }}>
               {mode === "song"
-                ? "The voice's melody in one hand, the bass in the other, drums in both."
+                ? settings.params.song?.melody_hand === "both"
+                  ? "The voice's melody, the bass and the drums, in both hands."
+                  : "The voice's melody in one hand, the bass in the other, drums in both."
                 : mode === "subwoofer"
                 ? "Your music's bass, in your hands."
                 : mode === "beat"
@@ -345,21 +347,11 @@ export function FeelView() {
               </motion.div>
             )}
             {!hasTrack && !libraryEmpty && (
-              <motion.div className="empty-pick" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-                <div className="row" style={{ justifyContent: "space-between", marginBottom: 6 }}>
-                  <div className="big" style={{ fontSize: 20 }}>
-                    Pick a song to feel
-                  </div>
-                  <button className="btn small" onClick={() => openPicker(true)}>
-                    <IconLibrary /> All {library.length} songs
-                  </button>
-                </div>
-                {library
-                  .filter((t) => !t.error)
-                  .slice(0, 8)
-                  .map((t) => (
-                    <SongRow key={t.id} t={t} current={false} playing={false} onPlay={() => playTrack(t)} />
-                  ))}
+              <motion.div className="empty-pick-bar" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                <span className="muted">Nothing playing</span>
+                <button className="btn small primary" onClick={() => openPicker(true)}>
+                  <IconLibrary /> Pick a song
+                </button>
               </motion.div>
             )}
           </div>

@@ -185,13 +185,15 @@ function frame(s: Scene, dt: number, now: number, live: boolean) {
   const m = meters.smooth;
   const playing = live || st.player?.state === "playing";
   const song = st.settings?.params.mode === "song";
-  const melodyRight = (st.settings?.params.song?.melody_hand ?? "right") === "right";
+  const hand = st.settings?.params.song?.melody_hand ?? "right";
   const c = s.colours;
   const melody = m.instrument > m.voice * 1.2 ? c.inst : c.voice;
   const U = model.uniforms;
   applyBody(model, c.body);
-  U.uColL.value.set(song && !melodyRight ? melody : c.bass);
-  U.uColR.value.set(song && melodyRight ? melody : c.bass);
+  // With both hands carrying everything, each shows whichever is stronger.
+  const both = m.voice + m.instrument >= m.bass * 0.8 ? melody : c.bass;
+  U.uColL.value.set(!song ? c.bass : hand === "both" ? both : hand === "left" ? melody : c.bass);
+  U.uColR.value.set(!song ? c.bass : hand === "both" ? both : hand === "right" ? melody : c.bass);
   U.uDrumLight.value.set(c.drums);
   U.uDrumDark.value.set(c.ink);
   const level = (x: number) => (playing ? Math.min(1, x * 1.7) : 0);

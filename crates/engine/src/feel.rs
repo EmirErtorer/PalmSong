@@ -119,13 +119,15 @@ impl Default for BeatParams {
     }
 }
 
-/// Which hand carries the melody in Song mode (the other carries the bass).
+/// Which hand carries the melody in Song mode (the other carries the
+/// bass), or both hands carrying everything.
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum Hand {
     Left,
     #[default]
     Right,
+    Both,
 }
 
 /// Song mode can play one layer alone, on both hands, to learn it.
@@ -780,10 +782,12 @@ impl FeelEngine {
             (bl, br) = match sp.melody_hand {
                 Hand::Right => (rel(b_bass), rel(b_mel)),
                 Hand::Left => (rel(b_mel), rel(b_bass)),
+                Hand::Both => (rel(b_bass.max(b_mel)), rel(b_bass.max(b_mel))),
             };
             (vl, vr) = match sp.melody_hand {
                 Hand::Right => (v_bass, v_mel),
                 Hand::Left => (v_mel, v_bass),
+                Hand::Both => (v_mel.max(v_bass), v_mel.max(v_bass)),
             };
             (dl, dr) = (d, d);
         }
@@ -1120,6 +1124,10 @@ impl FeelEngine {
                 let (xl, xr) = match p.song.melody_hand {
                     Hand::Right => (to_bass, to_mel),
                     Hand::Left => (to_mel, to_bass),
+                    Hand::Both => {
+                        let x = if to_mel.abs() >= to_bass.abs() { to_mel } else { to_bass };
+                        (x, x)
+                    }
                 };
                 l += xl * game_bed.min(1.0);
                 r += xr * game_bed.min(1.0);
@@ -1466,6 +1474,17 @@ mod tests {
         let out = run_song(&p, &song, 2.0);
         let seg = &out[24_000..72_000];
         assert!(rms_ch(seg, 0) > 0.1 && rms_ch(seg, 1) < rms_ch(seg, 0) * 0.01);
+    }
+
+    #[test]
+    fn both_hands_carry_the_voice_and_the_bass() {
+        let song = song_map(&[(0.2, 1.8, 60.0)], 0.0, &[], 2.0);
+        let mut p = song_params();
+        p.song.melody_hand = Hand::Both;
+        let out = run_song(&p, &song, 2.0);
+        let seg = &out[24_000..72_000];
+        let (l, r) = (rms_ch(seg, 0), rms_ch(seg, 1));
+        assert!(l > 0.1 && (l - r).abs() < l * 0.05, "left {l} right {r}");
     }
 
     #[test]

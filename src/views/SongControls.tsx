@@ -223,6 +223,7 @@ export function SongControls() {
               options={[
                 { value: "left", label: "Left" },
                 { value: "right", label: "Right" },
+                { value: "both", label: "Both" },
               ]}
               onChange={(melody_hand) => set({ melody_hand })}
             />

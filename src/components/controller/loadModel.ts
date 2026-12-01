@@ -34,9 +34,11 @@ function toFloat(src: THREE.BufferGeometry) {
   return g;
 }
 
-/** Parts that stay clean: this file's buttons, sticks and triggers. The
- * dots belong to the shell the hands hold. */
+/** Parts that stay clean of dots: this file's buttons, sticks and
+ * triggers. The dots belong to the shell the hands hold. */
 const NO_DOTS = new Set(["1001"]);
+/** This file's back shell, which some editions have in another colour. */
+const BACK_SHELL = "1002";
 
 function isGlow(m: THREE.MeshStandardMaterial) {
   const e = m.emissive;
@@ -81,7 +83,8 @@ export async function loadControllerModel(url = MODEL_URL): Promise<ControllerMo
       // A glow map marks the light bar inside a bigger part, which still
       // carries the dots; a part that glows all over is only light.
       if (isGlow(m)) lightbar.push(m);
-      if (!NO_DOTS.has(m.name) && (m.emissiveMap || !isGlow(m))) addVibration(m, uniforms, false);
+      if (NO_DOTS.has(m.name)) addVibration(m, uniforms, "parts");
+      else if (m.emissiveMap || !isGlow(m)) addVibration(m, uniforms, m.name === BACK_SHELL ? "back" : "shell");
       mats.set(src, m);
     }
     return m;

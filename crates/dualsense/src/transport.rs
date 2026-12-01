@@ -160,6 +160,26 @@ impl UsbHid {
         })
     }
 
+    /// The body colour from the factory serial, when the firmware is new
+    /// enough to hand it out. Polls the answer for up to about half a second.
+    pub fn body_colour(&self, fw: &FirmwareInfo) -> Option<crate::BodyColour> {
+        use crate::colour;
+        if !colour::firmware_has_serial(fw.hardware, fw.firmware_version) {
+            return None;
+        }
+        self.dev.send_feature_report(&colour::serial_request()).ok()?;
+        for _ in 0..12 {
+            std::thread::sleep(std::time::Duration::from_millis(40));
+            let Ok(r) = self.feature(colour::FEATURE_TEST_RECV, colour::TEST_REPORT_LEN) else {
+                continue;
+            };
+            if let Some(serial) = colour::parse_serial_reply(&r) {
+                return colour::colour_from_serial(&serial);
+            }
+        }
+        None
+    }
+
     /// Bluetooth MAC from the pairing feature report, as a string.
     pub fn mac(&self) -> Result<String> {
         let d = self.feature(FEATURE_PAIRING_INFO, 20)?;

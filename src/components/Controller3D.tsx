@@ -2,12 +2,14 @@
 // (from its gyro and accelerometer), and shows what each hand feels as dots
 // spreading through that grip from its actuator, in the colour of the layer
 // it carries, with rings running out on drum hits. Strong haptics give it a
-// small shake.
+// small shake. It takes the real controller's body colour when the
+// controller reports one.
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { getState, meters, useStore } from "../lib/store";
-import { buildController, type ControllerModel } from "./controller/build";
+import { BODY_COLOURS, bodyColourCode } from "./controller/bodyColours";
+import { COLOURS, buildController, type ControllerModel } from "./controller/build";
 import { loadControllerModel } from "./controller/loadModel";
 import { useFrame } from "./Controls";
 
@@ -31,7 +33,9 @@ type Scene = {
   drumPrev: number;
   ringAge: number;
   kick: number;
-  colours: { at: number; voice: string; inst: string; bass: string; drums: string; ink: string; accent: string };
+  colours: { at: number; voice: string; inst: string; bass: string; drums: string; ink: string; accent: string; body: string | null };
+  /** A body colour code to show instead of the controller's (the lab). */
+  bodyOverride: string | null;
   dispose: () => void;
 };
 
@@ -78,7 +82,8 @@ function createScene(host: HTMLDivElement): Scene {
     drumPrev: 0,
     ringAge: 9,
     kick: 0,
-    colours: { at: -1e9, voice: "", inst: "", bass: "", drums: "", ink: "", accent: "" },
+    colours: { at: -1e9, voice: "", inst: "", bass: "", drums: "", ink: "", accent: "", body: null },
+    bodyOverride: null,
     dispose: () => {
       ro.disconnect();
       s.disposed = true;
@@ -121,7 +126,24 @@ function readColours(s: Scene, now: number) {
   if (now - s.colours.at < 1000) return;
   const css = getComputedStyle(document.documentElement);
   const v = (n: string) => css.getPropertyValue(n).trim();
-  s.colours = { at: now, voice: v("--c-voice"), inst: v("--c-inst"), bass: v("--c-bass"), drums: v("--c-drums"), ink: "#2a1216", accent: v("--accent") };
+  const body = s.bodyOverride ?? bodyColourCode(getState().device?.colour?.code);
+  s.colours = { at: now, voice: v("--c-voice"), inst: v("--c-inst"), bass: v("--c-bass"), drums: v("--c-drums"), ink: "#2a1216", accent: v("--accent"), body };
+}
+
+/** Paint the model in the controller's own colours (white is the model's
+ * own look, so it needs no tint). */
+function applyBody(model: ControllerModel, code: string | null) {
+  const b = code && code !== "00" ? BODY_COLOURS[code] : undefined;
+  const U = model.uniforms;
+  U.uTint.value = b ? 1 : 0;
+  U.uShell.value.set(b?.wing ?? COLOURS.shell);
+  U.uCore.value.set(b?.core ?? COLOURS.core);
+  if (b) {
+    U.uWing.value.set(b.wing);
+    U.uWingCore.value.set(b.core);
+    U.uButtons.value.set(b.buttons);
+    U.uBack.value.set(b.back ?? b.wing);
+  }
 }
 
 /** Pose from the controller: the sensor quaternion (w, x, y, z) with the
@@ -149,6 +171,7 @@ function frame(s: Scene, dt: number, now: number, live: boolean) {
   const c = s.colours;
   const melody = m.instrument > m.voice * 1.2 ? c.inst : c.voice;
   const U = model.uniforms;
+  applyBody(model, c.body);
   U.uColL.value.set(song && !melodyRight ? melody : c.bass);
   U.uColR.value.set(song && melodyRight ? melody : c.bass);
   U.uDrumLight.value.set(c.drums);
@@ -190,7 +213,7 @@ export function recentre(s: Scene | null) {
   s.yaw.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -yawOf(q));
 }
 
-export function Controller3D({ live = false }: { live?: boolean }) {
+export function Controller3D({ live = false, bodyColour = null }: { live?: boolean; bodyColour?: string | null }) {
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<Scene | null>(null);
   useEffect(() => {
@@ -201,6 +224,11 @@ export function Controller3D({ live = false }: { live?: boolean }) {
       scene.current = null;
     };
   }, []);
+  useEffect(() => {
+    if (!scene.current) return;
+    scene.current.bodyOverride = bodyColour;
+    scene.current.colours.at = -1e9;
+  }, [bodyColour]);
   useFrame((dt, now) => {
     if (scene.current) frame(scene.current, dt, now, live);
   });

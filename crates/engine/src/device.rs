@@ -61,6 +61,8 @@ pub struct DeviceStatus {
     pub reports_per_sec: f32,
     pub error: Option<String>,
     pub test_playing: Option<String>,
+    /// Body colour read from the factory serial, if the controller says.
+    pub colour: Option<dualsense::BodyColour>,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -306,6 +308,7 @@ impl Worker {
             Ok(mut h) => {
                 let fw = h.firmware().ok();
                 self.rumble_v2 = fw.as_ref().map(|f| f.rumble_v2()).unwrap_or(true);
+                let colour = fw.as_ref().and_then(|f| h.body_colour(f));
                 self.motion_cal = h.motion_calibration();
                 self.orientation = crate::motion::Orientation::new();
                 self.last_motion = None;
@@ -326,6 +329,7 @@ impl Worker {
                         .as_ref()
                         .map(|f| format!("{} (update 0x{:04x})", f.build_date, f.update_version));
                     st.rumble_v2 = self.rumble_v2;
+                    st.colour = colour;
                     st.error = None;
                 }
                 log::info!("controller connected over USB");

@@ -182,6 +182,8 @@ export interface DeviceStatus {
   reports_per_sec: number;
   error: string | null;
   test_playing: string | null;
+  /** Body colour from the factory serial, when the firmware reports it. */
+  colour?: { code: string; name: string | null } | null;
 }
 
 export interface MeterFrame {

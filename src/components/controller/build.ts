@@ -30,7 +30,18 @@ export type VibeUniforms = {
   uDrumDark: { value: THREE.Color };
   uShell: { value: THREE.Color };
   uCore: { value: THREE.Color };
+  /** The ready-made model's body colour: 0 keeps its own white. */
+  uTint: { value: number };
+  uWing: { value: THREE.Color };
+  uWingCore: { value: THREE.Color };
+  uButtons: { value: THREE.Color };
+  uBack: { value: THREE.Color };
 };
+
+/** What a patched material is: the procedural body (painted two-tone, with
+ * dots), the model's top or back shell (recoloured, with dots) or its
+ * buttons and sticks (recoloured only). */
+export type VibeKind = "procedural" | "shell" | "back" | "parts";
 
 export type ControllerModel = {
   group: THREE.Group;
@@ -58,6 +69,11 @@ uniform vec3 uDrumLight;
 uniform vec3 uDrumDark;
 uniform vec3 uShell;
 uniform vec3 uCore;
+uniform float uTint;
+uniform vec3 uWing;
+uniform vec3 uWingCore;
+uniform vec3 uButtons;
+uniform vec3 uBack;
 varying vec3 vLocal;
 varying vec3 vLocalN;
 
@@ -89,13 +105,28 @@ vec4 handDots(vec3 cellCentre, float distInCell, vec4 h, vec3 col, vec3 drum) {
 /** Patch three's standard shader on `mat` with the vibration dots (and,
  * for the procedural body, the two-tone shell paint). Positions are read in
  * the controller's own millimetre frame, so geometry must be in it. */
-export function addVibration(mat: THREE.MeshStandardMaterial, uniforms: VibeUniforms, paintShell: boolean) {
+export function addVibration(mat: THREE.MeshStandardMaterial, uniforms: VibeUniforms, kind: VibeKind) {
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uniforms);
     sh.vertexShader =
       "varying vec3 vLocal;\nvarying vec3 vLocalN;\n" +
       sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvLocal = position;\nvLocalN = normal;");
-    const shell = paintShell
+    // The model's white texture takes the body colour, keeping its shading
+    // and printed marks by scaling against plain white plastic; its black
+    // core takes the core colour (the buttons and sticks keep theirs).
+    const lum = /* glsl */ `
+  float lum = dot(diffuseColor.rgb, vec3(0.3333));
+  float light = smoothstep(0.12, 0.35, lum);`;
+    const tint =
+      kind === "shell" || kind === "back"
+        ? /* glsl */ `${lum}
+  vec3 tinted = mix(uWingCore * (0.6 + 6.0 * lum), ${kind === "back" ? "uBack" : "uWing"} * min(lum / 0.82, 1.15), light);
+  diffuseColor.rgb = mix(diffuseColor.rgb, tinted, uTint);`
+        : kind === "parts"
+          ? /* glsl */ `${lum}
+  diffuseColor.rgb = mix(diffuseColor.rgb, uButtons * min(lum / 0.82, 1.15), light * uTint);`
+          : "";
+    const shell = kind === "procedural"
       ? /* glsl */ `
   float cd = abs(vLocal.x) - coreEdge(vLocal.z);
   float cw = fwidth(cd) + 0.05;
@@ -112,7 +143,7 @@ export function addVibration(mat: THREE.MeshStandardMaterial, uniforms: VibeUnif
         .replace(
           "#include <color_fragment>",
           /* glsl */ `#include <color_fragment>
-  vec3 ln = normalize(vLocalN);${shell}
+  vec3 ln = normalize(vLocalN);${tint}${shell}
   // Vibration dots, laid on a grid across whichever axis the surface
   // faces most, so they stay round on the grips' steep sides.
   float cellSize = 2.7;
@@ -129,7 +160,7 @@ export function addVibration(mat: THREE.MeshStandardMaterial, uniforms: VibeUnif
     cc.xy = (floor(vLocal.xy / cellSize) + 0.5) * cellSize;
     din = length(vLocal.xy - cc.xy);
   }
-  float facing = 1.0;
+  float facing = ${kind === "parts" ? "0.0" : "1.0"};
   vec3 drum = mix(uDrumDark, uDrumLight, dark);
   vec4 L = handDots(cc, din, uHandL, uColL, drum);
   vec4 R = handDots(cc, din, uHandR, uColR, drum);
@@ -140,13 +171,13 @@ export function addVibration(mat: THREE.MeshStandardMaterial, uniforms: VibeUnif
         )
         .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n  totalEmissiveRadiance += vibeEmit;");
   };
-  mat.customProgramCacheKey = () => (paintShell ? "vibe-shell" : "vibe");
+  mat.customProgramCacheKey = () => `vibe-${kind}`;
   return mat;
 }
 
 /** The procedural body's material: plastic with the shell paint. */
 function shellMaterial(uniforms: VibeUniforms) {
-  return addVibration(new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.55, metalness: 0 }), uniforms, true);
+  return addVibration(new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.55, metalness: 0 }), uniforms, "procedural");
 }
 
 /** The uniforms the frame loop drives, with the actuators in place. */
@@ -160,6 +191,11 @@ export function vibeUniforms(): VibeUniforms {
     uDrumDark: { value: new THREE.Color("#2a1216") },
     uShell: { value: new THREE.Color(COLOURS.shell) },
     uCore: { value: new THREE.Color(COLOURS.core) },
+    uTint: { value: 0 },
+    uWing: { value: new THREE.Color(COLOURS.shell) },
+    uWingCore: { value: new THREE.Color(COLOURS.core) },
+    uButtons: { value: new THREE.Color(COLOURS.shell) },
+    uBack: { value: new THREE.Color(COLOURS.shell) },
   };
 }
 

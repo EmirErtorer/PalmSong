@@ -642,15 +642,21 @@ fn report() -> Result<()> {
         match UsbHid::open(&api, info) {
             Ok(mut c) => {
                 match c.firmware() {
-                    Ok(fw) => println!(
-                        "firmware: built {} {} hw=0x{:08x} fw=0x{:08x} update=0x{:04x} rumble_v2={}",
-                        fw.build_date,
-                        fw.build_time,
-                        fw.hardware,
-                        fw.firmware_version,
-                        fw.update_version,
-                        fw.rumble_v2()
-                    ),
+                    Ok(fw) => {
+                        println!(
+                            "firmware: built {} {} hw=0x{:08x} fw=0x{:08x} update=0x{:04x} rumble_v2={}",
+                            fw.build_date,
+                            fw.build_time,
+                            fw.hardware,
+                            fw.firmware_version,
+                            fw.update_version,
+                            fw.rumble_v2()
+                        );
+                        match c.body_colour(&fw) {
+                            Some(col) => println!("body colour: {} (code {})", col.name.unwrap_or("unknown"), col.code),
+                            None => println!("body colour: not reported (older firmware?)"),
+                        }
+                    }
                     Err(e) => println!("firmware read failed: {e}"),
                 }
                 match c.mac() {

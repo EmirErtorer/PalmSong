@@ -93,6 +93,7 @@ const device: DeviceStatus = {
   reports_per_sec: 250,
   error: null,
   test_playing: null,
+  colour: null,
 };
 
 let gameTimer: number | undefined;

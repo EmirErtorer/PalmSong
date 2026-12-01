@@ -199,7 +199,8 @@ fn charge_text(c: ChargeState) -> String {
 }
 
 impl Worker {
-    /// Update the orientation from one input report and publish it.
+    /// Update the orientation from one input report and publish it, with
+    /// what's held on the buttons, sticks and triggers.
     fn feed_motion(&mut self, s: &InputState) {
         let now = Instant::now();
         let dt = self
@@ -215,6 +216,15 @@ impl Worker {
         m.orient_x.set(q[1]);
         m.orient_y.set(q[2]);
         m.orient_z.set(q[3]);
+        let held = s.buttons.mask() | (u32::from(s.buttons.hat.min(8)) << 16);
+        m.buttons.store(held, std::sync::atomic::Ordering::Relaxed);
+        let axis = |v: u8| (f32::from(v) - 127.5) / 127.5;
+        m.sticks[0].set(axis(s.left_stick.0));
+        m.sticks[1].set(-axis(s.left_stick.1));
+        m.sticks[2].set(axis(s.right_stick.0));
+        m.sticks[3].set(-axis(s.right_stick.1));
+        m.triggers[0].set(f32::from(s.l2) / 255.0);
+        m.triggers[1].set(f32::from(s.r2) / 255.0);
     }
 
     fn haptics_state(&self) -> OutputState {

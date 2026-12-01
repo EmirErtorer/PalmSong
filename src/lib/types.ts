@@ -201,6 +201,14 @@ export interface MeterFrame {
   drums: number;
   /** Controller orientation quaternion (w, x, y, z), sensor axes. */
   orient: [number, number, number, number];
+  /** Held buttons: bit 0 square, 1 cross, 2 circle, 3 triangle, 4 L1, 5 R1,
+   * 6 L2, 7 R2, 8 create, 9 options, 10 L3, 11 R3, 12 PS, 13 touchpad,
+   * 14 mute; the D-pad hat (0 up, clockwise to 7, 8 none) in bits 16..20. */
+  buttons?: number;
+  /** Left x, y, right x, y in -1..1, up and right positive. */
+  sticks?: [number, number, number, number];
+  /** L2, R2 in 0..1. */
+  triggers?: [number, number];
   position: number;
 }
 

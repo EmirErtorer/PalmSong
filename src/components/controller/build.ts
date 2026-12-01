@@ -36,7 +36,21 @@ export type VibeUniforms = {
   uWingCore: { value: THREE.Color };
   uButtons: { value: THREE.Color };
   uBack: { value: THREE.Color };
+  /** Controls on the ready-made model, by part id (see loadModel's partOf):
+   * how pressed each one is (0..1, also how much it glows), each stick's
+   * tilt and the triggers' swing as rotations about their pivots, and how
+   * far each stick is clicked in. */
+  uPress: { value: number[] };
+  uStick: { value: THREE.Matrix3[] };
+  uStickPivot: { value: THREE.Vector3[] };
+  uStickDown: { value: THREE.Vector2 };
+  uTrig: { value: THREE.Matrix3[] };
+  uTrigPivot: { value: THREE.Vector3[] };
+  uPressGlow: { value: THREE.Color };
 };
+
+/** Number of part ids (0 = not a control). */
+export const PARTS = 20;
 
 /** What a patched material is: the procedural body (painted two-tone, with
  * dots), the model's top or back shell (recoloured, with dots) or its
@@ -102,15 +116,53 @@ vec4 handDots(vec3 cellCentre, float distInCell, vec4 h, vec3 col, vec3 drum) {
 }
 `;
 
+// Controls on the ready-made model move with the real ones: buttons sink
+// in, sticks tilt about a point under the face (and sink when clicked),
+// triggers swing about their hinge. Each part also glows while held.
+const PRESS_VERT_HEAD = /* glsl */ `
+attribute float aPart;
+uniform float uPress[${PARTS}];
+uniform mat3 uStick[2];
+uniform vec3 uStickPivot[2];
+uniform vec2 uStickDown;
+uniform mat3 uTrig[2];
+uniform vec3 uTrigPivot[2];
+varying float vPress;
+`;
+const PRESS_NORMAL = /* glsl */ `
+  int nPart = int(aPart + 0.5);
+  if (nPart == 11 || nPart == 12) objectNormal = uStick[nPart - 11] * objectNormal;
+  else if (nPart == 7 || nPart == 8) objectNormal = uTrig[nPart - 7] * objectNormal;`;
+const PRESS_VERT = /* glsl */ `
+  int part = int(aPart + 0.5);
+  vPress = part > 0 ? uPress[part] : 0.0;
+  if (part == 11 || part == 12) {
+    int k = part - 11;
+    transformed = uStick[k] * (transformed - uStickPivot[k]) + uStickPivot[k];
+    transformed.y -= 1.2 * (k == 0 ? uStickDown.x : uStickDown.y);
+  } else if (part == 7 || part == 8) {
+    int k = part - 7;
+    transformed = uTrig[k] * (transformed - uTrigPivot[k]) + uTrigPivot[k];
+  } else if (part > 0) {
+    transformed.y -= (part == 14 ? 0.8 : 1.3) * vPress;
+  }`;
+
 /** Patch three's standard shader on `mat` with the vibration dots (and,
  * for the procedural body, the two-tone shell paint). Positions are read in
  * the controller's own millimetre frame, so geometry must be in it. */
 export function addVibration(mat: THREE.MeshStandardMaterial, uniforms: VibeUniforms, kind: VibeKind) {
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uniforms);
+    const controls = kind === "shell" || kind === "parts";
     sh.vertexShader =
       "varying vec3 vLocal;\nvarying vec3 vLocalN;\n" +
-      sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvLocal = position;\nvLocalN = normal;");
+      (controls ? PRESS_VERT_HEAD : "") +
+      sh.vertexShader
+        .replace("#include <beginnormal_vertex>", "#include <beginnormal_vertex>" + (controls ? PRESS_NORMAL : ""))
+        .replace(
+          "#include <begin_vertex>",
+          "#include <begin_vertex>\nvLocal = position;\nvLocalN = normal;" + (controls ? PRESS_VERT : ""),
+        );
     // The model's white texture takes the body colour, keeping its shading
     // and printed marks by scaling against plain white plastic; its black
     // core takes the core colour (the buttons and sticks keep theirs).
@@ -169,7 +221,19 @@ export function addVibration(mat: THREE.MeshStandardMaterial, uniforms: VibeUnif
   diffuseColor.rgb = mix(diffuseColor.rgb, dots.rgb, dots.a);
   vec3 vibeEmit = dots.rgb * dots.a * 0.7;`,
         )
-        .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n  totalEmissiveRadiance += vibeEmit;");
+        .replace(
+          "#include <emissivemap_fragment>",
+          "#include <emissivemap_fragment>\n  totalEmissiveRadiance += vibeEmit;" +
+            (controls ? "\n  totalEmissiveRadiance += uPressGlow * vPress * 0.9;" : ""),
+        );
+    if (controls) sh.fragmentShader = "uniform vec3 uPressGlow;\nvarying float vPress;\n" + sh.fragmentShader;
+    // The file's buttons are partly metallic, which reads as chrome once
+    // they're tinted dark; a tinted controller's buttons are plain plastic.
+    if (kind === "parts")
+      sh.fragmentShader = sh.fragmentShader.replace(
+        "#include <metalnessmap_fragment>",
+        "#include <metalnessmap_fragment>\n  metalnessFactor *= 1.0 - uTint;",
+      );
   };
   mat.customProgramCacheKey = () => `vibe-${kind}`;
   return mat;
@@ -196,6 +260,13 @@ export function vibeUniforms(): VibeUniforms {
     uWingCore: { value: new THREE.Color(COLOURS.core) },
     uButtons: { value: new THREE.Color(COLOURS.shell) },
     uBack: { value: new THREE.Color(COLOURS.shell) },
+    uPress: { value: new Array(PARTS).fill(0) },
+    uStick: { value: [new THREE.Matrix3(), new THREE.Matrix3()] },
+    uStickPivot: { value: [new THREE.Vector3(-25, 5, -3), new THREE.Vector3(25, 5, -3)] },
+    uStickDown: { value: new THREE.Vector2() },
+    uTrig: { value: [new THREE.Matrix3(), new THREE.Matrix3()] },
+    uTrigPivot: { value: [new THREE.Vector3(-49, -5, -50), new THREE.Vector3(49, -5, -50)] },
+    uPressGlow: { value: new THREE.Color("#ff3d7f") },
   };
 }
 

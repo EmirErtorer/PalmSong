@@ -77,6 +77,12 @@ pub struct Meters {
     pub orient_x: AtomicF32,
     pub orient_y: AtomicF32,
     pub orient_z: AtomicF32,
+    /// What's held on the controller: `Buttons::mask` with the D-pad hat
+    /// in bits 16..20, the sticks (left x, y, right x, y; -1..1, up and
+    /// right positive) and the triggers (0..1).
+    pub buttons: AtomicU32,
+    pub sticks: [AtomicF32; 4],
+    pub triggers: [AtomicF32; 2],
 }
 
 #[derive(Default)]

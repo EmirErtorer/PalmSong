@@ -1984,11 +1984,16 @@ kbd {
   display: block;
 }
 
-.controller-3d .recentre {
+.controller-3d-tools {
   position: absolute;
   left: 50%;
   bottom: 12px;
   transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+}
+
+.controller-3d-tools button {
   font-family: var(--mono);
   font-size: 10.5px;
   letter-spacing: 0.12em;
@@ -2001,7 +2006,12 @@ kbd {
   cursor: pointer;
 }
 
-.controller-3d .recentre:hover {
+.controller-3d-tools button.on {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.controller-3d-tools button:hover {
   color: var(--text);
   border-color: var(--text-3);
 }

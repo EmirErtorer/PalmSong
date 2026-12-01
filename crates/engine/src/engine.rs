@@ -165,6 +165,11 @@ pub struct MeterFrame {
     pub drums: f32,
     /// Controller orientation (w, x, y, z) from its motion sensors.
     pub orient: [f32; 4],
+    /// Held buttons (`Buttons::mask`, D-pad hat in bits 16..20), sticks
+    /// (left x, y, right x, y in -1..1) and triggers (0..1).
+    pub buttons: u32,
+    pub sticks: [f32; 4],
+    pub triggers: [f32; 2],
     pub position: f64,
 }
 
@@ -822,6 +827,9 @@ impl Engine {
             instrument: m.instrument.get(),
             drums: m.drums.get(),
             orient: [m.orient_w.get(), m.orient_x.get(), m.orient_y.get(), m.orient_z.get()],
+            buttons: m.buttons.load(std::sync::atomic::Ordering::Relaxed),
+            sticks: std::array::from_fn(|i| m.sticks[i].get()),
+            triggers: [m.triggers[0].get(), m.triggers[1].get()],
             position: self.player.position(),
         }
     }

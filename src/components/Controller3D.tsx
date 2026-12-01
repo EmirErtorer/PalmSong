@@ -3,13 +3,14 @@
 // spreading through that grip from its actuator, in the colour of the layer
 // it carries, with rings running out on drum hits. Strong haptics give it a
 // small shake. It takes the real controller's body colour when the
-// controller reports one.
-import { useEffect, useRef } from "react";
+// controller reports one, and every button, stick and trigger moves (and
+// glows) as you press it. "Hold still" freezes it face-on.
+import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { getState, meters, useStore } from "../lib/store";
 import { BODY_COLOURS, bodyColourCode } from "./controller/bodyColours";
-import { COLOURS, buildController, type ControllerModel } from "./controller/build";
+import { COLOURS, PARTS, buildController, type ControllerModel } from "./controller/build";
 import { loadControllerModel } from "./controller/loadModel";
 import { useFrame } from "./Controls";
 
@@ -19,6 +20,13 @@ const HELD = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0),
 /** Camera elevation above the table, so a held controller faces you. */
 const ELEVATION = (32 * Math.PI) / 180;
 const FOV = 24;
+/** The still view: face square on to the camera, so every button shows. */
+const FACE_ON = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2 - ELEVATION);
+const STILL_KEY = "palmsong.controllerStill";
+/** How far a full stick push tilts the stick, and a full pull swings the
+ * trigger, in radians. */
+const STICK_TILT = 0.3;
+const TRIGGER_SWING = 0.35;
 
 type Scene = {
   renderer: THREE.WebGLRenderer;
@@ -36,6 +44,10 @@ type Scene = {
   colours: { at: number; voice: string; inst: string; bass: string; drums: string; ink: string; accent: string; body: string | null };
   /** A body colour code to show instead of the controller's (the lab). */
   bodyOverride: string | null;
+  /** Frozen face-on, ignoring motion and the shake. */
+  still: boolean;
+  /** Smoothed press per part, so presses ease in and out. */
+  press: number[];
   dispose: () => void;
 };
 
@@ -84,6 +96,8 @@ function createScene(host: HTMLDivElement): Scene {
     kick: 0,
     colours: { at: -1e9, voice: "", inst: "", bass: "", drums: "", ink: "", accent: "", body: null },
     bodyOverride: null,
+    still: false,
+    press: new Array(PARTS).fill(0),
     dispose: () => {
       ro.disconnect();
       s.disposed = true;
@@ -160,7 +174,7 @@ function frame(s: Scene, dt: number, now: number, live: boolean) {
   const st = getState();
   const connected = live || !!st.device?.connected;
   const o = meters.raw.orient;
-  const target = connected && o && o.length === 4 ? livePose(s, o) : HELD;
+  const target = s.still ? FACE_ON : connected && o && o.length === 4 ? livePose(s, o) : HELD;
   // Ease towards the pose a touch to hide the gap between meter frames.
   s.shown.slerp(target, 1 - Math.exp(-dt / 0.025));
 
@@ -193,9 +207,11 @@ function frame(s: Scene, dt: number, now: number, live: boolean) {
 
   // A small shake with the haptics' strength, a bigger one on drum hits.
   s.kick *= Math.exp(-dt / 0.06);
-  const amp = playing ? 0.22 * Math.max(U.uHandL.value.z, U.uHandR.value.z) + 0.9 * s.kick : 0;
+  const amp = playing && !s.still ? 0.22 * Math.max(U.uHandL.value.z, U.uHandR.value.z) + 0.9 * s.kick : 0;
   s.pivot.position.set((Math.random() - 0.5) * amp, (Math.random() - 0.5) * amp, (Math.random() - 0.5) * amp * 0.5);
   s.pivot.quaternion.copy(s.shown);
+
+  showControls(s, model, dt, connected);
 
   for (const m of model.lightbar) {
     m.emissive.set(c.accent || "#ff3d7f");
@@ -203,6 +219,54 @@ function frame(s: Scene, dt: number, now: number, live: boolean) {
   }
   if (model.playerLed) model.playerLed.emissiveIntensity = connected ? 0.9 : 0;
   s.renderer.render(s.scene, s.camera);
+}
+
+const X = new THREE.Vector3(1, 0, 0);
+const tmpQ = new THREE.Quaternion();
+const tmpM = new THREE.Matrix4();
+
+/** Move the model's controls with the real ones: buttons (bit i is part
+ * i + 1, the D-pad hat parts 16..19), sticks and triggers. */
+function showControls(s: Scene, model: ControllerModel, dt: number, connected: boolean) {
+  const r = meters.raw;
+  const held = connected ? (r.buttons ?? 0) : 0;
+  const sticks = connected && r.sticks ? r.sticks : [0, 0, 0, 0];
+  const trig = connected && r.triggers ? r.triggers : [0, 0];
+  const hat = (held >> 16) & 0xf;
+  const target = new Array(PARTS).fill(0);
+  for (let i = 0; i < 15; i++) if (held & (1 << i)) target[i + 1] = 1;
+  // The hat's eight directions light one or two arrows.
+  if (hat < 8) {
+    if (hat === 7 || hat <= 1) target[16] = 1;
+    if (hat >= 1 && hat <= 3) target[17] = 1;
+    if (hat >= 3 && hat <= 5) target[18] = 1;
+    if (hat >= 5 && hat <= 7) target[19] = 1;
+  }
+  target[7] = trig[0];
+  target[8] = trig[1];
+  const k = 1 - Math.exp(-dt / 0.03);
+  const U = model.uniforms;
+  for (let i = 1; i < PARTS; i++) {
+    s.press[i] += (target[i] - s.press[i]) * k;
+    U.uPress.value[i] = s.press[i];
+  }
+  // A clicked stick sinks; a pushed one glows a little with its tilt.
+  U.uStickDown.value.set(s.press[11], s.press[12]);
+  for (let j = 0; j < 2; j++) {
+    const sx = sticks[j * 2];
+    const sy = sticks[j * 2 + 1];
+    const mag = Math.min(1, Math.hypot(sx, sy));
+    U.uPress.value[11 + j] = Math.max(s.press[11 + j], (mag > 0.15 ? mag : 0) * 0.5);
+    // Tilt towards the push: right moves the cap +x, up moves it -z.
+    const axis = new THREE.Vector3(-sy, 0, -sx);
+    if (axis.lengthSq() > 1e-6) tmpQ.setFromAxisAngle(axis.normalize(), STICK_TILT * mag);
+    else tmpQ.identity();
+    U.uStick.value[j].setFromMatrix4(tmpM.makeRotationFromQuaternion(tmpQ));
+    // Pulling a trigger swings its foot in towards the hand.
+    tmpQ.setFromAxisAngle(X, -TRIGGER_SWING * s.press[7 + j]);
+    U.uTrig.value[j].setFromMatrix4(tmpM.makeRotationFromQuaternion(tmpQ));
+  }
+  U.uPressGlow.value.set(s.colours.accent || "#ff3d7f");
 }
 
 /** Make the controller's current heading straight ahead. */
@@ -224,6 +288,21 @@ export function Controller3D({ live = false, bodyColour = null }: { live?: boole
       scene.current = null;
     };
   }, []);
+  const [still, setStill] = useState(() => {
+    try {
+      return localStorage.getItem(STILL_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    if (scene.current) scene.current.still = still;
+    try {
+      localStorage.setItem(STILL_KEY, still ? "1" : "0");
+    } catch {
+      /* the choice just won't be remembered */
+    }
+  }, [still]);
   useEffect(() => {
     if (!scene.current) return;
     scene.current.bodyOverride = bodyColour;
@@ -235,11 +314,21 @@ export function Controller3D({ live = false, bodyColour = null }: { live?: boole
   const connected = useStore((st) => !!st.device?.connected) || live;
   return (
     <div ref={host} className="controller-3d" onDoubleClick={() => recentre(scene.current)}>
-      {connected && (
-        <button className="recentre" onClick={() => recentre(scene.current)} title="Face the controller straight ahead (or double-click it)">
-          Re-centre
+      <div className="controller-3d-tools">
+        <button
+          className={still ? "on" : ""}
+          aria-pressed={still}
+          onClick={() => setStill((v) => !v)}
+          title="Freeze the controller face-on instead of following its motion"
+        >
+          Hold still
         </button>
-      )}
+        {connected && !still && (
+          <button onClick={() => recentre(scene.current)} title="Face the controller straight ahead (or double-click it)">
+            Re-centre
+          </button>
+        )}
+      </div>
     </div>
   );
 }

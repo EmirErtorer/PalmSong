@@ -40,6 +40,77 @@ const NO_DOTS = new Set(["1001"]);
 /** This file's back shell, which some editions have in another colour. */
 const BACK_SHELL = "1002";
 
+/** Which control a separate piece of the model is, by where it sits:
+ * PART ids follow the button bits in MeterFrame.buttons plus one (1 square
+ * ... 15 mute), then 16..19 for the D-pad up, right, down, left. */
+function partOf(material: string, c: number[], size: number[]): number {
+  const [x, y, z] = c;
+  const ax = Math.abs(x);
+  if (material === "1011") return size[0] > 50 && size[0] < 80 && z < -25 ? 14 : 0;
+  if (material !== "1001") return 0;
+  if (Math.abs(x + 50) <= 10 && Math.abs(z + 25) <= 10 && y > 12) {
+    const dx = x + 50, dz = z + 25;
+    return Math.abs(dz) > Math.abs(dx) ? (dz < 0 ? 16 : 18) : dx > 0 ? 17 : 19;
+  }
+  if (Math.abs(x - 50) <= 14 && Math.abs(z + 25) <= 14 && y > 12) {
+    const dx = x - 50, dz = z + 25;
+    return Math.abs(dz) > Math.abs(dx) ? (dz < 0 ? 4 : 2) : dx > 0 ? 3 : 1;
+  }
+  if (Math.abs(ax - 25) < 4 && Math.abs(z + 3) < 4 && y > 14) return x < 0 ? 11 : 12;
+  if (ax < 8 && z > -12 && z < 1 && y > 10 && size[0] < 14) return 13;
+  if (ax < 2 && Math.abs(z - 5) < 2 && Math.abs(y - 10) < 2) return 15;
+  if (Math.abs(ax - 37) < 3 && Math.abs(z + 42) < 4) return x < 0 ? 9 : 10;
+  if (Math.abs(ax - 49) < 6 && Math.abs(z + 45) < 6 && y < -8) return x < 0 ? 7 : 8;
+  if (Math.abs(ax - 49) < 6 && Math.abs(z + 49) < 5 && y > -4 && y < 10) return x < 0 ? 5 : 6;
+  return 0;
+}
+
+/** Tag every vertex with the control it belongs to (attribute aPart),
+ * finding the model's separate pieces by welding shared positions. */
+function tagParts(g: THREE.BufferGeometry, material: string) {
+  const p = g.attributes.position;
+  const idx = g.index?.array;
+  const part = new Float32Array(p.count);
+  if (idx) {
+    const weld = new Map<string, number>();
+    const id = new Int32Array(p.count);
+    for (let i = 0; i < p.count; i++) {
+      const k = `${Math.round(p.getX(i) * 20)},${Math.round(p.getY(i) * 20)},${Math.round(p.getZ(i) * 20)}`;
+      let w = weld.get(k);
+      if (w === undefined) weld.set(k, (w = weld.size));
+      id[i] = w;
+    }
+    const up = new Int32Array(weld.size).map((_, i) => i);
+    const find = (a: number) => {
+      while (up[a] !== a) a = up[a] = up[up[a]];
+      return a;
+    };
+    for (let t = 0; t < idx.length; t += 3) {
+      const a = find(id[idx[t]]);
+      up[find(id[idx[t + 1]])] = a;
+      up[find(id[idx[t + 2]])] = a;
+    }
+    const box = new Map<number, { lo: number[]; hi: number[] }>();
+    for (let i = 0; i < p.count; i++) {
+      const r = find(id[i]);
+      let b = box.get(r);
+      if (!b) box.set(r, (b = { lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9] }));
+      const v = [p.getX(i), p.getY(i), p.getZ(i)];
+      for (let k = 0; k < 3; k++) {
+        b.lo[k] = Math.min(b.lo[k], v[k]);
+        b.hi[k] = Math.max(b.hi[k], v[k]);
+      }
+    }
+    const partOfRoot = new Map<number, number>();
+    for (const [r, b] of box) {
+      const c = [0, 1, 2].map((k) => (b.lo[k] + b.hi[k]) / 2);
+      partOfRoot.set(r, partOf(material, c, [0, 1, 2].map((k) => b.hi[k] - b.lo[k])));
+    }
+    for (let i = 0; i < p.count; i++) part[i] = partOfRoot.get(find(id[i])) ?? 0;
+  }
+  g.setAttribute("aPart", new THREE.BufferAttribute(part, 1));
+}
+
 function isGlow(m: THREE.MeshStandardMaterial) {
   const e = m.emissive;
   return (e && e.r + e.g + e.b > 0.15) || /light|led|glow|emiss/i.test(m.name);
@@ -118,6 +189,8 @@ export async function loadControllerModel(url = MODEL_URL): Promise<ControllerMo
       g.index.needsUpdate = true;
     }
     if (!g.attributes.normal) g.computeVertexNormals();
+    const name = Array.isArray(mesh.material) ? "" : mesh.material.name;
+    tagParts(g, name);
     geoms.push(g);
     const material = Array.isArray(mesh.material) ? mesh.material.map(convert) : convert(mesh.material);
     group.add(new THREE.Mesh(g, material));

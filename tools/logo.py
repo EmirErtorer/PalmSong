@@ -86,21 +86,35 @@ def pad_path():
         d += (f"M{f(s[0])} {f(s[1])}" if i == 0 else f"L{f(s[0])} {f(s[1])}") + f"Q{f(b[0])} {f(b[1])} {f(e[0])} {f(e[1])}"
     return d + "Z"
 
-# The song: flat tails, a rounded burst over each grip, a gentle swell
-# through the middle. Smoothed through all points as one curve.
+# The song: bass through the left grip (a few slow, broad swells), the
+# melody through the right (quicker peaks of uneven height), a gentle
+# swell between them. Each detail level keeps its peaks far enough apart
+# not to merge at the size it's drawn: "full" for big icons, "small" for
+# the sidebar, "tiny" for 32 px and below and the menu bar.
 y0 = 1.0
-def burst(c, flip):
-    amps = [3.5, 8.5, 12.5, 9.5, 5.5, 2.5]
-    return [(c + flip*(-6.2 + i*2.5), y0 + (-a if i % 2 == 0 else a)) for i, a in enumerate(amps)]
-W = [(-62, y0), (-52, y0), (-46.5, y0)]
-W += sorted(burst(-37, 1))
-W += [(-28.5, y0), (-24, y0)]
-W += [(x, y0 + 2.4*math.sin((x+20)/40*3*math.pi) * math.sin((x+20)/40*math.pi)) for x in range(-20, 21, 4)]
-W += [(24, y0), (28.5, y0)]
-W += sorted(burst(37, -1))
-W += [(46.5, y0), (52, y0), (62, y0)]
-W = sorted(W)
-wave = centripetal(W, False)
+SONGS = {
+    # (bass extremes, melody extremes): (offset from grip centre, height)
+    "full": ([(-7.5, -4), (-2.5, 8.5), (2.5, -9), (7.5, 4)],
+             [(-8, -3), (-4.8, 7), (-1.6, -11.5), (1.6, 6), (4.8, -8.5), (8, 3)]),
+    "small": ([(-6, -6), (0, 8.5), (6, -5)],
+              [(-5.5, -4), (-1.5, -12), (2.5, 7), (6.5, -5)]),
+    "tiny": ([(-4.5, -7), (4.5, 7)],
+             [(-3, 5), (2, -12)]),
+}
+
+def song(level, centre=37.0):
+    bass, melody = SONGS[level]
+    pts = [(-62, y0), (-52, y0), (-centre - 10, y0)]
+    pts += [(-centre + dx, y0 + a) for dx, a in bass]
+    pts += [(-centre + 10, y0), (-24, y0)]
+    if level != "tiny":
+        pts += [(x, y0 + 2.2*math.sin((x+20)/40*3*math.pi) * math.sin((x+20)/40*math.pi)) for x in range(-20, 21, 4)]
+    pts += [(24, y0), (centre - 10, y0)]
+    pts += [(centre + dx, y0 + a) for dx, a in melody]
+    pts += [(centre + 10, y0), (52, y0), (62, y0)]
+    return centripetal(sorted(pts), False)
+
+wave = song("full")
 
 # Bumpers: a cap on each shoulder, rising and dropping steeply onto the
 # flat of the top edge (clear of the corner, so no slivers).
@@ -120,6 +134,8 @@ P = {
     "seams": path(seams[0], False) + path(seams[1], False),
     "pad": pad_path(),
     "wave": path(wave, False),
+    "wave_small": path(song("small"), False),
+    "wave_tiny": path(song("tiny"), False),
 }
 
 INK, CHERRY, CREAM = "#120c0d", "#ff3d7f", "#f4ecea"
@@ -132,16 +148,16 @@ def outline(line, song, k=1.0):
 <path d="{P['pad']}" stroke="{line}" stroke-width="{1.9*k:g}" stroke-opacity="0.6"/>
 <path d="{P['body']}" stroke="{line}" stroke-width="{3.2*k:g}"/>
 <path d="{P['bumpers']}" stroke="{line}" stroke-width="{3.2*k:g}"/>
-<path d="{P['wave']}" stroke="{song}" stroke-width="{2.6*k:g}"/>
+<path d="{P['wave']}" stroke="{song}" stroke-width="{2.1*k:g}"/>
 </g>"""
 
 
-def bold(fill, cut, cut_width):
+def bold(fill, cut, cut_width, level="small"):
     """The filled version for small sizes: silhouette with the song cut out."""
     return f"""<g stroke-linejoin="round" stroke-linecap="round">
 <path d="{P['bumpers']}" fill="none" stroke="{fill}" stroke-width="3.6"/>
 <path d="{P['body']}" fill="{fill}"/>
-<path d="{P['wave']}" fill="none" stroke="{cut}" stroke-width="{cut_width:g}"/>
+<path d="{P['wave_' + level]}" fill="none" stroke="{cut}" stroke-width="{cut_width:g}"/>
 </g>"""
 
 
@@ -160,14 +176,14 @@ write("assets/icon.svg", f"""<svg xmlns="http://www.w3.org/2000/svg" width="1024
 # The same icon for 32 px and smaller, where thin lines fade: bold version.
 write("assets/icon-small.svg", f"""<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
 <rect x="100" y="100" width="824" height="824" rx="185" fill="{INK}"/>
-<g transform="translate(512 522) scale(6.4)">{bold(CHERRY, INK, 4.6)}</g>
+<g transform="translate(512 522) scale(6.4)">{bold(CHERRY, INK, 4.4, "tiny")}</g>
 </svg>
 """)
 
 # Sidebar logo: shown at about 34 px, so the bold version.
 write("public/logo.svg", f"""<svg xmlns="http://www.w3.org/2000/svg" width="140" height="140" viewBox="-70 -70 140 140">
 <rect x="-70" y="-70" width="140" height="140" rx="31" fill="{INK}"/>
-<g transform="translate(0 1.5) scale(1.06)">{bold(CHERRY, INK, 4.2)}</g>
+<g transform="translate(0 1.5) scale(1.06)">{bold(CHERRY, INK, 3.6, "small")}</g>
 </svg>
 """)
 
@@ -181,7 +197,7 @@ write("assets/tray.svg", f"""<svg xmlns="http://www.w3.org/2000/svg" {TRAY}>
 """)
 write("assets/tray-pulse.svg", f"""<svg xmlns="http://www.w3.org/2000/svg" {TRAY}>
 <defs><mask id="m"><rect x="-54" y="-54" width="108" height="108" fill="#fff"/>
-<path d="{P['wave']}" fill="none" stroke="#000" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round"/></mask></defs>
+<path d="{P['wave_tiny']}" fill="none" stroke="#000" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round"/></mask></defs>
 <g mask="url(#m)">
 <path d="{P['bumpers']}" fill="none" stroke="#000" stroke-width="4.5" stroke-linecap="round"/>
 <path d="{P['body']}" fill="#000"/>

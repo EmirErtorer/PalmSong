@@ -7,6 +7,7 @@
 //! sample rate (it only carries < 400 Hz), and each stem's activity is
 //! stored at 100 Hz.
 
+pub mod drums;
 pub mod melody;
 #[cfg(feature = "stems")]
 pub mod models;
@@ -24,7 +25,7 @@ use crate::decode::{DecodeError, FileDecoder};
 use crate::resample::StreamResampler;
 pub use melody::{Melody, Note};
 
-pub const SONG_VERSION: u32 = 12;
+pub const SONG_VERSION: u32 = 13;
 /// Sample rate of the stored bass stem.
 pub const BASS_RATE: u32 = 2_000;
 /// Frame rate of the activity envelopes (same as the melody).
@@ -151,21 +152,25 @@ fn activity(rms: &[f32], mix_loud: f32) -> (Vec<u8>, f32) {
     (v, loud)
 }
 
-/// Keep only drum hits where the drum stem is really playing. The onset
-/// picker normalises to the stem's own range, so on a song without drums it
-/// would happily find "hits" in faint bleed. A hit survives when the stem's
-/// activity reaches a quarter of its reference within 50 ms after it, and
-/// none survive if the whole stem is under 5% of the mix's loudness.
+/// Keep only drum hits where the drum stem is really playing. The detector
+/// works relative to the stem's own level, so on a song without drums it
+/// would happily find "hits" in faint bleed. A hit survives when the stem
+/// reaches a quarter of its reference within 1.5 s (a quiet hi-hat counts as
+/// part of the beat around it), and none survive if the whole stem is under
+/// 5% of the mix's loudness.
 fn gate_drums(drums: Vec<Onset>, activity: &[u8], stem_loud: f32, mix_loud: f32) -> Vec<Onset> {
     if stem_loud < 0.05 * mix_loud {
         return Vec::new();
     }
+    let reach = (1.5 * ACTIVITY_RATE) as usize;
     drums
         .into_iter()
         .filter(|o| {
-            let a = (o.time * ACTIVITY_RATE as f64).max(0.0) as usize;
-            let b = (a + 6).min(activity.len());
-            activity.get(a..b).is_some_and(|w| w.iter().any(|&v| v >= 64))
+            let at = (o.time * ACTIVITY_RATE as f64).max(0.0) as usize;
+            let b = (at + reach).min(activity.len());
+            activity
+                .get(at.saturating_sub(reach)..b)
+                .is_some_and(|w| w.iter().any(|&v| v >= 64))
         })
         .collect()
 }
@@ -267,10 +272,8 @@ struct Collector {
     vocals: Vec<f32>,
     bass_rs: StreamResampler,
     bass: Vec<f32>,
-    drums_rs: StreamResampler,
-    drums_an: crate::analysis::Analyzer,
+    drums: [Vec<f32>; 2],
     stem_mono: [Vec<f32>; 4],
-    scratch: Vec<f32>,
     out: Vec<f32>,
 }
 
@@ -281,10 +284,8 @@ impl Collector {
             vocals: Vec::with_capacity(frames),
             bass_rs: StreamResampler::new(stems::RATE, BASS_RATE, 1),
             bass: Vec::with_capacity(frames / 20),
-            drums_rs: StreamResampler::new(stems::RATE, crate::analysis::RATE, 2),
-            drums_an: crate::analysis::Analyzer::new(),
+            drums: [Vec::with_capacity(frames), Vec::with_capacity(frames)],
             stem_mono: Default::default(),
-            scratch: Vec::new(),
             out: Vec::new(),
         }
     }
@@ -302,12 +303,9 @@ impl Collector {
         self.bass_rs
             .process(&self.stem_mono[STEM_BASS][base..], &mut self.out);
         self.bass.extend_from_slice(&self.out);
-        self.scratch.clear();
-        self.scratch
-            .extend(block.iter().flat_map(|f| [f[0], f[1]]));
-        self.out.clear();
-        self.drums_rs.process(&self.scratch, &mut self.out);
-        self.drums_an.push(&self.out);
+        for (ch, d) in self.drums.iter_mut().enumerate() {
+            d.extend(block.iter().map(|f| f[2 * STEM_DRUMS + ch]));
+        }
     }
 }
 
@@ -365,14 +363,10 @@ pub fn build(
     col.stem_mono = Default::default();
 
     // Drum hits from the drum stem.
-    col.out.clear();
-    col.drums_rs.finish(&mut col.out);
-    let mut an = std::mem::take(&mut col.drums_an);
-    an.push(&col.out);
-    let drum_analysis = an.finish();
+    let [dl, dr] = std::mem::take(&mut col.drums);
     let drums = accent_drums(
         gate_drums(
-            drum_analysis.onsets,
+            drums::detect(&dl, &dr, stems::RATE),
             &act[STEM_DRUMS],
             stem_loudness[STEM_DRUMS],
             mix_loud,
@@ -384,7 +378,13 @@ pub fn build(
     col.out.clear();
     col.bass_rs.finish(&mut col.out);
     col.bass.extend_from_slice(&col.out);
-    remove_bass_bursts(&mut col.bass, &drums);
+    // Hats don't reach the bass, and cutting at each one would eat real notes.
+    let low_hits: Vec<Onset> = drums
+        .iter()
+        .filter(|o| o.kinds & (crate::analysis::KICK | crate::analysis::SNARE) != 0)
+        .copied()
+        .collect();
+    remove_bass_bursts(&mut col.bass, &low_hits);
     let bass_peak = col.bass.iter().fold(0.0f32, |m, v| m.max(v.abs())).max(1e-6);
     let bass: Vec<i16> = col
         .bass
@@ -495,13 +495,13 @@ mod tests {
     #[test]
     fn drum_hits_need_a_playing_drum_stem() {
         let hit = |t: f64| Onset { time: t, strength: 1.0, kinds: crate::analysis::KICK, low: 1.0, mid: 0.0, high: 0.0, pan: 0.0 };
-        let mut act = vec![0u8; 300];
-        act[100..110].fill(200); // drums play around 1.0 s only
-        let kept = gate_drums(vec![hit(0.5), hit(0.99), hit(2.0)], &act, 0.2, 0.3);
-        assert_eq!(kept.len(), 1);
-        assert!((kept[0].time - 0.99).abs() < 1e-9);
+        let mut act = vec![0u8; 800];
+        act[300..310].fill(200); // drums play around 3.0 s only
+        let kept = gate_drums(vec![hit(1.0), hit(2.2), hit(2.99), hit(6.0)], &act, 0.2, 0.3);
+        // The quiet hit just before belongs to the same beat.
+        assert_eq!(kept.iter().map(|o| o.time).collect::<Vec<_>>(), [2.2, 2.99]);
         // A nearly silent stem keeps nothing, whatever its own activity says.
-        assert!(gate_drums(vec![hit(0.99)], &act, 0.001, 0.3).is_empty());
+        assert!(gate_drums(vec![hit(2.99)], &act, 0.001, 0.3).is_empty());
     }
 
     #[test]

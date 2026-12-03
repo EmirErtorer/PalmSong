@@ -3,7 +3,7 @@
 // canvas/rAF loops read directly, so 120 Hz updates never re-render React.
 import { useSyncExternalStore } from "react";
 import { api, on } from "./api";
-import type { DeviceStatus, EngineEvent, MeterFrame, ModelStatus, PlayerStatus, Settings, Track } from "./types";
+import type { DeviceStatus, EngineEvent, MeterFrame, ModelStatus, PlayerStatus, PrepareStatus, Settings, Track } from "./types";
 
 export interface Toast {
   id: number;
@@ -26,6 +26,11 @@ export interface AppState {
   songProgress: Record<string, { stage: string; progress: number }>;
   /** Why a song map couldn't be built, by file path. */
   songError: Record<string, string>;
+  /** Files that are ready for Song mode. */
+  prepared: Record<string, true>;
+  prepare: PrepareStatus | null;
+  /** Songs to prepare once the model is there: asking first, then downloading. */
+  prepareLater: { ids: string[]; agreed: boolean } | null;
   model: ModelStatus | null;
   /** The song picker sheet is open. */
   picker: boolean;
@@ -45,6 +50,9 @@ let state: AppState = {
   analysisProgress: {},
   songProgress: {},
   songError: {},
+  prepared: {},
+  prepare: null,
+  prepareLater: null,
   model: null,
   picker: false,
   toasts: [],
@@ -133,18 +141,27 @@ export async function connect() {
     meters.at = performance.now();
   });
   await on.status(({ player, device }) => setState({ player, device, statusAt: performance.now() }));
-  await on.library((library) => setState({ library }));
+  await on.library((library) => {
+    setState({ library });
+    loadPrepared();
+  });
   await on.queue(([queue, queueIndex]) => setState({ queue, queueIndex }));
   await on.settings((settings) => {
     // Our own change echoed back while still dragging would snap sliders back.
     if (performance.now() - localEditAt > 400) setState({ settings });
   });
   await on.scan((scan) => setState({ scan: scan.finished ? null : scan }));
+  loadPrepared();
   api.modelStatus().then((model) => setState({ model }));
   await on.model((model) => {
     setState({ model });
     if (model.error) toast(`Download failed: ${model.error}`, "error");
     else if (model.installed && !model.downloading) toast("Song mode is ready");
+    const later = state.prepareLater;
+    if (later?.agreed && !model.downloading) {
+      setState({ prepareLater: null });
+      if (model.installed) api.prepareAll(later.ids);
+    }
   });
   await on.engine((e: EngineEvent) => {
     switch (e.type) {
@@ -175,7 +192,9 @@ export async function connect() {
         setState((s) => {
           const p = { ...s.songProgress };
           delete p[e.path];
-          return { songProgress: p };
+          const err = { ...s.songError };
+          delete err[e.path];
+          return { songProgress: p, songError: err, prepared: { ...s.prepared, [e.path]: true } };
         });
         api.status().then(({ player, device }) => setState({ player, device, statusAt: performance.now() }));
         break;
@@ -186,11 +205,39 @@ export async function connect() {
           return { songProgress: p, songError: { ...s.songError, [e.path]: e.message } };
         });
         break;
+      case "prepare":
+        setPrepare(e.status);
+        break;
       case "trackChanged":
         api.status().then(({ player, device }) => setState({ player, device, statusAt: performance.now() }));
         break;
     }
   });
+}
+
+async function loadPrepared() {
+  const { ready, status } = await api.prepared();
+  const prepared: Record<string, true> = {};
+  for (const path of ready) prepared[path] = true;
+  setState({ prepared, prepare: status });
+}
+
+function setPrepare(now: PrepareStatus) {
+  const was = state.prepare;
+  // Progress of a song that was interrupted or stopped is void.
+  const at = now.running ? state.songProgress[now.running] : undefined;
+  setState({ prepare: now, songProgress: now.running && at ? { [now.running]: at } : {} });
+  if (!was?.active || now.active) return;
+  if (now.problem) toast(`Stopped preparing: ${now.problem}`, "error");
+  else if (now.total > 0 && now.done >= now.total)
+    toast(now.failed ? `Finished preparing. ${now.failed} ${now.failed === 1 ? "song" : "songs"} didn't work.` : "All songs are ready for Song mode");
+}
+
+/** Make songs ready for Song mode in the background; asks about the model
+ * download first when that's missing. */
+export function prepareSongs(ids: string[]) {
+  if (state.model?.installed) api.prepareAll(ids);
+  else setState({ prepareLater: { ids, agreed: false } });
 }
 
 export function openPicker(open = true) {

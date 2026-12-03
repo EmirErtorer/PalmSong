@@ -8,6 +8,7 @@ mod library;
 mod settings;
 mod tray;
 
+use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
@@ -16,6 +17,7 @@ use cpal::traits::{DeviceTrait, HostTrait};
 use engine::device::{DeviceCmd, DeviceStatus, TestRoute};
 use engine::feel::FeelParams;
 use engine::library::Track;
+use engine::prepare::PrepareStatus;
 use engine::testsignals::TestSignal;
 use engine::{Engine, PlayerStatus};
 use parking_lot::Mutex;
@@ -148,14 +150,21 @@ fn library_add(app: AppHandle, st: State<'_, AppState>, paths: Vec<String>, play
 #[tauri::command]
 fn library_remove(app: AppHandle, st: State<'_, AppState>, ids: Vec<String>) {
     let mut lib = st.library.lock();
+    let mut gone: HashSet<PathBuf> = lib.by_ids(&ids).into_iter().map(|t| t.path).collect();
     lib.remove(&ids);
     lib.save();
+    // Several songs can share one file (cue sheets).
+    for t in &lib.tracks {
+        gone.remove(&t.path);
+    }
+    st.engine.prepare_forget(&gone);
     let _ = app.emit("library", lib.tracks.clone());
 }
 
 #[tauri::command]
 fn library_clear(app: AppHandle, st: State<'_, AppState>) {
     let mut lib = st.library.lock();
+    st.engine.prepare_stop();
     lib.tracks.clear();
     lib.save();
     let _ = app.emit("library", Vec::<Track>::new());
@@ -299,6 +308,37 @@ fn model_download(app: AppHandle, st: State<'_, AppState>) {
 #[tauri::command]
 fn song_retry(st: State<'_, AppState>) {
     st.engine.prepare_song();
+}
+
+#[derive(Serialize)]
+struct Prepared {
+    status: PrepareStatus,
+    /// Files in the library that are ready for Song mode.
+    ready: Vec<PathBuf>,
+}
+
+/// What's prepared for Song mode and what's being prepared.
+#[tauri::command(async)]
+fn prepared(st: State<'_, AppState>) -> Prepared {
+    let paths: Vec<PathBuf> = st.library.lock().tracks.iter().map(|t| t.path.clone()).collect();
+    Prepared {
+        ready: st.engine.prepared(&paths),
+        status: st.engine.prepare_status(),
+    }
+}
+
+/// Prepare these songs in the background, in this order. Progress comes as
+/// `engine-event`s; ready songs are skipped.
+#[tauri::command(async)]
+fn prepare_all(st: State<'_, AppState>, ids: Vec<String>) {
+    let tracks = st.library.lock().by_ids(&ids);
+    let paths = tracks.into_iter().filter(|t| t.error.is_none()).map(|t| t.path);
+    st.engine.prepare_all(paths.collect());
+}
+
+#[tauri::command]
+fn prepare_stop(st: State<'_, AppState>) {
+    st.engine.prepare_stop();
 }
 
 #[tauri::command]
@@ -560,6 +600,9 @@ pub fn run() {
             model_status,
             model_download,
             song_retry,
+            prepared,
+            prepare_all,
+            prepare_stop,
             game::game_start,
             game::game_stop,
             game::game_pause,

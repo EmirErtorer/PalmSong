@@ -905,7 +905,7 @@ h3 {
 
 .lib-row {
   display: grid;
-  grid-template-columns: 40px minmax(0, 2.2fr) minmax(0, 1.4fr) minmax(0, 1.4fr) 92px 104px;
+  grid-template-columns: 40px minmax(0, 2.2fr) minmax(0, 1.2fr) minmax(0, 1.2fr) 106px 78px 96px;
   gap: 12px;
   align-items: center;
   padding: 6px 10px;
@@ -2022,4 +2022,79 @@ kbd {
   font-size: 12.5px;
   white-space: nowrap;
   z-index: 3;
+}
+
+/* Preparing songs for Song mode: a strip above the list while it runs, and
+   a quiet mark on every row. */
+.prepare-strip {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.prepare-strip .row {
+  justify-content: space-between;
+  gap: 16px;
+  padding: 9px 10px 9px 14px;
+}
+
+.prepare-strip .count {
+  font-variant-numeric: tabular-nums;
+}
+
+.prepare-strip .progress {
+  border-radius: 0;
+}
+
+.prepare-mark {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-3);
+}
+
+.prepare-mark svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
+.prepare-mark.ready svg {
+  color: var(--accent);
+}
+
+.prepare-mark.now {
+  color: var(--text);
+}
+
+.prepare-mark .ring-track {
+  stroke: var(--track);
+}
+
+.prepare-mark .ring-fill {
+  stroke: var(--accent);
+  transition: stroke-dashoffset 0.3s;
+}
+
+.prepare-mark.failed {
+  color: var(--bad);
+}
+
+/* Small windows: the title and what's ready matter more than the album and
+   the file format. */
+@media (max-width: 1180px) {
+  .lib-row {
+    grid-template-columns: 40px minmax(0, 2fr) minmax(0, 1.2fr) 78px 96px;
+  }
+
+  .lib-row > :nth-child(4),
+  .lib-row > :nth-child(5) {
+    display: none;
+  }
 }

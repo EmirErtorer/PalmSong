@@ -96,9 +96,19 @@ impl Separator {
     /// ML Program, which handles this graph); if it can't take the model,
     /// the CPU is used instead and `backend` says so.
     pub fn load(model: &Path, backend: Backend) -> Result<Separator> {
+        Self::load_with(model, backend, cores().min(8))
+    }
+
+    /// Like `load`, for work in the background: half the cores, which is a
+    /// quarter slower but leaves the Mac free for everything else.
+    pub fn load_background(model: &Path, backend: Backend) -> Result<Separator> {
+        Self::load_with(model, backend, (cores() / 2).clamp(1, 4))
+    }
+
+    fn load_with(model: &Path, backend: Backend, threads: usize) -> Result<Separator> {
         let env = environment()?;
         if backend == Backend::CoreMl {
-            match Self::session(&env, model, true) {
+            match Self::session(&env, model, true, threads) {
                 Ok(session) => {
                     return Ok(Separator {
                         session,
@@ -109,7 +119,7 @@ impl Separator {
                 Err(e) => log::warn!("Core ML can't run the separation model, using the CPU: {e}"),
             }
         }
-        let session = Self::session(&env, model, false)?;
+        let session = Self::session(&env, model, false, threads)?;
         Ok(Separator {
             session,
             backend: Backend::Cpu,
@@ -117,13 +127,14 @@ impl Separator {
         })
     }
 
-    fn session(env: &ort::environment::Environment, model: &Path, coreml: bool) -> Result<Session> {
+    fn session(
+        env: &ort::environment::Environment,
+        model: &Path,
+        coreml: bool,
+        threads: usize,
+    ) -> Result<Session> {
         use ort::ep::coreml::{CoreML, ModelFormat};
         use ort::session::builder::AutoDevicePolicy;
-        let threads = std::thread::available_parallelism()
-            .map(|n| n.get())
-            .unwrap_or(4)
-            .min(8);
         let err = |e: ort::Error<ort::session::builder::SessionBuilder>| anyhow::anyhow!("{e}");
         let mut b = Session::builder(env)?
             .with_optimization_level(GraphOptimizationLevel::All)
@@ -273,6 +284,10 @@ impl Separator {
         progress(1.0);
         Ok(())
     }
+}
+
+fn cores() -> usize {
+    std::thread::available_parallelism().map_or(4, |n| n.get())
 }
 
 /// Mean and standard deviation of the mono mix.

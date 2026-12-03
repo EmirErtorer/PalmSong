@@ -244,8 +244,25 @@ export type EngineEvent =
   | { type: "analysisFailed"; path: string; message: string }
   | { type: "playbackError"; message: string }
   | { type: "songProgress"; path: string; stage: string; progress: number }
-  | { type: "songReady"; path: string; summary: SongSummary }
-  | { type: "songFailed"; path: string; message: string };
+  | { type: "songReady"; path: string; summary: SongSummary | null }
+  | { type: "songFailed"; path: string; message: string }
+  | { type: "prepare"; status: PrepareStatus };
+
+/** "Prepare all": songs being made ready for Song mode in the background. */
+export interface PrepareStatus {
+  active: boolean;
+  /** The song being prepared now (also when it's for the player). */
+  running: string | null;
+  waiting: string[];
+  total: number;
+  done: number;
+  failed: number;
+  /** On hold until the Mac is charging. */
+  paused: boolean;
+  problem: string | null;
+  /** Seconds of work per second of music, once a song is finished. */
+  pace: number | null;
+}
 
 export const PRESETS: Record<Preset, SubwooferParams> = {
   punchy: { intensity: 0.85, punch: 0.8, depth: 0.55, crossover: 110, smoothness: 0.3, width: 1, mono: false },

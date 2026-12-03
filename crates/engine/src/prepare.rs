@@ -1,0 +1,560 @@
+//! What to prepare for Song mode, and in which order.
+//!
+//! Two kinds of work share one builder: the song being played (and the next
+//! one), and "prepare all", a long list worked through in the background.
+//! The song being played always comes first: it interrupts a background
+//! build, which goes back to the front of its list. Stopping the background
+//! list never touches a song someone is waiting for, and never touches
+//! finished songs, which are on disk already.
+
+use std::collections::{HashMap, HashSet, VecDeque};
+use std::fs;
+use std::io;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::UNIX_EPOCH;
+
+use parking_lot::Mutex;
+use serde::{Deserialize, Serialize};
+
+/// The background list as the app shows it.
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+pub struct PrepareStatus {
+    pub active: bool,
+    /// The song being prepared now, for whichever reason.
+    pub running: Option<PathBuf>,
+    /// Background songs still to come, in order.
+    pub waiting: Vec<PathBuf>,
+    /// Background songs in this run, and how many are behind us.
+    pub total: usize,
+    pub done: usize,
+    pub failed: usize,
+    /// Held back until the Mac is charging.
+    pub paused: bool,
+    /// Why the list ended early, if it wasn't the user.
+    pub problem: Option<String>,
+    /// Seconds of work per second of music, measured on finished songs.
+    pub pace: Option<f32>,
+}
+
+struct Running {
+    path: PathBuf,
+    cancel: Arc<AtomicBool>,
+    /// Someone plays this song (or plays it next).
+    wanted: bool,
+    /// It's on the background list.
+    batch: bool,
+}
+
+/// One song to build. Raise `cancel` to drop it.
+pub struct Job {
+    pub path: PathBuf,
+    pub cancel: Arc<AtomicBool>,
+    /// Background work: leave room for everything else.
+    pub background: bool,
+}
+
+pub enum Outcome {
+    /// The song map is on disk; `pace` when it was built just now.
+    Ready { pace: Option<f32> },
+    Cancelled,
+    Failed,
+    /// Nothing more can be saved: no point in going on.
+    Fatal(String),
+}
+
+#[derive(Default)]
+pub struct Plan {
+    wanted: VecDeque<PathBuf>,
+    batch: VecDeque<PathBuf>,
+    running: Option<Running>,
+    active: bool,
+    total: usize,
+    done: usize,
+    failed: usize,
+    paused: bool,
+    problem: Option<String>,
+    pace: Option<f32>,
+}
+
+impl Plan {
+    /// Songs to build for the player, most urgent first, replacing earlier
+    /// wishes. `current` is the song being played: a build in its way stops.
+    pub fn want(&mut self, songs: &[PathBuf], current: &Path) {
+        self.wanted = songs.iter().cloned().collect();
+        let Some(r) = &mut self.running else { return };
+        if r.cancel.load(Ordering::Relaxed) {
+            return;
+        }
+        if self.wanted.contains(&r.path) {
+            r.wanted = true;
+            self.wanted.retain(|p| p != &r.path);
+        } else if r.path != current {
+            r.wanted = false;
+        }
+        let current_needs_it = self.wanted.iter().any(|p| p == current);
+        if current_needs_it || (!r.wanted && !r.batch) {
+            r.cancel.store(true, Ordering::Relaxed);
+        }
+    }
+
+    /// Start the background list, or add to it while it runs. Songs already
+    /// on it are left where they are.
+    pub fn start_batch(&mut self, songs: impl IntoIterator<Item = PathBuf>) {
+        if !self.active {
+            self.batch.clear();
+            (self.total, self.done, self.failed) = (0, 0, 0);
+            (self.paused, self.problem) = (false, None);
+        }
+        let mut seen: HashSet<PathBuf> = self.batch.iter().cloned().collect();
+        if let Some(r) = &self.running
+            && r.batch
+            && !r.cancel.load(Ordering::Relaxed)
+        {
+            seen.insert(r.path.clone());
+        }
+        for p in songs {
+            if !seen.insert(p.clone()) {
+                continue;
+            }
+            self.total += 1;
+            match &mut self.running {
+                // Already being prepared for the player: count it, don't redo it.
+                Some(r) if r.path == p && !r.cancel.load(Ordering::Relaxed) => r.batch = true,
+                _ => self.batch.push_back(p),
+            }
+        }
+        self.active = self.total > self.done;
+    }
+
+    /// Stop the background list. The song it was working on is dropped,
+    /// unless it's also wanted by the player.
+    pub fn stop_batch(&mut self) {
+        self.batch.clear();
+        self.active = false;
+        self.paused = false;
+        if let Some(r) = &mut self.running {
+            r.batch = false;
+            if !r.wanted {
+                r.cancel.store(true, Ordering::Relaxed);
+            }
+        }
+    }
+
+    /// Take songs off the background list (removed from the library).
+    pub fn forget(&mut self, songs: &HashSet<PathBuf>) {
+        let before = self.batch.len();
+        self.batch.retain(|p| !songs.contains(p));
+        self.total -= before - self.batch.len();
+        if let Some(r) = &mut self.running
+            && r.batch
+            && songs.contains(&r.path)
+        {
+            r.batch = false;
+            self.total -= 1;
+            if !r.wanted {
+                r.cancel.store(true, Ordering::Relaxed);
+            }
+        }
+        self.settle();
+    }
+
+    /// Hold the background list back (low battery), or let it go on.
+    pub fn set_paused(&mut self, paused: bool) -> bool {
+        let paused = paused && self.active;
+        std::mem::replace(&mut self.paused, paused) != paused
+    }
+
+    /// The next song to build, if nothing is being built.
+    pub fn take(&mut self) -> Option<Job> {
+        if self.running.is_some() {
+            return None;
+        }
+        let (path, wanted, batch) = if let Some(p) = self.wanted.pop_front() {
+            let listed = self.batch.iter().position(|b| b == &p);
+            if let Some(i) = listed {
+                self.batch.remove(i);
+            }
+            (p, true, listed.is_some())
+        } else if self.active && !self.paused {
+            (self.batch.pop_front()?, false, true)
+        } else {
+            return None;
+        };
+        let cancel = Arc::new(AtomicBool::new(false));
+        self.running = Some(Running {
+            path: path.clone(),
+            cancel: cancel.clone(),
+            wanted,
+            batch,
+        });
+        Some(Job {
+            path,
+            cancel,
+            background: !wanted,
+        })
+    }
+
+    /// The running build ended. Returns whether the player wants the song.
+    pub fn finish(&mut self, outcome: Outcome) -> bool {
+        let Some(r) = self.running.take() else {
+            return false;
+        };
+        if let Outcome::Ready { pace: Some(p) } = outcome {
+            self.pace = Some(self.pace.map_or(p, |old| 0.6 * old + 0.4 * p));
+        }
+        if r.batch {
+            match &outcome {
+                // Interrupted by the song being played: first in line again.
+                Outcome::Cancelled => self.batch.push_front(r.path),
+                Outcome::Ready { .. } => self.done += 1,
+                Outcome::Failed => {
+                    self.done += 1;
+                    self.failed += 1;
+                }
+                Outcome::Fatal(why) => {
+                    self.problem = Some(why.clone());
+                    self.batch.clear();
+                    self.active = false;
+                }
+            }
+        }
+        self.settle();
+        r.wanted
+    }
+
+    fn settle(&mut self) {
+        if self.batch.is_empty() && !self.running.as_ref().is_some_and(|r| r.batch) {
+            self.active = false;
+            self.paused = false;
+        }
+    }
+
+    pub fn active(&self) -> bool {
+        self.active
+    }
+
+    /// Being built, or about to be, for the player.
+    pub fn building(&self, path: &Path) -> bool {
+        self.wanted.iter().any(|p| p == path)
+            || self
+                .running
+                .as_ref()
+                .is_some_and(|r| r.path == path && !r.cancel.load(Ordering::Relaxed))
+    }
+
+    pub fn status(&self) -> PrepareStatus {
+        PrepareStatus {
+            active: self.active,
+            running: self
+                .running
+                .as_ref()
+                .filter(|r| !r.cancel.load(Ordering::Relaxed))
+                .map(|r| r.path.clone()),
+            waiting: self.batch.iter().cloned().collect(),
+            total: self.total,
+            done: self.done,
+            failed: self.failed,
+            paused: self.paused,
+            problem: self.problem.clone(),
+            pace: self.pace,
+        }
+    }
+}
+
+/// How far a build is as a whole, from its stage. Separation is nearly all
+/// of the work, so one number per song climbs evenly from 0 to 1.
+pub fn overall(stage: &str, p: f32) -> f32 {
+    let (from, to) = match stage {
+        "decode" => (0.0, 0.03),
+        "separate" => (0.03, 0.97),
+        "melody" => (0.97, 0.985),
+        _ => (0.985, 1.0),
+    };
+    from + (to - from) * p.clamp(0.0, 1.0)
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+struct Entry {
+    size: u64,
+    modified: u128,
+    key: String,
+}
+
+/// Remembers each file's content hash, so that telling which songs are
+/// prepared doesn't mean reading all of them again. A changed file (by size
+/// or date) is hashed anew.
+pub struct FileKeys {
+    file: PathBuf,
+    map: Mutex<HashMap<PathBuf, Entry>>,
+}
+
+impl FileKeys {
+    pub fn load(file: PathBuf) -> FileKeys {
+        let map = fs::read(&file)
+            .ok()
+            .and_then(|b| postcard::from_bytes(&b).ok())
+            .unwrap_or_default();
+        FileKeys {
+            file,
+            map: Mutex::new(map),
+        }
+    }
+
+    fn stamp(path: &Path) -> io::Result<(u64, u128)> {
+        let m = fs::metadata(path)?;
+        let t = m.modified()?.duration_since(UNIX_EPOCH).map_or(0, |d| d.as_nanos());
+        Ok((m.len(), t))
+    }
+
+    /// The key if the file was hashed before and hasn't changed since.
+    pub fn known(&self, path: &Path) -> Option<String> {
+        let (size, modified) = Self::stamp(path).ok()?;
+        let map = self.map.lock();
+        let e = map.get(path)?;
+        (e.size == size && e.modified == modified).then(|| e.key.clone())
+    }
+
+    pub fn key(&self, path: &Path) -> io::Result<String> {
+        if let Some(k) = self.known(path) {
+            return Ok(k);
+        }
+        let (size, modified) = Self::stamp(path)?;
+        let key = crate::cache::file_key(path)?;
+        let mut map = self.map.lock();
+        map.insert(
+            path.to_path_buf(),
+            Entry {
+                size,
+                modified,
+                key: key.clone(),
+            },
+        );
+        // Only a shortcut: if it can't be saved, files are hashed again.
+        if let Ok(b) = postcard::to_stdvec(&*map) {
+            let tmp = self.file.with_extension("tmp");
+            let _ = self.file.parent().map(fs::create_dir_all);
+            if fs::write(&tmp, b).is_ok() {
+                let _ = fs::rename(tmp, &self.file);
+            }
+        }
+        Ok(key)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn p(s: &str) -> PathBuf {
+        PathBuf::from(s)
+    }
+    fn songs(s: &str) -> Vec<PathBuf> {
+        s.split_whitespace().map(p).collect()
+    }
+    const READY: Outcome = Outcome::Ready { pace: None };
+
+    #[test]
+    fn the_list_is_worked_through_in_order() {
+        let mut plan = Plan::default();
+        plan.start_batch(songs("a b a c"));
+        assert_eq!(plan.status().total, 3);
+        for (i, want) in ["a", "b", "c"].iter().enumerate() {
+            let j = plan.take().unwrap();
+            assert_eq!(j.path, p(want));
+            assert!(j.background);
+            assert!(plan.take().is_none(), "one at a time");
+            assert!(!plan.finish(READY));
+            assert_eq!(plan.status().done, i + 1);
+        }
+        assert!(!plan.active());
+        assert!(plan.take().is_none());
+    }
+
+    #[test]
+    fn stopping_drops_only_the_song_in_progress() {
+        let mut plan = Plan::default();
+        plan.start_batch(songs("a b c"));
+        plan.take().unwrap();
+        plan.finish(READY);
+        let b = plan.take().unwrap();
+        plan.stop_batch();
+        assert!(b.cancel.load(Ordering::Relaxed));
+        let s = plan.status();
+        assert!(!s.active && s.running.is_none() && s.waiting.is_empty());
+        assert_eq!(s.done, 1);
+        plan.finish(Outcome::Cancelled);
+        assert!(plan.take().is_none(), "a stopped list stays stopped");
+        // Pressing the button again picks up the rest.
+        plan.start_batch(songs("b c"));
+        let j = plan.take().unwrap();
+        assert_eq!(j.path, p("b"));
+        assert!(!j.cancel.load(Ordering::Relaxed));
+    }
+
+    #[test]
+    fn starting_again_before_the_stopped_build_has_ended() {
+        let mut plan = Plan::default();
+        plan.start_batch(songs("a b"));
+        plan.take().unwrap();
+        plan.stop_batch();
+        plan.start_batch(songs("a b"));
+        assert_eq!((plan.status().total, plan.status().waiting.len()), (2, 2));
+        plan.finish(Outcome::Cancelled);
+        assert_eq!(plan.status().waiting, songs("a b"), "not counted twice");
+        assert_eq!(plan.take().unwrap().path, p("a"));
+        plan.finish(READY);
+        plan.take().unwrap();
+        plan.finish(READY);
+        assert_eq!(plan.status().done, 2);
+        assert!(!plan.active());
+    }
+
+    #[test]
+    fn the_song_being_played_goes_first_and_the_list_carries_on() {
+        let mut plan = Plan::default();
+        plan.start_batch(songs("a b c"));
+        let a = plan.take().unwrap();
+        plan.want(&songs("x c"), &p("x"));
+        assert!(a.cancel.load(Ordering::Relaxed));
+        assert!(plan.building(&p("x")));
+        plan.finish(Outcome::Cancelled);
+        let x = plan.take().unwrap();
+        assert_eq!(x.path, p("x"));
+        assert!(!x.background);
+        assert!(plan.finish(READY));
+        // The next song is on the list too: built once, counted there.
+        assert_eq!(plan.take().unwrap().path, p("c"));
+        assert!(plan.finish(READY));
+        assert_eq!(plan.status().done, 1);
+        assert_eq!(plan.take().unwrap().path, p("a"));
+        plan.finish(READY);
+        assert_eq!(plan.take().unwrap().path, p("b"));
+        plan.finish(READY);
+        assert!(!plan.active());
+    }
+
+    #[test]
+    fn a_ready_song_playing_leaves_the_list_alone() {
+        let mut plan = Plan::default();
+        plan.start_batch(songs("a b"));
+        let a = plan.take().unwrap();
+        plan.want(&[], &p("x"));
+        plan.want(&songs("y"), &p("x")); // only the next song is missing
+        assert!(!a.cancel.load(Ordering::Relaxed));
+        plan.finish(READY);
+        assert_eq!(plan.take().unwrap().path, p("y"));
+    }
+
+    #[test]
+    fn stopping_keeps_a_song_someone_waits_for() {
+        let mut plan = Plan::default();
+        plan.start_batch(songs("a b"));
+        let a = plan.take().unwrap();
+        plan.want(&songs("a"), &p("a"));
+        plan.stop_batch();
+        assert!(!a.cancel.load(Ordering::Relaxed));
+        assert_eq!(plan.status().running, Some(p("a")));
+        assert!(plan.finish(READY));
+        assert!(plan.take().is_none());
+    }
+
+    #[test]
+    fn a_left_song_is_dropped_unless_its_on_the_list() {
+        let mut plan = Plan::default();
+        plan.want(&songs("x"), &p("x"));
+        let x = plan.take().unwrap();
+        plan.want(&[], &p("z"));
+        assert!(x.cancel.load(Ordering::Relaxed));
+        plan.finish(Outcome::Cancelled);
+        assert!(plan.take().is_none());
+
+        plan.want(&songs("x"), &p("x"));
+        let x = plan.take().unwrap();
+        plan.start_batch(songs("x a"));
+        assert_eq!(plan.status().waiting, songs("a"));
+        plan.want(&[], &p("z"));
+        assert!(!x.cancel.load(Ordering::Relaxed));
+        assert!(!plan.finish(READY));
+        assert_eq!(plan.status().done, 1);
+    }
+
+    #[test]
+    fn failures_are_skipped_but_a_full_disk_ends_it() {
+        let mut plan = Plan::default();
+        plan.start_batch(songs("a b c"));
+        plan.take().unwrap();
+        plan.finish(Outcome::Failed);
+        assert!(plan.active());
+        plan.take().unwrap();
+        plan.finish(Outcome::Fatal("disk full".into()));
+        let s = plan.status();
+        assert!(!s.active && s.waiting.is_empty());
+        assert_eq!((s.failed, s.problem.as_deref()), (1, Some("disk full")));
+        plan.start_batch(songs("b"));
+        assert_eq!(plan.status().problem, None);
+    }
+
+    #[test]
+    fn pausing_holds_the_list_but_not_the_player() {
+        let mut plan = Plan::default();
+        assert!(!plan.set_paused(true), "nothing to pause");
+        plan.start_batch(songs("a"));
+        assert!(plan.set_paused(true));
+        assert!(plan.take().is_none());
+        plan.want(&songs("x"), &p("x"));
+        assert_eq!(plan.take().unwrap().path, p("x"));
+        plan.finish(READY);
+        assert!(plan.active(), "still on hold");
+        assert!(plan.set_paused(false));
+        assert_eq!(plan.take().unwrap().path, p("a"));
+    }
+
+    #[test]
+    fn removed_songs_leave_the_list() {
+        let mut plan = Plan::default();
+        plan.start_batch(songs("a b c"));
+        let a = plan.take().unwrap();
+        plan.forget(&songs("a c").into_iter().collect());
+        assert!(a.cancel.load(Ordering::Relaxed));
+        assert_eq!((plan.status().total, plan.status().waiting), (1, songs("b")));
+        plan.finish(Outcome::Cancelled);
+        assert_eq!(plan.take().unwrap().path, p("b"));
+        plan.forget(&songs("b").into_iter().collect());
+        assert!(!plan.active());
+    }
+
+    #[test]
+    fn progress_only_climbs() {
+        let mut last = -1.0;
+        for stage in ["decode", "separate", "melody", "instrument"] {
+            for i in 0..=10 {
+                let v = overall(stage, i as f32 / 10.0);
+                assert!(v >= last, "{stage} {i}");
+                last = v;
+            }
+        }
+        assert_eq!(last, 1.0);
+    }
+
+    #[test]
+    fn file_keys_are_remembered_until_the_file_changes() {
+        let dir = std::env::temp_dir().join(format!("palmsong-keys-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let (song, index) = (dir.join("song"), dir.join("keys.bin"));
+        fs::write(&song, b"one").unwrap();
+        let keys = FileKeys::load(index.clone());
+        assert_eq!(keys.known(&song), None);
+        let k = keys.key(&song).unwrap();
+        assert_eq!(k, crate::cache::file_key(&song).unwrap());
+        let again = FileKeys::load(index);
+        assert_eq!(again.known(&song), Some(k.clone()));
+        fs::write(&song, b"three").unwrap();
+        assert_eq!(again.known(&song), None);
+        assert_ne!(again.key(&song).unwrap(), k);
+        assert!(again.key(&dir.join("missing")).is_err());
+        let _ = fs::remove_dir_all(dir);
+    }
+}

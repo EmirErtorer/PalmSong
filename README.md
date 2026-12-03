@@ -98,6 +98,15 @@ Song is the first mode on the Feel page, and the default for new installs.
 3. **The first play of each song prepares it:** the app separates the stems, tracks the voice and the instruments, finds the drum hits, and caches the result (the "song map"). The panel shows the progress. It takes about a third of the song's length on an M3 (70 s for a 4-minute song). Until it's ready, Song feels like Hybrid. After that it loads instantly, and switching songs cancels the preparation of the one you left.
 4. **Controls:** Focus (feel one layer alone, in both hands), Simple or Rich, the melody hand, the level of each layer, and how closely the melody follows the voice. Labels under the controller drawing say what each hand carries.
 
+**To skip the wait, prepare songs ahead of time:** in the Library, press **Prepare all**. It works through the list in the background while you play music or do something else.
+
+- Each song shows a percentage while it's being prepared, and a check mark once it's ready. The strip above the list shows how many are done and roughly how long is left.
+- **Stop** ends it at any moment. Songs that are ready stay ready; only the one in progress starts over next time.
+- Songs that are ready are skipped, also after a restart. Add a song later and the button says **Prepare 1 more**. With a search typed in, it prepares only the songs you see.
+- A song you play that isn't ready jumps the queue, and the list goes on after it.
+- On battery below 30% it waits until the Mac is charging. Plugged in, it keeps the Mac from going to sleep on its own while it works.
+- It takes about 35 to 40% of the music's length on an M3: around 2 and a half hours for 90 songs. Each prepared song takes 1 to 2 MB.
+
 In the Library, a click on a song plays it, and **+** makes it play next.
 
 To check a song without a controller:

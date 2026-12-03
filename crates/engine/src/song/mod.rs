@@ -430,6 +430,11 @@ impl SongCache {
         self.dir.join(format!("{key}.song.v{SONG_VERSION}.bin"))
     }
 
+    /// Whether a song is prepared, without reading its map.
+    pub fn has(&self, key: &str) -> bool {
+        self.path_for(key).is_file()
+    }
+
     pub fn load(&self, key: &str) -> Option<SongMap> {
         let bytes = fs::read(self.path_for(key)).ok()?;
         let m: SongMap = postcard::from_bytes(&bytes).ok()?;
@@ -585,7 +590,9 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("palmsong-song-cache-{}", std::process::id()));
         let c = SongCache::new(&dir);
         let m = map_with_bass(vec![1, 2, 3], 0.3);
+        assert!(!c.has("k"));
         c.store("k", &m).unwrap();
+        assert!(c.has("k") && !c.has("missing"));
         assert_eq!(c.load("k"), Some(m));
         assert_eq!(c.load("missing"), None);
         let _ = fs::remove_dir_all(dir);

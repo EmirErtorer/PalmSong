@@ -6,6 +6,7 @@ import { playTrack, toast, useStore } from "../lib/store";
 import type { Track } from "../lib/types";
 import { Cover } from "../components/Controls";
 import { IconFolder, IconPlay, IconPlus, IconX } from "../components/Icons";
+import { PrepareButton, PrepareMark, PrepareStrip, usePrepared } from "../components/Prepare";
 import { SongRow, matches } from "../components/SongPicker";
 import { pickFiles } from "./FeelView";
 
@@ -28,11 +29,11 @@ export function LibraryView() {
   const queueIndex = useStore((s) => s.queueIndex);
   const player = useStore((s) => s.player);
   const progress = useStore((s) => s.analysisProgress);
-  const songProgress = useStore((s) => s.songProgress);
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<SortKey>("added");
   const list = useMemo(() => sorted(library.filter((t) => matches(t, q)), sort), [library, q, sort]);
   const playable = list.filter((t) => !t.error);
+  const ready = usePrepared(library);
   const currentId = player?.track?.id;
   const playing = player?.state === "playing";
   const upNext = queueIndex != null ? queue.slice(queueIndex + 1) : queue;
@@ -48,27 +49,29 @@ export function LibraryView() {
   return (
     <div className="lib">
       <div className="col" style={{ minWidth: 0, gap: 16 }}>
-        <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap" }}>
+        <div className="col" style={{ gap: 12 }}>
           <div>
             <h1>Library</h1>
             <div className="muted" style={{ marginTop: 4 }}>
-              {library.length} {library.length === 1 ? "song" : "songs"} · click a song to play it
+              {library.length} {library.length === 1 ? "song" : "songs"}{ready > 0 && ` · ${ready} ready for Song mode`} · click a song to play it
               {library.some((t) => t.error) && ` · ${library.filter((t) => t.error).length} can't be played`}
             </div>
           </div>
           <div className="row">
-            <input className="search" placeholder="Search title, artist, album" value={q} onChange={(e) => setQ(e.target.value)} />
+            <input className="search" style={{ marginRight: "auto" }} placeholder="Search title, artist, album" value={q} onChange={(e) => setQ(e.target.value)} />
             <button className="btn" onClick={() => pickFiles(false)}>
               <IconPlus /> Files
             </button>
             <button className="btn" onClick={() => pickFiles(true)}>
               <IconFolder /> Folder
             </button>
+            <PrepareButton list={playable} filtered={!!q} />
             <button className="btn primary" disabled={!playable.length} onClick={() => playable[0] && playTrack(playable[0], playable)}>
               <IconPlay /> Play all
             </button>
           </div>
         </div>
+        <PrepareStrip />
         {library.length === 0 ? (
           <div className="card" style={{ padding: 40, textAlign: "center" }}>
             <h2>Your library is empty</h2>
@@ -84,11 +87,11 @@ export function LibraryView() {
               {head("artist", "Artist")}
               {head("album", "Album")}
               <span>Format</span>
+              <span title="Ready for Song mode without a wait">Song mode</span>
               {head("time", "Time", true)}
             </div>
             {list.map((t) => {
               const p = progress[t.path];
-              const sp = songProgress[t.path];
               const current = t.id === currentId;
               return (
                 <div
@@ -109,10 +112,6 @@ export function LibraryView() {
                     </div>
                     {t.error ? (
                       <div className="err-text ellipsis">{t.error}</div>
-                    ) : sp ? (
-                      <div className="faint ellipsis" style={{ fontSize: 11 }}>
-                        Preparing Song mode {Math.round(sp.progress * 100)}%
-                      </div>
                     ) : p != null ? (
                       <div className="faint ellipsis" style={{ fontSize: 11 }}>
                         Analysing {Math.round(p * 100)}%
@@ -122,6 +121,7 @@ export function LibraryView() {
                   <div className="ellipsis muted">{t.artist ?? "–"}</div>
                   <div className="ellipsis muted">{t.album ?? "–"}</div>
                   <div>{!t.error && <span className="badge">{formatBadge(t)}</span>}</div>
+                  {t.error ? <span /> : <PrepareMark path={t.path} />}
                   <div className="tabular muted row" style={{ justifyContent: "flex-end", gap: 2 }}>
                     {!t.error && (
                       <button

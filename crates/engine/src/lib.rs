@@ -14,6 +14,8 @@ pub mod lights;
 pub mod motion;
 pub mod palette;
 pub mod player;
+pub mod power;
+pub mod prepare;
 pub mod resample;
 pub mod session;
 pub mod song;

@@ -5,7 +5,7 @@ use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use crossbeam_channel::{Receiver, Sender};
 use parking_lot::{Condvar, Mutex};
@@ -17,6 +17,7 @@ use crate::device::{DeviceCmd, DeviceManager, DeviceStatus};
 use crate::feel::FeelParams;
 use crate::library::Track;
 use crate::player::{PlayState, Player};
+use crate::prepare::{FileKeys, Job, Outcome, Plan, PrepareStatus};
 use crate::song::{SongCache, SongMap};
 use crate::source::LocalFileSource;
 
@@ -42,7 +43,7 @@ pub enum EngineEvent {
         message: String,
     },
     /// Song map (stems + melody) build progress; stage is "decode",
-    /// "separate" or "melody".
+    /// "separate", "melody" or "instrument", progress is the whole song's.
     SongProgress {
         path: PathBuf,
         stage: String,
@@ -50,13 +51,45 @@ pub enum EngineEvent {
     },
     SongReady {
         path: PathBuf,
-        summary: SongSummary,
+        /// Missing for songs prepared in the background, which aren't loaded.
+        summary: Option<SongSummary>,
     },
     SongFailed {
         path: PathBuf,
         message: String,
     },
+    /// What's being prepared changed (a song began or ended, the background
+    /// list was started, stopped or held back).
+    Prepare {
+        status: PrepareStatus,
+    },
 }
+
+/// A song map was built but couldn't be written to disk.
+#[derive(Debug)]
+struct CannotSave {
+    why: std::io::Error,
+    map: Box<SongMap>,
+}
+
+impl std::fmt::Display for CannotSave {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "prepared songs can't be saved: {}", self.why)
+    }
+}
+
+impl std::error::Error for CannotSave {}
+
+#[derive(Debug)]
+struct NoModel;
+
+impl std::fmt::Display for NoModel {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("the stem separation model isn't downloaded yet")
+    }
+}
+
+impl std::error::Error for NoModel {}
 
 #[derive(Clone, Debug, Serialize)]
 pub struct SongSummary {
@@ -190,6 +223,20 @@ type Results = Arc<Mutex<HashMap<PathBuf, (Arc<Analysis>, bool)>>>;
 /// Finished song maps by file path, with whether they came from the cache.
 type Songs = Arc<Mutex<HashMap<PathBuf, (Arc<SongMap>, bool)>>>;
 
+/// Song maps to build: the plan, and the bell that wakes the builder.
+struct SongJobs {
+    plan: Mutex<Plan>,
+    cv: Condvar,
+}
+
+/// The song being played and the one after it, for the loader. Only the
+/// latest request counts.
+#[derive(Default)]
+struct SongRequest {
+    latest: Mutex<Option<(PathBuf, Option<PathBuf>)>>,
+    cv: Condvar,
+}
+
 struct AnalysisJobs {
     queue: Mutex<VecDeque<PathBuf>>,
     cv: Condvar,
@@ -207,10 +254,9 @@ pub struct Engine {
     events_rx: Receiver<EngineEvent>,
     songs: Songs,
     song_cache: Arc<SongCache>,
-    song_jobs: Arc<AnalysisJobs>,
-    song_running: Arc<Mutex<Option<PathBuf>>>,
-    /// Raised to stop the build that's running (the song was left).
-    song_cancel: Arc<std::sync::atomic::AtomicBool>,
+    file_keys: Arc<FileKeys>,
+    song_jobs: Arc<SongJobs>,
+    song_request: Arc<SongRequest>,
     /// A song held paused until its song map is ready; it starts by itself.
     song_autoplay: Mutex<Option<PathBuf>>,
     /// Folder holding the stem separation model.
@@ -227,6 +273,7 @@ impl Engine {
             player,
             device,
             song_cache: Arc::new(SongCache::new(cache_dir.clone())),
+            file_keys: Arc::new(FileKeys::load(cache_dir.join("file-keys.bin"))),
             cache: Arc::new(AnalysisCache::new(cache_dir)),
             queue: Arc::new(Mutex::new(QueueState::default())),
             results: Arc::new(Mutex::new(HashMap::new())),
@@ -238,12 +285,11 @@ impl Engine {
             events,
             events_rx,
             songs: Arc::new(Mutex::new(HashMap::new())),
-            song_jobs: Arc::new(AnalysisJobs {
-                queue: Mutex::new(VecDeque::new()),
+            song_jobs: Arc::new(SongJobs {
+                plan: Mutex::new(Plan::default()),
                 cv: Condvar::new(),
             }),
-            song_running: Arc::new(Mutex::new(None)),
-            song_cancel: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            song_request: Arc::new(SongRequest::default()),
             song_autoplay: Mutex::new(None),
             #[cfg(feature = "stems")]
             models_dir: crate::song::models::default_dir(),
@@ -251,7 +297,8 @@ impl Engine {
             models_dir: PathBuf::new(),
         });
         Engine::spawn_analysis_worker(&engine);
-        Engine::spawn_song_worker(&engine);
+        Engine::spawn_song_loader(&engine);
+        Engine::spawn_song_builder(&engine);
         Engine::spawn_watcher(&engine);
         Ok(engine)
     }
@@ -316,102 +363,264 @@ impl Engine {
             .expect("spawn analysis worker");
     }
 
-    /// Builds song maps (stem separation + melody) one at a time. Slow
-    /// (about a third of the song's length on an M3), so only the current
-    /// and next track are queued, and only while Song mode is on.
-    fn spawn_song_worker(this: &Arc<Engine>) {
+    /// Fetches the song maps the player wants. Prepared ones come straight
+    /// from disk, even while another song is being built; the rest go to the
+    /// builder.
+    fn spawn_song_loader(this: &Arc<Engine>) {
+        let weak = Arc::downgrade(this);
+        let request = this.song_request.clone();
+        std::thread::Builder::new()
+            .name("song-load".into())
+            .spawn(move || {
+                loop {
+                    let (current, next) = {
+                        let mut r = request.latest.lock();
+                        loop {
+                            if let Some(r) = r.take() {
+                                break r;
+                            }
+                            request.cv.wait_for(&mut r, Duration::from_millis(500));
+                            if weak.strong_count() == 0 {
+                                return;
+                            }
+                        }
+                    };
+                    let Some(eng) = weak.upgrade() else { return };
+                    let mut missing = Vec::new();
+                    for path in std::iter::once(current.clone()).chain(next) {
+                        if eng.song_for(&path).is_some() || missing.contains(&path) {
+                            continue;
+                        }
+                        let stored = eng.file_keys.key(&path).ok().and_then(|k| eng.song_cache.load(&k));
+                        match stored {
+                            Some(m) => eng.song_arrived(&path, m, true),
+                            // Build it (or say what's wrong with it).
+                            None => missing.push(path),
+                        }
+                    }
+                    // The song may have changed while reading: that request
+                    // is already waiting, and decides.
+                    let latest = request.latest.lock();
+                    if latest.is_none()
+                        && eng.player.params().mode == crate::feel::FeelMode::Song
+                        && eng.current_path().as_deref() == Some(current.as_path())
+                    {
+                        eng.song_jobs.plan.lock().want(&missing, &current);
+                        eng.song_jobs.cv.notify_one();
+                    }
+                    drop(latest);
+                    eng.send_prepare_status();
+                }
+            })
+            .expect("spawn song loader");
+    }
+
+    /// Builds song maps (stem separation + melody) one at a time: the song
+    /// being played and the next one in Song mode, then the background list.
+    /// Slow (about a third of the song's length on an M3).
+    fn spawn_song_builder(this: &Arc<Engine>) {
         let weak = Arc::downgrade(this);
         let jobs = this.song_jobs.clone();
         std::thread::Builder::new()
             .name("song-map".into())
             .spawn(move || {
+                let mut awake = None;
+                let mut power_checked: Option<Instant> = None;
                 loop {
-                    let path = {
-                        let mut q = jobs.queue.lock();
-                        while q.is_empty() {
-                            jobs.cv.wait_for(&mut q, Duration::from_millis(500));
-                            if weak.strong_count() == 0 {
-                                return;
+                    let active = jobs.plan.lock().active();
+                    if !active {
+                        (awake, power_checked) = (None, None);
+                    } else if power_checked.is_none_or(|t| t.elapsed() > Duration::from_secs(10)) {
+                        power_checked = Some(Instant::now());
+                        let low = crate::power::battery_low();
+                        let changed = jobs.plan.lock().set_paused(low);
+                        if awake.is_none() {
+                            awake = crate::power::KeepAwake::start();
+                        }
+                        if changed && let Some(eng) = weak.upgrade() {
+                            eng.send_prepare_status();
+                        }
+                    }
+                    let job = {
+                        let mut plan = jobs.plan.lock();
+                        match plan.take() {
+                            Some(j) => j,
+                            None => {
+                                jobs.cv.wait_for(&mut plan, Duration::from_millis(500));
+                                if weak.strong_count() == 0 {
+                                    return;
+                                }
+                                continue;
                             }
                         }
-                        q.pop_front().unwrap()
                     };
                     let Some(eng) = weak.upgrade() else { return };
-                    if eng.songs.lock().contains_key(&path) {
-                        continue;
-                    }
-                    eng.song_cancel.store(false, Ordering::Relaxed);
-                    *eng.song_running.lock() = Some(path.clone());
-                    let res = eng.load_or_build_song(&path);
-                    *eng.song_running.lock() = None;
-                    #[cfg(feature = "stems")]
-                    if res
-                        .as_ref()
-                        .err()
-                        .is_some_and(|e| e.downcast_ref::<crate::song::stems::Cancelled>().is_some())
-                    {
-                        // Left for another song; it'll be built when played again.
-                        continue;
-                    }
-                    match res {
-                        Ok((m, cached)) => {
-                            let summary = SongSummary::of(&m, cached);
-                            let m = Arc::new(m);
-                            eng.songs.lock().insert(path.clone(), (m.clone(), cached));
-                            if eng.current_path().as_deref() == Some(path.as_path()) {
-                                eng.player.set_song(Some(m));
-                            }
-                            eng.release_autoplay(&path);
-                            let _ = eng.events.send(EngineEvent::SongReady { path, summary });
-                        }
-                        Err(e) => {
-                            // Don't leave a held song stuck: play it anyway.
-                            eng.release_autoplay(&path);
-                            let _ = eng.events.send(EngineEvent::SongFailed {
-                                path,
-                                message: e.to_string(),
-                            });
-                        }
-                    }
+                    eng.send_prepare_status();
+                    eng.build_job(job);
+                    eng.send_prepare_status();
                 }
             })
-            .expect("spawn song worker");
+            .expect("spawn song builder");
     }
 
-    fn load_or_build_song(&self, path: &Path) -> anyhow::Result<(SongMap, bool)> {
-        let key = crate::cache::file_key(path)?;
-        if let Some(m) = self.song_cache.load(&key) {
-            return Ok((m, true));
+    fn build_job(&self, job: Job) {
+        let path = job.path.clone();
+        // A panic on one odd file must not end preparing for good.
+        let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.build_song(&job)))
+            .unwrap_or_else(|_| Err(anyhow::anyhow!("something in this file can't be handled")));
+        let finish = |o| self.song_jobs.plan.lock().finish(o);
+        match res {
+            Ok(built) => {
+                let pace = built
+                    .as_ref()
+                    .filter(|m| m.duration > 1.0)
+                    .map(|m| m.build_secs / m.duration as f32);
+                let wanted = finish(Outcome::Ready { pace });
+                // Background songs stay on disk until they're played.
+                if wanted || self.current_path().as_deref() == Some(path.as_path()) {
+                    let cached = built.is_none();
+                    let map = built.or_else(|| {
+                        let key = self.file_keys.key(&path).ok()?;
+                        self.song_cache.load(&key)
+                    });
+                    if let Some(m) = map {
+                        return self.song_arrived(&path, m, cached);
+                    }
+                    self.release_autoplay(&path);
+                }
+                let _ = self.events.send(EngineEvent::SongReady { path, summary: None });
+            }
+            #[cfg(feature = "stems")]
+            Err(e) if e.is::<crate::song::stems::Cancelled>() => {
+                finish(Outcome::Cancelled);
+            }
+            Err(e) => {
+                let message = e.to_string();
+                if let Some(CannotSave { map, .. }) = e.downcast_ref::<CannotSave>() {
+                    // The song itself is fine: use it now, but a long list
+                    // of songs that can't be kept would be wasted work.
+                    let wanted = finish(Outcome::Fatal(message));
+                    if wanted || self.current_path().as_deref() == Some(path.as_path()) {
+                        self.song_arrived(&path, (**map).clone(), false);
+                    }
+                    return;
+                }
+                if e.is::<NoModel>() {
+                    finish(Outcome::Fatal(message.clone()));
+                    if job.background {
+                        return;
+                    }
+                } else {
+                    finish(Outcome::Failed);
+                }
+                // Don't leave a held song stuck: play it anyway.
+                self.release_autoplay(&path);
+                let _ = self.events.send(EngineEvent::SongFailed { path, message });
+            }
+        }
+    }
+
+    /// Build a song's map and store it. None: it was stored already.
+    fn build_song(&self, job: &Job) -> anyhow::Result<Option<SongMap>> {
+        let path = &job.path;
+        let key = self.file_keys.key(path)?;
+        if self.song_cache.has(&key) && (job.background || self.song_cache.load(&key).is_some()) {
+            return Ok(None);
         }
         #[cfg(feature = "stems")]
         {
             use crate::song::models::{HTDEMUCS, installed};
             use crate::song::stems::{Backend, Separator};
-            let model = installed(&self.models_dir, &HTDEMUCS).ok_or_else(|| {
-                anyhow::anyhow!("the stem separation model isn't downloaded yet")
-            })?;
-            let mut sep = Separator::load(&model, Backend::Cpu)?;
-            sep.cancel = Some(self.song_cancel.clone());
-            let ev = self.events.clone();
-            let p2 = path.to_path_buf();
-            let mut last = 0.0f32;
+            let model = installed(&self.models_dir, &HTDEMUCS).ok_or(NoModel)?;
+            let mut sep = if job.background {
+                Separator::load_background(&model, Backend::Cpu)?
+            } else {
+                Separator::load(&model, Backend::Cpu)?
+            };
+            sep.cancel = Some(job.cancel.clone());
+            let mut last = -1.0f32;
             let m = crate::song::build(path, &mut sep, |stage, p| {
-                if (p - last).abs() > 0.02 || p >= 1.0 {
+                let p = crate::prepare::overall(stage, p);
+                if p - last >= 0.01 || p >= 1.0 {
                     last = p;
-                    let _ = ev.send(EngineEvent::SongProgress {
-                        path: p2.clone(),
+                    let _ = self.events.send(EngineEvent::SongProgress {
+                        path: path.clone(),
                         stage: stage.to_string(),
                         progress: p,
                     });
                 }
             })?;
-            if let Err(e) = self.song_cache.store(&key, &m) {
-                log::warn!("could not cache song map: {e}");
+            match self.song_cache.store(&key, &m) {
+                Ok(()) => Ok(Some(m)),
+                Err(why) => Err(CannotSave { why, map: Box::new(m) }.into()),
             }
-            Ok((m, false))
         }
         #[cfg(not(feature = "stems"))]
         anyhow::bail!("this build has no stem separation")
+    }
+
+    /// A song map for the player is here: keep it, use it, and start the
+    /// song if it was held.
+    fn song_arrived(&self, path: &Path, m: SongMap, cached: bool) {
+        let summary = SongSummary::of(&m, cached);
+        let m = Arc::new(m);
+        self.songs.lock().insert(path.to_path_buf(), (m.clone(), cached));
+        if self.current_path().as_deref() == Some(path) {
+            self.player.set_song(Some(m));
+        }
+        self.release_autoplay(path);
+        let _ = self.events.send(EngineEvent::SongReady {
+            path: path.to_path_buf(),
+            summary: Some(summary),
+        });
+    }
+
+    // ---- preparing many songs --------------------------------------------
+
+    /// Prepare these songs for Song mode in the background, skipping the
+    /// ones that are ready. While it runs, more can be added.
+    pub fn prepare_all(&self, paths: Vec<PathBuf>) {
+        let ready: std::collections::HashSet<PathBuf> = self.prepared(&paths).into_iter().collect();
+        self.song_jobs
+            .plan
+            .lock()
+            .start_batch(paths.into_iter().filter(|p| !ready.contains(p)));
+        self.song_jobs.cv.notify_one();
+        self.send_prepare_status();
+    }
+
+    /// Stop the background list. Finished songs stay prepared; only the one
+    /// in progress is dropped.
+    pub fn prepare_stop(&self) {
+        self.song_jobs.plan.lock().stop_batch();
+        self.send_prepare_status();
+    }
+
+    /// Songs removed from the library needn't be prepared any more.
+    pub fn prepare_forget(&self, paths: &std::collections::HashSet<PathBuf>) {
+        self.song_jobs.plan.lock().forget(paths);
+        self.send_prepare_status();
+    }
+
+    pub fn prepare_status(&self) -> PrepareStatus {
+        self.song_jobs.plan.lock().status()
+    }
+
+    fn send_prepare_status(&self) {
+        // Locked while sending, so that the last event is the latest state.
+        let plan = self.song_jobs.plan.lock();
+        let _ = self.events.send(EngineEvent::Prepare { status: plan.status() });
+    }
+
+    /// Which of these songs are prepared, as far as known without reading
+    /// whole files: a song is known once it was prepared, played or looked
+    /// at for "prepare all".
+    pub fn prepared(&self, paths: &[PathBuf]) -> Vec<PathBuf> {
+        paths
+            .iter()
+            .filter(|p| self.file_keys.known(p).is_some_and(|k| self.song_cache.has(&k)))
+            .cloned()
+            .collect()
     }
 
     /// Start the song that was held for its song map, if it's this one and
@@ -446,20 +655,6 @@ impl Engine {
         false
     }
 
-    fn song_soon(&self, path: &Path, front: bool) {
-        if self.songs.lock().contains_key(path) {
-            return;
-        }
-        let mut q = self.song_jobs.queue.lock();
-        q.retain(|p| p != path);
-        if front {
-            q.push_front(path.to_path_buf());
-        } else {
-            q.push_back(path.to_path_buf());
-        }
-        self.song_jobs.cv.notify_one();
-    }
-
     pub fn song_for(&self, path: &Path) -> Option<Arc<SongMap>> {
         self.songs.lock().get(path).map(|(m, _)| m.clone())
     }
@@ -478,25 +673,17 @@ impl Engine {
             (cur, next)
         };
         let Some(cur) = cur else { return };
-        // A build for a song that isn't playing any more gives way.
-        if self
-            .song_running
-            .lock()
-            .as_ref()
-            .is_some_and(|running| running != &cur)
-        {
-            self.song_cancel.store(true, Ordering::Relaxed);
-        }
         if let Some(m) = self.song_for(&cur) {
             self.player.set_song(Some(m));
         }
         if self.player.params().mode != crate::feel::FeelMode::Song {
+            // A song that isn't playing any more needn't be built.
+            *self.song_request.latest.lock() = None;
+            self.song_jobs.plan.lock().want(&[], &cur);
             return;
         }
-        self.song_soon(&cur, true);
-        if let Some(n) = next {
-            self.song_soon(&n, false);
-        }
+        *self.song_request.latest.lock() = Some((cur, next));
+        self.song_request.cv.notify_one();
     }
 
     /// Advances the queue when a track ends.
@@ -784,7 +971,7 @@ impl Engine {
         });
         let song_building = track
             .as_ref()
-            .is_some_and(|t| self.song_running.lock().as_deref() == Some(t.path.as_path()));
+            .is_some_and(|t| self.song_jobs.plan.lock().building(&t.path));
         let st = &sh.stats;
         PlayerStatus {
             state: self.player.state(),

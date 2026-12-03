@@ -10,6 +10,7 @@ import type {
   MeterFrame,
   ModelStatus,
   PlayerStatus,
+  PrepareStatus,
   Settings,
   TestRoute,
   Track,
@@ -37,6 +38,9 @@ export const api = {
   modelStatus: () => invoke<ModelStatus>("model_status"),
   modelDownload: () => invoke<void>("model_download"),
   songRetry: () => invoke<void>("song_retry"),
+  prepared: () => invoke<{ ready: string[]; status: PrepareStatus }>("prepared"),
+  prepareAll: (ids: string[]) => invoke<void>("prepare_all", { ids }),
+  prepareStop: () => invoke<void>("prepare_stop"),
   openMain: () => invoke<void>("open_main"),
   quit: () => invoke<void>("quit_app"),
 };

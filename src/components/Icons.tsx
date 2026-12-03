@@ -91,6 +91,11 @@ export const IconNote = (p: P) => (
     <circle cx="17.5" cy="16" r="2.5" />
   </svg>
 );
+export const IconCheck = (p: P) => (
+  <svg {...base(p)}>
+    <path d="m5 12.5 4.5 4.5L19 7.5" />
+  </svg>
+);
 export const IconX = (p: P) => (
   <svg {...base(p)}>
     <path d="m6 6 12 12M18 6 6 18" />

@@ -3,7 +3,7 @@
 // the app: main.tsx only imports it when Tauri is absent in a dev build.
 import { emit } from "@tauri-apps/api/event";
 import { mockConvertFileSrc, mockIPC, mockWindows } from "@tauri-apps/api/mocks";
-import type { DeviceStatus, PlayerStatus, Settings, Track } from "./types";
+import type { DeviceStatus, PlayerStatus, PrepareStatus, Settings, Track } from "./types";
 import { PRESETS } from "./types";
 
 const track = (i: number, title: string, artist: string, album: string, dur: number, codec = "flac", bits: number | null = 16): Track => ({
@@ -130,6 +130,31 @@ function simulateGame() {
   }, 16);
 }
 
+let prepare: PrepareStatus = { active: false, running: null, waiting: [], total: 0, done: 0, failed: 0, paused: false, problem: null, pace: null };
+const ready = [library[0].path];
+let prepareTimer: number | undefined;
+function simulatePrepare(paths: string[]) {
+  const set = (p: Partial<PrepareStatus>) => {
+    prepare = { ...prepare, ...p };
+    emit("engine-event", { type: "prepare", status: prepare });
+  };
+  clearInterval(prepareTimer);
+  if (!paths.length) return set({ active: false, running: null, waiting: [] });
+  set({ active: true, running: paths[0], waiting: paths.slice(1), total: paths.length, done: 0 });
+  let progress = 0;
+  prepareTimer = window.setInterval(() => {
+    progress += 0.02;
+    emit("engine-event", { type: "songProgress", path: prepare.running, stage: "separate", progress });
+    if (progress < 1) return;
+    progress = 0;
+    ready.push(prepare.running!);
+    emit("engine-event", { type: "songReady", path: prepare.running, summary: null });
+    const [running = null, ...waiting] = prepare.waiting;
+    set({ active: !!running, running, waiting, done: prepare.done + 1, pace: 0.35 });
+    if (!running) clearInterval(prepareTimer);
+  }, 120);
+}
+
 export function installMock() {
   mockWindows("main");
   mockConvertFileSrc("macos");
@@ -152,6 +177,16 @@ export function installMock() {
           return null;
         case "seek":
           position = a.secs as number;
+          return null;
+        case "model_status":
+          return { installed: true, sizeMb: 166, downloading: false, progress: 1, error: null };
+        case "prepared":
+          return { ready, status: prepare };
+        case "prepare_all":
+          simulatePrepare(library.filter((t) => (a.ids as string[]).includes(t.id)).map((t) => t.path));
+          return null;
+        case "prepare_stop":
+          simulatePrepare([]);
           return null;
         case "game_scores":
           return { medium: { score: 48250, accuracy: 0.91, grade: "A", maxCombo: 112, date: 0 } };

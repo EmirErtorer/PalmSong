@@ -321,7 +321,14 @@ impl InputState {
         if data.len() < INPUT_REPORT_USB_SIZE || data[0] != INPUT_REPORT_USB {
             return None;
         }
-        let d = &data[1..];
+        Self::parse_common(&data[1..])
+    }
+
+    /// The part that USB and Bluetooth share.
+    pub(crate) fn parse_common(d: &[u8]) -> Option<InputState> {
+        if d.len() < INPUT_REPORT_USB_SIZE - 1 {
+            return None;
+        }
         let b0 = d[7];
         let b1 = d[8];
         let b2 = d[9];

@@ -1,6 +1,7 @@
-//! DualSense support: report layouts, trigger effects and the USB HID
-//! transport. Audio haptics (USB audio channels 3/4) live in the engine.
+//! DualSense support: report layouts, trigger effects and the USB and
+//! Bluetooth HID transports. Audio haptics (USB audio channels 3/4) live in the engine.
 
+pub mod bt;
 pub mod protocol;
 pub mod transport;
 pub mod triggers;

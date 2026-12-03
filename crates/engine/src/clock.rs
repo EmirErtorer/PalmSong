@@ -22,6 +22,44 @@ pub fn now_ns() -> u64 {
     (t as u128 * n as u128 / d as u128) as u64
 }
 
+fn ticks(ns: u64) -> u64 {
+    let (n, d) = timebase();
+    (ns as u128 * d as u128 / n as u128) as u64
+}
+
+/// Sleep until the host clock reads `ns` (much more exact than a plain sleep
+/// on a real-time thread).
+pub fn sleep_until_ns(ns: u64) {
+    if now_ns() < ns {
+        // SAFETY: plain call; a deadline in the past returns at once.
+        unsafe { mach2::mach_time::mach_wait_until(ticks(ns)) };
+    }
+}
+
+/// Ask for real-time scheduling, for a thread that wakes every `period_ns`
+/// and works briefly. Without it wake-ups can be milliseconds late.
+pub fn make_thread_realtime(period_ns: u64) {
+    use mach2::thread_policy::*;
+    let mut p = thread_time_constraint_policy {
+        period: ticks(period_ns) as u32,
+        computation: ticks(500_000) as u32,
+        constraint: ticks(2_000_000) as u32,
+        preemptible: 1,
+    };
+    // SAFETY: the policy struct and its count match the flavour.
+    let r = unsafe {
+        thread_policy_set(
+            mach2::mach_init::mach_thread_self(),
+            THREAD_TIME_CONSTRAINT_POLICY,
+            (&raw mut p).cast(),
+            THREAD_TIME_CONSTRAINT_POLICY_COUNT,
+        )
+    };
+    if r != 0 {
+        log::warn!("no real-time scheduling ({r})");
+    }
+}
+
 /// An f32 stored in an AtomicU32.
 #[derive(Default, Debug)]
 pub struct AtomicF32(std::sync::atomic::AtomicU32);

@@ -1,6 +1,7 @@
 //! Audio engine: decoding, analysis, haptic DSP, playback and the controller link.
 
 pub mod analysis;
+pub mod bt;
 pub mod cache;
 pub mod clock;
 pub mod decode;

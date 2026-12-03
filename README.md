@@ -17,7 +17,7 @@ It plays MP3 (MPEG-1/2/2.5, CBR/VBR, gapless), FLAC (8–32-bit, any sample rate
 ## Requirements
 
 - macOS 13.4 or newer on Apple silicon. The code also builds for Intel; see the end of this file.
-- The controller connected with a **USB-C data cable**. Bluetooth has no audio channel, so it can't carry the HD haptics.
+- The controller connected with a **USB-C data cable**. The app doesn't use Bluetooth yet. There's an experiment, not yet tried on a real controller: see `doctor bt` below.
 - To build: Rust (stable), Node 20+ and pnpm. Xcode Command Line Tools are needed for the Tauri bundler.
 
 ## Run
@@ -50,6 +50,8 @@ cargo run -p doctor --release -- report
 | Command | What it does |
 | --- | --- |
 | `haptics all` | plays the test signals on the voice coils (`--path rumble` uses the fallback) |
+| `bt check`, `bt feel <path>` | tries HD haptics over Bluetooth: measures delay and gaps, then plays a piece of a song. Steps are in [TESTING.md](TESTING.md#12-bluetooth-experiment) |
+| `bt plan <path>` | without a controller: how many Bluetooth messages a song needs |
 | `blink` | cycles the lightbar colours |
 | `trigger feedback 6` | sets resistance on both triggers |
 | `input` | prints button and trigger input |

@@ -1,6 +1,6 @@
-# DualSense USB protocol notes
+# DualSense protocol notes
 
-Everything here is derived from three open-source implementations. Nothing is guessed; where sources disagree, the choice is noted.
+Everything here is derived from open-source implementations. Nothing is guessed; where sources disagree, the choice is noted.
 
 | Ref | Source |
 | --- | --- |
@@ -9,6 +9,8 @@ Everything here is derived from three open-source implementations. Nothing is gu
 | [DSC] | `dualsensectl` by nowrep, `main.c` (github.com/nowrep/dualsensectl, fetched 2026-10-16) |
 | [MLQ] | moonlight-qt PR #250 "render physical DualSense haptics on macOS" (github.com/qiin2333/moonlight-qt/pull/250) |
 | [KTY] | KytyPS5 PR #843 "play DualSense haptics from vibration audio ports" (github.com/KytyPS5/KytyPS5/pull/843) |
+| [SAX] | SAxense by Egor Vorontsov, MPL-2.0, https://apps.sdore.me/SAxense: the first to work out the Bluetooth voice coil report |
+| [DSD] | DS5Dongle by awalol, MIT (github.com/awalol/DS5Dongle) |
 
 The encoders live in `crates/dualsense/src/protocol.rs` and `triggers.rs`, and their unit tests check them against these tables.
 
@@ -94,7 +96,7 @@ Field names come from [LNX] and [DSC]. [SDL] `DS5EffectsState_t` has the same of
 ### Audio haptics (the HD path)
 
 * Over USB the controller is also a USB Audio Class device. macOS exposes it as "DualSense Wireless Controller" with **4 output channels at 48 kHz, 32-bit float**: channels 1–2 go to the headset/speaker and channels 3–4 to the left/right voice coils ([MLQ] log line: "DualSense Wireless Controller (48 kHz, 4 ch, 32-bit float)"). Windows and Linux show the same 4-channel layout ([KTY], PipeWire "Analog Surround 4.0").
-* The audio device does not exist over Bluetooth ([KTY]). Bluetooth haptics need a different, undocumented HID audio report, which is out of scope here.
+* The audio device does not exist over Bluetooth ([KTY]). Bluetooth haptics use a different HID report; see [Bluetooth](#bluetooth).
 * **Enabling it:** the voice coils play the audio stream unless rumble emulation is selected. SDL sets valid_flag0 bit 1 whenever it rumbles, with the comment "Disable audio haptics", and documents that "leaving emulated rumble bits off will restore audio haptics". To be safe we also send `valid_flag1.b1` (power-save control) with `power_save_control = 0`, which clears the haptics power-save bit (b2) and the haptics mute bit (b7) from [DSC], and we set attenuation to 0. This "audio haptics" report is sent on connect and re-sent every second, so anything that switches the controller to rumble (another app, the system game-controller service) is undone within a second.
 * Optional: the firmware haptic low-pass filter (`valid_flag1.b5` + `haptics_flags.b0`). Off by default; there's a switch on the Diagnostics page.
 
@@ -117,6 +119,32 @@ Mode byte plus 10 parameter bytes per trigger. Enable with `valid_flag0.b2` (rig
 
 Over USB the lightbar starts off. [LNX] `dualsense_reset_leds` sends `valid_flag2.b1` + `lightbar_setup = 0x02` (fade out) once before programming colours, and we do the same on connect.
 
-## Bluetooth (for a future transport)
+## Bluetooth
+
+**Status: built from other projects' findings, not yet tried on a controller from this Mac.** Only `doctor bt` uses it; the app is USB only. The code is in `crates/dualsense/src/bt.rs` and `crates/engine/src/bt.rs`. We used the facts below and no code from [SAX] or [DSD].
+
+### State and input
 
 Report 0x31, byte 1 = sequence number in the high nibble, byte 2 = tag 0x10, then the same 47-byte common block. The last 4 bytes are a CRC32 over `0xA2` + the report ([LNX], [SDL]).
+
+The short input reports a controller sends after connecting have no motion data. Reading feature report 0x05 switches it to the full input report 0x31, which is the USB layout moved one byte along ([LNX], [SDL]).
+
+### Voice coil samples
+
+Report 0x32, 142 bytes with the ID and the CRC ([SAX], [DSD]):
+
+| Byte | Value |
+| --- | --- |
+| 0 | 0x32 |
+| 1 | sequence number in the high nibble |
+| 2–3 | 0x91, 4: a settings block of 4 bytes follows |
+| 4 | 0x66 |
+| 5–6 | buffer setting, 16 to 127. DS5Dongle uses 48 |
+| 7 | frame counter |
+| 8–9 | 0x92 for one frame or 0xD2 for two, then 64: bytes per frame |
+| 10–137 | samples: left, right, left, right…, signed 8-bit |
+| 138–141 | CRC32 over `0xA2` + the report |
+
+* The rate is 3 kHz, so a frame is 32 samples per hand (10.67 ms). Everything up to about 1 kHz survives, and our signals end below that.
+* Two frames fill the report exactly. The report is the same size either way, so that halves the messages.
+* Report 0x33 (206 bytes) has room for two frames plus a block `0x90, 47` with the common state block. We use it so a light change doesn't need its own message. Whether the controller accepts the state block there is **untested**.

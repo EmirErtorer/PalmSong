@@ -13,6 +13,7 @@ use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use dualsense::{HidApi, OutputState, Transport, UsbHid, VibrationMode, triggers};
 use engine::testsignals::{RATE, TestSignal};
 
+mod bt_cmd;
 mod palette_cmd;
 mod song_cmds;
 mod song_render;
@@ -174,6 +175,11 @@ enum Cmd {
         #[arg(long, default_value_t = 5.0)]
         secs: f32,
     },
+    /// Vibration over Bluetooth: check (measure), feel, or plan (no controller).
+    Bt {
+        #[command(subcommand)]
+        action: bt_cmd::BtCmd,
+    },
     /// Print input reports (buttons, triggers, battery) for a few seconds.
     Input {
         #[arg(long, default_value_t = 5.0)]
@@ -241,6 +247,7 @@ fn main() -> Result<()> {
             );
             Ok(())
         }),
+        Cmd::Bt { action } => bt_cmd::run(action),
         Cmd::Input { secs } => input(secs),
         Cmd::Motion { secs } => motion(secs),
         Cmd::Model { action } => song_cmds::model(&action),

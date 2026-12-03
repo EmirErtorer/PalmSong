@@ -1,5 +1,4 @@
-//! Transport layer. Only USB HID is implemented; Bluetooth would add a second
-//! `Transport` that wraps the same `OutputState` in a 0x31 report with CRC.
+//! Transport layer: USB here, Bluetooth in `bt`.
 
 use std::ffi::CString;
 

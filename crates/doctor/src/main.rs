@@ -14,6 +14,7 @@ use dualsense::{HidApi, OutputState, Transport, UsbHid, VibrationMode, triggers}
 use engine::testsignals::{RATE, TestSignal};
 
 mod bt_cmd;
+mod bt_limits;
 mod palette_cmd;
 mod song_cmds;
 mod song_render;

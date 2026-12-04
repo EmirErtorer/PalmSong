@@ -4,7 +4,7 @@
 //! The signal of a song is known ahead of time, so it's sent early instead of
 //! fast: big packets, and a few of them waiting in the controller. That
 //! absorbs uneven delays, and the delay itself is made up for by starting
-//! earlier. Silence isn't sent at all.
+//! earlier. Long silence isn't sent at all.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -25,7 +25,7 @@ pub struct BtConfig {
 
 impl Default for BtConfig {
     fn default() -> Self {
-        BtConfig { frames: 2, lead: 2, buffer: 48 }
+        BtConfig { frames: 2, lead: 4, buffer: 48 }
     }
 }
 
@@ -36,6 +36,12 @@ impl BtConfig {
 
     pub fn block_ns(&self) -> i64 {
         self.block() as i64 * 1_000_000_000 / HAPTIC_RATE as i64
+    }
+
+    /// How long before a sound its first packet leaves: `stream` has to be
+    /// called at least this long before the first sample's time.
+    pub fn head_ns(&self) -> u64 {
+        ((RUN_UP_NS / self.block_ns() + 1) * self.block_ns() + self.lead_ns()) as u64
     }
 
     /// How long before a sample's time its packet leaves, at most.
@@ -101,11 +107,24 @@ pub struct Departure {
     pub block: i64,
 }
 
+/// Pauses up to this are sent as silence, so that the controller keeps
+/// playing and the timing of the next sound doesn't depend on a fresh start.
+const BRIDGE_NS: i64 = 1_000_000_000;
+/// Silence sent after the last sound. The controller only plays on while more
+/// comes in: with one block of silence the end of a short sound stayed inside
+/// it and came out in front of the next one.
+const TAIL_NS: i64 = 130_000_000;
+/// Silence before the first sound. A fresh start takes the controller 20 to 60
+/// ms longer than it needs once it's playing.
+const RUN_UP_NS: i64 = 300_000_000;
+
 /// When each packet leaves. Each stretch of sound starts with `lead` packets
-/// at once (silent ones, so they can't be late), then one per block. Pauses
-/// longer than that aren't sent.
+/// at once (silent ones, so they can't be late), then one per block.
 pub fn schedule(samples: &[[i8; 2]], cfg: &BtConfig) -> Vec<Departure> {
     let lead = cfg.lead.max(1) as i64;
+    let tail = TAIL_NS / cfg.block_ns() + 1;
+    let run_up = RUN_UP_NS / cfg.block_ns() + 1;
+    let bridge = (BRIDGE_NS / cfg.block_ns()).max(lead + run_up + tail);
     let sounds: Vec<i64> = samples
         .chunks(cfg.block())
         .enumerate()
@@ -115,12 +134,11 @@ pub fn schedule(samples: &[[i8; 2]], cfg: &BtConfig) -> Vec<Departure> {
     let mut out = Vec::new();
     let mut i = 0;
     while i < sounds.len() {
-        let first = sounds[i] - lead;
-        while i + 1 < sounds.len() && sounds[i + 1] - sounds[i] <= lead + 1 {
+        let first = sounds[i] - run_up - lead;
+        while i + 1 < sounds.len() && sounds[i + 1] - sounds[i] <= bridge {
             i += 1;
         }
-        // One silent block after the last, so the coils come to rest.
-        for block in first..=sounds[i] + 1 {
+        for block in first..=sounds[i] + tail {
             let wait = (block - first - lead + 1).max(0);
             out.push(Departure {
                 at_ns: (first + wait) * cfg.block_ns(),
@@ -143,6 +161,8 @@ pub struct SendLog {
     pub late_ns: Vec<u64>,
     /// Packets given up because their moment had passed.
     pub dropped: usize,
+    /// How late macOS woke this thread, in ns, when it really slept.
+    pub woke_ns: Vec<u64>,
 }
 
 /// Send `samples` so that the first one leaves in time for `start_ns` (host
@@ -159,6 +179,7 @@ pub fn stream<E>(
     mut write: impl FnMut(&[u8]) -> Result<(), E>,
 ) -> Result<SendLog, E> {
     clock::make_thread_realtime(cfg.block_ns() as u64);
+    let alarm = clock::Alarm::new();
     let silent = vec![[0i8; 2]; cfg.block()];
     let mut log = SendLog::default();
     for d in schedule(samples, cfg) {
@@ -166,9 +187,13 @@ pub fn stream<E>(
             break;
         }
         let due = start_ns.saturating_add_signed(d.at_ns);
-        clock::sleep_until_ns(due);
+        let slept = clock::now_ns() < due;
+        alarm.wait_until(due);
         let t0 = clock::now_ns();
         let late = t0.saturating_sub(due);
+        if slept {
+            log.woke_ns.push(late);
+        }
         // Sending it now would only push everything after it back.
         if late as i64 > cfg.lead_ns() {
             log.dropped += 1;
@@ -206,14 +231,14 @@ mod tests {
     const ONE: [i8; 2] = [1, 1];
 
     /// The controller as a simple model: packets wait in a queue, playing
-    /// starts with the first one, and an empty queue is a gap. Returns the
-    /// number of gaps once the sound has begun.
+    /// starts with the first one, and an empty queue is a gap, also in the
+    /// silent run-up: it would shift everything after it.
     fn gaps(d: &[Departure], cfg: &BtConfig, delay: impl Fn(usize) -> i64) -> usize {
         let (mut busy_until, mut last_arrival, mut last_block, mut gaps) = (i64::MIN, i64::MIN, i64::MIN, 0);
         for (i, p) in d.iter().enumerate() {
             let arrival = (p.at_ns + delay(i)).max(last_arrival);
             last_arrival = arrival;
-            if p.block > 0 && p.block == last_block + 1 && arrival > busy_until {
+            if p.block == last_block + 1 && arrival > busy_until {
                 gaps += 1;
             }
             busy_until = busy_until.max(arrival) + cfg.block_ns();
@@ -228,22 +253,28 @@ mod tests {
         let b = cfg.block_ns();
         let d = schedule(&[ONE; 64 * 3], &cfg);
         let t: Vec<_> = d.iter().map(|d| (d.block, d.at_ns / b)).collect();
-        assert_eq!(t, [(-2, -2), (-1, -2), (0, -1), (1, 0), (2, 1), (3, 2)]);
+        // 15 blocks of silence first, then every block leaves one ahead.
+        assert_eq!(t[..4], [(-17, -17), (-16, -17), (-15, -16), (-14, -15)]);
+        assert!(t.contains(&(0, -1)) && t.contains(&(3, 2)));
+        // Enough silence behind it to push the end out.
+        assert_eq!(t.last(), Some(&(9, 8)));
     }
 
     #[test]
-    fn silence_takes_no_radio_time() {
-        let cfg = BtConfig::default();
+    fn long_silence_takes_no_radio_time() {
+        let cfg = BtConfig { lead: 2, ..Default::default() };
         assert!(schedule(&[[0; 2]; 64 * 100], &cfg).is_empty());
         let mut s = vec![[0i8; 2]; 64 * 100];
         s[64 * 10] = ONE;
-        s[64 * 80] = ONE;
+        s[64 * 90] = ONE;
         let d = schedule(&s, &cfg);
-        // Twice: two ahead, the sound, one to come to rest.
-        assert_eq!(d.iter().map(|d| d.block).collect::<Vec<_>>(), [8, 9, 10, 11, 78, 79, 80, 81]);
-        // A short pause is bridged: stopping and starting would cost more.
-        s[64 * 13] = ONE;
-        assert_eq!(schedule(&s, &cfg).len(), 7 + 4);
+        // Twice: run-up and two ahead, the sound, the tail.
+        let want: Vec<i64> = (-7..=17).chain(73..=97).collect();
+        assert_eq!(d.iter().map(|d| d.block).collect::<Vec<_>>(), want);
+        // A short pause is sent.
+        s[64 * 40] = ONE;
+        s[64 * 60] = ONE;
+        assert_eq!(schedule(&s, &cfg).len(), 105);
     }
 
     #[test]
@@ -304,19 +335,19 @@ mod tests {
         let cfg = BtConfig { frames: 1, lead: 2, buffer: 48 };
         let s = vec![ONE; FRAME * 12];
         let mut seen: Vec<(u64, u8)> = Vec::new();
-        let start = clock::now_ns() + 60_000_000;
+        let start = clock::now_ns() + 400_000_000;
         let lights = [(5, OutputState { lightbar: Some((1, 2, 3)), ..Default::default() })];
         let log = stream(&s, &cfg, start, &mut Packets::default(), &lights, &AtomicBool::new(false), |r| {
             seen.push((clock::now_ns(), r[0]));
             Ok::<_, ()>(())
         })
         .unwrap();
-        assert_eq!((log.packets, log.dropped), (15, 0));
-        assert!(seen[0].0 >= start - 2 * cfg.block_ns() as u64);
+        assert_eq!((log.packets, log.dropped), (29 + 14 + 13, 0));
+        assert!(seen[0].0 >= start - cfg.head_ns());
         assert_eq!(seen.iter().filter(|s| s.1 == 0x33).count(), 1);
         // A link that stalls for 100 ms once.
         let mut n = 0;
-        let start = clock::now_ns() + 60_000_000;
+        let start = clock::now_ns() + 400_000_000;
         let log = stream(&s, &cfg, start, &mut Packets::default(), &[], &AtomicBool::new(false), |_| {
             n += 1;
             if n == 4 {

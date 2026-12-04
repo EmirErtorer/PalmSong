@@ -19,6 +19,7 @@ log.workspace = true
 rtrb = "0.4"
 arc-swap = "1"
 mach2 = "0.7"
+libc = "0.2"
 cpal.workspace = true
 crossbeam-channel.workspace = true
 parking_lot.workspace = true

@@ -1199,6 +1199,7 @@ dependencies = [
  "criterion",
  "crossbeam-channel",
  "dualsense",
+ "libc",
  "log",
  "mach2 0.7.0",
  "ort",

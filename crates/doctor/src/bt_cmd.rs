@@ -13,6 +13,7 @@ use anyhow::{Context, Result, bail};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use dualsense::bt::{self, BtHid, HAPTIC_RATE};
 use dualsense::{ControllerInfo, HidApi, Link, OutputState, Transport, VibrationMode, enumerate};
+use crate::bt_limits::GameMode;
 use engine::bt::{BtConfig, SendLog, encode, schedule, stream};
 use engine::clock::now_ns;
 use engine::feel::{FeelMode, FeelParams};
@@ -23,7 +24,14 @@ const MS: u64 = 1_000_000;
 pub enum BtCmd {
     /// Measure: does it arrive, how late, any gaps, which settings are best?
     /// Takes about a minute and a half. Leave the controller on a table.
-    Check,
+    Check {
+        /// Without Game Mode's full-screen window (a third gets lost)
+        #[arg(long)]
+        windowed: bool,
+    },
+    /// Find out how much the Mac can send, with and without Game Mode. About
+    /// 40 seconds. Leave the controller on a table.
+    Limits,
     /// Feel it: each hand, a sweep, then a piece of a song with the music.
     Feel {
         /// A song (without one, only the test vibrations)
@@ -46,6 +54,9 @@ pub enum BtCmd {
         /// Send this much earlier (ms) to make up for the delay
         #[arg(long)]
         delay_ms: Option<f64>,
+        /// Without Game Mode's full-screen window (a third gets lost)
+        #[arg(long)]
+        windowed: bool,
     },
     /// Without a controller: what would be sent for a song, and how much of
     /// the radio it takes.
@@ -60,14 +71,15 @@ pub enum BtCmd {
 
 pub fn run(cmd: BtCmd) -> Result<()> {
     match cmd {
-        BtCmd::Check => check(),
-        BtCmd::Feel { song, start, secs, volume, frames, lead, buffer, delay_ms } => {
+        BtCmd::Check { windowed } => check(windowed),
+        BtCmd::Limits => crate::bt_limits::run(),
+        BtCmd::Feel { song, start, secs, volume, frames, lead, buffer, delay_ms, windowed } => {
             let mut set = Settings::load();
             set.cfg.frames = frames.unwrap_or(set.cfg.frames).clamp(1, 2);
             set.cfg.lead = lead.unwrap_or(set.cfg.lead).clamp(1, 12);
             set.cfg.buffer = buffer.unwrap_or(set.cfg.buffer).clamp(16, 127);
             set.delay_ms = delay_ms.unwrap_or(set.delay_ms);
-            feel(song.as_deref(), start, secs, volume, &set)
+            feel(song.as_deref(), start, secs, volume, &set, windowed)
         }
         BtCmd::Plan { song, start, secs } => plan(&song, start, secs),
     }
@@ -119,7 +131,7 @@ fn name(c: &BtConfig) -> String {
 
 // ---- connection -----------------------------------------------------------
 
-fn find(api: &HidApi) -> Result<ControllerInfo> {
+pub(crate) fn find(api: &HidApi) -> Result<ControllerInfo> {
     let list = enumerate(api);
     if let Some(c) = list.iter().find(|c| c.link == Link::Bluetooth) {
         return Ok(c.clone());
@@ -135,7 +147,7 @@ fn find(api: &HidApi) -> Result<ControllerInfo> {
     bail!("no controller on Bluetooth")
 }
 
-fn setup() -> OutputState {
+pub(crate) fn setup() -> OutputState {
     OutputState {
         lightbar_setup_fade_out: true,
         lightbar: Some((0, 60, 200)),
@@ -147,21 +159,21 @@ fn setup() -> OutputState {
 
 /// One input report's motion, when it got here.
 #[derive(Clone, Copy, Debug)]
-struct Reading {
-    ns: u64,
+pub(crate) struct Reading {
+    pub ns: u64,
     /// The controller's own clock, in thirds of a microsecond.
     sensor: u32,
     accel: [f32; 3],
 }
 
-struct Recorder {
+pub(crate) struct Recorder {
     stop: Arc<AtomicBool>,
     thread: std::thread::JoinHandle<(Vec<Reading>, usize)>,
 }
 
 impl Recorder {
     /// Reads on a second handle, so that reading never holds up sending.
-    fn start(api: &HidApi, info: &ControllerInfo) -> Result<Recorder> {
+    pub fn start(api: &HidApi, info: &ControllerInfo) -> Result<Recorder> {
         let dev = BtHid::open(api, info)?;
         let stop = Arc::new(AtomicBool::new(false));
         let s = stop.clone();
@@ -186,7 +198,7 @@ impl Recorder {
         Ok(Recorder { stop, thread })
     }
 
-    fn finish(self) -> (Vec<Reading>, usize) {
+    pub fn finish(self) -> (Vec<Reading>, usize) {
         self.stop.store(true, Ordering::Relaxed);
         self.thread.join().unwrap_or_default()
     }
@@ -201,7 +213,7 @@ fn percentile(v: &mut [f64], p: f64) -> f64 {
 }
 
 /// How much the motion changed since the report before, at each report.
-fn shake(r: &[Reading]) -> Vec<f64> {
+pub(crate) fn shake(r: &[Reading]) -> Vec<f64> {
     let d = |a: &Reading, b: &Reading| (0..3).map(|i| (a.accel[i] - b.accel[i]).abs() as f64).sum();
     std::iter::once(0.0).chain(r.windows(2).map(|w| d(&w[0], &w[1]))).collect()
 }
@@ -229,13 +241,15 @@ fn delays(r: &[Reading], pulses: &[u64]) -> Vec<Option<f64>> {
 /// Gaps in a steady tone: moments when the shaking fades to under a third of
 /// its usual strength. Returns their number and total length in ms.
 fn gaps(r: &[Reading], from: u64, to: u64) -> Option<(usize, f64)> {
-    const WIN: u64 = 20 * MS;
     const STEP: u64 = 5 * MS;
     let s = shake(r);
+    // Four reports' worth: 30 ms in Game Mode, where they come every 7.5 ms.
+    let every = (r.last()?.ns - r.first()?.ns) / r.len() as u64;
+    let win = (4 * every).max(20 * MS);
     let mut level = Vec::new();
     let mut t = from;
-    while t + WIN <= to {
-        let w = r.partition_point(|x| x.ns < t)..r.partition_point(|x| x.ns < t + WIN);
+    while t + win <= to {
+        let w = r.partition_point(|x| x.ns < t)..r.partition_point(|x| x.ns < t + win);
         // Too few reports to tell: the radio lost input, not necessarily this.
         if w.len() >= 3 {
             level.push(s[w.clone()].iter().sum::<f64>() / w.len() as f64);
@@ -306,13 +320,14 @@ fn measuring_signal() -> (Vec<[i8; 2]>, Vec<usize>, usize) {
         pulses.push(at);
         at += rate / 2 + i * 37 % 64;
     }
-    tone(&mut s, at, TONE_SECS, 110.0, [0.5; 2]);
+    // 100 Hz stays clear of the motion reports' own rhythm (133 a second).
+    tone(&mut s, at, TONE_SECS, 100.0, [0.5; 2]);
     s.truncate((at + (TONE_SECS * rate as f64) as usize + 300).next_multiple_of(64));
     s.resize(s.len().next_multiple_of(64), [0; 2]);
     (s, pulses, at)
 }
 
-fn send(
+pub(crate) fn send(
     hid: &mut BtHid,
     samples: &[[i8; 2]],
     cfg: &BtConfig,
@@ -347,15 +362,22 @@ struct Outcome {
     log: SendLog,
 }
 
-fn check() -> Result<()> {
+fn check(windowed: bool) -> Result<()> {
     let api = HidApi::new().context("hidapi init")?;
     let info = find(&api)?;
     println!("Found {} on Bluetooth.", info.product.as_deref().unwrap_or("the controller"));
     let mut hid = BtHid::open(&api, &info)?;
     hid.full_reports().context("asking for motion sensor data")?;
     hid.send(&setup()).context("macOS refused the light and setup message")?;
-    println!("The light should be blue now. Put the controller on a table and leave it alone.\n");
+    println!("The light should be blue now. Put the controller on a table and leave it alone.");
+    if !windowed {
+        println!("A black full-screen window opens. Leave it in front; it closes by itself.");
+    }
+    println!();
     std::thread::sleep(Duration::from_millis(2500));
+    let _window = (!windowed)
+        .then(|| GameMode::on(110, "Measuring. Leave the controller on the table for a minute and a half."))
+        .transpose()?;
 
     // Ordinary rumble first: it proves that messages arrive and that the
     // sensors feel vibration, whatever happens with the new kind.
@@ -391,10 +413,10 @@ fn check() -> Result<()> {
     let (samples, pulses, tone_at) = measuring_signal();
     let mut results: Vec<Outcome> = Vec::new();
     let mut everything = r;
-    for cfg in [b(2, 2, 48), b(2, 1, 48), b(2, 3, 48), b(1, 3, 48), b(2, 2, 24)] {
+    for cfg in [b(2, 2, 48), b(2, 3, 48), b(2, 4, 48), b(2, 2, 32), b(2, 3, 32)] {
         let rec = Recorder::start(&api, &info)?;
         std::thread::sleep(Duration::from_millis(300));
-        let start = now_ns() + cfg.lead_ns() as u64 + 20 * MS;
+        let start = now_ns() + cfg.head_ns() + 20 * MS;
         let log = match send(&mut hid, &samples, &cfg, start, &[]) {
             Ok(l) => l,
             Err(e) => {
@@ -413,6 +435,9 @@ fn check() -> Result<()> {
         // Skip the tone's ends, which fade.
         let end = at(tone_at) + (TONE_SECS * 1e9) as u64;
         let g = gaps(&r, at(tone_at) + 250 * MS, end - 100 * MS);
+        if let Some(dir) = std::env::var_os("PALMSONG_BT_DUMP") {
+            dump(Path::new(&dir), &cfg, &r, start, &pulses)?;
+        }
         let o = Outcome { cfg, delay, spread, felt: d.len(), gaps: g, log };
         print_outcome(&o);
         results.push(o);
@@ -435,6 +460,20 @@ fn check() -> Result<()> {
     Ok(())
 }
 
+/// The raw motion data of one run, with times in ms from the first sample.
+fn dump(dir: &Path, c: &BtConfig, r: &[Reading], start: u64, pulses: &[usize]) -> Result<()> {
+    use std::fmt::Write;
+    let mut out = String::from("ms,x,y,z\n");
+    for p in pulses {
+        writeln!(out, "pulse,{},,", *p as f64 / 3.0)?;
+    }
+    for x in r {
+        let ms = (x.ns as f64 - start as f64) / MS as f64;
+        writeln!(out, "{ms:.2},{},{},{}", x.accel[0], x.accel[1], x.accel[2])?;
+    }
+    Ok(std::fs::write(dir.join(format!("bt-{}-{}-{}.csv", c.frames, c.lead, c.buffer)), out)?)
+}
+
 fn print_outcome(o: &Outcome) {
     let ms = |v: &[u64], p| percentile(&mut v.iter().map(|x| *x as f64 / MS as f64).collect::<Vec<_>>(), p);
     println!("  {}", name(&o.cfg));
@@ -448,7 +487,7 @@ fn print_outcome(o: &Outcome) {
         "    writing a message: {:.1} ms usually, {:.1} ms at worst; woke up {:.2} ms late at worst; {} dropped",
         ms(&o.log.write_ns, 0.5),
         ms(&o.log.write_ns, 1.0),
-        ms(&o.log.late_ns, 1.0),
+        ms(&o.log.woke_ns, 1.0),
         o.log.dropped
     );
 }
@@ -464,7 +503,7 @@ fn best(results: &[Outcome]) -> Option<&Outcome> {
 
 // ---- feel -----------------------------------------------------------------
 
-fn feel(song: Option<&Path>, start: f64, secs: f64, volume: f32, set: &Settings) -> Result<()> {
+fn feel(song: Option<&Path>, start: f64, secs: f64, volume: f32, set: &Settings, windowed: bool) -> Result<()> {
     // Everything slow comes before the countdown.
     let clip = song.map(|p| Clip::render(p, start, secs)).transpose()?;
     let api = HidApi::new().context("hidapi init")?;
@@ -473,6 +512,12 @@ fn feel(song: Option<&Path>, start: f64, secs: f64, volume: f32, set: &Settings)
     hid.send(&setup())?;
     println!("{}, sent {:.0} ms early. Hold the controller.", name(&set.cfg), set.delay_ms);
     std::thread::sleep(Duration::from_secs(3));
+    let _window = (!windowed)
+        .then(|| {
+            let text = "Three pulses in the LEFT hand, three in the RIGHT,\nthen a tone that rises for 4 seconds while the light turns green.\nThen the song.";
+            GameMode::on(30 + secs as u32, text)
+        })
+        .transpose()?;
 
     let rate = HAPTIC_RATE as usize;
     let mut s = vec![[0i8; 2]; 9 * rate];
@@ -490,7 +535,7 @@ fn feel(song: Option<&Path>, start: f64, secs: f64, volume: f32, set: &Settings)
     println!("The light turns green when the tone starts: that colour travels inside a vibration message.");
     let green = OutputState { lightbar: Some((0, 200, 60)), ..Default::default() };
     let block = (9 * rate / 2 / (set.cfg.frames * bt::FRAME)) as i64;
-    send(&mut hid, &s, &set.cfg, now_ns() + 200 * MS, &[(block, green)])?;
+    send(&mut hid, &s, &set.cfg, now_ns() + set.cfg.head_ns() + 50 * MS, &[(block, green)])?;
 
     if let Some(c) = clip {
         std::thread::sleep(Duration::from_millis(1500));

@@ -36,6 +36,53 @@ pub fn sleep_until_ns(ns: u64) {
     }
 }
 
+/// Waits that end on time even while another window is full screen. macOS
+/// then holds back the timers of programs behind it: an ordinary wait ends
+/// about 110 ms late (worst 200), in a real-time thread as well. A timer
+/// marked critical was never more than 0.2 ms late in the same test.
+pub struct Alarm(libc::c_int);
+
+impl Alarm {
+    pub fn new() -> Alarm {
+        // SAFETY: plain call. If it fails, `wait_until` falls back.
+        Alarm(unsafe { libc::kqueue() })
+    }
+
+    /// Wait until `ns` on the host clock. Returns at once if that's over.
+    pub fn wait_until(&self, ns: u64) {
+        while now_ns() < ns {
+            // SAFETY: all zeros is a valid event, and the queue and the
+            // pointers outlive the call.
+            let r = unsafe {
+                let mut timer: libc::kevent64_s = std::mem::zeroed();
+                timer.ident = 1;
+                timer.filter = libc::EVFILT_TIMER;
+                timer.flags = libc::EV_ADD | libc::EV_ONESHOT;
+                timer.fflags = libc::NOTE_ABSOLUTE | libc::NOTE_CRITICAL | libc::NOTE_MACHTIME;
+                timer.data = ticks(ns) as i64;
+                let mut fired = timer;
+                libc::kevent64(self.0, &timer, 1, &mut fired, 1, 0, std::ptr::null())
+            };
+            if r != 1 {
+                return sleep_until_ns(ns);
+            }
+        }
+    }
+}
+
+impl Default for Alarm {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Drop for Alarm {
+    fn drop(&mut self) {
+        // SAFETY: closes the queue this struct opened.
+        unsafe { libc::close(self.0) };
+    }
+}
+
 /// Ask for real-time scheduling, for a thread that wakes every `period_ns`
 /// and works briefly. Without it wake-ups can be milliseconds late.
 pub fn make_thread_realtime(period_ns: u64) {
@@ -151,6 +198,19 @@ impl MusicClock {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_alarm_never_ends_early() {
+        let a = Alarm::new();
+        for ms in [0, 1, 7, 20] {
+            let due = now_ns() + ms * 1_000_000;
+            a.wait_until(due);
+            let late = now_ns() - due;
+            // Generous: other tests run at the same time.
+            assert!(late < 100_000_000, "{late} ns late");
+        }
+        a.wait_until(0);
+    }
 
     #[test]
     fn clock_extrapolates_only_while_running() {

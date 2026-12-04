@@ -121,7 +121,7 @@ Over USB the lightbar starts off. [LNX] `dualsense_reset_leds` sends `valid_flag
 
 ## Bluetooth
 
-**Status: built from other projects' findings, not yet tried on a controller from this Mac.** Only `doctor bt` uses it; the app is USB only. The code is in `crates/dualsense/src/bt.rs` and `crates/engine/src/bt.rs`. We used the facts below and no code from [SAX] or [DSD].
+**Status: works from macOS in Game Mode, tried on one DualSense (firmware update 0x0630) and an M-series Mac with macOS 26.5.** Only `doctor bt` uses it; the app is USB only. The code is in `crates/dualsense/src/bt.rs` and `crates/engine/src/bt.rs`. We used the facts below and no code from [SAX] or [DSD].
 
 ### State and input
 
@@ -147,4 +147,21 @@ Report 0x32, 142 bytes with the ID and the CRC ([SAX], [DSD]):
 
 * The rate is 3 kHz, so a frame is 32 samples per hand (10.67 ms). Everything up to about 1 kHz survives, and our signals end below that.
 * Two frames fill the report exactly. The report is the same size either way, so that halves the messages.
-* Report 0x33 (206 bytes) has room for two frames plus a block `0x90, 47` with the common state block. We use it so a light change doesn't need its own message. Whether the controller accepts the state block there is **untested**.
+* Report 0x33 (206 bytes) has room for two frames plus a block `0x90, 47` with the common state block. We use it so a light change doesn't need its own message. The one sent so far didn't disturb the vibration. Whether its state block was used is not confirmed.
+* The controller only plays on while more comes in. If the messages stop right after a sound, its last part stays inside and comes out in front of the next sound. We send 130 ms of silence after a sound, and send pauses of up to a second as silence.
+* **Don't try other block layouts.** Two haptics blocks in one report 0x35 (334 bytes) were followed by a controller that ignored every button, with its light still on, until its reset button was pressed.
+
+### How much macOS lets through
+
+macOS talks to a Bluetooth controller at fixed moments (sniff mode). `log show --info --debug --predicate 'process == "bluetoothd"'` shows the interval and every report. Measured with `doctor bt limits`:
+
+| | Normal | Game Mode |
+| --- | --- | --- |
+| Interval in the log | 15 ms | not read; twice as many reports arrive |
+| Input reports per second | 62 | 128 to 130 |
+| 78-byte messages per second | 60 to 63 | 130 to 132 |
+| 142-byte messages per second | 32 to 33 | 64 |
+
+* These fit one packet of at most 83 bytes per moment: 78 bytes plus 5 of wrapping fill one, and 142 bytes take two. Bigger reports don't help: up to 526 bytes, it's always 4.3 to 5.3 kB per second.
+* The voice coil signal needs 47 messages of 142 bytes per second. So it works in Game Mode, and without it about a third gets lost.
+* Game Mode needs macOS 14, Apple silicon, an app with a games category and `LSSupportsGameMode`, and that app full screen and in front. `tools/gamemode` is a window that does only that.

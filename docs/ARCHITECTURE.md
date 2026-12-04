@@ -127,5 +127,5 @@ Focus routes one layer to both hands (Voice, Bass or Drums) for learning.
 ## Extension points
 
 - **Live capture:** implement `source::AudioSource` for a Core Audio process tap (`LiveTapSource`). `known_in_advance = false` means no pre-analysis (Subwoofer only). For game lookahead, delay its music output by N seconds and analyse the undelayed signal. The player needs no changes.
-- **Bluetooth:** `dualsense::bt` has the messages and `engine::bt` the sender, so far only used by `doctor bt`. The app would need a second haptic output next to the Core Audio one: it renders ahead by the measured delay instead of filling an audio callback. If the voice coil report turns out not to work from macOS, the rumble path does.
+- **Bluetooth:** `dualsense::bt` has the messages and `engine::bt` the sender, so far only used by `doctor bt`. The app would need a second haptic output next to the Core Audio one: it renders ahead by the measured delay instead of filling an audio callback. It also needs Game Mode, so a games category, `LSSupportsGameMode` and a full-screen window; in a normal window only the rumble path fits through.
 - **Other platforms:** cpal, hidapi and symphonia are cross-platform. The macOS-specific parts are `clock.rs` (mach time), the tray/panel code and the bundle config.

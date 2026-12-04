@@ -112,6 +112,16 @@ export const IconUsb = (p: P) => (
     <circle cx="12" cy="19" r="2" />
   </svg>
 );
+export const IconBluetooth = (p: P) => (
+  <svg {...base(p)}>
+    <path d="m7 7 10 10-5 4V3l5 4L7 17" />
+  </svg>
+);
+export const IconExpand = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" />
+  </svg>
+);
 export const IconBattery = (p: P & { level?: number }) => {
   const { level = 0, ...rest } = p;
   return (

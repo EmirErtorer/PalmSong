@@ -33,6 +33,7 @@ export const api = {
   setSettings: (settings: Settings) => invoke<void>("set_settings", { settings }),
   deviceTest: (signal: string, route: TestRoute) => invoke<void>("device_test", { signal, route }),
   deviceStopTest: () => invoke<void>("device_stop_test"),
+  fullScreen: (on: boolean) => invoke<void>("full_screen", { on }),
   deviceBlink: () => invoke<void>("device_blink"),
   diagnostics: () => invoke<Diagnostics>("diagnostics"),
   modelStatus: () => invoke<ModelStatus>("model_status"),

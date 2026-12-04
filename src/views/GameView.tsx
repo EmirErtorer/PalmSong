@@ -9,6 +9,7 @@ import { useStore } from "../lib/store";
 import type { Track } from "../lib/types";
 import { Cover } from "../components/Controls";
 import { Highway, LANE_LABELS, type HighwayHandle, type HwNote } from "../components/Highway";
+import { onBluetooth } from "../components/LinkStatus";
 import { IconGame, IconPause, IconPlay, IconX } from "../components/Icons";
 
 type Difficulty = "easy" | "medium" | "hard" | "expert";
@@ -110,7 +111,7 @@ export function GameCalibration({ compact = false }: { compact?: boolean }) {
           <button className={`btn ${feelDone ? "primary" : ""}`} disabled={!!running || !connected} onClick={() => start("audio")}>
             2 · Tap to what you hear
           </button>
-          {!connected && <span className="faint" style={{ fontSize: 12 }}>Plug in the controller: you tap its buttons.</span>}
+          {!connected && <span className="faint" style={{ fontSize: 12 }}>Connect the controller: you tap its buttons.</span>}
           {running && (
             <button className="btn" onClick={stop}>
               Stop
@@ -144,6 +145,7 @@ export function GameCalibration({ compact = false }: { compact?: boolean }) {
 function SongPicker({ onStart }: { onStart: (t: Track, d: Difficulty) => void }) {
   const library = useStore((s) => s.library);
   const calibrated = useStore((s) => s.settings?.game.calibrated ?? false);
+  const bluetooth = useStore((s) => onBluetooth(s.device));
   const tracks = useMemo(() => library.filter((t) => !t.error), [library]);
   const [sel, setSel] = useState<Track | null>(tracks[0] ?? null);
   const [diff, setDiff] = useState<Difficulty>("medium");
@@ -166,6 +168,11 @@ function SongPicker({ onStart }: { onStart: (t: Track, d: Difficulty) => void })
         </div>
         <input className="search" placeholder="Search songs" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
+      {bluetooth && (
+        <div className="notice">
+          Over Bluetooth you feel your own hits about 0.1 seconds late. Plug in the cable for Play along.
+        </div>
+      )}
       {!calibrated && <GameCalibration compact />}
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 340px", gap: 18 }}>
         <div className="card" style={{ padding: 8, maxHeight: "calc(100vh - 300px)", overflow: "auto" }}>

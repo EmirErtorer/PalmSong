@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ComponentType } from "react";
 import { api } from "./lib/api";
 import { getState, openPicker, useStore } from "./lib/store";
 import { DropTarget, NowPlayingBar, Toasts } from "./components/Chrome";
+import { linkDot, linkName, linkText } from "./components/LinkStatus";
 import { SongPicker } from "./components/SongPicker";
 import { IconBattery, IconGame, IconLibrary, IconPulse, IconSliders, IconTarget, IconWave } from "./components/Icons";
 import { CalibrateView } from "./views/CalibrateView";
@@ -27,15 +28,15 @@ const VIEWS: { id: ViewId; label: string; icon: ComponentType; view: ComponentTy
 function NavDevice() {
   const d = useStore((s) => s.device);
   return (
-    <div className="nav-device" title={d?.connected ? `${d.product ?? "Controller"} on USB` : "No controller"}>
-      <span className={`dot ${d?.haptic_stream ? "on" : d?.connected ? "warn" : ""}`} />
+    <div className="nav-device" title={d?.connected ? `${d.product ?? "Controller"} on ${linkName(d)}: ${linkText(d).toLowerCase()}` : "No controller"}>
+      <span className={linkDot(d)} />
       {d?.connected && d.battery != null ? (
         <span className="row" style={{ gap: 3 }}>
           <IconBattery level={d.battery} style={{ width: 18, height: 18 }} />
           {d.battery}%
         </span>
       ) : (
-        <span>{d?.bluetooth_only ? "BT" : "No pad"}</span>
+        <span>No pad</span>
       )}
     </div>
   );

@@ -6,6 +6,7 @@
 //! - `POST /eval?w=main` with a JavaScript function body runs it in that
 //!   window (it may `await` and `return` a value) and answers with the
 //!   value as JSON, or `{"error": ...}`.
+//! - `GET /show?w=main` and `/close?w=main` show and close it.
 //! - `GET /shot?w=main&out=/path.png` saves a screenshot of the window.
 //!
 //! Release builds don't contain this module at all.
@@ -166,6 +167,11 @@ fn handle(app: &AppHandle, mut stream: TcpStream) -> std::io::Result<()> {
             .unwrap_or(false);
         let body = format!("{{\"ok\":{ok},\"out\":{out:?},\"window\":{n}}}");
         return respond(&mut stream, "200 OK", &body);
+    }
+    if path.starts_with("/close") {
+        // Like the red button.
+        let _ = win.close();
+        return respond(&mut stream, "200 OK", r#"{"ok":true}"#);
     }
     if path.starts_with("/show") {
         let _ = win.show();

@@ -1,6 +1,6 @@
 # PalmSong
 
-Feel your music in your hands. This macOS app plays your local music files and turns them into haptics on a controller plugged in over USB: the voice-coil actuators, the adaptive triggers and the lightbar. Works with DualSense controllers.
+Feel your music in your hands. This macOS app plays your local music files and turns them into haptics on a controller, over a USB cable or Bluetooth: the voice-coil actuators, the adaptive triggers and the lightbar. Works with DualSense controllers.
 
 The goal is a music experience that Deaf and hard-of-hearing people can feel: the melody, the voice and the shape of a song, not only its bass. See the [deaf-first plan](docs/DEAF-FIRST-PLAN.md).
 
@@ -17,7 +17,9 @@ It plays MP3 (MPEG-1/2/2.5, CBR/VBR, gapless), FLAC (8–32-bit, any sample rate
 ## Requirements
 
 - macOS 13.4 or newer on Apple silicon. The code also builds for Intel; see the end of this file.
-- The controller connected with a **USB-C data cable**. The app doesn't use Bluetooth yet. HD haptics over Bluetooth work in a test, but only in macOS Game Mode: see `doctor bt` below.
+- The controller, connected in one of two ways:
+  - **USB-C data cable** (best): full haptics always.
+  - **Bluetooth**: full haptics while PalmSong is in full screen, simple rumble while it's in a window. Full haptics also need macOS 14 and Apple silicon. Over Bluetooth, Play along answers your button presses about 0.1 seconds late. [How to connect](#connecting-over-bluetooth).
 - To build: Rust (stable), Node 20+ and pnpm. Xcode Command Line Tools are needed for the Tauri bundler.
 
 ## Run
@@ -37,6 +39,17 @@ pnpm tauri build
 
 The first launch may show macOS's "Allow accessory to connect?" prompt for the controller. Click **Allow**. A locally built app opens normally. If you copy it to another Mac, right-click it and choose **Open**, or use System Settings → Privacy & Security → **Open Anyway**.
 
+### Connecting over Bluetooth
+
+1. Unplug the controller and make sure it's off.
+2. Hold **Create** (the small button left of the touchpad) and **PS** together until the light blinks fast.
+3. On the Mac, open **System Settings → Bluetooth** and click **Connect** next to **DualSense Wireless Controller**. Next time, pressing **PS** is enough.
+4. In PalmSong, click **Full screen** above the controller picture. macOS turns on Game Mode, and within a few seconds the stage says **Haptics live**.
+
+In a window it says **Simple rumble** instead. Plugging in the cable switches over by itself. Use the built app for this: Game Mode wasn't tried with `pnpm tauri dev`.
+
+Pairing with the Mac makes the controller forget the PS5. To go back, plug it into the PS5 with the cable and press **PS**.
+
 ## Hardware checks without the UI
 
 `doctor` is a command-line tool that proves each hardware path:
@@ -50,7 +63,7 @@ cargo run -p doctor --release -- report
 | Command | What it does |
 | --- | --- |
 | `haptics all` | plays the test signals on the voice coils (`--path rumble` uses the fallback) |
-| `bt check`, `bt feel <path>` | tries HD haptics over Bluetooth: measures delay and gaps, then plays a piece of a song. Steps are in [TESTING.md](TESTING.md#12-bluetooth-experiment) |
+| `bt check`, `bt feel <path>` | tries HD haptics over Bluetooth: measures delay and gaps, then plays a piece of a song. Steps are in [TESTING.md](TESTING.md#measuring-the-link) |
 | `bt limits` | how many Bluetooth messages get through, with and without Game Mode |
 | `bt plan <path>` | without a controller: how many Bluetooth messages a song needs |
 | `blink` | cycles the lightbar colours |
@@ -138,7 +151,7 @@ It's how the UI is tested end to end against the real engine without clicking by
 
 | Path | What |
 | --- | --- |
-| `crates/dualsense` | Controller protocol: report layouts, trigger effects, USB HID transport |
+| `crates/dualsense` | Controller protocol: report layouts, trigger effects, USB and Bluetooth HID transport |
 | `crates/engine` | Decoding, resampling, analysis, haptic DSP, playback, sync, device manager, game logic |
 | `crates/doctor` | Hardware check CLI |
 | `src-tauri` | The app shell: commands, menu-bar panel, settings, library, scores |

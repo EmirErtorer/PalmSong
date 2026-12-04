@@ -59,7 +59,8 @@ pub fn build(app: &AppHandle) -> tauri::Result<TrayIcon> {
             "open" => show_main(app),
             "toggle" => {
                 if let Some(st) = app.try_state::<crate::AppState>() {
-                    st.engine.toggle();
+                    let engine = st.engine.clone();
+                    std::thread::spawn(move || engine.toggle());
                 }
             }
             "quit" => app.exit(0),

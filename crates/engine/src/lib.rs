@@ -2,6 +2,7 @@
 
 pub mod analysis;
 pub mod bt;
+pub mod bt_out;
 pub mod cache;
 pub mod clock;
 pub mod decode;

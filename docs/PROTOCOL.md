@@ -121,7 +121,7 @@ Over USB the lightbar starts off. [LNX] `dualsense_reset_leds` sends `valid_flag
 
 ## Bluetooth
 
-**Status: works from macOS in Game Mode, tried on one DualSense (firmware update 0x0630) and an M-series Mac with macOS 26.5.** Only `doctor bt` uses it; the app is USB only. The code is in `crates/dualsense/src/bt.rs` and `crates/engine/src/bt.rs`. We used the facts below and no code from [SAX] or [DSD].
+**Status: works from macOS in Game Mode, tried on one DualSense (firmware update 0x0630) and an M-series Mac with macOS 26.5.** The code is in `crates/dualsense/src/bt.rs`, `crates/engine/src/bt.rs` and, for the app, `crates/engine/src/bt_out.rs`. We used the facts below and no code from [SAX] or [DSD].
 
 ### State and input
 

@@ -28,7 +28,7 @@ use crate::analysis::Analysis;
 use crate::song::SongMap;
 use crate::clock::{AtomicF32, AtomicF64, MusicClock, now_ns};
 use crate::dsp::{Fade, soft_clip};
-use crate::feel::{FeelEngine, FeelParams, FxKind};
+use crate::feel::{FeelEngine, FeelMeters, FeelParams, FxKind};
 use crate::resample::StreamResampler;
 use crate::source::AudioSource;
 
@@ -37,6 +37,9 @@ const MUSIC_RING_SECS: f32 = 0.5;
 const HAPTIC_RING_SECS: f32 = 3.0;
 const FIFO_FRAMES: usize = 8192;
 const BLOCK: usize = 512;
+/// Meters of a signal rendered further ahead than this wait until it's felt.
+const METERS_AHEAD_NS: u64 = 50_000_000;
+const LATER: usize = 32;
 
 #[repr(u8)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
@@ -372,6 +375,11 @@ pub struct HapticCore {
     integ: f64,
     /// False until the read head has been snapped to the music clock.
     locked: bool,
+    /// Ahead of the music by too much: silent until it has caught up.
+    holding: bool,
+    /// Levels that belong to a later moment, with that moment (host ns).
+    /// Bluetooth is rendered about 0.1 s ahead.
+    later: std::collections::VecDeque<(u64, FeelMeters)>,
     pub feel: FeelEngine,
     in_block: Box<[[f32; 2]]>,
     out_block: Box<[[f32; 2]]>,
@@ -395,6 +403,8 @@ impl HapticCore {
             h_pos: 0.0,
             integ: 0.0,
             locked: false,
+            holding: false,
+            later: std::collections::VecDeque::with_capacity(LATER),
             feel: FeelEngine::new(),
             in_block: vec![[0.0; 2]; BLOCK].into_boxed_slice(),
             out_block: vec![[0.0; 2]; BLOCK].into_boxed_slice(),
@@ -475,6 +485,8 @@ impl HapticCore {
             self.h_pos = 0.0;
             self.integ = 0.0;
             self.locked = false;
+            self.holding = false;
+            self.later.clear();
             self.feel.reset();
             self.feel.fade = Fade::new(HAPTIC_RATE as f32, 0.025);
             sh.haptic_silent.store(true, Ordering::Release);
@@ -503,6 +515,7 @@ impl HapticCore {
         if !playing && self.feel.fade.is_silent() {
             sh.haptic_silent.store(true, Ordering::Release);
             self.locked = false;
+            self.holding = false;
             self.decay_meters();
             return;
         }
@@ -512,18 +525,27 @@ impl HapticCore {
         let mut ratio = 1.0;
         if let Some(t) = sh.clock.time_at(playback_ns) {
             let desired = (t - base - offset) * rate;
+            // Not before the music runs: starting early would take seconds to
+            // work off at the small corrections below.
+            let running = sh.clock.read().is_some_and(|(_, _, r)| r);
+            if playing && !self.locked && (!running || desired < 0.0) {
+                self.decay_meters();
+                return;
+            }
             let err = desired - self.h_pos;
             sh.stats.sync_error_ms.set((err / rate * 1000.0) as f32);
-            if !self.locked || err.abs() > 0.08 * rate {
-                if self.locked {
+            if !self.locked || self.holding || err.abs() > 0.08 * rate {
+                if self.locked && !self.holding {
                     sh.stats.resyncs.fetch_add(1, Ordering::Relaxed);
                 }
                 self.integ = 0.0;
-                if err > 0.0 || desired < 0.0 || !self.locked {
+                if err >= 0.0 || desired < 0.0 || !self.locked {
                     self.h_pos = desired.max(0.0);
                     self.locked = true;
+                    self.holding = false;
                 } else {
                     // Haptics ahead of the music: hold until it catches up.
+                    self.holding = true;
                     self.decay_meters();
                     return;
                 }
@@ -587,8 +609,27 @@ impl HapticCore {
         if underrun {
             sh.stats.haptic_underruns.fetch_add(1, Ordering::Relaxed);
         }
-        let m = self.feel.meters();
-        let mt = &sh.meters;
+        self.show_meters(self.feel.meters(), playback_ns, now_ns());
+        sh.haptic_silent
+            .store(self.feel.fade.is_silent(), Ordering::Release);
+    }
+
+    /// Publish the levels when they're felt, not when they're rendered.
+    fn show_meters(&mut self, m: FeelMeters, at_ns: u64, now: u64) {
+        let mut m = Some(m);
+        if at_ns > now + METERS_AHEAD_NS {
+            if self.later.len() == LATER {
+                self.later.pop_front();
+            }
+            self.later.extend(m.take().map(|m| (at_ns, m)));
+            while self.later.front().is_some_and(|(at, _)| *at <= now) {
+                m = self.later.pop_front().map(|(_, m)| m);
+            }
+        } else {
+            self.later.clear();
+        }
+        let Some(m) = m else { return };
+        let mt = &self.shared.meters;
         mt.out_l.set(m.out_l);
         mt.out_r.set(m.out_r);
         mt.sub.set(m.sub);
@@ -599,11 +640,10 @@ impl HapticCore {
         mt.drums.set(m.drums);
         mt.limiter_db.set(m.limiter_db);
         mt.auto_gain_db.set(m.auto_gain_db);
-        sh.haptic_silent
-            .store(self.feel.fade.is_silent(), Ordering::Release);
     }
 
-    fn decay_meters(&self) {
+    fn decay_meters(&mut self) {
+        self.later.clear();
         let m = &self.shared.meters;
         for a in [&m.out_l, &m.out_r, &m.sub, &m.bass, &m.kick, &m.voice, &m.instrument, &m.drums] {
             a.set(a.get() * 0.85);
@@ -983,9 +1023,53 @@ impl Drop for Player {
     }
 }
 
+/// A haptic core without any devices or song.
+#[cfg(test)]
+pub(crate) fn test_core() -> (Arc<Shared>, HapticCoreHandle) {
+    let shared = Arc::new(Shared::new());
+    let (_, hc) = RingBuffer::<f32>::new(1024);
+    let core = HapticCore::new(hc, shared.clone());
+    (shared, Arc::new(parking_lot::Mutex::new(core)))
+}
+
+/// A song as if it had started to play at host time `start_ns`.
+#[cfg(test)]
+pub(crate) fn test_playing(song: &[f32], start_ns: u64) -> (Arc<Shared>, HapticCoreHandle) {
+    let shared = Arc::new(Shared::new());
+    let (mut hp, hc) = RingBuffer::<f32>::new(song.len() * 2);
+    song.iter().flat_map(|s| [*s, *s]).for_each(|s| hp.push(s).unwrap());
+    let mut core = HapticCore::new(hc, shared.clone());
+    core.my_gen = shared.generation.load(Ordering::Relaxed);
+    shared.eof.store(true, Ordering::Relaxed);
+    shared.clock.publish(0.0, start_ns, true);
+    shared.set_state(PlayState::Playing);
+    (shared, Arc::new(parking_lot::Mutex::new(core)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn levels_wait_until_they_are_felt() {
+        let (shared, core) = test_core();
+        let mut c = core.lock();
+        let m = |v| FeelMeters { out_l: v, ..Default::default() };
+        let ms = |t: u64| t * 1_000_000;
+        // Bluetooth: rendered 100 ms ahead, every 21 ms.
+        for i in 1..=4 {
+            c.show_meters(m(i as f32), ms(100 + 21 * i), ms(21 * i));
+        }
+        assert_eq!(shared.meters.out_l.get(), 0.0);
+        c.show_meters(m(5.0), ms(205), ms(125));
+        assert_eq!(shared.meters.out_l.get(), 1.0);
+        c.show_meters(m(6.0), ms(226), ms(170));
+        assert_eq!(shared.meters.out_l.get(), 3.0);
+        // The cable: at once, and nothing old comes back.
+        c.show_meters(m(9.0), ms(190), ms(180));
+        assert_eq!(shared.meters.out_l.get(), 9.0);
+        assert!(c.later.is_empty());
+    }
 
     /// A synthetic source: one pulse per second at 44.1 kHz.
     struct Pulses {

@@ -124,6 +124,32 @@ impl OutputState {
         }
     }
 
+    /// Add what a newer state changes, for sending both as one message. Of two
+    /// rumble levels the stronger one counts, so that a short kick between two
+    /// messages isn't lost.
+    pub fn merge(&mut self, newer: &OutputState) {
+        use VibrationMode::Rumble;
+        self.vibration = match (self.vibration, newer.vibration) {
+            (Some(Rumble { left: a, right: b, .. }), Some(Rumble { left, right, v2 })) => Some(Rumble {
+                left: left.max(a),
+                right: right.max(b),
+                v2,
+            }),
+            (old, new) => new.or(old),
+        };
+        self.haptics_power |= newer.haptics_power;
+        self.lightbar_setup_fade_out |= newer.lightbar_setup_fade_out;
+        self.haptic_low_pass = newer.haptic_low_pass.or(self.haptic_low_pass);
+        self.attenuation = newer.attenuation.or(self.attenuation);
+        self.lightbar = newer.lightbar.or(self.lightbar);
+        self.player_leds = newer.player_leds.or(self.player_leds);
+        self.led_brightness = newer.led_brightness.or(self.led_brightness);
+        self.left_trigger = newer.left_trigger.or(self.left_trigger);
+        self.right_trigger = newer.right_trigger.or(self.right_trigger);
+        self.mute_led = newer.mute_led.or(self.mute_led);
+        self.speaker = newer.speaker.or(self.speaker);
+    }
+
     /// Build the 47 byte common block.
     pub fn common_block(&self) -> [u8; 47] {
         let mut c = [0u8; 47];
@@ -386,6 +412,26 @@ impl InputState {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn merging_keeps_the_newest_and_the_strongest() {
+        let rumble = |left, right| OutputState {
+            vibration: Some(VibrationMode::Rumble { left, right, v2: true }),
+            ..Default::default()
+        };
+        let mut s = rumble(200, 10);
+        s.lightbar = Some((1, 1, 1));
+        s.player_leds = Some(3);
+        s.merge(&OutputState { lightbar: Some((2, 2, 2)), ..rumble(50, 30) });
+        assert_eq!(s.vibration, rumble(200, 30).vibration);
+        assert_eq!((s.lightbar, s.player_leds), (Some((2, 2, 2)), Some(3)));
+        // Handing the coils back ends the rumble.
+        s.merge(&OutputState::audio_haptics());
+        assert_eq!(s.vibration, Some(VibrationMode::Audio));
+        assert!(s.haptics_power);
+        s.merge(&rumble(0, 0));
+        assert_eq!(s.vibration, rumble(0, 0).vibration);
+    }
 
     #[test]
     fn audio_haptics_report_has_no_rumble_bits() {

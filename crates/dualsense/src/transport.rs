@@ -16,7 +16,7 @@ pub enum Error {
     Hid(#[from] hidapi::HidError),
     #[error("no controller found")]
     NotFound,
-    #[error("controller is connected over Bluetooth; haptics need a USB cable")]
+    #[error("controller is connected over Bluetooth; this needs a USB cable")]
     Bluetooth,
     #[error("short write ({0} bytes)")]
     ShortWrite(usize),
@@ -78,6 +78,48 @@ pub fn enumerate(api: &HidApi) -> Vec<ControllerInfo> {
     out
 }
 
+pub(crate) fn feature(dev: &HidDevice, id: u8, len: usize) -> Result<Vec<u8>> {
+    let mut buf = vec![0u8; len];
+    buf[0] = id;
+    let n = dev.get_feature_report(&mut buf)?;
+    buf.truncate(n);
+    Ok(buf)
+}
+
+pub(crate) fn motion_calibration(dev: &HidDevice) -> crate::MotionCalibration {
+    feature(dev, crate::motion::FEATURE_CALIBRATION, crate::motion::FEATURE_CALIBRATION_LEN)
+        .ok()
+        .and_then(|b| crate::MotionCalibration::parse(&b))
+        .unwrap_or_default()
+}
+
+/// Firmware info (feature 0x20), offsets from Linux `dualsense_get_firmware_info`.
+pub(crate) fn firmware(dev: &HidDevice) -> Result<FirmwareInfo> {
+    let d = feature(dev, FEATURE_FIRMWARE_INFO, 64)?;
+    let text = |r: std::ops::Range<usize>| {
+        d.get(r)
+            .map(|b| {
+                String::from_utf8_lossy(b)
+                    .trim_end_matches('\0')
+                    .to_string()
+            })
+            .unwrap_or_default()
+    };
+    let u16_at = |i: usize| {
+        d.get(i..i + 2)
+            .map(|b| u16::from_le_bytes([b[0], b[1]]))
+            .unwrap_or(0)
+    };
+    Ok(FirmwareInfo {
+        build_date: text(1..12),
+        build_time: text(12..20),
+        hardware: u16_at(24) as u32 | ((u16_at(26) as u32) << 16),
+        firmware_version: u16_at(28) as u32 | ((u16_at(30) as u32) << 16),
+        update_version: u16_at(44),
+        raw_len: d.len(),
+    })
+}
+
 /// A DualSense opened over USB HID.
 pub struct UsbHid {
     dev: HidDevice,
@@ -116,47 +158,17 @@ impl UsbHid {
     }
 
     pub fn feature(&self, id: u8, len: usize) -> Result<Vec<u8>> {
-        let mut buf = vec![0u8; len];
-        buf[0] = id;
-        let n = self.dev.get_feature_report(&mut buf)?;
-        buf.truncate(n);
-        Ok(buf)
+        feature(&self.dev, id, len)
     }
 
     /// Motion sensor calibration (feature 0x05), or typical values if the
     /// report can't be read or makes no sense.
     pub fn motion_calibration(&self) -> crate::MotionCalibration {
-        self.feature(crate::motion::FEATURE_CALIBRATION, crate::motion::FEATURE_CALIBRATION_LEN)
-            .ok()
-            .and_then(|b| crate::MotionCalibration::parse(&b))
-            .unwrap_or_default()
+        motion_calibration(&self.dev)
     }
 
-    /// Firmware info (feature 0x20), offsets from Linux `dualsense_get_firmware_info`.
     pub fn firmware(&self) -> Result<FirmwareInfo> {
-        let d = self.feature(FEATURE_FIRMWARE_INFO, 64)?;
-        let text = |r: std::ops::Range<usize>| {
-            d.get(r)
-                .map(|b| {
-                    String::from_utf8_lossy(b)
-                        .trim_end_matches('\0')
-                        .to_string()
-                })
-                .unwrap_or_default()
-        };
-        let u16_at = |i: usize| {
-            d.get(i..i + 2)
-                .map(|b| u16::from_le_bytes([b[0], b[1]]))
-                .unwrap_or(0)
-        };
-        Ok(FirmwareInfo {
-            build_date: text(1..12),
-            build_time: text(12..20),
-            hardware: u16_at(24) as u32 | ((u16_at(26) as u32) << 16),
-            firmware_version: u16_at(28) as u32 | ((u16_at(30) as u32) << 16),
-            update_version: u16_at(44),
-            raw_len: d.len(),
-        })
+        firmware(&self.dev)
     }
 
     /// The body colour from the factory serial, when the firmware is new

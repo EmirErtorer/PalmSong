@@ -9,7 +9,8 @@ import { connect, updateParams, updateSettings, useStore } from "./lib/store";
 import { PRESETS, matchPreset, type Preset, type SongFocus } from "./lib/types";
 import { SONG_DEFAULTS } from "./views/SongControls";
 import { Cover, Segmented, Slider, Toggle } from "./components/Controls";
-import { IconBattery, IconLibrary, IconNext, IconPause, IconPlay, IconPrev, IconUsb } from "./components/Icons";
+import { IconBattery, IconBluetooth, IconLibrary, IconNext, IconPause, IconPlay, IconPrev, IconUsb } from "./components/Icons";
+import { linkDot, linkName, linkText, onBluetooth } from "./components/LinkStatus";
 import { SeekBar } from "./components/Chrome";
 import { LRMeter } from "./components/Visualizer";
 import { followTheme } from "./lib/theme";
@@ -109,10 +110,11 @@ function Panel() {
       </div>
       <div className="panel-foot">
         <div className="row" style={{ gap: 6, color: "var(--text-2)", fontSize: 12 }}>
-          <span className={`dot ${device?.haptic_stream ? "on" : device?.connected ? "warn" : ""}`} />
+          <span className={linkDot(device)} title={linkText(device)} />
           {device?.connected ? (
             <>
-              <IconUsb style={{ width: 14, height: 14 }} /> USB
+              {onBluetooth(device) ? <IconBluetooth style={{ width: 14, height: 14 }} /> : <IconUsb style={{ width: 14, height: 14 }} />}
+              {linkName(device)}
               <IconBattery level={device.battery ?? 0} style={{ width: 18, height: 18, marginLeft: 6 }} />
               {device.battery ?? "–"}%
             </>

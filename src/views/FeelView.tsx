@@ -8,6 +8,7 @@ import { PRESETS, matchPreset, type FeelMode, type Hand, type Preset } from "../
 import { Controller3D } from "../components/Controller3D";
 import { Segmented, Slider, Toggle, useFrame } from "../components/Controls";
 import { IconFolder, IconLibrary, IconPlus } from "../components/Icons";
+import { BluetoothHint, linkDot, linkName, linkText } from "../components/LinkStatus";
 import { Visualizer } from "../components/Visualizer";
 import { SongControls } from "./SongControls";
 
@@ -71,20 +72,12 @@ function Readouts() {
       </div>
       <div className="readout" style={{ alignItems: "flex-end" }}>
         <div className="row" style={{ gap: 6 }}>
-          <span className={`dot ${device?.haptic_stream ? "on" : device?.connected ? "warn" : ""}`} />
-          <span style={{ fontWeight: 600 }}>
-            {device?.haptic_stream
-              ? "Haptics live"
-              : device?.connected
-                ? device.path === "rumble"
-                  ? "Rumble mode"
-                  : "Connecting audio…"
-                : device?.bluetooth_only
-                  ? "Bluetooth: plug in USB"
-                  : "No controller"}
-          </span>
+          <span className={linkDot(device)} />
+          <span style={{ fontWeight: 600 }}>{linkText(device)}</span>
         </div>
-        <div className="readout-label">{device?.connected ? `USB · ${device.battery ?? "–"}%` : "Plug in with a USB-C data cable"}</div>
+        <div className="readout-label">
+          {device?.connected ? `${linkName(device)} · ${device.battery ?? "–"}%` : "Connect it with a USB-C cable or Bluetooth"}
+        </div>
       </div>
     </div>
   );
@@ -324,6 +317,7 @@ export function FeelView() {
             onChange={(m) => updateParams((p) => ({ ...p, mode: m }))}
           />
         </div>
+        <BluetoothHint />
         <div className="stage">
           <div className="stage-controller">
             <Readouts />

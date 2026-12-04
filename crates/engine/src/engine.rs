@@ -825,7 +825,16 @@ impl Engine {
             });
             return;
         }
-        match LocalFileSource::open_range(&track.path, track.start, track.end) {
+        let opened = LocalFileSource::open_range(&track.path, track.start, track.end);
+        // Opening can take long (macOS asking for permission, a sleeping
+        // disk), and another song may have been picked by then.
+        {
+            let q = self.queue.lock();
+            if q.index != Some(index) || q.tracks.get(index).is_none_or(|t| t.id != track.id) {
+                return;
+            }
+        }
+        match opened {
             Ok(src) => {
                 let wait = self.should_wait_for_song(&track.path);
                 *self.song_autoplay.lock() = wait.then(|| track.path.clone());

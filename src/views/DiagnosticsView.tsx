@@ -3,6 +3,7 @@ import { api } from "../lib/api";
 import { updateSettings, useStore } from "../lib/store";
 import type { Diagnostics, TestRoute } from "../lib/types";
 import { Segmented, Toggle } from "../components/Controls";
+import { linkName, needsFullScreen, onBluetooth } from "../components/LinkStatus";
 import { IconBolt, IconLight, IconPulse, IconRefresh, IconWave } from "../components/Icons";
 
 const TESTS = [
@@ -23,6 +24,7 @@ export function DiagnosticsView() {
   useEffect(() => {
     refresh();
   }, []);
+  const bluetooth = onBluetooth(device);
   const st = player?.stats;
   if (!settings) return null;
 
@@ -44,7 +46,7 @@ export function DiagnosticsView() {
         <div className="card">
           <div className="card-head">
             <h3>Controller</h3>
-            <span className={`badge ${device?.connected ? "ok" : "bad"}`}>{device?.connected ? "Connected (USB)" : device?.bluetooth_only ? "Bluetooth only" : "Not found"}</span>
+            <span className={`badge ${device?.connected ? "ok" : "bad"}`}>{device?.connected ? `Connected (${linkName(device)})` : "Not found"}</span>
           </div>
           <dl className="kv">
             <dt>Product</dt>
@@ -56,15 +58,15 @@ export function DiagnosticsView() {
             <dt>Input reports</dt>
             <dd>{device?.connected ? `${Math.round(device.reports_per_sec)} / s` : "–"}</dd>
             <dt>Audio device</dt>
-            <dd>{device?.audio_device ? `${device.audio_device} · ${device.audio_channels} ch` : "–"}</dd>
+            <dd>{bluetooth ? "None over Bluetooth" : device?.audio_device ? `${device.audio_device} · ${device.audio_channels} ch` : "–"}</dd>
             <dt>Haptic stream</dt>
-            <dd>{device?.haptic_stream ? "Running (channels 3/4, 48 kHz)" : "Not running"}</dd>
+            <dd>{!device?.haptic_stream ? (needsFullScreen(device) ? "Simple rumble, until the app is full screen" : "Not running") : bluetooth ? "Running (Bluetooth, 3 kHz)" : "Running (channels 3/4, 48 kHz)"}</dd>
             <dt>Rumble curve</dt>
             <dd>{device?.rumble_v2 ? "v2 (firmware 2.24+)" : "v1"}</dd>
           </dl>
           {device?.error && <div className="err-text" style={{ marginTop: 10 }}>{device.error}</div>}
           <div className="row" style={{ marginTop: 14 }}>
-            <button className="btn small" disabled={!device?.connected} title={device?.connected ? undefined : "Plug in the controller first"} onClick={() => api.deviceBlink()}>
+            <button className="btn small" disabled={!device?.connected} title={device?.connected ? undefined : "Connect the controller first"} onClick={() => api.deviceBlink()}>
               <IconLight /> Blink lightbar
             </button>
           </div>
@@ -87,7 +89,8 @@ export function DiagnosticsView() {
             />
             <div className="faint" style={{ fontSize: 12, lineHeight: 1.45 }}>
               HD audio drives the voice coils with the full signal and is the default. Rumble is a fallback that sends a
-              coarse motor level over HID; use it if HD audio doesn't work on your Mac.
+              coarse motor level over HID; use it if HD audio doesn't work on your Mac. Over Bluetooth,
+              HD needs the app in full screen; in a window you get rumble.
             </div>
             <div className="setting" style={{ padding: "6px 0", border: "none" }}>
               <div className="setting-text">
@@ -119,8 +122,8 @@ export function DiagnosticsView() {
             <button
               key={t.id}
               className={`test-btn ${device?.test_playing === t.id ? "playing" : ""}`}
-              disabled={!device?.connected}
-              title={device?.connected ? undefined : "Plug in the controller to run this test"}
+              disabled={!device?.connected || (bluetooth && route === "front")}
+              title={device?.connected ? undefined : "Connect the controller to run this test"}
               onClick={() => api.deviceTest(t.id, route)}
             >
               <t.icon />
@@ -130,11 +133,11 @@ export function DiagnosticsView() {
         </div>
         {!device?.connected && (
           <div className="notice" style={{ marginTop: 10 }}>
-            No controller found. Plug it in with a USB-C data cable to run these tests.
+            No controller found. Connect it with a USB-C data cable or over Bluetooth to run these tests.
           </div>
         )}
         <div className="faint" style={{ fontSize: 12, marginTop: 10 }}>
-          Left then right pulse should land on the matching grip. "Speaker" plays on channels 1/2 to prove the channel map; you'll hear it from the controller.
+          Left then right pulse should land on the matching grip. "Speaker" plays on channels 1/2 to prove the channel map; you'll hear it from the controller (cable only).
         </div>
       </div>
 
@@ -165,7 +168,7 @@ export function DiagnosticsView() {
             <h3>HID devices</h3>
           </div>
           {diag?.hidError && <div className="err-text">{diag.hidError}</div>}
-          {diag && diag.hid.length === 0 && <div className="faint">No controller on HID. Check the cable carries data.</div>}
+          {diag && diag.hid.length === 0 && <div className="faint">No controller on HID. Check that the cable carries data, or that Bluetooth is connected.</div>}
           <table className="devices">
             <tbody>
               {diag?.hid.map((h) => (

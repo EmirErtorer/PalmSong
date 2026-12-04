@@ -175,7 +175,9 @@ fn emit_queue(app: &AppHandle, st: &AppState) {
     let _ = app.emit("queue", (q, i));
 }
 
-#[tauri::command]
+// Commands that open a song run off the main thread. The first time macOS may
+// ask about the folder it's in, and opening then waits for the answer.
+#[tauri::command(async)]
 fn queue_set(app: AppHandle, st: State<'_, AppState>, ids: Vec<String>, start: Option<usize>) {
     let tracks = st.library.lock().by_ids(&ids);
     st.engine.set_queue(tracks, start);
@@ -189,18 +191,18 @@ fn queue_add(app: AppHandle, st: State<'_, AppState>, ids: Vec<String>) {
     emit_queue(&app, &st);
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn queue_remove(app: AppHandle, st: State<'_, AppState>, index: usize) {
     st.engine.remove_from_queue(index);
     emit_queue(&app, &st);
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn play_index(st: State<'_, AppState>, index: usize) {
     st.engine.play_index(index);
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn transport(st: State<'_, AppState>, action: String) {
     let e = &st.engine;
     match action.as_str() {
@@ -490,6 +492,35 @@ fn open_main(app: AppHandle) {
     tray::show_main(&app);
 }
 
+/// Full screen on or off for the main window. On a Mac with Apple silicon it
+/// turns on Game Mode, which full haptics over Bluetooth need.
+#[tauri::command(async)]
+fn full_screen(app: AppHandle, st: State<'_, AppState>, on: bool) -> CmdResult<()> {
+    let w = app.get_webview_window("main").ok_or("no main window")?;
+    if on {
+        if st.settings.lock().hide_dock {
+            // macOS has no full screen for an app that's hidden from the Dock.
+            let _ = app.set_dock_visibility(true);
+            hide_dock_after_full_screen(app.clone(), w.clone());
+            std::thread::sleep(Duration::from_millis(400));
+        }
+        tray::show_main(&app);
+    }
+    w.set_fullscreen(on).map_err(|e| e.to_string())
+}
+
+fn hide_dock_after_full_screen(app: AppHandle, w: tauri::WebviewWindow) {
+    std::thread::spawn(move || {
+        // Until it's on.
+        std::thread::sleep(Duration::from_secs(3));
+        while w.is_fullscreen().unwrap_or(false) {
+            std::thread::sleep(Duration::from_millis(500));
+        }
+        let hide = app.state::<AppState>().settings.lock().hide_dock;
+        let _ = app.set_dock_visibility(!hide);
+    });
+}
+
 #[tauri::command]
 fn quit_app(app: AppHandle) {
     app.exit(0);
@@ -568,7 +599,18 @@ pub fn run() {
             WindowEvent::CloseRequested { api, .. } if window.label() == "main" => {
                 // Keep running in the menu bar.
                 api.prevent_close();
-                let _ = window.hide();
+                if !window.is_fullscreen().unwrap_or(false) {
+                    let _ = window.hide();
+                    return;
+                }
+                // Hiding a full-screen window leaves a black screen behind,
+                // so let it shrink first.
+                let _ = window.set_fullscreen(false);
+                let window = window.clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(Duration::from_millis(900));
+                    let _ = window.hide();
+                });
             }
             WindowEvent::Focused(false) if window.label() == "panel" => {
                 let _ = window.hide();
@@ -610,13 +652,19 @@ pub fn run() {
             game::calib_tap_stop,
             game::game_scores,
             open_main,
+            full_screen,
             quit_app,
         ])
         .build(tauri::generate_context!())
         .expect("error while building the app")
-        .run(|app, event| {
-            if let tauri::RunEvent::Reopen { .. } = event {
-                tray::show_main(app);
+        .run(|app, event| match event {
+            tauri::RunEvent::Reopen { .. } => tray::show_main(app),
+            tauri::RunEvent::Exit => {
+                // A rumble level stays until the next one comes.
+                let (tx, rx) = crossbeam_channel::bounded(1);
+                app.state::<AppState>().engine.device_cmd(DeviceCmd::Quiet(tx));
+                let _ = rx.recv_timeout(Duration::from_millis(400));
             }
+            _ => {}
         });
 }

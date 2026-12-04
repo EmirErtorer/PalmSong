@@ -74,25 +74,56 @@ fn low_pass() -> Vec<f32> {
     h.into_iter().map(|v| v / sum).collect()
 }
 
+/// The step from 48 to 3 kHz, for a signal that arrives in pieces. What comes
+/// out is `DELAY` input samples behind what went in.
+pub struct Decimator {
+    h: Vec<f32>,
+    /// The last `2 * HALF` samples, then the new ones.
+    buf: Vec<[f32; 2]>,
+}
+
+impl Decimator {
+    pub const DELAY: usize = HALF;
+
+    pub fn new() -> Decimator {
+        Decimator {
+            h: low_pass(),
+            buf: vec![[0.0; 2]; 2 * HALF],
+        }
+    }
+
+    /// `input` has to be a multiple of 16 samples long.
+    pub fn push(&mut self, input: &[[f32; 2]], out: &mut Vec<[f32; 2]>) {
+        debug_assert!(input.len().is_multiple_of(STEP));
+        self.buf.extend_from_slice(input);
+        out.extend((0..input.len() / STEP).map(|n| {
+            let mut y = [0.0f32; 2];
+            for (c, x) in self.h.iter().zip(&self.buf[n * STEP..]) {
+                y[0] += c * x[0];
+                y[1] += c * x[1];
+            }
+            y
+        }));
+        self.buf.drain(..input.len());
+    }
+}
+
+impl Default for Decimator {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 /// A 48 kHz signal as the controller takes it: 3 kHz, 8 bits, padded to whole
 /// packets.
 pub fn encode(signal: &[[f32; 2]]) -> Vec<[i8; 2]> {
-    let h = low_pass();
-    let low: Vec<[f32; 2]> = (0..signal.len().div_ceil(STEP))
-        .map(|n| {
-            let mut y = [0.0f32; 2];
-            for (k, c) in h.iter().enumerate() {
-                if let Some(x) = (n * STEP + k).checked_sub(HALF).and_then(|i| signal.get(i)) {
-                    y[0] += c * x[0];
-                    y[1] += c * x[1];
-                }
-            }
-            y
-        })
-        .collect();
+    let mut x = signal.to_vec();
+    x.resize(signal.len().next_multiple_of(STEP) + HALF, [0.0; 2]);
+    let mut low = Vec::with_capacity(x.len() / STEP);
+    Decimator::new().push(&x, &mut low);
     let mut q = Quantizer::default();
     let mut out = Vec::with_capacity(low.len() + 2 * FRAME);
-    for b in low.chunks(FRAME) {
+    for b in low[HALF / STEP..].chunks(FRAME) {
         q.block(b, &mut out);
     }
     out.resize(out.len().next_multiple_of(2 * FRAME), [0; 2]);
@@ -312,6 +343,26 @@ mod tests {
             let gain = s.hypot(k) / [0.5, 0.1][c];
             assert!((gain - 1.0).abs() < 0.02, "hand {c}: gain {gain}");
         }
+    }
+
+    #[test]
+    fn in_pieces_or_at_once_is_the_same() {
+        let x: Vec<[f32; 2]> = (0..9600).map(|i| [(i as f32 * 0.013).sin(), (i as f32 * 0.04).cos()]).collect();
+        let (mut whole, mut parts) = (Vec::new(), Vec::new());
+        Decimator::new().push(&x, &mut whole);
+        let mut d = Decimator::new();
+        for p in x.chunks(1024) {
+            d.push(p, &mut parts);
+        }
+        assert_eq!(whole.len(), 600);
+        assert_eq!(whole, parts);
+        // And as late as it says.
+        let mut one = vec![[0.0; 2]; 960];
+        one[320] = [1.0; 2];
+        let mut y = Vec::new();
+        Decimator::new().push(&one, &mut y);
+        let peak = (0..y.len()).max_by(|a, b| y[*a][0].total_cmp(&y[*b][0])).unwrap();
+        assert_eq!(peak * STEP, 320 + Decimator::DELAY);
     }
 
     #[test]

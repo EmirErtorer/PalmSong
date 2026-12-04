@@ -15,7 +15,7 @@ use std::ffi::CString;
 use hidapi::{HidApi, HidDevice};
 
 use crate::protocol::{INPUT_REPORT_BT, InputState, OutputState};
-use crate::transport::{ControllerInfo, Error, Link, Result, Transport};
+use crate::transport::{self, ControllerInfo, Error, FirmwareInfo, Link, Result, Transport};
 
 /// Samples per second and hand, as the controller plays them.
 pub const HAPTIC_RATE: u32 = 3000;
@@ -191,10 +191,17 @@ impl BtHid {
     /// Ask for full input reports (motion, touchpad, battery). Until then the
     /// controller sends short ones with the buttons only.
     pub fn full_reports(&self) -> Result<()> {
-        let mut buf = [0u8; crate::motion::FEATURE_CALIBRATION_LEN];
-        buf[0] = crate::motion::FEATURE_CALIBRATION;
-        self.dev.get_feature_report(&mut buf)?;
+        transport::feature(&self.dev, crate::motion::FEATURE_CALIBRATION, crate::motion::FEATURE_CALIBRATION_LEN)?;
         Ok(())
+    }
+
+    /// Reading it asks for full input reports as well.
+    pub fn motion_calibration(&self) -> crate::MotionCalibration {
+        transport::motion_calibration(&self.dev)
+    }
+
+    pub fn firmware(&self) -> Result<FirmwareInfo> {
+        transport::firmware(&self.dev)
     }
 
     /// One raw input report; the length is 0 after the timeout.

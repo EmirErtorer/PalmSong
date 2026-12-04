@@ -182,8 +182,8 @@ export interface DeviceStatus {
   audio_device: string | null;
   audio_channels: number;
   path: HapticsPath;
+  /** The voice coils get the full signal, over the cable or Bluetooth. */
   haptic_stream: boolean;
-  bluetooth_only: boolean;
   reports_per_sec: number;
   error: string | null;
   test_playing: string | null;

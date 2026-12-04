@@ -3,7 +3,7 @@
 ## Crates
 
 ```
-crates/dualsense   protocol (report layouts, trigger encoders) + USB HID transport
+crates/dualsense   protocol (report layouts, trigger encoders) + USB and Bluetooth HID transport
 crates/engine      everything audio and haptic; no UI
 crates/doctor      hardware check CLI on top of dualsense + engine
 src-tauri          app shell: commands, menu-bar panel, settings, library, scores
@@ -109,6 +109,19 @@ each hand ──▶ its own lookahead limiter (a loud bass never ducks the melod
 
 Focus routes one layer to both hands (Voice, Bass or Drums) for learning.
 
+## Cable and Bluetooth
+
+`device.rs` opens whichever controller it finds and prefers a cable. On Bluetooth it looks for a cable every 3 seconds and switches when there is one.
+
+- **Cable:** the controller is a Core Audio device. Its callback renders the haptic core into channels 3/4. States (lights, triggers, rumble) go out as HID reports from the controller thread.
+- **Bluetooth:** there's no audio device. `bt_out::BtOutput` is a real-time thread that does all the sending, because a write can take up to 90 ms and must not hold up the buttons. The controller thread hands it states, which are merged until the next one may go.
+  - **Fast link (Game Mode):** every 21.3 ms it renders 1024 frames of the haptic core for about 0.1 s later, filters them down to 3 kHz and sends them. States go in between, at most 10 a second. The meters are held back by the same 0.1 s, so the screen and the lights match the hands.
+  - **Normal link:** only states, at most 30 a second. They carry rumble levels taken from the same meters.
+  - `LinkSpeed` tells the two apart by the number of input reports per second (about 130 against 62), judged every 0.4 s.
+- A block that's too late to be played in time is dropped, so a stall never shifts what follows.
+- Hits in Play along can't be known ahead, so over Bluetooth their feedback is about 0.1 s late.
+- Game Mode needs a games category and `LSSupportsGameMode` (`src-tauri/Info.plist`), and the main window in full screen. The `full_screen` command also shows the app in the Dock meanwhile, since macOS has no full screen for apps hidden from it.
+
 ## Game
 
 - `game::generate` turns the analysis into a chart per difficulty:
@@ -127,5 +140,4 @@ Focus routes one layer to both hands (Voice, Bass or Drums) for learning.
 ## Extension points
 
 - **Live capture:** implement `source::AudioSource` for a Core Audio process tap (`LiveTapSource`). `known_in_advance = false` means no pre-analysis (Subwoofer only). For game lookahead, delay its music output by N seconds and analyse the undelayed signal. The player needs no changes.
-- **Bluetooth:** `dualsense::bt` has the messages and `engine::bt` the sender, so far only used by `doctor bt`. The app would need a second haptic output next to the Core Audio one: it renders ahead by the measured delay instead of filling an audio callback. It also needs Game Mode, so a games category, `LSSupportsGameMode` and a full-screen window; in a normal window only the rumble path fits through.
 - **Other platforms:** cpal, hidapi and symphonia are cross-platform. The macOS-specific parts are `clock.rs` (mach time), the tray/panel code and the bundle config.

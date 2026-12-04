@@ -1,6 +1,9 @@
 //! The controller thread: hot-plug, the 4-channel haptic audio stream, the
 //! HID haptics enable (re-sent every second), the rumble fallback, lights
 //! and triggers, and input reports with arrival timestamps.
+//!
+//! A cable always wins over Bluetooth. Over Bluetooth there's no audio device:
+//! `bt_out` sends everything, and this thread only tells it what.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -9,12 +12,13 @@ use std::time::{Duration, Instant};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use crossbeam_channel::{Receiver, Sender};
 use dualsense::{
-    ChargeState, HidApi, InputState, Link, OutputState, Transport, TriggerEffect, UsbHid,
-    VibrationMode,
+    ChargeState, ControllerInfo, HidApi, InputState, Link, OutputState, Transport, TriggerEffect, UsbHid,
+    VibrationMode, bt::BtHid,
 };
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 
+use crate::bt_out::{BtOutput, LinkSpeed};
 use crate::clock::now_ns;
 use crate::lights::{LightEngine, LightInputs, LightSettings, TriggerSettings};
 use crate::player::{HAPTIC_RATE, HapticCoreHandle, PlayState, Shared, is_controller_name};
@@ -56,8 +60,9 @@ pub struct DeviceStatus {
     pub audio_device: Option<String>,
     pub audio_channels: u16,
     pub path: HapticsPath,
+    /// The voice coils get the full signal: the audio stream over USB, or
+    /// the fast link over Bluetooth. Otherwise it's rumble at best.
     pub haptic_stream: bool,
-    pub bluetooth_only: bool,
     pub reports_per_sec: f32,
     pub error: Option<String>,
     pub test_playing: Option<String>,
@@ -87,21 +92,55 @@ pub enum DeviceCmd {
     /// Answer with the controllers HID can see. Asked here because the HID
     /// library isn't safe to use from two places at once: a second HidApi
     /// next to this thread's deadlocked the app's main thread.
-    ListHid(Sender<Vec<dualsense::ControllerInfo>>),
+    ListHid(Sender<Vec<ControllerInfo>>),
+    /// The app is closing: stop the motors, then answer.
+    Quiet(Sender<()>),
 }
 
-struct TestPlayback {
-    samples: Arc<Vec<[f32; 2]>>,
-    pos: usize,
-    route: TestRoute,
+pub(crate) struct TestPlayback {
+    pub samples: Arc<Vec<[f32; 2]>>,
+    pub pos: usize,
+    pub route: TestRoute,
 }
 
-type TestHandle = Arc<Mutex<Option<TestPlayback>>>;
+pub(crate) type TestHandle = Arc<Mutex<Option<TestPlayback>>>;
 
 struct ControllerStream {
     _stream: cpal::Stream,
     failed: Arc<AtomicBool>,
 }
+
+/// The open controller.
+enum Conn {
+    Usb(UsbHid),
+    /// One handle to read from; the output thread has its own to write to.
+    Bt { input: BtHid, out: BtOutput },
+}
+
+impl Conn {
+    fn read(&mut self, timeout_ms: i32) -> dualsense::transport::Result<Option<InputState>> {
+        match self {
+            Conn::Usb(h) => h.read(timeout_ms),
+            Conn::Bt { input, .. } => input.read(timeout_ms),
+        }
+    }
+
+    fn send(&mut self, s: &OutputState) -> Result<(), String> {
+        match self {
+            Conn::Usb(h) => h.send(s).map_err(|e| e.to_string()),
+            Conn::Bt { out, .. } if out.failed() => Err("the Bluetooth link is gone".into()),
+            Conn::Bt { out, .. } => {
+                out.send(s);
+                Ok(())
+            }
+        }
+    }
+}
+
+/// How often to look for a cable while on Bluetooth.
+const CABLE_SCAN: Duration = Duration::from_secs(3);
+/// How often to judge the speed of the Bluetooth link.
+const SPEED_WINDOW: Duration = Duration::from_millis(400);
 
 pub struct DeviceManager {
     tx: Sender<DeviceCmd>,
@@ -127,7 +166,8 @@ impl DeviceManager {
             trigger_override: None,
             input_sub: None,
             test: Arc::new(Mutex::new(None)),
-            hid: None,
+            conn: None,
+            rumbling: false,
             stream: None,
             rumble_v2: true,
             light_engine: LightEngine::new(),
@@ -135,6 +175,7 @@ impl DeviceManager {
             motion_cal: dualsense::MotionCalibration::default(),
             orientation: crate::motion::Orientation::new(),
             last_motion: None,
+            link_speed: LinkSpeed::default(),
         };
         std::thread::Builder::new()
             .name("controller".into())
@@ -177,7 +218,9 @@ struct Worker {
     trigger_override: Option<(TriggerEffect, TriggerEffect)>,
     input_sub: Option<Sender<InputEvent>>,
     test: TestHandle,
-    hid: Option<UsbHid>,
+    conn: Option<Conn>,
+    /// The motors are driven by rumble levels right now.
+    rumbling: bool,
     stream: Option<ControllerStream>,
     rumble_v2: bool,
     light_engine: LightEngine,
@@ -187,6 +230,7 @@ struct Worker {
     motion_cal: dualsense::MotionCalibration,
     orientation: crate::motion::Orientation,
     last_motion: Option<Instant>,
+    link_speed: LinkSpeed,
 }
 
 fn charge_text(c: ChargeState) -> String {
@@ -253,30 +297,19 @@ impl Worker {
                 if p != HapticsPath::Audio {
                     self.drop_stream();
                 }
-                if let Some(h) = self.hid.as_mut() {
-                    let _ = match p {
-                        HapticsPath::Audio => h.send(&OutputState::audio_haptics()),
-                        _ => h.send(&OutputState {
-                            vibration: Some(VibrationMode::Rumble {
-                                left: 0,
-                                right: 0,
-                                v2: self.rumble_v2,
-                            }),
-                            ..Default::default()
-                        }),
-                    };
-                }
+                self.rest();
             }
             DeviceCmd::SetLowPass(on) => {
                 self.lowpass = on;
-                let st = self.haptics_state();
-                if let Some(h) = self.hid.as_mut() {
-                    let _ = h.send(&st);
-                }
+                self.send(&self.haptics_state());
             }
             DeviceCmd::SetLights(l) => self.lights = l,
             DeviceCmd::SetTriggers(t) => self.triggers = t,
             DeviceCmd::PlayTest(sig, route) => {
+                // There's no controller speaker over Bluetooth.
+                if route == TestRoute::Front && matches!(self.conn, Some(Conn::Bt { .. })) {
+                    return;
+                }
                 *self.test.lock() = Some(TestPlayback {
                     samples: Arc::new(sig.render()),
                     pos: 0,
@@ -291,83 +324,116 @@ impl Worker {
             DeviceCmd::LightOverride(c) => self.light_override = c,
             DeviceCmd::TriggerOverride(t) => self.trigger_override = t,
             DeviceCmd::SubscribeInput(s) => self.input_sub = s,
-            DeviceCmd::ListHid(_) => {}
+            DeviceCmd::ListHid(_) | DeviceCmd::Quiet(_) => {}
             DeviceCmd::Blink => {
-                if let Some(h) = self.hid.as_mut() {
-                    for c in [(255, 0, 0), (0, 255, 0), (0, 0, 255)] {
-                        let _ = h.send(&OutputState {
-                            lightbar: Some(c),
-                            ..Default::default()
-                        });
-                        std::thread::sleep(Duration::from_millis(250));
-                    }
-                    self.last_sent = None;
+                for c in [(255, 0, 0), (0, 255, 0), (0, 0, 255)] {
+                    self.send(&OutputState {
+                        lightbar: Some(c),
+                        ..Default::default()
+                    });
+                    std::thread::sleep(Duration::from_millis(250));
                 }
+                self.last_sent = None;
             }
         }
     }
 
+    fn send(&mut self, s: &OutputState) {
+        if let Some(c) = self.conn.as_mut() {
+            let _ = c.send(s);
+        }
+    }
+
+    /// Leave the motors as the path wants them when no rumble is playing.
+    fn rest(&mut self) {
+        self.rumbling = false;
+        let s = match self.path {
+            HapticsPath::Audio => self.haptics_state(),
+            _ => OutputState {
+                vibration: Some(VibrationMode::Rumble {
+                    left: 0,
+                    right: 0,
+                    v2: self.rumble_v2,
+                }),
+                ..Default::default()
+            },
+        };
+        self.send(&s);
+    }
+
     fn connect(&mut self, api: &mut HidApi) {
         let _ = api.refresh_devices();
-        let list = dualsense::enumerate(api);
-        let Some(info) = list.first().cloned() else {
-            let mut st = self.status.lock();
-            st.connected = false;
-            st.bluetooth_only = false;
-            st.link = None;
+        let Some(info) = dualsense::enumerate(api).first().cloned() else {
             return;
         };
-        if info.link == Link::Bluetooth {
-            let mut st = self.status.lock();
-            st.connected = false;
-            st.bluetooth_only = true;
-            st.link = Some(Link::Bluetooth);
-            st.error =
-                Some("Controller is on Bluetooth; plug in a USB-C data cable for haptics".into());
-            return;
-        }
-        match UsbHid::open(api, &info) {
-            Ok(mut h) => {
-                let fw = h.firmware().ok();
-                self.rumble_v2 = fw.as_ref().map(|f| f.rumble_v2()).unwrap_or(true);
-                let colour = fw.as_ref().and_then(|f| h.body_colour(f));
-                self.motion_cal = h.motion_calibration();
-                self.orientation = crate::motion::Orientation::new();
+        let opened = match info.link {
+            Link::Bluetooth => self.open_bt(api, &info),
+            _ => self.open_usb(api, &info),
+        };
+        match opened {
+            Ok(conn) => {
+                self.conn = Some(conn);
+                self.last_sent = None;
                 self.last_motion = None;
-                let _ = h.send(&OutputState {
+                self.orientation = crate::motion::Orientation::new();
+                self.send(&OutputState {
                     lightbar_setup_fade_out: true,
                     ..Default::default()
                 });
-                std::thread::sleep(Duration::from_millis(15));
-                let _ = h.send(&self.haptics_state());
-                {
-                    let mut st = self.status.lock();
-                    st.connected = true;
-                    st.bluetooth_only = false;
-                    st.link = Some(Link::Usb);
-                    st.product = info.product.clone();
-                    st.edge = info.edge;
-                    st.firmware = fw
-                        .as_ref()
-                        .map(|f| format!("{} (update 0x{:04x})", f.build_date, f.update_version));
-                    st.rumble_v2 = self.rumble_v2;
-                    st.colour = colour;
-                    st.error = None;
-                }
-                log::info!("controller connected over USB");
-                self.hid = Some(h);
-                self.last_sent = None;
+                // It has to arrive before the first colour does.
+                let wait = if info.link == Link::Bluetooth { 60 } else { 15 };
+                std::thread::sleep(Duration::from_millis(wait));
+                self.rest();
+                let mut st = self.status.lock();
+                st.connected = true;
+                st.link = Some(info.link);
+                st.product = info.product.clone();
+                st.edge = info.edge;
+                st.error = None;
+                log::info!("controller connected over {:?}", info.link);
             }
             Err(e) => {
-                self.status.lock().error = Some(format!("open failed: {e}"));
+                self.status.lock().error = Some(format!("Couldn't open the controller: {e}"));
             }
         }
+    }
+
+    fn open_usb(&mut self, api: &HidApi, info: &ControllerInfo) -> dualsense::transport::Result<Conn> {
+        let h = UsbHid::open(api, info)?;
+        let fw = h.firmware().ok();
+        let colour = fw.as_ref().and_then(|f| h.body_colour(f));
+        self.motion_cal = h.motion_calibration();
+        self.set_firmware(fw);
+        self.status.lock().colour = colour;
+        Ok(Conn::Usb(h))
+    }
+
+    fn open_bt(&mut self, api: &HidApi, info: &ControllerInfo) -> dualsense::transport::Result<Conn> {
+        let input = BtHid::open(api, info)?;
+        // This also switches it to reports with motion and touch.
+        self.motion_cal = input.motion_calibration();
+        let fw = input.firmware().ok();
+        self.set_firmware(fw);
+        let output = BtHid::open(api, info)?;
+        self.link_speed = LinkSpeed::default();
+        Ok(Conn::Bt {
+            input,
+            out: BtOutput::start(output, self.shared.clone(), self.core.clone(), self.test.clone()),
+        })
+    }
+
+    fn set_firmware(&mut self, fw: Option<dualsense::transport::FirmwareInfo>) {
+        self.rumble_v2 = fw.as_ref().is_none_or(|f| f.rumble_v2());
+        let mut st = self.status.lock();
+        st.rumble_v2 = self.rumble_v2;
+        st.firmware = fw.map(|f| format!("{} (update 0x{:04x})", f.build_date, f.update_version));
     }
 
     fn disconnect(&mut self, why: &str) {
         log::info!("controller disconnected: {why}");
         self.drop_stream();
-        self.hid = None;
+        self.conn = None;
+        self.rumbling = false;
         let mut st = self.status.lock();
         st.connected = false;
         st.link = None;
@@ -375,6 +441,52 @@ impl Worker {
         st.charging = None;
         st.audio_device = None;
         st.haptic_stream = false;
+        st.reports_per_sec = 0.0;
+    }
+
+    /// Whether the voice coils get the full signal, over either link.
+    fn hd(&self) -> bool {
+        self.stream.is_some() || (self.path == HapticsPath::Audio && self.link_speed.fast() && self.on_bt())
+    }
+
+    fn on_bt(&self) -> bool {
+        matches!(self.conn, Some(Conn::Bt { .. }))
+    }
+
+    /// Whether rumble levels have to be sent now: it's the chosen path, the
+    /// Bluetooth link is too slow for more, or it's what's being tested.
+    fn wants_rumble(&self) -> bool {
+        self.path == HapticsPath::Rumble
+            || (self.path == HapticsPath::Audio && self.on_bt() && !self.hd())
+            || self.test.lock().as_ref().is_some_and(|t| t.route == TestRoute::Rumble)
+    }
+
+    /// Follow the speed of the Bluetooth link.
+    fn follow_speed(&mut self, reports_per_sec: f32) {
+        self.link_speed.update(reports_per_sec);
+        let hd = self.hd();
+        let Some(Conn::Bt { out, .. }) = &self.conn else {
+            return;
+        };
+        out.set_fast(hd);
+        let was = std::mem::replace(&mut self.status.lock().haptic_stream, hd);
+        if was != hd {
+            log::info!(
+                "Bluetooth: {} ({reports_per_sec:.0} reports/s, {} blocks skipped so far)",
+                if hd { "fast, full haptics" } else { "normal, rumble" },
+                out.dropped()
+            );
+            if hd {
+                self.rest();
+            }
+        }
+        // A test of the voice coils goes on as rumble.
+        if !hd
+            && let Some(t) = self.test.lock().as_mut()
+            && t.route == TestRoute::Audio
+        {
+            t.route = TestRoute::Rumble;
+        }
     }
 
     fn drop_stream(&mut self) {
@@ -549,6 +661,8 @@ impl Worker {
         let mut last_stream_try = Instant::now() - Duration::from_secs(10);
         let mut reports = 0u32;
         let mut report_window = Instant::now();
+        let mut speed_reports = 0u32;
+        let mut speed_window = Instant::now();
         loop {
             loop {
                 match rx.try_recv() {
@@ -556,28 +670,50 @@ impl Worker {
                         let _ = api.refresh_devices();
                         let _ = reply.send(dualsense::enumerate(&api));
                     }
+                    Ok(DeviceCmd::Quiet(reply)) => {
+                        *self.test.lock() = None;
+                        if self.rumbling {
+                            self.path = HapticsPath::Off;
+                            self.rest();
+                            // Bluetooth sends it a moment later.
+                            std::thread::sleep(Duration::from_millis(100));
+                        }
+                        let _ = reply.send(());
+                        return;
+                    }
                     Ok(c) => self.handle(c),
                     Err(crossbeam_channel::TryRecvError::Empty) => break,
                     Err(_) => return,
                 }
             }
-            if self.hid.is_none() {
+            if self.conn.is_none() {
                 if last_scan.elapsed() > Duration::from_millis(1000) {
                     last_scan = Instant::now();
                     self.connect(&mut api);
                 }
-                if self.hid.is_none() {
+                if self.conn.is_none() {
                     std::thread::sleep(Duration::from_millis(20));
                     continue;
                 }
             }
 
+            if self.on_bt() && last_scan.elapsed() > CABLE_SCAN {
+                last_scan = Instant::now();
+                let _ = api.refresh_devices();
+                if dualsense::enumerate(&api).first().is_some_and(|c| c.link == Link::Usb) {
+                    self.disconnect("a cable is plugged in");
+                    self.connect(&mut api);
+                    continue;
+                }
+            }
+
             // Input.
-            let read = self.hid.as_mut().map(|h| h.read(4));
+            let read = self.conn.as_mut().map(|h| h.read(4));
             match read {
                 Some(Ok(Some(state))) => {
                     let at_ns = now_ns();
                     reports += 1;
+                    speed_reports += 1;
                     self.feed_motion(&state);
                     *self.last_input.lock() = Some(state);
                     if let Some(sub) = &self.input_sub
@@ -606,8 +742,16 @@ impl Worker {
                 report_window = Instant::now();
             }
 
+            if speed_window.elapsed() > SPEED_WINDOW {
+                if self.on_bt() {
+                    self.follow_speed(speed_reports as f32 / speed_window.elapsed().as_secs_f32());
+                }
+                speed_reports = 0;
+                speed_window = Instant::now();
+            }
+
             // Haptic audio stream.
-            if self.path == HapticsPath::Audio {
+            if self.path == HapticsPath::Audio && !self.on_bt() {
                 if self
                     .stream
                     .as_ref()
@@ -626,13 +770,17 @@ impl Worker {
             let mut dirty = false;
             if last_assert.elapsed() > Duration::from_secs(1) {
                 last_assert = Instant::now();
-                if self.path == HapticsPath::Audio {
+                if self.path == HapticsPath::Audio && !self.rumbling {
                     out = self.haptics_state();
                     dirty = true;
                 }
             }
-            if self.path == HapticsPath::Rumble && last_rumble.elapsed() >= Duration::from_millis(8)
-            {
+            let rumble = self.wants_rumble();
+            if self.rumbling && !rumble {
+                self.rest();
+            }
+            if rumble && last_rumble.elapsed() >= Duration::from_millis(8) {
+                self.rumbling = true;
                 last_rumble = Instant::now();
                 let (l, r) = self.rumble_frame();
                 out.vibration = Some(VibrationMode::Rumble {
@@ -659,10 +807,10 @@ impl Worker {
                 }
             }
             if dirty
-                && let Some(h) = self.hid.as_mut()
+                && let Some(h) = self.conn.as_mut()
                 && let Err(e) = h.send(&out)
             {
-                self.disconnect(&e.to_string());
+                self.disconnect(&e);
             }
             if self.status.lock().test_playing.is_some() && self.test.lock().is_none() {
                 self.status.lock().test_playing = None;

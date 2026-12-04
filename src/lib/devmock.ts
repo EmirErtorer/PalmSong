@@ -89,12 +89,15 @@ const device: DeviceStatus = {
   audio_channels: 4,
   path: "audio",
   haptic_stream: true,
-  bluetooth_only: false,
   reports_per_sec: 250,
   error: null,
   test_playing: null,
   colour: null,
 };
+
+// ?link=bluetooth or ?link=bluetooth-hd shows the app as over Bluetooth.
+const link = new URLSearchParams(location.search).get("link");
+if (link) Object.assign(device, { link: "Bluetooth", audio_device: null, audio_channels: 0, charging: "discharging", haptic_stream: link.endsWith("hd"), reports_per_sec: link.endsWith("hd") ? 129 : 62 });
 
 let gameTimer: number | undefined;
 function simulateGame() {

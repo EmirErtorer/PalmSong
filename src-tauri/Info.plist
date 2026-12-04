@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Full haptics over Bluetooth need macOS Game Mode, which is only for
+	     full-screen apps with a games category. See docs/PROTOCOL.md. -->
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.music-games</string>
+	<key>LSSupportsGameMode</key>
+	<true/>
+	<key>GCSupportsGameMode</key>
+	<true/>
+</dict>
+</plist>

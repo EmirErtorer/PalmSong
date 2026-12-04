@@ -5,23 +5,29 @@
 mod devbridge;
 mod game;
 mod library;
+mod media;
 mod nowplaying;
+mod remote;
+mod resume;
 mod settings;
 mod tray;
 
 use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::Duration;
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
+use std::time::{Duration, Instant};
 
 use cpal::traits::{DeviceTrait, HostTrait};
+use crossbeam_channel::{Receiver, Sender};
 use engine::device::{DeviceCmd, DeviceStatus, TestRoute};
-use engine::feel::FeelParams;
+use engine::feel::{FeelMode, FeelParams};
 use engine::library::Track;
 use engine::listen::{ListenSettings, ListenState};
 use engine::prepare::PrepareStatus;
 use engine::tap::SoundApp;
 use engine::testsignals::TestSignal;
+use engine::tour::{self, Instrument};
 use engine::{Engine, PlayerStatus};
 use parking_lot::Mutex;
 use serde::Serialize;
@@ -29,6 +35,8 @@ use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
 
 use library::Library;
 use nowplaying::{NowPlaying, OtherSong};
+use remote::Press;
+use resume::Resume;
 use settings::{Settings, SettingsStore};
 
 pub struct AppState {
@@ -37,12 +45,44 @@ pub struct AppState {
     pub settings: Mutex<Settings>,
     store: SettingsStore,
     now: NowPlaying,
+    resume: Resume,
+    /// Which windows are in front: 1 the main one, 2 the panel.
+    front: AtomicU8,
+    /// The welcome is open and gets the controller's buttons.
+    touring: AtomicBool,
+}
+
+/// What media keys and the controller ask for. It's done on a thread of its
+/// own: opening a song can take long.
+pub enum Do {
+    Act(&'static str),
+    Seek(f64),
+    Press(Press),
+}
+
+/// Something changed with the controller, to show for a moment.
+#[derive(Serialize, Clone)]
+struct Hud {
+    text: String,
+    /// 0..1, if it's a level.
+    value: Option<f32>,
 }
 
 impl AppState {
-    pub fn save_settings(&self, s: &Settings) {
-        self.store.save(s);
-        *self.settings.lock() = s.clone();
+    /// Change the settings, use and save them, and tell the windows.
+    pub fn change(&self, app: &AppHandle, f: impl FnOnce(&mut Settings)) {
+        let (old, new) = {
+            let mut s = self.settings.lock();
+            let old = s.clone();
+            f(&mut s);
+            s.remember_sync();
+            if *s != old {
+                self.store.save(&s);
+            }
+            (old, s.clone())
+        };
+        self.apply_settings(&new, Some(&old));
+        let _ = app.emit("settings", new);
     }
 
     /// The song that's heard from another app, if it says what it is.
@@ -51,25 +91,142 @@ impl AppState {
         self.now.song(heard)
     }
 
-    /// Play or pause what's shown: the song from the library, or the other
-    /// app's. Without one of those, stop listening.
-    pub fn toggle(&self) {
-        match self.other() {
-            Some(s) => self.now.tell(if s.playing { "pause" } else { "play" }),
-            None => self.engine.toggle(),
+    /// PalmSong is about to play something itself: pause the other app.
+    pub fn hush(&self) {
+        if self.other().is_some_and(|s| s.playing) {
+            self.now.tell("pause");
         }
     }
 
-    fn apply_settings(&self, s: &Settings) {
+    /// The play, pause, next and previous buttons, wherever they are. They
+    /// are for what's shown: the song from the library, or the other app's.
+    /// Nothing happens during a game or a calibration.
+    pub fn act(&self, what: &str) {
         let e = &self.engine;
-        e.set_params(s.params);
-        e.set_volume(s.volume);
-        e.set_offset_ms(s.offset_ms);
-        e.device_cmd(DeviceCmd::SetPath(s.haptics_path));
-        e.device_cmd(DeviceCmd::SetLowPass(s.lowpass));
-        e.device_cmd(DeviceCmd::SetLights(s.lights));
-        e.device_cmd(DeviceCmd::SetTriggers(s.triggers));
+        if e.busy() {
+            return;
+        }
+        let other = self.other();
+        match what {
+            "toggle" => match other {
+                Some(s) => self.now.tell(if s.playing { "pause" } else { "play" }),
+                // Without a song that's known, stop listening.
+                None => e.toggle(),
+            },
+            // The song from the library, also while listening.
+            "play" => {
+                self.hush();
+                e.play();
+            }
+            "pause" => e.pause(),
+            "next" | "prev" if other.is_some() => self.now.tell(what),
+            "next" | "prev" if e.listening() => {}
+            "next" => e.next(),
+            "prev" => e.prev(),
+            "stop" => {
+                e.stop_listening();
+                e.player.stop();
+            }
+            _ => {}
+        }
     }
+
+    fn seek(&self, secs: f64) {
+        match self.other() {
+            Some(_) => self.now.tell(&format!("seek {secs}")),
+            None => self.engine.seek(secs),
+        }
+    }
+
+    /// A button on the controller, while PalmSong is in front.
+    fn press(&self, app: &AppHandle, p: Press) {
+        let hud = |text: &str, value| {
+            let _ = app.emit("hud", Hud { text: text.into(), value });
+        };
+        match p {
+            Press::Cross => self.act("toggle"),
+            Press::L1 => self.act("prev"),
+            Press::R1 => self.act("next"),
+            Press::Up | Press::Down => {
+                let step = if p == Press::Up { 0.1 } else { -0.1 };
+                let mut now = 0.0;
+                self.change(app, |s| {
+                    // In whole steps of 10 %.
+                    let m = (s.params.master * 10.0).round() / 10.0 + step;
+                    s.params.master = (m * 10.0).round().clamp(0.0, 10.0) / 10.0;
+                    now = s.params.master;
+                });
+                hud("Intensity", Some(now));
+            }
+            Press::Left | Press::Right => {
+                let listening = self.engine.listening();
+                let mut name = "";
+                self.change(app, |s| {
+                    let (m, n) = next_mode(s.params.mode, p == Press::Right, listening);
+                    s.params.mode = m;
+                    name = n;
+                });
+                hud(name, None);
+            }
+            Press::Circle => {}
+        }
+    }
+
+    /// Use these settings; with `old`, only what's different.
+    fn apply_settings(&self, s: &Settings, old: Option<&Settings>) {
+        let e = &self.engine;
+        macro_rules! changed {
+            ($f:ident) => {
+                old.is_none_or(|o| o.$f != s.$f)
+            };
+        }
+        if changed!(params) {
+            e.set_params(s.params);
+        }
+        if changed!(volume) {
+            e.set_volume(s.volume);
+        }
+        if changed!(offset_ms) {
+            e.set_offset_ms(s.offset_ms);
+        }
+        if changed!(shuffle) {
+            e.set_shuffle(s.shuffle);
+        }
+        if changed!(repeat) {
+            e.set_repeat(s.repeat);
+        }
+        if changed!(haptics_path) {
+            e.device_cmd(DeviceCmd::SetPath(s.haptics_path));
+        }
+        if changed!(lowpass) {
+            e.device_cmd(DeviceCmd::SetLowPass(s.lowpass));
+        }
+        if changed!(lights) {
+            e.device_cmd(DeviceCmd::SetLights(s.lights));
+        }
+        if changed!(triggers) {
+            e.device_cmd(DeviceCmd::SetTriggers(s.triggers));
+        }
+    }
+}
+
+/// The mode before or after this one, and its name.
+fn next_mode(m: FeelMode, forward: bool, listening: bool) -> (FeelMode, &'static str) {
+    const MODES: [(FeelMode, &str); 4] = [
+        (FeelMode::Song, "Song"),
+        (FeelMode::Subwoofer, "Subwoofer"),
+        (FeelMode::Beat, "Beat"),
+        (FeelMode::Hybrid, "Hybrid"),
+    ];
+    // Song mode needs a file; other apps' sound feels like Hybrid instead.
+    let (modes, m) = match (listening, m) {
+        (true, FeelMode::Song) => (&MODES[1..], FeelMode::Hybrid),
+        (true, m) => (&MODES[1..], m),
+        (false, m) => (&MODES[..], m),
+    };
+    let i = modes.iter().position(|x| x.0 == m).unwrap_or(0);
+    let n = modes.len();
+    modes[(i + if forward { 1 } else { n - 1 }) % n]
 }
 
 #[derive(Serialize, Clone)]
@@ -155,6 +312,7 @@ fn library_add(app: AppHandle, st: State<'_, AppState>, paths: Vec<String>, play
             let _ = app.emit("library", lib.lock().tracks.clone());
             if !started && let Some(first) = batch.iter().find(|t| t.error.is_none()) {
                 started = true;
+                app.state::<AppState>().hush();
                 engine.set_queue(vec![first.clone()], Some(0));
             }
         });
@@ -201,6 +359,7 @@ fn library_clear(app: AppHandle, st: State<'_, AppState>) {
 fn emit_queue(app: &AppHandle, st: &AppState) {
     let (q, i) = st.engine.queue();
     let _ = app.emit("queue", (q, i));
+    st.resume.save(&st.engine);
 }
 
 // Commands that open a song run off the main thread. The first time macOS may
@@ -208,6 +367,9 @@ fn emit_queue(app: &AppHandle, st: &AppState) {
 #[tauri::command(async)]
 fn queue_set(app: AppHandle, st: State<'_, AppState>, ids: Vec<String>, start: Option<usize>) {
     let tracks = st.library.lock().by_ids(&ids);
+    if start.is_some() {
+        st.hush();
+    }
     st.engine.set_queue(tracks, start);
     emit_queue(&app, &st);
 }
@@ -227,26 +389,13 @@ fn queue_remove(app: AppHandle, st: State<'_, AppState>, index: usize) {
 
 #[tauri::command(async)]
 fn play_index(st: State<'_, AppState>, index: usize) {
+    st.hush();
     st.engine.play_index(index);
 }
 
 #[tauri::command(async)]
 fn transport(app: AppHandle, st: State<'_, AppState>, action: String) {
-    let e = &st.engine;
-    match action.as_str() {
-        "toggle" => st.toggle(),
-        // The song from the library, also while listening.
-        "play" => e.play(),
-        "pause" => e.pause(),
-        "next" | "prev" if st.other().is_some() => st.now.tell(&action),
-        "next" => e.next(),
-        "prev" => e.prev(),
-        "stop" => {
-            e.stop_listening();
-            e.player.stop();
-        }
-        _ => {}
-    }
+    st.act(&action);
     if st.now.on() {
         let _ = app.emit("status", status_payload(&st));
     }
@@ -264,13 +413,7 @@ fn listen_start(app: AppHandle, st: State<'_, AppState>, gs: State<'_, game::Gam
     if let Some(game) = gs.session.lock().take() {
         game.stop();
     }
-    let saved = {
-        let mut s = st.settings.lock();
-        s.listen = listen.clone();
-        st.store.save(&s);
-        s.clone()
-    };
-    let _ = app.emit("settings", saved);
+    st.change(&app, |s| s.listen = listen.clone());
     let id = listen.app.as_deref().and_then(engine::tap::bundle_id);
     st.engine.listen(listen);
     st.now.follow(id.as_deref());
@@ -296,19 +439,12 @@ fn open_listen_permission() -> CmdResult<()> {
 
 #[tauri::command]
 fn seek(st: State<'_, AppState>, secs: f64) {
-    match st.other() {
-        Some(_) => st.now.tell(&format!("seek {secs}")),
-        None => st.engine.seek(secs),
-    }
+    st.seek(secs);
 }
 
 #[tauri::command]
 fn set_params(app: AppHandle, st: State<'_, AppState>, params: FeelParams) {
-    st.engine.set_params(params);
-    let mut s = st.settings.lock();
-    s.params = params;
-    st.store.save(&s);
-    let _ = app.emit("settings", s.clone());
+    st.change(&app, |s| s.params = params);
 }
 
 /// The stem separation model Song mode needs: is it there, and is a
@@ -426,14 +562,11 @@ fn prepare_stop(st: State<'_, AppState>) {
 
 #[tauri::command]
 fn set_settings(app: AppHandle, st: State<'_, AppState>, settings: Settings) {
-    st.apply_settings(&settings);
-    let dock_changed = st.settings.lock().hide_dock != settings.hide_dock;
-    if dock_changed {
-        let _ = app.set_dock_visibility(!settings.hide_dock);
+    let hide = settings.hide_dock;
+    if st.settings.lock().hide_dock != hide {
+        let _ = app.set_dock_visibility(!hide);
     }
-    st.store.save(&settings);
-    *st.settings.lock() = settings.clone();
-    let _ = app.emit("settings", settings);
+    st.change(&app, |s| *s = settings.keeping_output(s));
 }
 
 #[tauri::command]
@@ -451,6 +584,32 @@ fn device_stop_test(st: State<'_, AppState>) {
 #[tauri::command]
 fn device_blink(st: State<'_, AppState>) {
     st.engine.device_cmd(DeviceCmd::Blink);
+}
+
+/// One kind of instrument on the controller, as it feels in a song. Returns
+/// its strength over time for the left and the right hand, 100 values per
+/// second.
+#[tauri::command(async)]
+fn tour_play(st: State<'_, AppState>, instrument: Instrument) -> [Vec<f32>; 2] {
+    let samples = tour::render(instrument, &st.engine.params());
+    let shape = tour::envelope(&samples);
+    let name = instrument.name().to_owned();
+    st.engine.device_cmd(DeviceCmd::PlaySamples(name, Arc::new(samples)));
+    shape
+}
+
+/// The welcome is open: music stops, and the buttons of the controller go to
+/// it (as `pad` events).
+#[tauri::command(async)]
+fn touring(st: State<'_, AppState>, on: bool) {
+    if on && !st.touring.swap(on, Ordering::Relaxed) {
+        st.engine.stop_listening();
+        st.engine.pause();
+    }
+    st.touring.store(on, Ordering::Relaxed);
+    if !on {
+        st.engine.device_cmd(DeviceCmd::StopTest);
+    }
 }
 
 #[derive(Serialize)]
@@ -560,12 +719,13 @@ fn diagnostics_blocking(st: &AppState) -> Diagnostics {
 
 #[tauri::command]
 fn calibration_start(st: State<'_, AppState>, bpm: f64) {
+    st.hush();
     st.engine.play_click_track(bpm);
 }
 
 #[tauri::command]
 fn calibration_stop(st: State<'_, AppState>) {
-    st.engine.player.stop();
+    st.engine.give_back();
 }
 
 #[tauri::command]
@@ -608,7 +768,7 @@ fn quit_app(app: AppHandle) {
 }
 
 /// Streams meters at display rate and status a few times a second.
-fn spawn_emitter(app: AppHandle) {
+fn spawn_emitter(app: AppHandle, todo: Sender<Do>) {
     std::thread::Builder::new()
         .name("ui-emitter".into())
         .spawn(move || {
@@ -616,17 +776,30 @@ fn spawn_emitter(app: AppHandle) {
             let events = st.engine.events();
             let mut tick = 0u64;
             let mut pulse = tray::Pulse::default();
+            let mut remote = remote::Remote::default();
+            let mut keys = media::MediaKeys::new(todo.clone());
             loop {
                 std::thread::sleep(Duration::from_millis(8));
                 tick += 1;
                 let m = st.engine.meters();
                 let _ = app.emit("meters", m);
+                if let Some(p) = remote.step(m.buttons, Instant::now())
+                    && st.front.load(Ordering::Relaxed) != 0
+                {
+                    if st.touring.load(Ordering::Relaxed) {
+                        let _ = app.emit("pad", p.name());
+                    } else if !st.engine.busy() && st.settings.lock().controller_remote {
+                        let _ = todo.send(Do::Press(p));
+                    }
+                }
                 if tick.is_multiple_of(30) {
                     // A song from the library also ends the listening.
                     if st.now.on() && !st.engine.listening() {
                         st.now.stop();
                     }
-                    let _ = app.emit("status", status_payload(&st));
+                    let now = status_payload(&st);
+                    keys.update(&now.player, now.player.listening.is_none() && !st.engine.busy());
+                    let _ = app.emit("status", now);
                 }
                 while let Ok(ev) = events.try_recv() {
                     let queue_changed = matches!(ev, engine::EngineEvent::TrackChanged { .. });
@@ -642,6 +815,54 @@ fn spawn_emitter(app: AppHandle) {
             }
         })
         .expect("spawn emitter");
+}
+
+/// Does what media keys and the controller ask for.
+fn spawn_doer(app: AppHandle, todo: Receiver<Do>) {
+    std::thread::Builder::new()
+        .name("buttons".into())
+        .spawn(move || {
+            let st = app.state::<AppState>();
+            for d in todo {
+                match d {
+                    Do::Act(what) => st.act(what),
+                    Do::Seek(secs) if !st.engine.busy() => st.seek(secs),
+                    Do::Seek(_) => {}
+                    Do::Press(p) => st.press(&app, p),
+                }
+                let _ = app.emit("status", status_payload(&st));
+            }
+        })
+        .expect("spawn buttons");
+}
+
+/// Once a second: is the sound coming out somewhere else now? And now and
+/// then, remember where the song is.
+fn spawn_caretaker(app: AppHandle) {
+    std::thread::Builder::new()
+        .name("caretaker".into())
+        .spawn(move || {
+            let st = app.state::<AppState>();
+            loop {
+                for _ in 0..15 {
+                    std::thread::sleep(Duration::from_secs(1));
+                    follow_output(&app, &st);
+                }
+                st.resume.save(&st.engine);
+            }
+        })
+        .expect("spawn caretaker");
+}
+
+fn follow_output(app: &AppHandle, st: &AppState) {
+    let Some((id, name)) = engine::tap::Output::current().and_then(|o| o.who()) else {
+        return;
+    };
+    // The music never goes to the controller.
+    if st.settings.lock().output != id && !engine::player::is_controller_name(&name) {
+        log::info!("sound output: {name}");
+        st.change(app, |s| s.use_output(&id, &name));
+    }
 }
 
 pub fn run() {
@@ -667,8 +888,12 @@ pub fn run() {
                         let _ = app.emit("status", status_payload(&app.state::<AppState>()));
                     }
                 }),
+                resume: Resume::load(&data),
+                front: AtomicU8::new(0),
+                touring: AtomicBool::new(false),
             };
-            state.apply_settings(&settings);
+            state.apply_settings(&settings, None);
+            state.resume.restore(&state.engine, &state.library.lock().tracks);
             if settings.hide_dock {
                 let _ = app.handle().set_dock_visibility(false);
             }
@@ -681,7 +906,11 @@ pub fn run() {
             });
             game::spawn_forwarder(app.handle().clone(), grx);
             tray::build(app.handle())?;
-            spawn_emitter(app.handle().clone());
+            follow_output(app.handle(), &app.state::<AppState>());
+            let (todo, asked) = crossbeam_channel::unbounded();
+            spawn_doer(app.handle().clone(), asked);
+            spawn_caretaker(app.handle().clone());
+            spawn_emitter(app.handle().clone(), todo);
             #[cfg(debug_assertions)]
             devbridge::start(app.handle().clone());
             Ok(())
@@ -703,14 +932,27 @@ pub fn run() {
                     let _ = window.hide();
                 });
             }
-            WindowEvent::Focused(false) if window.label() == "panel" => {
-                let _ = window.hide();
+            WindowEvent::Focused(on) => {
+                let panel = window.label() == "panel";
+                if let Some(st) = window.try_state::<AppState>() {
+                    let bit = if panel { 2 } else { 1 };
+                    if *on {
+                        st.front.fetch_or(bit, Ordering::Relaxed);
+                    } else {
+                        st.front.fetch_and(!bit, Ordering::Relaxed);
+                    }
+                }
+                if panel && !on {
+                    let _ = window.hide();
+                }
             }
             _ => {}
         })
         .invoke_handler(tauri::generate_handler![
             #[cfg(debug_assertions)]
             devbridge::dev_reply,
+            #[cfg(debug_assertions)]
+            devbridge::dev_hold,
             bootstrap,
             get_status,
             library_add,
@@ -730,6 +972,8 @@ pub fn run() {
             set_settings,
             device_test,
             device_stop_test,
+            tour_play,
+            touring,
             device_blink,
             diagnostics,
             calibration_start,
@@ -755,7 +999,9 @@ pub fn run() {
         .run(|app, event| match event {
             tauri::RunEvent::Reopen { .. } => tray::show_main(app),
             tauri::RunEvent::Exit => {
-                app.state::<AppState>().now.stop();
+                let st = app.state::<AppState>();
+                st.resume.save(&st.engine);
+                st.now.stop();
                 // A rumble level stays until the next one comes.
                 let (tx, rx) = crossbeam_channel::bounded(1);
                 app.state::<AppState>().engine.device_cmd(DeviceCmd::Quiet(tx));

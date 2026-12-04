@@ -32,7 +32,8 @@ impl Default for LightSettings {
     fn default() -> Self {
         LightSettings {
             mode: LightMode::Energy,
-            flash_on_beats: true,
+            // Flashing light can trigger seizures: only for who asks for it.
+            flash_on_beats: false,
             color: [120, 60, 255],
             brightness: 0.9,
             led_meter: true,
@@ -200,8 +201,10 @@ impl LightEngine {
         let color = (mix(r), mix(g), mix(b));
 
         let player_leds = if ls.led_meter && inp.playing {
-            // Centre-out meter on the five LEDs.
-            let n = (inp.level.clamp(0.0, 1.0) * 5.0 + 0.3) as u8;
+            // Centre-out meter on the five LEDs. Without flashes it only
+            // follows how the song builds up, or it would blink on every beat.
+            let level = if ls.flash_on_beats { inp.level } else { e };
+            let n = (level.clamp(0.0, 1.0) * 5.0 + 0.3) as u8;
             [0b00000, 0b00100, 0b01110, 0b01110, 0b11111, 0b11111][n.min(5) as usize]
         } else {
             0
@@ -278,7 +281,7 @@ mod tests {
     fn flashes_on_beats_and_decays() {
         let a = analysis_with((0..40).map(|i| i as f64 * 0.5).collect(), vec![]);
         let mut le = LightEngine::new();
-        let ls = LightSettings::default();
+        let ls = LightSettings { flash_on_beats: true, ..Default::default() };
         let ts = TriggerSettings::default();
         let mut brightest = 0u8;
         let mut dimmest = 255u8;

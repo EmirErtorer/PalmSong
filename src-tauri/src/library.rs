@@ -1,6 +1,6 @@
 //! The library: scanned tracks, persisted as JSON, scanned in the background.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -46,9 +46,11 @@ impl Library {
     }
 
     pub fn by_ids(&self, ids: &[String]) -> Vec<Track> {
-        ids.iter()
-            .filter_map(|id| self.tracks.iter().find(|t| &t.id == id).cloned())
-            .collect()
+        if let [id] = ids {
+            return self.tracks.iter().find(|t| &t.id == id).cloned().into_iter().collect();
+        }
+        let by_id: HashMap<&String, &Track> = self.tracks.iter().map(|t| (&t.id, t)).collect();
+        ids.iter().filter_map(|id| by_id.get(id).map(|t| (*t).clone())).collect()
     }
 
     pub fn remove(&mut self, ids: &[String]) {

@@ -2,9 +2,9 @@
 // you see (search included) becomes what plays next.
 import { useMemo, useState } from "react";
 import { api, fmtTime, formatBadge } from "../lib/api";
-import { playTrack, songPlaying, toast, useStore } from "../lib/store";
+import { playAll, playTrack, songPlaying, toast, useStore } from "../lib/store";
 import type { Track } from "../lib/types";
-import { Cover } from "../components/Controls";
+import { Cover, clickable, listKeys } from "../components/Controls";
 import { IconFolder, IconPlay, IconPlus, IconX } from "../components/Icons";
 import { PrepareButton, PrepareMark, PrepareStrip, usePrepared } from "../components/Prepare";
 import { SongRow, matches } from "../components/SongPicker";
@@ -66,7 +66,7 @@ export function LibraryView() {
               <IconFolder /> Folder
             </button>
             <PrepareButton list={playable} filtered={!!q} />
-            <button className="btn primary" disabled={!playable.length} onClick={() => playable[0] && playTrack(playable[0], playable)}>
+            <button className="btn primary" disabled={!playable.length} onClick={() => playAll(playable)}>
               <IconPlay /> Play all
             </button>
           </div>
@@ -80,7 +80,7 @@ export function LibraryView() {
             </div>
           </div>
         ) : (
-          <div className="lib-list">
+          <div className="lib-list" onKeyDown={listKeys}>
             <div className="lib-row lib-head">
               <span />
               {head("title", "Title")}
@@ -97,9 +97,8 @@ export function LibraryView() {
                 <div
                   key={t.id}
                   className={`lib-row ${current ? "current" : ""} ${t.error ? "broken" : ""}`}
-                  onClick={() => (t.error ? toast(`Can't play ${t.title}: ${t.error}`, "error") : playTrack(t, playable))}
+                  {...clickable(() => (t.error ? toast(`Can't play ${t.title}: ${t.error}`, "error") : playTrack(t, playable)))}
                   title={t.error ? `Can't play: ${t.error}` : `Play ${t.title}`}
-                  role="button"
                   data-id={t.id}
                 >
                   <div className="song-cover" style={{ width: 36, height: 36 }}>
@@ -156,7 +155,7 @@ export function LibraryView() {
           </div>
         )}
       </div>
-      <div className="card lib-queue">
+      <div className="card lib-queue" onKeyDown={listKeys}>
         {now && (
           <>
             <div className="card-head" style={{ marginBottom: 6 }}>

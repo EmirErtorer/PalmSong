@@ -1,27 +1,23 @@
 import { listen } from "@tauri-apps/api/event";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useRef, useState, type ComponentType } from "react";
+import { useEffect, useRef, type ComponentType } from "react";
 import { api } from "./lib/api";
-import { getState, openPicker, useStore } from "./lib/store";
+import { getState, openPicker, setState, useStore, type ViewId } from "./lib/store";
 import { DropTarget, NowPlayingBar, Toasts } from "./components/Chrome";
 import { linkDot, linkName, linkText } from "./components/LinkStatus";
+import { FlashWarning, Hud } from "./components/Overlays";
 import { SongPicker } from "./components/SongPicker";
-import { IconBattery, IconGame, IconLibrary, IconPulse, IconSliders, IconTarget, IconWave } from "./components/Icons";
-import { CalibrateView } from "./views/CalibrateView";
-import { DiagnosticsView } from "./views/DiagnosticsView";
+import { Welcome } from "./components/Welcome";
+import { IconBattery, IconGame, IconLibrary, IconSliders, IconWave } from "./components/Icons";
 import { FeelView } from "./views/FeelView";
 import { GameView } from "./views/GameView";
 import { LibraryView } from "./views/LibraryView";
 import { SettingsView } from "./views/SettingsView";
 
-type ViewId = "feel" | "library" | "game" | "calibrate" | "diagnostics" | "settings";
-
 const VIEWS: { id: ViewId; label: string; icon: ComponentType; view: ComponentType }[] = [
   { id: "feel", label: "Feel", icon: IconWave, view: FeelView },
   { id: "library", label: "Library", icon: IconLibrary, view: LibraryView },
   { id: "game", label: "Play", icon: IconGame, view: GameView },
-  { id: "calibrate", label: "Calibrate", icon: IconTarget, view: CalibrateView },
-  { id: "diagnostics", label: "Diagnose", icon: IconPulse, view: DiagnosticsView },
   { id: "settings", label: "Settings", icon: IconSliders, view: SettingsView },
 ];
 
@@ -36,18 +32,26 @@ function NavDevice() {
           {d.battery}%
         </span>
       ) : (
-        <span>No pad</span>
+        <span>No controller</span>
       )}
     </div>
   );
 }
 
+const setView = (view: ViewId) => setState({ view });
+
+/** Space and Enter belong to what the keyboard is on. */
+const onControl = (e: KeyboardEvent) => e.target instanceof HTMLElement && e.target !== document.body && e.target.matches(":focus-visible");
+
 export function App() {
-  const [view, setView] = useState<ViewId>("feel");
+  const view = useStore((s) => s.view);
   const ready = useStore((s) => s.ready);
+  const welcome = useStore((s) => s.settings?.welcomed === false);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // The welcome and the question have the window to themselves.
+      if (getState().askFlash || getState().settings?.welcomed === false) return;
       if (e.metaKey && e.key.toLowerCase() === "k") {
         e.preventDefault();
         openPicker(!getState().picker);
@@ -55,11 +59,11 @@ export function App() {
       }
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA") return;
-      if (e.code === "Space" && view !== "game") {
+      if (e.code === "Space" && view !== "game" && !onControl(e)) {
         e.preventDefault();
         api.transport("toggle");
       }
-      if (e.metaKey && e.key >= "1" && e.key <= "6") setView(VIEWS[Number(e.key) - 1].id);
+      if (e.metaKey && e.key >= "1" && e.key <= "4") setView(VIEWS[Number(e.key) - 1].id);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -82,10 +86,10 @@ export function App() {
   const Current = VIEWS.find((v) => v.id === view)!.view;
   return (
     <div className="app">
-      <nav className="nav drag">
+      <nav className="nav drag" inert={welcome}>
         <img className="nav-logo" src="/logo.svg" draggable={false} />
         {VIEWS.map((v) => (
-          <button key={v.id} className={`nav-item ${view === v.id ? "active" : ""}`} onClick={() => setView(v.id)} style={{ WebkitAppRegion: "no-drag" } as never}>
+          <button key={v.id} className={`nav-item ${view === v.id ? "active" : ""}`} aria-current={view === v.id ? "page" : undefined} onClick={() => setView(v.id)} style={{ WebkitAppRegion: "no-drag" } as never}>
             {view === v.id && <motion.div layoutId="nav-pill" className="nav-pill" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
             <v.icon />
             <span>{v.label}</span>
@@ -94,10 +98,10 @@ export function App() {
         <div className="nav-spacer" />
         <NavDevice />
       </nav>
-      <main className="main">
+      <main className="main" inert={welcome}>
         <div className="topbar drag" data-tauri-drag-region />
         <div className="view" ref={viewRef}>
-          {ready && (
+          {ready && !welcome && (
             <AnimatePresence mode="wait">
               <motion.div
                 key={view}
@@ -116,9 +120,12 @@ export function App() {
           )}
         </div>
       </main>
-      <NowPlayingBar />
+      <NowPlayingBar inert={welcome} />
       <SongPicker />
       <DropTarget />
+      <Hud />
+      <Welcome />
+      <FlashWarning />
       <Toasts />
     </div>
   );

@@ -19,6 +19,7 @@ use crate::library::Track;
 use crate::listen::{ListenSettings, ListenState, ListenStatus, Listener};
 use crate::player::{PlayState, Player};
 use crate::prepare::{FileKeys, Job, Outcome, Plan, PrepareStatus};
+use crate::queue::{Queue, Repeat, Saved};
 use crate::song::{SongCache, SongMap};
 use crate::source::LocalFileSource;
 
@@ -212,15 +213,6 @@ pub struct MeterFrame {
     pub position: f64,
 }
 
-#[derive(Default)]
-struct QueueState {
-    tracks: Vec<Track>,
-    index: Option<usize>,
-    /// Where the next "add to queue" goes: right after the current track,
-    /// then after the songs added since it started.
-    next_insert: Option<usize>,
-}
-
 /// Finished analyses by file path, with whether they came from the cache.
 type Results = Arc<Mutex<HashMap<PathBuf, (Arc<Analysis>, bool)>>>;
 /// Finished song maps by file path, with whether they came from the cache.
@@ -252,7 +244,9 @@ pub struct Engine {
     parked_at: Mutex<f64>,
     pub device: DeviceManager,
     cache: Arc<AnalysisCache>,
-    queue: Arc<Mutex<QueueState>>,
+    queue: Arc<Mutex<Queue>>,
+    /// The queue while a game or a calibration has the player.
+    held: Mutex<Option<Queue>>,
     results: Results,
     jobs: Arc<AnalysisJobs>,
     running_job: Arc<Mutex<Option<PathBuf>>>,
@@ -283,7 +277,8 @@ impl Engine {
             song_cache: Arc::new(SongCache::new(cache_dir.clone())),
             file_keys: Arc::new(FileKeys::load(cache_dir.join("file-keys.bin"))),
             cache: Arc::new(AnalysisCache::new(cache_dir)),
-            queue: Arc::new(Mutex::new(QueueState::default())),
+            queue: Arc::new(Mutex::new(Queue::default())),
+            held: Mutex::new(None),
             results: Arc::new(Mutex::new(HashMap::new())),
             jobs: Arc::new(AnalysisJobs {
                 queue: Mutex::new(VecDeque::new()),
@@ -675,8 +670,8 @@ impl Engine {
             let q = self.queue.lock();
             let cur = q.index.and_then(|i| q.tracks.get(i)).map(|t| t.path.clone());
             let next = q
-                .index
-                .and_then(|i| q.tracks.get(i + 1))
+                .next(true)
+                .and_then(|i| q.tracks.get(i))
                 .map(|t| t.path.clone());
             (cur, next)
         };
@@ -700,17 +695,22 @@ impl Engine {
         std::thread::Builder::new()
             .name("queue-watch".into())
             .spawn(move || {
+                // Songs in a row that didn't open: repeat must not go round
+                // and round with them.
+                let mut failed = 0;
                 loop {
                     std::thread::sleep(Duration::from_millis(100));
                     let Some(eng) = weak.upgrade() else { return };
                     if eng.player.shared.ended() && eng.player.state() == PlayState::Playing {
                         let next = {
                             let q = eng.queue.lock();
-                            q.index.map(|i| i + 1).filter(|&n| n < q.tracks.len())
+                            let tries = if q.repeat == Repeat::One { 1 } else { q.tracks.len() };
+                            q.next(true).filter(|_| failed < tries)
                         };
                         match next {
-                            Some(n) => eng.play_index(n),
+                            Some(n) => failed = if eng.play_index(n) { 0 } else { failed + 1 },
                             None => {
+                                failed = 0;
                                 eng.player.pause();
                                 eng.player.seek(0.0);
                             }
@@ -755,12 +755,13 @@ impl Engine {
     // ---- queue -----------------------------------------------------------
 
     pub fn set_queue(&self, tracks: Vec<Track>, start: Option<usize>) {
-        {
-            let mut q = self.queue.lock();
-            q.tracks = tracks;
-            q.index = None;
-            q.next_insert = None;
-        }
+        // Picking a song ends what had the player.
+        *self.held.lock() = None;
+        self.start_queue(tracks, start);
+    }
+
+    pub(crate) fn start_queue(&self, tracks: Vec<Track>, start: Option<usize>) {
+        let start = self.queue.lock().set(tracks, start);
         let paths: Vec<PathBuf> = self
             .queue
             .lock()
@@ -780,17 +781,7 @@ impl Engine {
     /// added before them (so several adds play in the order added).
     pub fn add_to_queue(&self, tracks: Vec<Track>) {
         let paths: Vec<PathBuf> = tracks.iter().map(|t| t.path.clone()).collect();
-        {
-            let mut q = self.queue.lock();
-            let len = q.tracks.len();
-            let at = q
-                .next_insert
-                .unwrap_or_else(|| q.index.map_or(len, |i| i + 1))
-                .min(len);
-            let n = tracks.len();
-            q.tracks.splice(at..at, tracks);
-            q.next_insert = Some(at + n);
-        }
+        self.queue.lock().add(tracks);
         for p in &paths {
             self.analyze_soon(p, false);
         }
@@ -802,36 +793,87 @@ impl Engine {
     }
 
     pub fn remove_from_queue(&self, index: usize) {
-        let mut q = self.queue.lock();
-        if index < q.tracks.len() {
-            q.tracks.remove(index);
-            q.index = match q.index {
-                Some(i) if i == index => None,
-                Some(i) if i > index => Some(i - 1),
-                other => other,
-            };
-            q.next_insert = match q.next_insert {
-                Some(n) if n > index => Some(n - 1),
-                other => other,
-            };
+        self.queue.lock().remove(index);
+    }
+
+    pub fn set_shuffle(&self, on: bool) {
+        if self.queue.lock().set_shuffle(on) {
+            let index = self.queue.lock().index;
+            let _ = self.events.send(EngineEvent::TrackChanged { index });
+            self.prepare_song();
         }
     }
 
-    pub fn play_index(&self, index: usize) {
-        let track = {
+    pub fn set_repeat(&self, r: Repeat) {
+        self.queue.lock().repeat = r;
+    }
+
+    /// The queue and the place in the song, to bring back later. None while
+    /// it's put aside.
+    pub fn save_queue(&self) -> Option<Saved> {
+        if self.busy() {
+            return None;
+        }
+        let position = self.status().position;
+        Some(self.queue.lock().save(position))
+    }
+
+    /// A game or a calibration takes the player: stop, and put the queue
+    /// aside until `give_back`.
+    pub fn take_over(&self) {
+        let position = self.status().position;
+        {
+            let mut held = self.held.lock();
+            if held.is_none() {
+                let mut q = std::mem::take(&mut *self.queue.lock());
+                q.resume = q.index.map(|_| position);
+                *held = Some(q);
+            }
+        }
+        self.stop_listening();
+        *self.song_autoplay.lock() = None;
+        self.player.stop();
+    }
+
+    /// The queue comes back, with its song paused where it was.
+    pub fn give_back(&self) {
+        let Some(q) = self.held.lock().take() else {
+            return;
+        };
+        self.player.stop();
+        let index = q.index;
+        *self.queue.lock() = q;
+        let _ = self.events.send(EngineEvent::TrackChanged { index });
+        self.prepare_song();
+    }
+
+    /// Does a game or a calibration have the player?
+    pub fn busy(&self) -> bool {
+        self.held.lock().is_some()
+    }
+
+    /// Bring back the songs from last time. Nothing is opened until it's
+    /// played.
+    pub fn restore_queue(&self, s: &Saved, find: impl Fn(&str) -> Option<Track>) {
+        self.queue.lock().restore(s, find);
+    }
+
+    /// Play this song from the start, or from where it was after a restart.
+    /// False if it can't be played.
+    pub fn play_index(&self, index: usize) -> bool {
+        let (track, from) = {
             let mut q = self.queue.lock();
-            let Some(t) = q.tracks.get(index).cloned() else {
-                return;
+            let resume = q.resume.take().filter(|_| q.index == Some(index));
+            let Some(t) = q.go(index) else {
+                return false;
             };
-            q.index = Some(index);
-            q.next_insert = None;
-            t
+            (t, resume.unwrap_or(0.0))
         };
         if let Some(e) = &track.error {
             let _ = self.events.send(EngineEvent::PlaybackError {
                 message: format!("{}: {e}", track.title),
             });
-            return;
+            return false;
         }
         let opened = LocalFileSource::open_range(&track.path, track.start, track.end);
         // Opening can take long (macOS asking for permission, a sleeping
@@ -839,7 +881,7 @@ impl Engine {
         {
             let q = self.queue.lock();
             if q.index != Some(index) || q.tracks.get(index).is_none_or(|t| t.id != track.id) {
-                return;
+                return true;
             }
         }
         self.stop_listening();
@@ -847,7 +889,7 @@ impl Engine {
             Ok(src) => {
                 let wait = self.should_wait_for_song(&track.path);
                 *self.song_autoplay.lock() = wait.then(|| track.path.clone());
-                self.player.load(Box::new(src), track.start, !wait);
+                self.player.load(Box::new(src), track.start + from, !wait);
                 if let Some(a) = self.analysis_for(&track.path) {
                     self.player.set_analysis(Some(a));
                 } else {
@@ -857,19 +899,20 @@ impl Engine {
                 let _ = self
                     .events
                     .send(EngineEvent::TrackChanged { index: Some(index) });
+                true
             }
             Err(e) => {
                 let _ = self.events.send(EngineEvent::PlaybackError {
                     message: format!("{}: {e}", track.title),
                 });
+                false
             }
         }
     }
 
     /// Play a click track (for latency calibration) outside the queue.
     pub fn play_click_track(&self, bpm: f64) {
-        self.stop_listening();
-        self.queue.lock().index = None;
+        self.take_over();
         self.player.load(
             Box::new(crate::source::ClickSource::new(bpm, 600.0)),
             0.0,
@@ -882,7 +925,13 @@ impl Engine {
     pub fn play(&self) {
         self.stop_listening();
         *self.song_autoplay.lock() = None;
-        self.player.play();
+        let index = self.queue.lock().index;
+        match index {
+            Some(i) if self.player.state() == PlayState::Stopped => {
+                self.play_index(i);
+            }
+            _ => self.player.play(),
+        }
     }
 
     /// Pause the song, or stop listening to other apps.
@@ -890,7 +939,10 @@ impl Engine {
         if self.listener.on() {
             return self.stop_listening();
         }
-        self.player.pause();
+        *self.song_autoplay.lock() = None;
+        if self.player.state() == PlayState::Playing {
+            self.player.pause();
+        }
     }
 
     pub fn toggle(&self) {
@@ -911,11 +963,8 @@ impl Engine {
     }
 
     pub fn next(&self) {
-        let n = {
-            let q = self.queue.lock();
-            q.index.map_or(0, |i| i + 1)
-        };
-        if n < self.queue.lock().tracks.len() {
+        let n = self.queue.lock().next(false);
+        if let Some(n) = n {
             self.play_index(n);
         }
     }
@@ -926,8 +975,8 @@ impl Engine {
             self.seek(0.0);
             return;
         }
-        let i = self.queue.lock().index.unwrap_or(0);
-        self.play_index(i.saturating_sub(1));
+        let i = self.queue.lock().prev();
+        self.play_index(i);
     }
 
     // ---- other apps ------------------------------------------------------
@@ -938,6 +987,11 @@ impl Engine {
             *self.parked_at.lock() = self.status().position;
             // A song held for its song map must not start in the middle.
             *self.song_autoplay.lock() = None;
+            // The song itself waits from the first sound on, which may be a
+            // while if the chosen app isn't open.
+            if self.player.state() == PlayState::Playing {
+                self.player.pause();
+            }
         }
         self.listener.listen(s);
     }
@@ -957,7 +1011,11 @@ impl Engine {
             return;
         }
         let start = {
-            let q = self.queue.lock();
+            let mut q = self.queue.lock();
+            if q.resume.is_some() {
+                q.resume = Some(secs.max(0.0));
+                return;
+            }
             q.index
                 .and_then(|i| q.tracks.get(i))
                 .map_or(0.0, |t| t.start)
@@ -999,9 +1057,9 @@ impl Engine {
 
     pub fn status(&self) -> PlayerStatus {
         let sh = &self.player.shared;
-        let (track, index) = {
+        let (track, index, resume) = {
             let q = self.queue.lock();
-            (q.index.and_then(|i| q.tracks.get(i)).cloned(), q.index)
+            (q.current().cloned(), q.index, q.resume)
         };
         let start = track.as_ref().map_or(0.0, |t| t.start);
         let duration = track
@@ -1009,9 +1067,10 @@ impl Engine {
             .and_then(|t| t.duration)
             .unwrap_or_else(|| sh.duration.get() - start);
         let listening = Some(self.listener.status()).filter(|l| l.state != ListenState::Off);
-        let position = match listening {
-            Some(_) => *self.parked_at.lock(),
-            None => (self.player.position() - start).clamp(0.0, duration.max(0.0)),
+        let position = match (&listening, resume) {
+            (_, Some(at)) => at,
+            (Some(_), _) => *self.parked_at.lock(),
+            _ => (self.player.position() - start).clamp(0.0, duration.max(0.0)),
         };
         let analysis = track.as_ref().and_then(|t| {
             self.results

@@ -5,10 +5,11 @@ import { useRef } from "react";
 import { AUDIO_EXTENSIONS, api } from "../lib/api";
 import { feltMode, startListening } from "../lib/listen";
 import { meters, openPicker, updateParams, updateSettings, useStore } from "../lib/store";
-import { PRESETS, matchPreset, type FeelMode, type Hand, type Preset } from "../lib/types";
+import { PRESETS, matchPreset, type FeelMode, type FeelParams, type Hand, type Preset } from "../lib/types";
 import { Controller3D } from "../components/Controller3D";
 import { Segmented, Slider, Toggle, useFrame } from "../components/Controls";
 import { IconFolder, IconLibrary, IconListen, IconPlus } from "../components/Icons";
+import { switchFlash } from "../components/Overlays";
 import { ListenCard } from "../components/Listen";
 import { BluetoothHint, linkDot, linkName, linkText } from "../components/LinkStatus";
 import { Visualizer } from "../components/Visualizer";
@@ -144,7 +145,7 @@ function SubwooferControls() {
           />
           <div className="row" style={{ justifyContent: "space-between" }}>
             <span className="slider-label">Mono</span>
-            <Toggle on={sub.mono} onChange={(m) => set({ mono: m })} />
+            <Toggle label="Mono" on={sub.mono} onChange={(m) => set({ mono: m })} />
           </div>
         </div>
       </div>
@@ -212,7 +213,7 @@ function QuickFx() {
         </div>
         <div className="row" style={{ justifyContent: "space-between" }}>
           <span className="slider-label">Flash on beats</span>
-          <Toggle on={s.lights.flash_on_beats} onChange={(v) => updateSettings((x) => ({ ...x, lights: { ...x.lights, flash_on_beats: v } }))} />
+          <Toggle label="Flash on beats" on={s.lights.flash_on_beats} onChange={switchFlash} />
         </div>
         {live && s.triggers.mode !== "off" && (
           <div className="faint" style={{ fontSize: 12 }}>
@@ -262,12 +263,16 @@ function SongNotice() {
   );
 }
 
-/** What each hand carries in Song mode, under the grips. */
-function HandLabels({ hand, song }: { hand: Hand; song: boolean }) {
-  const melody = "Voice and instruments";
-  const bass = "Bass";
-  const say = (side: "left" | "right") =>
-    !song ? "What this hand feels" : hand === "both" ? "Everything" : `${hand === side ? melody : bass} · drums`;
+/** What each hand feels, under the grips. */
+function HandLabels({ mode, params }: { mode: FeelMode; params: FeelParams }) {
+  const hand: Hand = params.song?.melody_hand ?? "right";
+  const same = params.sub.mono || params.sub.width === 0;
+  const say = (side: "left" | "right") => {
+    if (mode === "song") return hand === "both" ? "Everything" : `${hand === side ? "Voice and instruments" : "Bass"} · drums`;
+    if (mode === "beat") return "Kicks, snares and hi-hats";
+    const bass = same ? "Bass" : `Bass, ${side} side`;
+    return mode === "hybrid" ? `${bass} · drums` : bass;
+  };
   return (
     <>
       <div className="hand-label left">
@@ -334,7 +339,7 @@ export function FeelView() {
             <Readouts />
             <Controller3D />
             {mode === "song" && hasTrack && <SongNotice />}
-            {(hasTrack || live) && <HandLabels hand={settings.params.song?.melody_hand ?? "right"} song={mode === "song"} />}
+            {(hasTrack || live) && <HandLabels mode={mode} params={settings.params} />}
             {!live && !hasTrack && libraryEmpty && (
               <motion.div className="empty-pick-bar first" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
                 <div className="empty-title">Add a song, or drop one here</div>

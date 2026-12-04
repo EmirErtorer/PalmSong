@@ -1,3 +1,4 @@
+import { MotionConfig } from "motion/react";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { App } from "./App";
@@ -13,7 +14,9 @@ async function start() {
   }
   ReactDOM.createRoot(document.getElementById("root")!).render(
     <React.StrictMode>
-      <App />
+      <MotionConfig reducedMotion="user">
+        <App />
+      </MotionConfig>
     </React.StrictMode>,
   );
   connect().catch((e) => toast(`Could not reach the engine: ${e}`, "error"));

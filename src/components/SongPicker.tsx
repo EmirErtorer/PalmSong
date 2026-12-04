@@ -7,7 +7,7 @@ import { startListening } from "../lib/listen";
 import { openPicker, playTrack, songPlaying, toast, useStore } from "../lib/store";
 import type { Track } from "../lib/types";
 import { pickFiles } from "../views/FeelView";
-import { Cover } from "./Controls";
+import { Cover, clickable } from "./Controls";
 import { IconFolder, IconListen, IconPlay, IconPlus, IconX } from "./Icons";
 
 export function matches(t: Track, q: string) {
@@ -34,9 +34,10 @@ export function SongRow(props: {
   return (
     <div
       className={`song-row ${current ? "current" : ""} ${selected ? "selected" : ""} ${t.error ? "broken" : ""}`}
-      onClick={() => (t.error ? toast(`Can't play ${t.title}: ${t.error}`, "error") : onPlay())}
+      {...clickable(() => (t.error ? toast(`Can't play ${t.title}: ${t.error}`, "error") : onPlay()))}
+      // In the picker's list the keys in the search field choose.
+      tabIndex={selected == null ? 0 : -1}
       title={t.error ? `Can't play: ${t.error}` : `Play ${t.title}`}
-      role="button"
       data-id={t.id}
     >
       <div className="song-cover">
@@ -140,7 +141,7 @@ export function SongPicker() {
                 e.preventDefault();
                 setSel((s) => Math.max(0, s - 1));
               }
-              if (e.key === "Enter" && list[sel]) play(list[sel]);
+              if (e.key === "Enter" && e.target === input.current && list[sel]) play(list[sel]);
             }}
           >
             <div className="row" style={{ gap: 8 }}>

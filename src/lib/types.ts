@@ -92,6 +92,36 @@ export interface Settings {
   game: GameSettings;
   theme?: ThemeChoice;
   listen?: ListenSettings;
+  shuffle: boolean;
+  repeat: Repeat;
+  /** The controller's buttons control PalmSong while it's in front. */
+  controllerRemote: boolean;
+  welcomed: boolean;
+  /** Sync per sound output, by its id. Only the app changes these two. */
+  outputs: Record<string, OutputSync>;
+  output: string;
+}
+
+export type Repeat = "off" | "all" | "one";
+
+export interface OutputSync {
+  name: string;
+  offsetMs: number;
+  audioOffsetMs: number;
+  inputOffsetMs: number;
+  calibrated: boolean;
+}
+
+/** The kinds in the touch tour. */
+export type Instrument = "kick" | "snare" | "hat" | "bass" | "voice" | "melody";
+
+/** A button on the controller, as the welcome gets it. */
+export type Pad = "cross" | "circle" | "l1" | "r1" | "up" | "right" | "down" | "left";
+
+/** What the controller just changed. */
+export interface Hud {
+  text: string;
+  value: number | null;
 }
 
 export interface Track {

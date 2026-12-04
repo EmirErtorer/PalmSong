@@ -21,7 +21,7 @@ use serde::{Deserialize, Serialize};
 use crate::bt_out::{BtOutput, LinkSpeed};
 use crate::clock::now_ns;
 use crate::lights::{LightEngine, LightInputs, LightSettings, TriggerSettings};
-use crate::player::{HAPTIC_RATE, HapticCoreHandle, Live, PlayState, Shared, is_controller_name};
+use crate::player::{HAPTIC_RATE, HapticCoreHandle, Live, NONE_HELD, PlayState, Shared, is_controller_name};
 use crate::testsignals::TestSignal;
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, Default)]
@@ -83,6 +83,9 @@ pub enum DeviceCmd {
     SetLights(LightSettings),
     SetTriggers(TriggerSettings),
     PlayTest(TestSignal, TestRoute),
+    /// Play these samples (48 kHz) on the two sides, as rumble if there's no
+    /// other way. The name shows as `test_playing`.
+    PlaySamples(String, Arc<Vec<[f32; 2]>>),
     StopTest,
     /// Game mode drives the lightbar / triggers directly while set.
     LightOverride(Option<(u8, u8, u8)>),
@@ -317,6 +320,15 @@ impl Worker {
                 });
                 self.status.lock().test_playing = Some(sig.name().to_string());
             }
+            DeviceCmd::PlaySamples(name, samples) => {
+                let coils = self.path == HapticsPath::Audio && (!self.on_bt() || self.hd());
+                *self.test.lock() = Some(TestPlayback {
+                    samples,
+                    pos: 0,
+                    route: if coils { TestRoute::Audio } else { TestRoute::Rumble },
+                });
+                self.status.lock().test_playing = Some(name);
+            }
             DeviceCmd::StopTest => {
                 *self.test.lock() = None;
                 self.status.lock().test_playing = None;
@@ -434,6 +446,7 @@ impl Worker {
         self.drop_stream();
         self.conn = None;
         self.rumbling = false;
+        self.shared.meters.buttons.store(NONE_HELD, Ordering::Relaxed);
         let mut st = self.status.lock();
         st.connected = false;
         st.link = None;
@@ -691,7 +704,7 @@ impl Worker {
                 }
             }
             if self.conn.is_none() {
-                if last_scan.elapsed() > Duration::from_millis(1000) {
+                if last_scan.elapsed() > Duration::from_millis(1000) && !crate::alone() {
                     last_scan = Instant::now();
                     self.connect(&mut api);
                 }

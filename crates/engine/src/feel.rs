@@ -895,6 +895,14 @@ impl FeelEngine {
         };
     }
 
+    /// Start at full level instead of fading in.
+    pub(crate) fn open(&mut self) {
+        self.fade.fade_in();
+        for _ in 0..4800 {
+            self.fade.tick();
+        }
+    }
+
     /// Fire a feedback effect (game hits). Plays in every mode.
     pub fn trigger_fx(&mut self, kind: FxKind, amp: f32, pan: f32) {
         let (gl, gr) = pan_gains(pan);
@@ -1236,13 +1244,6 @@ mod tests {
         out
     }
 
-    fn open(e: &mut FeelEngine) {
-        e.fade.fade_in();
-        for _ in 0..4800 {
-            e.fade.tick();
-        }
-    }
-
     fn sine(f: f32, secs: f32, amp: f32) -> Vec<[f32; 2]> {
         (0..(secs * RATE) as usize)
             .map(|i| {
@@ -1259,7 +1260,7 @@ mod tests {
     #[test]
     fn output_never_exceeds_ceiling() {
         let mut e = FeelEngine::new();
-        open(&mut e);
+        e.open();
         let p = FeelParams {
             master: 1.0,
             sub: SubwooferParams {
@@ -1279,11 +1280,11 @@ mod tests {
     #[test]
     fn highs_are_removed() {
         let mut e = FeelEngine::new();
-        open(&mut e);
+        e.open();
         let p = FeelParams::default();
         let bass = rms(&run(&mut e, &sine(70.0, 1.0, 0.3), &p, None)[24_000..]);
         let mut e = FeelEngine::new();
-        open(&mut e);
+        e.open();
         let treble = rms(&run(&mut e, &sine(2000.0, 1.0, 0.3), &p, None)[24_000..]);
         assert!(treble < bass * 0.01, "treble {treble} vs bass {bass}");
     }
@@ -1293,7 +1294,7 @@ mod tests {
         // A 32 Hz tone: with depth, energy appears at 64 Hz.
         let measure = |depth: f32| {
             let mut e = FeelEngine::new();
-            open(&mut e);
+            e.open();
             let mut p = FeelParams::default();
             p.sub.depth = depth;
             p.sub.punch = 0.0;
@@ -1327,7 +1328,7 @@ mod tests {
         }
         let ratio = |punch: f32| {
             let mut e = FeelEngine::new();
-            open(&mut e);
+            e.open();
             let mut p = FeelParams::default();
             p.sub.punch = punch;
             let out = run(&mut e, &audio, &p, None);
@@ -1350,7 +1351,7 @@ mod tests {
     fn auto_gain_evens_out_quiet_and_loud_songs() {
         let level = |amp: f32| {
             let mut e = FeelEngine::new();
-            open(&mut e);
+            e.open();
             let input = sine(60.0, 3.0, amp);
             let mut an = crate::analysis::Analyzer::new();
             let flat: Vec<f32> = input.iter().flatten().copied().collect();
@@ -1386,7 +1387,7 @@ mod tests {
             })
             .collect();
         let mut e = FeelEngine::new();
-        open(&mut e);
+        e.open();
         let p = FeelParams {
             mode: FeelMode::Beat,
             ..Default::default()
@@ -1452,7 +1453,7 @@ mod tests {
 
     fn run_song(p: &FeelParams, song: &SongMap, secs: f64) -> Vec<[f32; 2]> {
         let mut e = FeelEngine::new();
-        open(&mut e);
+        e.open();
         let n = (secs * RATE as f64) as usize;
         let input = vec![[0.0f32; 2]; n];
         let mut out = vec![[0.0; 2]; n];
@@ -1551,7 +1552,7 @@ mod tests {
     #[test]
     fn song_mode_without_a_song_map_plays_like_hybrid() {
         let mut e = FeelEngine::new();
-        open(&mut e);
+        e.open();
         let input = sine(70.0, 1.0, 0.3);
         let out = run(&mut e, &input, &song_params(), None);
         assert!(rms(&out[24_000..]) > 0.02);
@@ -1656,7 +1657,7 @@ mod tests {
     fn leaving_song_mode_fades_instead_of_clicking() {
         let song = song_map(&[(0.0, 3.0, 60.0)], 60.0, &[], 3.0);
         let mut e = FeelEngine::new();
-        open(&mut e);
+        e.open();
         let mut p = song_params();
         let input = vec![[0.0f32; 2]; 480];
         let mut out = vec![[0.0f32; 2]; 480];
@@ -1701,7 +1702,7 @@ mod tests {
     #[test]
     fn mono_switch_collapses_stereo() {
         let mut e = FeelEngine::new();
-        open(&mut e);
+        e.open();
         let mut p = FeelParams::default();
         p.sub.mono = true;
         let input: Vec<[f32; 2]> = sine(70.0, 1.0, 0.3)
@@ -1718,7 +1719,7 @@ mod tests {
     #[test]
     fn parameter_jumps_do_not_click() {
         let mut e = FeelEngine::new();
-        open(&mut e);
+        e.open();
         let input = sine(80.0, 1.0, 0.3);
         let mut p = FeelParams::default();
         let mut out = vec![[0.0; 2]; input.len()];

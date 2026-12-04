@@ -1,8 +1,32 @@
 // Small interactive controls: slider, segmented control, toggle, cover.
-import { motion, useSpring } from "motion/react";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { motion, useReducedMotion, useSpring } from "motion/react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { coverUrl } from "../lib/api";
 import { IconNote } from "./Icons";
+
+/** Makes a plain element work like a button, with the keyboard too. */
+export const clickable = (f: () => void) => ({
+  role: "button",
+  tabIndex: 0,
+  onClick: f,
+  onKeyDown: (e: KeyboardEvent) => {
+    // A button inside it has its own keys.
+    if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
+    e.preventDefault();
+    e.stopPropagation();
+    f();
+  },
+});
+
+/** In a list: the arrow keys go to the row above or below. */
+export function listKeys(e: KeyboardEvent) {
+  const d = { ArrowDown: "nextElementSibling", ArrowUp: "previousElementSibling" }[e.key] as "nextElementSibling" | undefined;
+  const row = (e.target as HTMLElement).closest("[data-id]");
+  if (!d || !row) return;
+  e.preventDefault();
+  const to = row[d];
+  if (to instanceof HTMLElement && to.dataset.id) to.focus();
+}
 
 export function Slider(props: {
   label: string;
@@ -19,9 +43,11 @@ export function Slider(props: {
   const [drag, setDrag] = useState(false);
   const frac = (value - min) / (max - min);
   const pos = useSpring(frac, { stiffness: 700, damping: 45 });
+  const still = useReducedMotion();
   useEffect(() => {
-    pos.set(frac);
-  }, [frac, pos]);
+    if (still) pos.jump(frac);
+    else pos.set(frac);
+  }, [frac, pos, still]);
   const [p, setP] = useState(frac);
   useEffect(() => pos.on("change", setP), [pos]);
 
@@ -33,10 +59,11 @@ export function Slider(props: {
     onChange(Math.min(max, Math.max(min, Number(v.toFixed(4)))));
   };
 
+  const text = format ? format(value) : `${Math.round(frac * 100)}%`;
   return (
     <div className="slider" title={hint}>
       <div className="slider-label">{label}</div>
-      <div className="slider-value">{format ? format(value) : `${Math.round(frac * 100)}%`}</div>
+      <div className="slider-value">{text}</div>
       <div
         className="slider-track"
         ref={ref}
@@ -49,10 +76,18 @@ export function Slider(props: {
         onPointerUp={() => setDrag(false)}
         onPointerCancel={() => setDrag(false)}
         onKeyDown={(e) => {
-          if (e.key === "ArrowLeft") onChange(Math.max(min, value - step * 5));
-          if (e.key === "ArrowRight") onChange(Math.min(max, value + step * 5));
+          const d = { ArrowLeft: -5, ArrowDown: -5, ArrowRight: 5, ArrowUp: 5 }[e.key];
+          if (!d) return;
+          e.preventDefault();
+          onChange(Math.min(max, Math.max(min, Number((value + step * d).toFixed(4)))));
         }}
         tabIndex={0}
+        role="slider"
+        aria-label={label}
+        aria-valuemin={min}
+        aria-valuemax={max}
+        aria-valuenow={value}
+        aria-valuetext={text}
       >
         <div className="slider-rail" />
         <div className="slider-fill" style={{ width: `${p * 100}%` }} />
@@ -77,9 +112,9 @@ export function Segmented<T extends string>(props: {
 }) {
   const { value, options, onChange, big, hot, id } = props;
   return (
-    <div className={`seg ${big ? "big" : ""}`}>
+    <div className={`seg ${big ? "big" : ""}`} role="radiogroup">
       {options.map((o) => (
-        <button key={o.value} className={o.value === value ? "on" : ""} onClick={() => onChange(o.value)}>
+        <button key={o.value} role="radio" aria-checked={o.value === value} className={o.value === value ? "on" : ""} onClick={() => onChange(o.value)}>
           {o.value === value && (
             <motion.div
               layoutId={`seg-${id}`}
@@ -94,9 +129,9 @@ export function Segmented<T extends string>(props: {
   );
 }
 
-export function Toggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void }) {
+export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
-    <button className={`toggle ${on ? "on" : ""}`} onClick={() => onChange(!on)} role="switch" aria-checked={on}>
+    <button className={`toggle ${on ? "on" : ""}`} onClick={() => onChange(!on)} role="switch" aria-checked={on} aria-label={label}>
       <motion.div
         className="toggle-knob"
         animate={{ x: on ? 16 : 0 }}

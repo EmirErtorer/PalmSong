@@ -2086,6 +2086,10 @@ kbd {
 /* Small windows: the title and what's ready matter more than the album and
    the file format. */
 @media (max-width: 1180px) {
+  .settings-cols.general {
+    grid-template-columns: 1fr;
+  }
+
   .lib-row {
     grid-template-columns: 40px minmax(0, 2fr) minmax(0, 1.2fr) 78px 96px;
   }
@@ -2243,5 +2247,470 @@ kbd {
   .seg.big button {
     padding: 0 13px;
     font-size: 13px;
+  }
+}
+
+/* ---------- keyboard focus ---------- */
+
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* On the knob, not around the whole track. */
+.slider-track:focus-visible,
+.seek-track:focus-visible {
+  outline: none;
+}
+
+.slider-track:focus-visible .slider-thumb,
+.seek-track:focus-visible .seek-rail {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.lib-row:focus-visible,
+.queue-item:focus-visible,
+.song-row:focus-visible,
+.np-track:focus-visible {
+  outline-offset: -2px;
+}
+
+.lib-row:focus-within .song-action,
+.song-row:focus-within .song-action {
+  opacity: 1;
+}
+
+/* ---------- shuffle and repeat ---------- */
+
+.icon-btn.switch {
+  position: relative;
+  color: var(--text-3);
+}
+
+.icon-btn.switch.on {
+  color: var(--accent);
+}
+
+/* Not by colour alone. */
+.icon-btn.switch.on::after {
+  content: "";
+  position: absolute;
+  bottom: 2px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* ---------- what the controller changed ---------- */
+
+.hud-place {
+  position: fixed;
+  left: 84px;
+  right: 0;
+  bottom: 108px;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.hud {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 18px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  border: 1px solid var(--line-strong);
+}
+
+.hud-text {
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 1;
+}
+
+.hud .progress {
+  width: 160px;
+}
+
+/* ---------- a question ---------- */
+
+.sheet.ask {
+  width: min(460px, calc(100vw - 48px));
+  padding: 22px;
+  gap: 14px;
+}
+
+.sheet.ask .muted {
+  line-height: 1.55;
+  font-size: 13.5px;
+}
+
+/* ---------- settings ---------- */
+
+/* Two columns that fill the window. */
+.settings-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.settings-cols > .col {
+  gap: 16px;
+}
+
+/* The last card of each column ends where the other column ends. */
+.settings-cols > .col > .card:last-child {
+  flex: 1;
+}
+
+.settings-cols > .outputs {
+  grid-column: 1 / -1;
+}
+
+.feel-it {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.feel-it .card-head {
+  margin: 0;
+}
+
+.feel-it .stage-controller {
+  position: relative;
+  flex: 1;
+  height: auto;
+  min-height: clamp(220px, 100vh - 500px, 400px);
+}
+
+/* Beside the heading, so they never cover the controller. */
+.feel-it .controller-3d-tools {
+  top: -34px;
+  right: 0;
+  bottom: auto;
+}
+
+.checks {
+  display: flex;
+  flex-direction: column;
+}
+
+.checks .setting {
+  flex: 1;
+  max-height: 84px;
+}
+
+.feel-it .row {
+  justify-content: center;
+}
+
+.feel-it .faint {
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.outputs {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.outputs > svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  color: var(--text-2);
+}
+
+.check {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  text-align: center;
+  line-height: 18px;
+  font-weight: 700;
+  border-radius: 50%;
+}
+
+.check.ok {
+  color: var(--accent);
+}
+
+.check.warn {
+  background: var(--warn);
+  color: #16070b;
+}
+
+.check.no {
+  background: var(--bad);
+  color: #16070b;
+}
+
+.details > summary {
+  cursor: pointer;
+  padding: 6px 2px;
+  color: var(--text-2);
+  font-weight: 560;
+  border-radius: 4px;
+  width: max-content;
+}
+
+.details[open] > summary {
+  margin-bottom: 12px;
+}
+
+.keys {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 9px 14px;
+  align-items: center;
+  margin: 0;
+}
+
+.keys dd {
+  margin: 0;
+}
+
+/* ---------- welcome ---------- */
+
+.welcome {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+}
+
+.welcome-top {
+  flex: none;
+  height: 52px;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.welcome-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+}
+
+.welcome-step {
+  width: min(1000px, calc(100vw - 80px));
+  margin: 0 auto;
+  padding: clamp(24px, 14vh - 66px, 110px) 0 20px;
+  display: flex;
+  flex-direction: column;
+}
+
+.welcome-step h1:focus-visible {
+  outline: none;
+}
+
+.welcome-sub {
+  margin-top: 10px;
+  font-size: 15px;
+  line-height: 1.5;
+  max-width: 620px;
+}
+
+.welcome-stage {
+  position: relative;
+  height: clamp(220px, 40vh, 460px);
+  margin: 12px 0;
+  container-type: size;
+}
+
+.welcome-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.welcome-status .faint {
+  font-weight: 400;
+}
+
+.welcome-step .bt-hint {
+  margin: 14px auto 0;
+}
+
+.welcome-ways {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.welcome-ways .card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  line-height: 1.5;
+}
+
+.welcome-ways h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.welcome-ways h3 svg {
+  width: 16px;
+  height: 16px;
+}
+
+.instruments {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 22px 0 14px;
+}
+
+.instrument,
+.mode-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  text-align: left;
+  line-height: 1.4;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.instrument:hover,
+.mode-card:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+}
+
+.instrument.on,
+.mode-card.on {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.instrument-name {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-display);
+  font-size: 20px;
+}
+
+.instrument-name svg {
+  width: 16px;
+  height: 16px;
+  color: var(--text-3);
+}
+
+.instrument.on .instrument-name svg {
+  color: var(--accent);
+}
+
+.shape {
+  display: grid;
+  grid-template-columns: 80px 1fr;
+  grid-template-rows: 1fr 1fr;
+  align-items: center;
+  height: 110px;
+  border-block: 1px solid var(--line);
+  color: var(--text-2);
+}
+
+.shape canvas {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  width: 100%;
+  height: 100%;
+}
+
+.welcome-strength {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  gap: 30px;
+  align-items: center;
+  margin-top: 16px;
+}
+
+.welcome-strength .faint {
+  text-align: right;
+}
+
+.modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.mode-card {
+  padding: 18px 20px;
+  font-size: 13.5px;
+}
+
+.welcome-start {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 26px 0;
+}
+
+.welcome-start .btn {
+  height: 40px;
+  padding: 0 18px;
+}
+
+.welcome-foot {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: 16px 24px;
+  border-top: 1px solid var(--line);
+}
+
+.welcome-foot .btn {
+  justify-self: start;
+}
+
+.welcome-foot .btn:last-child {
+  justify-self: end;
+}
+
+.welcome-dots {
+  display: flex;
+  gap: 8px;
+}
+
+.welcome-dots .dot:not(.on) {
+  background: var(--line-strong);
+}
+
+/* ---------- less motion, if macOS is set to it ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }

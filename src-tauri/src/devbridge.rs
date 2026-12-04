@@ -62,6 +62,15 @@ pub fn dev_reply(id: u64, value: String) {
     r.cv.notify_all();
 }
 
+/// Hold these buttons (as in `MeterFrame`) as if on a controller, with the
+/// window in front.
+#[tauri::command]
+pub fn dev_hold(st: tauri::State<'_, crate::AppState>, buttons: u32) {
+    use std::sync::atomic::Ordering;
+    st.front.store(1, Ordering::Relaxed);
+    st.engine.player.shared.meters.buttons.store(buttons, Ordering::Relaxed);
+}
+
 pub fn start(app: AppHandle) {
     let listener = match TcpListener::bind(("127.0.0.1", PORT)) {
         Ok(l) => l,

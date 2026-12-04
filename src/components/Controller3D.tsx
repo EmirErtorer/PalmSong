@@ -214,7 +214,7 @@ function frame(s: Scene, dt: number, now: number, live: boolean) {
 
   // A small shake with the haptics' strength, a bigger one on drum hits.
   s.kick *= Math.exp(-dt / 0.06);
-  const amp = playing && !s.still ? 0.22 * Math.max(U.uHandL.value.z, U.uHandR.value.z) + 0.9 * s.kick : 0;
+  const amp = playing && !s.still && !calm.matches ? 0.22 * Math.max(U.uHandL.value.z, U.uHandR.value.z) + 0.9 * s.kick : 0;
   s.pivot.position.set((Math.random() - 0.5) * amp, (Math.random() - 0.5) * amp, (Math.random() - 0.5) * amp * 0.5);
   s.pivot.quaternion.copy(s.shown);
 
@@ -236,6 +236,9 @@ const tmpM = new THREE.Matrix4();
  * i + 1, the D-pad hat parts 16..19), sticks and triggers. */
 /** No button, and the D-pad in its middle. */
 const NONE_HELD = 8 << 16;
+
+/** macOS is set to reduce motion. */
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
 function showControls(s: Scene, model: ControllerModel, dt: number, connected: boolean) {
   const r = meters.raw;

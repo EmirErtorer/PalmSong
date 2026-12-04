@@ -127,6 +127,9 @@ pub struct Meters {
     pub touch: [AtomicF32; 4],
 }
 
+/// No button, and the D-pad in its middle (see `Meters::buttons`).
+pub const NONE_HELD: u32 = 8 << 16;
+
 #[derive(Default)]
 pub struct Stats {
     pub music_callbacks: AtomicU64,
@@ -205,7 +208,10 @@ impl Shared {
             params: ArcSwap::from_pointee(FeelParams::default()),
             analysis: ArcSwapOption::empty(),
             song: ArcSwapOption::empty(),
-            meters: Meters::default(),
+            meters: Meters {
+                buttons: AtomicU32::new(NONE_HELD),
+                ..Default::default()
+            },
             stats: Stats::default(),
             music_rate: AtomicU32::new(48_000),
             controller_active: AtomicBool::new(false),

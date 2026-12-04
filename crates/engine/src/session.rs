@@ -30,6 +30,8 @@ pub struct GameTuning {
     pub good_ms: f32,
     pub audio_offset_ms: f32,
     pub input_offset_ms: f32,
+    /// Flash the lightbar on hits and misses.
+    pub flashes: bool,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -136,6 +138,17 @@ struct Restore {
     volume: f32,
 }
 
+impl Restore {
+    fn new(engine: &Arc<Engine>) -> Restore {
+        engine.take_over();
+        Restore {
+            engine: engine.clone(),
+            params: engine.params(),
+            volume: engine.player.shared.volume.get(),
+        }
+    }
+}
+
 impl Drop for Restore {
     fn drop(&mut self) {
         let sh = &self.engine.player.shared;
@@ -147,6 +160,7 @@ impl Drop for Restore {
         self.engine.device_cmd(DeviceCmd::SubscribeInput(None));
         self.engine.device_cmd(DeviceCmd::TriggerOverride(None));
         self.engine.device_cmd(DeviceCmd::LightOverride(None));
+        self.engine.give_back();
     }
 }
 
@@ -186,6 +200,7 @@ fn run_game(
     if let Some(e) = &track.error {
         anyhow::bail!("{}: {e}", track.title);
     }
+    let _restore = Restore::new(engine);
     let analysis = match engine.analysis_for(&track.path) {
         Some(a) => a,
         None => {
@@ -217,11 +232,6 @@ fn run_game(
 
     let sh = engine.player.shared.clone();
     let mut params = engine.params();
-    let _restore = Restore {
-        engine: engine.clone(),
-        params,
-        volume: sh.volume.get(),
-    };
     params.mode = FeelMode::Subwoofer;
     engine.set_params(params);
     sh.game_bed.set(0.3);
@@ -243,7 +253,7 @@ fn run_game(
         });
         std::thread::sleep(Duration::from_millis(16));
     }
-    engine.set_queue(vec![track.clone()], Some(0));
+    engine.start_queue(vec![track.clone()], Some(0));
     // Wait for the flush so stale clock values aren't used.
     let w = Instant::now();
     while engine.player.state() != PlayState::Playing && w.elapsed() < Duration::from_secs(3) {
@@ -269,6 +279,9 @@ fn run_game(
         .map(|n| n.time + n.hold)
         .fold(0.0, f64::max);
     let flash = |c: (u8, u8, u8), ms: u64, until: &mut Option<Instant>| {
+        if !tuning.flashes {
+            return;
+        }
         engine.device_cmd(DeviceCmd::LightOverride(Some(c)));
         *until = Some(Instant::now() + Duration::from_millis(ms));
     };
@@ -441,11 +454,7 @@ fn run_calibration(
     stop: &AtomicBool,
 ) {
     let sh = engine.player.shared.clone();
-    let _restore = Restore {
-        engine: engine.clone(),
-        params: engine.params(),
-        volume: sh.volume.get(),
-    };
+    let _restore = Restore::new(engine);
     if feel {
         sh.volume.set(0.0);
     } else {

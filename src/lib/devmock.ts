@@ -37,7 +37,7 @@ const library: Track[] = params.has("empty") ? [] : [
 
 let settings: Settings = {
   params: { mode: "subwoofer", master: 0.8, sub: { ...PRESETS.punchy }, beat: { kick: 1, snare: 0.7, hat: 0.35, intensity: 0.85 }, hybrid_bed: 0.4 },
-  lights: { mode: "energy", flash_on_beats: true, color: [120, 60, 255], brightness: 0.9, led_meter: true },
+  lights: { mode: "energy", flash_on_beats: false, color: [120, 60, 255], brightness: 0.9, led_meter: true },
   triggers: { mode: "off", strength: 0.6 },
   hapticsPath: "audio",
   lowpass: false,
@@ -46,6 +46,16 @@ let settings: Settings = {
   hideDock: false,
   trayPulse: true,
   game: { audioOffsetMs: 0, inputOffsetMs: 0, perfectMs: 35, goodMs: 80, scrollSpeed: 1, calibrated: true },
+  shuffle: false,
+  repeat: "off",
+  controllerRemote: true,
+  // ?welcome shows the first steps.
+  welcomed: !params.has("welcome"),
+  outputs: {
+    speakers: { name: "MacBook Air Speakers", offsetMs: 0, audioOffsetMs: 0, inputOffsetMs: 0, calibrated: true },
+    airpods: { name: "AirPods Pro", offsetMs: -25, audioOffsetMs: 12, inputOffsetMs: 8, calibrated: true },
+  },
+  output: "speakers",
 };
 
 // ?listen=hearing (or another state) shows the app listening to other apps;
@@ -79,6 +89,7 @@ const other = (): OtherSong | null =>
       }
     : null;
 let playing = true;
+let clicks = false;
 let position = 42;
 const start = performance.now();
 
@@ -87,7 +98,7 @@ const player = (): PlayerStatus => ({
   position,
   duration: 235,
   index: 0,
-  track: library[0] ?? null,
+  track: clicks ? null : (library[0] ?? null),
   volume: settings.volume,
   offset_ms: settings.offsetMs,
   analysis: { tempo: 129.1, beats: 507, kicks: 871, snares: 816, hats: 296, drops: [11.1], bass_loudness: 0.162, cached: true },
@@ -128,6 +139,10 @@ const device: DeviceStatus = {
   test_playing: null,
   colour: null,
 };
+
+// ?nopad shows it without a controller, ?battery=9 with a low battery.
+if (params.has("nopad")) Object.assign(device, { connected: false, link: null, product: null, battery: null, charging: null, haptic_stream: false });
+if (params.has("battery")) Object.assign(device, { battery: Number(params.get("battery")), charging: "discharging" });
 
 // ?link=bluetooth or ?link=bluetooth-hd shows the app as over Bluetooth.
 const link = params.get("link");
@@ -233,6 +248,18 @@ export function installMock() {
           return { ready, status: prepare };
         case "prepare_all":
           simulatePrepare(library.filter((t) => (a.ids as string[]).includes(t.id)).map((t) => t.path));
+          return null;
+        case "tour_play": {
+          // Roughly what the engine answers: hits, or long notes.
+          const hits = ["kick", "snare", "hat"].includes(a.instrument as string);
+          const right = Array.from({ length: 260 }, (_, i) => (hits ? Math.exp(-(i % 55) / 8) * 0.6 : i % 70 < 60 ? 0.7 : 0));
+          return [hits ? right : right.map((v) => (a.instrument === "bass" ? v : 0)), right.map((v) => (a.instrument === "bass" ? v * 0.3 : v))];
+        }
+        case "calibration_start":
+          clicks = true;
+          return null;
+        case "calibration_stop":
+          clicks = false;
           return null;
         case "prepare_stop":
           simulatePrepare([]);

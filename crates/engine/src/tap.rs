@@ -187,10 +187,17 @@ impl Output {
     }
 
     fn uid(&self) -> Option<Retained<NSString>> {
-        let a = address(
-            kAudioDevicePropertyDeviceUID,
-            kAudioObjectPropertyScopeGlobal,
-        );
+        self.text(kAudioDevicePropertyDeviceUID)
+    }
+
+    /// What tells it from other outputs, also after a restart, and its name.
+    pub fn who(&self) -> Option<(String, String)> {
+        let name = self.text(kAudioObjectPropertyName)?;
+        Some((self.uid()?.to_string(), name.to_string()))
+    }
+
+    fn text(&self, what: AudioObjectPropertySelector) -> Option<Retained<NSString>> {
+        let a = address(what, kAudioObjectPropertyScopeGlobal);
         let mut s: *mut NSString = std::ptr::null_mut();
         let mut size = size_of::<*mut NSString>() as u32;
         // SAFETY: the result is one CFString, which the caller releases.

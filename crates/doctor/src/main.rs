@@ -520,6 +520,7 @@ fn game(path: &std::path::Path, difficulty: &str, secs: f32) -> Result<()> {
         good_ms: 80.0,
         audio_offset_ms: 0.0,
         input_offset_ms: 0.0,
+        flashes: false,
     };
     let ctl = start_game(eng.clone(), track, d, tuning, tx);
     let t0 = Instant::now();

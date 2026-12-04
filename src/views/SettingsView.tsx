@@ -1,5 +1,9 @@
-import { updateSettings, useStore } from "../lib/store";
+import { setState, updateSettings, useStore } from "../lib/store";
 import { Segmented, Slider, Toggle } from "../components/Controls";
+import { switchFlash } from "../components/Overlays";
+import { ButtonGuide } from "../components/Welcome";
+import { CheckTab } from "./CheckTab";
+import { SyncTab } from "./SyncTab";
 
 const SWATCHES: [number, number, number][] = [
   [120, 60, 255],
@@ -11,146 +15,195 @@ const SWATCHES: [number, number, number][] = [
 ];
 
 export function SettingsView() {
-  const s = useStore((st) => st.settings);
-  if (!s) return null;
+  const ready = useStore((st) => !!st.settings);
+  const tab = useStore((st) => st.settingsTab);
+  if (!ready) return null;
   return (
-    <div className="col" style={{ gap: 16, maxWidth: 820 }}>
-      <div>
+    <div className="col" style={{ gap: 16 }}>
+      <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap" }}>
         <h1>Settings</h1>
-        <div className="muted" style={{ marginTop: 4 }}>
-          Lightbar, adaptive triggers and app behaviour. Feel settings live on the Feel page.
-        </div>
+        <Segmented
+          id="settings-tab"
+          value={tab}
+          options={[
+            { value: "general", label: "General" },
+            { value: "sync", label: "Sync" },
+            { value: "check", label: "Controller check" },
+          ]}
+          onChange={(settingsTab) => setState({ settingsTab })}
+        />
       </div>
+      {tab === "general" && <General />}
+      {tab === "sync" && <SyncTab />}
+      {tab === "check" && <CheckTab />}
+    </div>
+  );
+}
 
-      <div className="card">
-        <div className="card-head">
-          <h3>Lightbar</h3>
-        </div>
-        <div className="setting">
-          <div className="setting-text">
-            <div className="setting-title">Mode</div>
-            <div className="setting-sub">Energy: colour and brightness follow the music.</div>
+function General() {
+  const s = useStore((st) => st.settings)!;
+  return (
+    <div className="settings-cols general">
+      <div className="col">
+        <div className="card">
+          <div className="card-head">
+            <h3>Lightbar</h3>
           </div>
-          <Segmented
-            id="light-mode"
-            value={s.lights.mode}
-            options={[
-              { value: "off", label: "Off" },
-              { value: "energy", label: "Energy" },
-              { value: "static", label: "Fixed colour" },
-            ]}
-            onChange={(mode) => updateSettings((x) => ({ ...x, lights: { ...x.lights, mode } }))}
-          />
-        </div>
-        {s.lights.mode === "static" && (
           <div className="setting">
             <div className="setting-text">
-              <div className="setting-title">Colour</div>
+              <div className="setting-title">Mode</div>
+              <div className="setting-sub">Energy: colour and brightness follow the music.</div>
             </div>
-            <div className="swatches">
-              {SWATCHES.map((c) => (
-                <button
-                  key={c.join()}
-                  className={`swatch ${c.join() === s.lights.color.join() ? "on" : ""}`}
-                  style={{ background: `rgb(${c.join(",")})` }}
-                  onClick={() => updateSettings((x) => ({ ...x, lights: { ...x.lights, color: c } }))}
-                />
-              ))}
-            </div>
-          </div>
-        )}
-        <div className="setting">
-          <div className="setting-text">
-            <Slider
-              label="Brightness"
-              value={s.lights.brightness}
-              min={0}
-              max={1}
-              onChange={(v) => updateSettings((x) => ({ ...x, lights: { ...x.lights, brightness: v } }))}
+            <Segmented
+              id="light-mode"
+              value={s.lights.mode}
+              options={[
+                { value: "off", label: "Off" },
+                { value: "energy", label: "Energy" },
+                { value: "static", label: "Fixed colour" },
+              ]}
+              onChange={(mode) => updateSettings((x) => ({ ...x, lights: { ...x.lights, mode } }))}
             />
           </div>
-        </div>
-        <div className="setting">
-          <div className="setting-text">
-            <div className="setting-title">Flash on beats</div>
-            <div className="setting-sub">A quick flash on every beat, brighter on the downbeat.</div>
+          {s.lights.mode === "static" && (
+            <div className="setting">
+              <div className="setting-text">
+                <div className="setting-title">Colour</div>
+              </div>
+              <div className="swatches">
+                {SWATCHES.map((c) => (
+                  <button
+                    key={c.join()}
+                    className={`swatch ${c.join() === s.lights.color.join() ? "on" : ""}`}
+                    style={{ background: `rgb(${c.join(",")})` }}
+                    onClick={() => updateSettings((x) => ({ ...x, lights: { ...x.lights, color: c } }))}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+          <div className="setting">
+            <div className="setting-text">
+              <Slider
+                label="Brightness"
+                value={s.lights.brightness}
+                min={0}
+                max={1}
+                onChange={(v) => updateSettings((x) => ({ ...x, lights: { ...x.lights, brightness: v } }))}
+              />
+            </div>
           </div>
-          <Toggle on={s.lights.flash_on_beats} onChange={(v) => updateSettings((x) => ({ ...x, lights: { ...x.lights, flash_on_beats: v } }))} />
-        </div>
-        <div className="setting">
-          <div className="setting-text">
-            <div className="setting-title">Player LEDs as level meter</div>
+          <div className="setting">
+            <div className="setting-text">
+              <div className="setting-title">Flash on beats</div>
+              <div className="setting-sub">Also on hits in the game. Flashing light can cause seizures in some people, so it's off until you turn it on.</div>
+            </div>
+            <Toggle label="Flash on beats" on={s.lights.flash_on_beats} onChange={switchFlash} />
           </div>
-          <Toggle on={s.lights.led_meter} onChange={(v) => updateSettings((x) => ({ ...x, lights: { ...x.lights, led_meter: v } }))} />
+          <div className="setting">
+            <div className="setting-text">
+              <div className="setting-title">Player lights as level meter</div>
+            </div>
+            <Toggle label="Player lights as level meter" on={s.lights.led_meter} onChange={(v) => updateSettings((x) => ({ ...x, lights: { ...x.lights, led_meter: v } }))} />
+          </div>
         </div>
-      </div>
 
-      <div className="card">
-        <div className="card-head">
-          <h3>Adaptive triggers</h3>
-        </div>
-        <div className="setting">
-          <div className="setting-text">
-            <div className="setting-title">Effect</div>
-            <div className="setting-sub">Pulse: a short push on each downbeat. Build: resistance rises before drops and releases on the drop.</div>
+        <div className="card">
+          <div className="card-head">
+            <h3>Adaptive triggers</h3>
           </div>
-          <Segmented
-            id="trig-mode"
-            value={s.triggers.mode}
-            options={[
-              { value: "off", label: "Off" },
-              { value: "downbeats", label: "Pulse" },
-              { value: "tension", label: "Build" },
-              { value: "both", label: "Both" },
-            ]}
-            onChange={(mode) => updateSettings((x) => ({ ...x, triggers: { ...x.triggers, mode } }))}
-          />
-        </div>
-        <div className="setting">
-          <div className="setting-text">
-            <Slider
-              label="Strength"
-              value={s.triggers.strength}
-              min={0}
-              max={1}
-              onChange={(v) => updateSettings((x) => ({ ...x, triggers: { ...x.triggers, strength: v } }))}
+          <div className="setting">
+            <div className="setting-text">
+              <div className="setting-title">Effect</div>
+              <div className="setting-sub">Pulse: a short push on each downbeat. Build: resistance rises before drops and releases on the drop.</div>
+            </div>
+            <Segmented
+              id="trig-mode"
+              value={s.triggers.mode}
+              options={[
+                { value: "off", label: "Off" },
+                { value: "downbeats", label: "Pulse" },
+                { value: "tension", label: "Build" },
+                { value: "both", label: "Both" },
+              ]}
+              onChange={(mode) => updateSettings((x) => ({ ...x, triggers: { ...x.triggers, mode } }))}
             />
           </div>
+          <div className="setting">
+            <div className="setting-text">
+              <Slider
+                label="Strength"
+                value={s.triggers.strength}
+                min={0}
+                max={1}
+                onChange={(v) => updateSettings((x) => ({ ...x, triggers: { ...x.triggers, strength: v } }))}
+              />
+            </div>
+          </div>
         </div>
-      </div>
 
-      <div className="card">
-        <div className="card-head">
-          <h3>App</h3>
-        </div>
-        <div className="setting">
-          <div className="setting-text">
-            <div className="setting-title">Appearance</div>
-            <div className="setting-sub">System follows your Mac's light or dark mode.</div>
+      </div>
+      <div className="col">
+        <div className="card">
+          <div className="card-head">
+            <h3>Controller buttons</h3>
           </div>
-          <Segmented
-            id="theme"
-            value={s.theme ?? "system"}
-            options={[
-              { value: "system", label: "System" },
-              { value: "light", label: "Light" },
-              { value: "dark", label: "Dark" },
-            ]}
-            onChange={(theme) => updateSettings((x) => ({ ...x, theme }))}
-          />
-        </div>
-        <div className="setting">
-          <div className="setting-text">
-            <div className="setting-title">Hide Dock icon</div>
-            <div className="setting-sub">Run from the menu bar only. Closing the window always keeps the app in the menu bar.</div>
+          <div className="setting">
+            <div className="setting-text">
+              <div className="setting-title">Use the controller as a remote</div>
+              <div className="setting-sub">Only while PalmSong is in front, so your games aren't affected.</div>
+            </div>
+            <Toggle label="Use the controller as a remote" on={s.controllerRemote} onChange={(v) => updateSettings((x) => ({ ...x, controllerRemote: v }))} />
           </div>
-          <Toggle on={s.hideDock} onChange={(v) => updateSettings((x) => ({ ...x, hideDock: v }))} />
+          {s.controllerRemote && (
+            <div className="setting">
+              <ButtonGuide />
+            </div>
+          )}
         </div>
-        <div className="setting">
-          <div className="setting-text">
-            <div className="setting-title">Menu-bar icon pulses with the beat</div>
+
+        <div className="card">
+          <div className="card-head">
+            <h3>App</h3>
           </div>
-          <Toggle on={s.trayPulse} onChange={(v) => updateSettings((x) => ({ ...x, trayPulse: v }))} />
+          <div className="setting">
+            <div className="setting-text">
+              <div className="setting-title">Appearance</div>
+              <div className="setting-sub">System follows your Mac's light or dark mode.</div>
+            </div>
+            <Segmented
+              id="theme"
+              value={s.theme ?? "system"}
+              options={[
+                { value: "system", label: "System" },
+                { value: "light", label: "Light" },
+                { value: "dark", label: "Dark" },
+              ]}
+              onChange={(theme) => updateSettings((x) => ({ ...x, theme }))}
+            />
+          </div>
+          <div className="setting">
+            <div className="setting-text">
+              <div className="setting-title">Hide Dock icon</div>
+              <div className="setting-sub">Run from the menu bar only. Closing the window always keeps the app in the menu bar.</div>
+            </div>
+            <Toggle label="Hide Dock icon" on={s.hideDock} onChange={(v) => updateSettings((x) => ({ ...x, hideDock: v }))} />
+          </div>
+          <div className="setting">
+            <div className="setting-text">
+              <div className="setting-title">Menu-bar icon pulses with the beat</div>
+            </div>
+            <Toggle label="Menu-bar icon pulses with the beat" on={s.trayPulse} onChange={(v) => updateSettings((x) => ({ ...x, trayPulse: v }))} />
+          </div>
+          <div className="setting">
+            <div className="setting-text">
+              <div className="setting-title">Welcome</div>
+              <div className="setting-sub">The first steps again, with the instruments to feel.</div>
+            </div>
+            <button className="btn" onClick={() => updateSettings((x) => ({ ...x, welcomed: false }))}>
+              Show it again
+            </button>
+          </div>
         </div>
       </div>
     </div>

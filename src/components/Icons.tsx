@@ -32,13 +32,6 @@ export const IconGame = (p: P) => (
     <circle cx="17.8" cy="12.6" r=".6" fill="currentColor" />
   </svg>
 );
-export const IconTarget = (p: P) => (
-  <svg {...base(p)}>
-    <circle cx="12" cy="12" r="8.5" />
-    <circle cx="12" cy="12" r="4.5" />
-    <circle cx="12" cy="12" r="1" fill="currentColor" />
-  </svg>
-);
 export const IconPulse = (p: P) => (
   <svg {...base(p)}>
     <path d="M3 12h4l2.5-6 4 13 2.5-7H21" />
@@ -74,6 +67,17 @@ export const IconPrev = (p: P) => (
       <path d="M5 6.3v11.4a.8.8 0 0 0 1.25.66l8.2-5.7a.8.8 0 0 0 0-1.32l-8.2-5.7A.8.8 0 0 0 5 6.3Z" />
       <rect x="16.5" y="5.5" width="2.6" height="13" rx="1" />
     </g>
+  </svg>
+);
+export const IconShuffle = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M3 7h3.5c5 0 6 10 11 10H21M3 17h3.5c1.6 0 2.8-1 3.8-2.4M13.7 9.4C14.7 8 15.9 7 17.5 7H21M18.5 4.5 21 7l-2.5 2.5M18.5 14.5 21 17l-2.5 2.5" />
+  </svg>
+);
+export const IconRepeat = ({ one, ...p }: P & { one?: boolean }) => (
+  <svg {...base(p)}>
+    <path d="M4 11V9.5A3.5 3.5 0 0 1 7.5 6H20M17.5 3.5 20 6l-2.5 2.5M20 13v1.5a3.5 3.5 0 0 1-3.5 3.5H4M6.5 20.5 4 18l2.5-2.5" />
+    {one && <path d="m11 10.4 1.4-.9v5.2" strokeWidth={1.6} />}
   </svg>
 );
 export const IconPlus = (p: P) => (

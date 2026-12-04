@@ -83,7 +83,7 @@ export function ListenCard() {
         <div className="listen-hold">
           <div className="row" style={{ justifyContent: "space-between" }}>
             <span className="slider-label">Hold the sound back</span>
-            <Toggle on={l.hold} onChange={(hold) => startListening({ hold })} />
+            <Toggle label="Hold the sound back" on={l.hold} onChange={(hold) => startListening({ hold })} />
           </div>
           <div className="faint">
             {l.hold

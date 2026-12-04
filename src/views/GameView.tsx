@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { fmtTime } from "../lib/api";
 import { useStore } from "../lib/store";
 import type { Track } from "../lib/types";
-import { Cover } from "../components/Controls";
+import { Cover, clickable, listKeys } from "../components/Controls";
 import { Highway, LANE_LABELS, type HighwayHandle, type HwNote } from "../components/Highway";
 import { onBluetooth } from "../components/LinkStatus";
 import { IconGame, IconPause, IconPlay, IconX } from "../components/Icons";
@@ -175,10 +175,10 @@ function SongPicker({ onStart }: { onStart: (t: Track, d: Difficulty) => void })
       )}
       {!calibrated && <GameCalibration compact />}
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 340px", gap: 18 }}>
-        <div className="card" style={{ padding: 8, maxHeight: "calc(100vh - 300px)", overflow: "auto" }}>
+        <div className="card" style={{ padding: 8, height: "calc(100vh - 260px)", minHeight: 370, overflow: "auto" }} onKeyDown={listKeys}>
           {list.length === 0 && <div className="faint" style={{ padding: 16 }}>Add songs in the Library first.</div>}
           {list.map((t) => (
-            <div key={t.id} className={`queue-item ${sel?.id === t.id ? "current" : ""}`} onClick={() => setSel(t)} onDoubleClick={() => calibrated && onStart(t, diff)}>
+            <div key={t.id} data-id={t.id} className={`queue-item ${sel?.id === t.id ? "current" : ""}`} {...clickable(() => setSel(t))} aria-current={sel?.id === t.id} onDoubleClick={() => calibrated && onStart(t, diff)}>
               <Cover path={t.cover} size={36} radius={7} />
               <div style={{ minWidth: 0, flex: 1 }}>
                 <div className="ellipsis" style={{ fontWeight: 560 }}>

@@ -61,7 +61,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<TrayIcon> {
                 let app = app.clone();
                 std::thread::spawn(move || {
                     if let Some(st) = app.try_state::<crate::AppState>() {
-                        st.toggle();
+                        st.act("toggle");
                     }
                 });
             }

@@ -20,12 +20,25 @@ pub mod palette;
 pub mod player;
 pub mod power;
 pub mod prepare;
+pub mod queue;
 pub mod resample;
 pub mod session;
 pub mod song;
 pub mod source;
 pub mod tap;
+pub mod tour;
 pub mod testsignals;
 pub mod wav;
 
 pub use engine::{Engine, EngineEvent, MeterFrame, PlayerStatus};
+
+/// For trying out a development build next to a PalmSong that's in use: set
+/// PALMSONG_ALONE and it leaves the controller alone. The media keys too,
+/// unless it's `PALMSONG_ALONE=keys`.
+pub fn alone() -> bool {
+    cfg!(debug_assertions) && std::env::var_os("PALMSONG_ALONE").is_some()
+}
+
+pub fn alone_with_keys() -> bool {
+    alone() && std::env::var("PALMSONG_ALONE").is_ok_and(|v| v == "keys")
+}

@@ -3,7 +3,7 @@
 // canvas/rAF loops read directly, so 120 Hz updates never re-render React.
 import { useSyncExternalStore } from "react";
 import { api, on } from "./api";
-import type { DeviceStatus, EngineEvent, MeterFrame, ModelStatus, OtherSong, PlayerStatus, PrepareStatus, Settings, Track } from "./types";
+import type { DeviceStatus, EngineEvent, Hud, MeterFrame, ModelStatus, OtherSong, PlayerStatus, PrepareStatus, Settings, Track } from "./types";
 
 export interface Toast {
   id: number;
@@ -39,7 +39,16 @@ export interface AppState {
   /** The song picker sheet is open. */
   picker: boolean;
   toasts: Toast[];
+  /** What the controller just changed. */
+  hud: Hud | null;
+  /** Asking before the lightbar may flash. */
+  askFlash: boolean;
+  view: ViewId;
+  settingsTab: SettingsTab;
 }
+
+export type ViewId = "feel" | "library" | "game" | "settings";
+export type SettingsTab = "general" | "sync" | "check";
 
 let state: AppState = {
   ready: false,
@@ -62,6 +71,10 @@ let state: AppState = {
   model: null,
   picker: false,
   toasts: [],
+  hud: null,
+  askFlash: false,
+  view: "feel",
+  settingsTab: "general",
 };
 
 const listeners = new Set<() => void>();
@@ -134,6 +147,25 @@ export function livePosition(): number {
   return Math.min(p.duration, p.position + (performance.now() - state.statusAt) / 1000);
 }
 
+/** Say it once when the controller's battery runs low. */
+let saidLow = false;
+function watchBattery(d: DeviceStatus) {
+  const low = d.connected && d.battery != null && d.battery <= LOW_BATTERY && d.charging === "discharging";
+  if (low && !saidLow) toast(`The controller's battery is at ${d.battery}%. Plug it in soon; you can keep playing over the cable.`);
+  // Not again when it wobbles around the limit.
+  if (low) saidLow = true;
+  else if (d.connected && (d.battery ?? 0) > LOW_BATTERY + 10) saidLow = false;
+}
+
+export const LOW_BATTERY = 15;
+
+let hudTimer: number | undefined;
+function showHud(hud: Hud) {
+  clearTimeout(hudTimer);
+  setState({ hud });
+  hudTimer = window.setTimeout(() => setState({ hud: null }), 1200);
+}
+
 export async function connect() {
   startMeterLoop();
   const b = await api.bootstrap();
@@ -153,7 +185,12 @@ export async function connect() {
     meters.raw = m;
     meters.at = performance.now();
   });
-  await on.status(({ player, other, device }) => setState({ player, other, device, statusAt: performance.now() }));
+  watchBattery(b.device);
+  await on.status(({ player, other, device }) => {
+    setState({ player, other, device, statusAt: performance.now() });
+    watchBattery(device);
+  });
+  await on.hud(showHud);
   await on.library((library) => {
     setState({ library });
     loadPrepared();
@@ -251,6 +288,13 @@ function setPrepare(now: PrepareStatus) {
 export function prepareSongs(ids: string[]) {
   if (state.model?.installed) api.prepareAll(ids);
   else setState({ prepareLater: { ids, agreed: false } });
+}
+
+/** Play them all, in order or shuffled. */
+export function playAll(list: Track[]) {
+  const pool = list.filter((t) => !t.error);
+  const first = state.settings?.shuffle ? Math.floor(Math.random() * pool.length) : 0;
+  if (pool.length) playTrack(pool[first], pool);
 }
 
 export function openPicker(open = true) {

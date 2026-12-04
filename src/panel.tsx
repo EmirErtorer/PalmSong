@@ -1,7 +1,7 @@
 // The menu-bar panel: now feeling, mode, intensity, preset, triggers,
 // controller status and transport.
 import { emit } from "@tauri-apps/api/event";
-import { motion } from "motion/react";
+import { MotionConfig, motion } from "motion/react";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { api } from "./lib/api";
@@ -109,6 +109,7 @@ function Panel() {
       <div className="panel-row">
         <span className="slider-label">Adaptive triggers</span>
         <Toggle
+          label="Adaptive triggers"
           on={settings.triggers.mode !== "off"}
           onChange={(on) => updateSettings((x) => ({ ...x, triggers: { ...x.triggers, mode: on ? "both" : "off" } }))}
         />
@@ -142,7 +143,9 @@ async function start() {
   }
   ReactDOM.createRoot(document.getElementById("root")!).render(
     <React.StrictMode>
-      <Panel />
+      <MotionConfig reducedMotion="user">
+        <Panel />
+      </MotionConfig>
     </React.StrictMode>,
   );
   connect();

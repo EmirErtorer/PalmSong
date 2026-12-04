@@ -34,6 +34,8 @@ The Rust side owns audio, haptics, timing and input. The UI never sits in a timi
                     new one when the output device or the app's processes change
  tap callback:      Core Audio's thread: passes the captured sound on and, in direct mode, publishes MusicClock
  queue watcher:     advances the queue when a track ends
+ buttons (app):     the remote and the media keys, one after the other
+ caretaker (app):   follows the Mac's sound output (sync values) and saves the queue every 15 s
  ui emitter (app):  meters every 8 ms, status every 240 ms, engine/game events
  game session:      judges input on the music timeline, drives haptic fx, triggers, lightbar
 ```
@@ -139,6 +141,15 @@ Focus routes one layer to both hands (Voice, Bass or Drums) for learning.
 `src-tauri/src/nowplaying.rs` gets the title, cover and position from macOS, and sends play, pause, next, previous and seek back. macOS tells them only to programs that come with it, so a small library (`src-tauri/native/nowplaying.m`, built by `build.rs`, shipped in the app's Frameworks folder) runs inside `/usr/bin/perl` while PalmSong listens. They talk over its input and output, one line each. The library ends when its input does, so it can't outlive the app. The cover is a file in the app's cache folder that's deleted with the song.
 
 Without the library, or on a macOS where it no longer works, the bar says what it's listening to, and there's only a stop button.
+
+## Player controls
+
+- `queue.rs` is the queue with shuffle, repeat and the place to go on after a restart. Shuffle changes the order of the queue itself, and turning it off brings the old order back.
+- `Engine::take_over` puts the queue aside for a game or the click track, and `give_back` returns it, paused. Meanwhile `busy()` is true and player buttons do nothing.
+- In the shell, `AppState::act` is the one way to play, pause or skip, from the windows, the tray, the media keys (`media.rs`, `native/mediakeys.m`) and the controller (`remote.rs`). `AppState::change` is the one way to change a setting.
+- Our own songs are in Control Center only while one is loaded and PalmSong doesn't listen to another app. `nowplaying.m` leaves PalmSong itself out, so that it never follows itself.
+- `tour.rs` renders the six instruments of the welcome with the voices that also play them in Song mode, so they feel the same as in a song. Nothing is audible.
+- For a debug build next to a PalmSong that's in use, set `PALMSONG_ALONE=1`: it leaves the controller and the media keys alone. `PALMSONG_ALONE=keys` only leaves the controller.
 
 ## Game
 

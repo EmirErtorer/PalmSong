@@ -5,9 +5,19 @@ import { useEffect, useRef, useState } from "react";
 import { api, fmtTime } from "../lib/api";
 import { listenLine, listenTitle, startListening } from "../lib/listen";
 import { livePosition, openPicker, setState, songPlaying, toast, updateSettings, useStore } from "../lib/store";
-import { Cover, useFrame } from "./Controls";
-import { IconLibrary, IconListen, IconNext, IconPause, IconPlay, IconPrev, IconSpeaker, IconStop } from "./Icons";
+import { Cover, clickable, useFrame } from "./Controls";
+import { IconLibrary, IconListen, IconNext, IconPause, IconPlay, IconPrev, IconRepeat, IconShuffle, IconSpeaker, IconStop } from "./Icons";
 import { LRMeter } from "./Visualizer";
+
+function seekTo(t: number) {
+  api.seek(t);
+  // Show the new position right away instead of waiting for status.
+  setState((st) => ({
+    player: st.player && !st.other ? { ...st.player, position: t } : st.player,
+    other: st.other && { ...st.other, position: t },
+    statusAt: performance.now(),
+  }));
+}
 
 function SeekBar() {
   const player = useStore((s) => s.player);
@@ -36,6 +46,19 @@ function SeekBar() {
       <div
         className={`seek-track ${drag.current != null ? "dragging" : ""}`}
         style={canSeek ? undefined : { cursor: "default" }}
+        role="slider"
+        aria-label="Position"
+        aria-valuemin={0}
+        aria-valuemax={Math.round(duration)}
+        aria-valuenow={Math.round(livePosition())}
+        aria-valuetext={fmtTime(livePosition())}
+        tabIndex={canSeek ? 0 : -1}
+        onKeyDown={(e) => {
+          const d = { ArrowLeft: -5, ArrowDown: -5, ArrowRight: 5, ArrowUp: 5 }[e.key];
+          if (!d || !canSeek) return;
+          e.preventDefault();
+          seekTo(Math.min(duration, Math.max(0, livePosition() + d)));
+        }}
         ref={track}
         onPointerDown={(e) => {
           if (!canSeek) return;
@@ -56,13 +79,7 @@ function SeekBar() {
           if (drag.current == null) return;
           const t = at(e.clientX);
           drag.current = null;
-          api.seek(t);
-          // Show the new position right away instead of waiting for status.
-          setState((st) => ({
-            player: st.player && !st.other ? { ...st.player, position: t } : st.player,
-            other: st.other && { ...st.other, position: t },
-            statusAt: performance.now(),
-          }));
+          seekTo(t);
         }}
         onPointerCancel={() => (drag.current = null)}
         onPointerLeave={() => setHover(null)}
@@ -90,6 +107,32 @@ export function NowCover() {
   return <Cover path={path} />;
 }
 
+function ShuffleButton() {
+  const on = useStore((s) => !!s.settings?.shuffle);
+  return (
+    <button
+      className={`icon-btn switch ${on ? "on" : ""}`}
+      aria-pressed={on}
+      title={on ? "Shuffle is on" : "Shuffle"}
+      onClick={() => updateSettings((s) => ({ ...s, shuffle: !on }))}
+    >
+      <IconShuffle />
+    </button>
+  );
+}
+
+const REPEAT = { off: ["Repeat", "all"], all: ["Repeating all songs", "one"], one: ["Repeating this song", "off"] } as const;
+
+function RepeatButton() {
+  const now = useStore((s) => s.settings?.repeat ?? "off");
+  const [title, next] = REPEAT[now];
+  return (
+    <button className={`icon-btn switch ${now === "off" ? "" : "on"}`} aria-pressed={now !== "off"} title={title} onClick={() => updateSettings((s) => ({ ...s, repeat: next }))}>
+      <IconRepeat one={now === "one"} />
+    </button>
+  );
+}
+
 /** Previous, play or pause, next, for the song here or in another app. Only
  * Stop if the other app doesn't say what it plays. */
 export function TransportButtons() {
@@ -105,6 +148,7 @@ export function TransportButtons() {
     );
   return (
     <>
+      {!live && <ShuffleButton />}
       <button className="icon-btn" onClick={() => api.transport("prev")} disabled={other?.canPrev === false} title={`Previous${where}`}>
         <IconPrev />
       </button>
@@ -114,6 +158,7 @@ export function TransportButtons() {
       <button className="icon-btn" onClick={() => api.transport("next")} disabled={other?.canNext === false} title={`Next${where}`}>
         <IconNext />
       </button>
+      {!live && <RepeatButton />}
     </>
   );
 }
@@ -127,7 +172,7 @@ export function TimeLine() {
   return <div className="live-line faint ellipsis">{track ? `Live · ${track.title} is paused` : "Live"}</div>;
 }
 
-export function NowPlayingBar() {
+export function NowPlayingBar({ inert }: { inert?: boolean }) {
   const player = useStore((s) => s.player);
   const settings = useStore((s) => s.settings);
   const songProgress = useStore((s) => s.songProgress);
@@ -138,8 +183,8 @@ export function NowPlayingBar() {
   const building = t ? (songProgress[t.path] ?? (player?.song_building ? { stage: "start", progress: 0 } : undefined)) : undefined;
   const songMode = settings?.params.mode === "song";
   return (
-    <div className="npbar">
-      <div className="np-track clickable" onClick={() => openPicker(true)} title="Choose a song (⌘K)">
+    <div className="npbar" inert={inert}>
+      <div className="np-track clickable" {...clickable(() => openPicker(true))} title="Choose a song (⌘K)">
         <NowCover />
         <div style={{ minWidth: 0 }}>
           <div className="np-title">{live ? listenTitle(live, other) : t ? t.title : "Nothing playing"}</div>

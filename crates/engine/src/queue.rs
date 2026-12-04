@@ -1,0 +1,325 @@
+//! The songs that play next: their order, shuffle and repeat.
+
+use serde::{Deserialize, Serialize};
+
+use crate::library::Track;
+
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum Repeat {
+    #[default]
+    Off,
+    /// Start again after the last song.
+    All,
+    /// The same song again and again.
+    One,
+}
+
+/// Enough to bring the queue back after a restart.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct Saved {
+    /// Track ids, in the order they play.
+    pub tracks: Vec<String>,
+    /// Track ids before they were shuffled.
+    pub unshuffled: Option<Vec<String>>,
+    pub index: Option<usize>,
+    /// Seconds into the song.
+    pub position: f64,
+}
+
+#[derive(Default)]
+pub struct Queue {
+    pub tracks: Vec<Track>,
+    pub index: Option<usize>,
+    /// Where the next "add to queue" goes: right after the current track,
+    /// then after the songs added since it started.
+    next_insert: Option<usize>,
+    /// The order before shuffling.
+    unshuffled: Option<Vec<Track>>,
+    shuffle: bool,
+    pub repeat: Repeat,
+    /// After a restart: where in the current song to go on. It isn't opened
+    /// before it's played.
+    pub resume: Option<f64>,
+    seed: u64,
+}
+
+impl Queue {
+    pub fn current(&self) -> Option<&Track> {
+        self.index.and_then(|i| self.tracks.get(i))
+    }
+
+    /// Replace everything. Returns the index of the song to start with, which
+    /// shuffle may have moved.
+    pub fn set(&mut self, tracks: Vec<Track>, start: Option<usize>) -> Option<usize> {
+        self.tracks = tracks;
+        self.index = None;
+        self.next_insert = None;
+        self.unshuffled = None;
+        self.resume = None;
+        if self.shuffle {
+            self.mix(start);
+            return start.map(|_| 0);
+        }
+        start
+    }
+
+    /// Make this the current song.
+    pub fn go(&mut self, index: usize) -> Option<Track> {
+        let t = self.tracks.get(index).cloned()?;
+        self.index = Some(index);
+        self.next_insert = None;
+        Some(t)
+    }
+
+    /// Add songs to play next.
+    pub fn add(&mut self, tracks: Vec<Track>) {
+        let len = self.tracks.len();
+        let at = self
+            .next_insert
+            .unwrap_or_else(|| self.index.map_or(len, |i| i + 1))
+            .min(len);
+        self.next_insert = Some(at + tracks.len());
+        self.tracks.splice(at..at, tracks);
+    }
+
+    pub fn remove(&mut self, index: usize) {
+        if index >= self.tracks.len() {
+            return;
+        }
+        self.tracks.remove(index);
+        self.index = match self.index {
+            Some(i) if i == index => None,
+            Some(i) if i > index => Some(i - 1),
+            other => other,
+        };
+        self.next_insert = match self.next_insert {
+            Some(n) if n > index => Some(n - 1),
+            other => other,
+        };
+    }
+
+    /// The song after this one. `by_itself`: because this one ended.
+    pub fn next(&self, by_itself: bool) -> Option<usize> {
+        let Some(i) = self.index else {
+            return (!by_itself && !self.tracks.is_empty()).then_some(0);
+        };
+        if by_itself && self.repeat == Repeat::One {
+            return Some(i);
+        }
+        if i + 1 < self.tracks.len() {
+            return Some(i + 1);
+        }
+        (self.repeat == Repeat::All && !self.tracks.is_empty()).then_some(0)
+    }
+
+    pub fn prev(&self) -> usize {
+        match self.index {
+            Some(0) if self.repeat == Repeat::All => self.tracks.len().saturating_sub(1),
+            Some(i) => i.saturating_sub(1),
+            None => 0,
+        }
+    }
+
+    /// True if the order changed.
+    pub fn set_shuffle(&mut self, on: bool) -> bool {
+        if self.shuffle == on {
+            return false;
+        }
+        self.shuffle = on;
+        if on {
+            let cur = self.index;
+            self.mix(cur);
+            if cur.is_some() {
+                self.index = Some(0);
+            }
+        } else if let Some(old) = self.unshuffled.take() {
+            self.unmix(old);
+        }
+        self.next_insert = None;
+        !self.tracks.is_empty()
+    }
+
+    /// Shuffle, with this song first.
+    fn mix(&mut self, first: Option<usize>) {
+        self.unshuffled = Some(self.tracks.clone());
+        let head = first.filter(|&i| i < self.tracks.len());
+        if let Some(i) = head {
+            let t = self.tracks.remove(i);
+            self.tracks.insert(0, t);
+        }
+        let from = usize::from(head.is_some());
+        for i in (from + 1..self.tracks.len()).rev() {
+            let j = from + (self.random() % (i - from + 1) as u64) as usize;
+            self.tracks.swap(i, j);
+        }
+    }
+
+    /// Back to the old order. Songs added since come after the current one,
+    /// songs removed since stay away.
+    fn unmix(&mut self, old: Vec<Track>) {
+        let cur = self.current().cloned();
+        let mut left = std::mem::take(&mut self.tracks);
+        let mut out = Vec::with_capacity(left.len());
+        for t in old {
+            if let Some(k) = left.iter().position(|x| x.id == t.id) {
+                out.push(left.swap_remove(k));
+            }
+        }
+        self.index = cur.and_then(|c| out.iter().position(|t| t.id == c.id));
+        let at = self.index.map_or(out.len(), |i| i + 1);
+        // The current song itself may have been added.
+        out.splice(at..at, left);
+        self.tracks = out;
+    }
+
+    fn random(&mut self) -> u64 {
+        if self.seed == 0 {
+            self.seed = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(1, |d| d.as_nanos() as u64)
+                | 1;
+        }
+        // xorshift64*
+        self.seed ^= self.seed >> 12;
+        self.seed ^= self.seed << 25;
+        self.seed ^= self.seed >> 27;
+        self.seed.wrapping_mul(0x2545_F491_4F6C_DD1D) >> 33
+    }
+
+    pub fn save(&self, position: f64) -> Saved {
+        let ids = |t: &[Track]| t.iter().map(|t| t.id.clone()).collect();
+        Saved {
+            tracks: ids(&self.tracks),
+            unshuffled: self.unshuffled.as_deref().map(ids),
+            index: self.index,
+            position,
+        }
+    }
+
+    /// Bring a queue back. `find` gives the songs that are still there.
+    pub fn restore(&mut self, s: &Saved, find: impl Fn(&str) -> Option<Track>) {
+        let all = |ids: &[String]| ids.iter().filter_map(|id| find(id)).collect::<Vec<_>>();
+        let cur = s.index.and_then(|i| s.tracks.get(i)).and_then(|id| find(id));
+        // The current one by place, not by id: a song can be in it twice.
+        let before = s.index.map_or(0, |i| all(&s.tracks[..i.min(s.tracks.len())]).len());
+        self.tracks = all(&s.tracks);
+        self.unshuffled = s.unshuffled.as_deref().map(all);
+        self.index = cur.map(|_| before);
+        self.resume = self.index.map(|_| s.position.max(0.0));
+        self.next_insert = None;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn track(id: usize) -> Track {
+        Track {
+            id: id.to_string(),
+            path: format!("/{id}").into(),
+            title: String::new(),
+            artist: None,
+            album: None,
+            track_number: None,
+            start: 0.0,
+            end: None,
+            duration: None,
+            sample_rate: None,
+            bits: None,
+            channels: None,
+            codec: None,
+            cover: None,
+            error: None,
+        }
+    }
+
+    fn ids(q: &Queue) -> Vec<usize> {
+        q.tracks.iter().map(|t| t.id.parse().unwrap()).collect()
+    }
+
+    fn queue(n: usize, at: usize) -> Queue {
+        let mut q = Queue::default();
+        let i = q.set((0..n).map(track).collect(), Some(at));
+        q.go(i.unwrap());
+        q
+    }
+
+    #[test]
+    fn shuffle_keeps_the_song_and_comes_back() {
+        let mut q = queue(50, 7);
+        assert!(q.set_shuffle(true));
+        assert_eq!((q.index, q.current().unwrap().id.as_str()), (Some(0), "7"));
+        assert_ne!(ids(&q), (0..50).collect::<Vec<_>>());
+        let mut all = ids(&q);
+        all.sort_unstable();
+        assert_eq!(all, (0..50).collect::<Vec<_>>());
+        // Two songs on, one added, one removed.
+        q.go(2);
+        let cur = q.current().unwrap().id.clone();
+        q.add(vec![track(99)]);
+        let gone = q.tracks[10].id.clone();
+        q.remove(10);
+        q.set_shuffle(false);
+        assert_eq!(q.current().unwrap().id, cur);
+        let now = ids(&q);
+        assert_eq!(now[q.index.unwrap() + 1], 99);
+        assert!(!now.contains(&gone.parse().unwrap()));
+        let rest: Vec<_> = now.into_iter().filter(|&i| i != 99).collect();
+        assert!(rest.is_sorted());
+    }
+
+    #[test]
+    fn a_new_list_is_shuffled_too() {
+        let mut q = Queue::default();
+        q.set_shuffle(true);
+        assert_eq!(q.set((0..30).map(track).collect(), Some(12)), Some(0));
+        assert_eq!(q.tracks[0].id, "12");
+        assert_eq!(q.set((0..30).map(track).collect(), None), None);
+        assert_eq!(q.set(vec![], Some(0)), Some(0));
+        assert_eq!(q.go(0), None);
+    }
+
+    #[test]
+    fn repeat() {
+        let mut q = queue(3, 2);
+        assert_eq!((q.next(true), q.next(false), q.prev()), (None, None, 1));
+        q.repeat = Repeat::All;
+        assert_eq!((q.next(true), q.next(false)), (Some(0), Some(0)));
+        q.go(0);
+        assert_eq!(q.prev(), 2);
+        q.repeat = Repeat::One;
+        assert_eq!((q.next(true), q.next(false), q.prev()), (Some(0), Some(1), 0));
+        // The current song was taken out: nothing follows by itself.
+        q.remove(0);
+        assert_eq!((q.next(true), q.next(false)), (None, Some(0)));
+    }
+
+    #[test]
+    fn added_songs_play_in_the_order_added() {
+        let mut q = queue(3, 0);
+        q.add(vec![track(10)]);
+        q.add(vec![track(11), track(12)]);
+        assert_eq!(ids(&q), [0, 10, 11, 12, 1, 2]);
+    }
+
+    #[test]
+    fn comes_back_after_a_restart() {
+        let mut q = queue(5, 1);
+        q.add(vec![track(1)]);
+        q.go(2);
+        let s = q.save(42.5);
+        let json = serde_json::to_string(&s).unwrap();
+        let s: Saved = serde_json::from_str(&json).unwrap();
+        let mut r = Queue::default();
+        // Song 0 has been removed from the library.
+        r.restore(&s, |id| (id != "0").then(|| track(id.parse().unwrap())));
+        assert_eq!(ids(&r), [1, 1, 2, 3, 4]);
+        assert_eq!((r.index, r.resume), (Some(1), Some(42.5)));
+        // So has the one that played.
+        r.restore(&s, |id| (id != "1").then(|| track(id.parse().unwrap())));
+        assert_eq!((ids(&r), r.index, r.resume), (vec![0, 2, 3, 4], None, None));
+    }
+}

@@ -24,6 +24,7 @@
 - (NSString *)bundleIdentifier;
 - (NSString *)parentApplicationBundleIdentifier;
 - (NSString *)displayName;
+- (int)processIdentifier;
 - (id)initWithOrigin:(id)origin client:(id)client player:(id)player;
 - (id)initWithPlayerPath:(id)path;
 - (void)requestNowPlayingInfoOnQueue:(dispatch_queue_t)q completion:(void (^)(NSDictionary *, NSError *))done;
@@ -46,6 +47,7 @@ static id current;         // Where commands go (an MRNowPlayingRequest).
 static NSString *lastLine, *coverKey, *coverPath;
 static NSUInteger round_;  // Answers to older questions are dropped.
 static BOOL waiting;
+static CFAbsoluteTime asked; // When the last command was sent.
 static BOOL missed;        // Nothing was playing at the last look.
 
 static NSString *bundleOf(id client) {
@@ -162,11 +164,24 @@ static void ask(id client, NSUInteger mine) {
     }];
 }
 
+/// PalmSong shows its own songs to macOS too, and can stay the last one that did.
+static BOOL isPalmSong(id client) {
+    return [client respondsToSelector:@selector(processIdentifier)] && [client processIdentifier] == getppid();
+}
+
 static void look(void) {
     NSUInteger mine = ++round_;
     if (!wanted) {
         id client = [[Request localNowPlayingPlayerPath] client];
-        return client ? ask(client, mine) : nothing();
+        if (!client) return nothing();
+        if (!isPalmSong(client)) return ask(client, mine);
+        return getClients(queue, ^(NSArray *clients) {
+            if (mine != round_) return;
+            // The newest is last.
+            for (id c in clients.reverseObjectEnumerator)
+                if (!isPalmSong(c)) return ask(c, mine);
+            nothing();
+        });
     }
     getClients(queue, ^(NSArray *clients) {
         if (mine != round_) return;
@@ -199,6 +214,7 @@ static void obey(NSString *line) {
     NSNumber *command = @{ @"play" : @(Play), @"pause" : @(Pause), @"next" : @(Next), @"prev" : @(Prev), @"seek" : @(Seek) }[word];
     if (!command || !current) return;
     NSDictionary *options = [word isEqual:@"seek"] ? @{ @"kMRMediaRemoteOptionPlaybackPosition" : @(rest.doubleValue) } : @{};
+    asked = CFAbsoluteTimeGetCurrent();
     [current sendCommand:command.unsignedIntValue options:options queue:queue completion:^(id result) { lookSoon(); }];
     // PalmSong already shows what it asked for. Say how it is, in case the app
     // didn't do it.
@@ -248,6 +264,8 @@ void palmsong_now_playing(void) {
                 if (s) dispatch_async(queue, ^{ obey(s); });
             }
             dispatch_sync(queue, ^{ dropCover(); });
+            // The last command may still be on its way.
+            if (CFAbsoluteTimeGetCurrent() - asked < 0.3) usleep(300000);
             exit(0);
         });
         [NSRunLoop.currentRunLoop addPort:NSPort.port forMode:NSDefaultRunLoopMode];

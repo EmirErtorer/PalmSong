@@ -1,8 +1,40 @@
 fn main() {
     // Before tauri_build, which wants to find it.
     #[cfg(target_os = "macos")]
-    now_playing_library();
+    {
+        now_playing_library();
+        media_keys();
+    }
     tauri_build::build()
+}
+
+/// PalmSong's own song in Control Center (see `src/media.rs`), linked into the
+/// app.
+#[cfg(target_os = "macos")]
+fn media_keys() {
+    use std::process::Command;
+    const SOURCE: &str = "native/mediakeys.m";
+    println!("cargo:rerun-if-changed={SOURCE}");
+    let out = std::path::PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR"));
+    let arch = match std::env::var("CARGO_CFG_TARGET_ARCH").as_deref() {
+        Ok("aarch64") => "arm64",
+        _ => "x86_64",
+    };
+    let object = out.join("mediakeys.o");
+    let run = |c: &mut Command| assert!(c.status().is_ok_and(|s| s.success()), "couldn't build {SOURCE}");
+    run(Command::new("clang")
+        .args(["-c", "-fobjc-arc", "-Os", "-Wall", "-Werror", "-arch", arch, "-mmacosx-version-min=13.4"])
+        .arg(SOURCE)
+        .arg("-o")
+        .arg(&object));
+    run(Command::new("libtool")
+        .args(["-static", "-o"])
+        .arg(out.join("libpalmsong_mediakeys.a"))
+        .arg(&object));
+    println!("cargo:rustc-link-search=native={}", out.display());
+    println!("cargo:rustc-link-lib=static=palmsong_mediakeys");
+    println!("cargo:rustc-link-lib=framework=MediaPlayer");
+    println!("cargo:rustc-link-lib=framework=AppKit");
 }
 
 /// The library that reads what other apps play (see `src/nowplaying.rs`).

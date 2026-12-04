@@ -9,7 +9,9 @@ The goal is a music experience that Deaf and hard-of-hearing people can feel: th
 - **Beat**: designed hits for every kick, snare and hi-hat the analysis finds, panned left and right.
 - **Hybrid**: a soft bass bed with beat hits on top.
 - **Any sound on your Mac**: feel Spotify, Apple Music, YouTube or a film while it plays, in Subwoofer, Beat or Hybrid. The bar shows its title and cover, and the buttons control it. See [below](#any-sound-on-your-mac).
-- **Triggers and lightbar**: a resistance pulse on downbeats, tension that builds before drops, and colour that follows the music's energy with flashes on beats.
+- **Triggers and lightbar**: a resistance pulse on downbeats, tension that builds before drops, and colour that follows the music's energy. Flashing on beats is off until you turn it on.
+- **Welcome**: the first start shows how to connect, and lets you feel a kick, a snare, a hi-hat, a bass, a voice and instruments one by one.
+- **Remote**: the controller's buttons control the music while PalmSong is in front. See [below](#controls).
 - **Menu-bar panel**: mode, intensity, preset, triggers, transport and controller status, without opening the window.
 - **Play along**: a rhythm game generated from your own songs. Kicks go to L2/R2 and other hits to the face buttons, with four difficulties. Hits are judged against the audio clock, and you feel them as clicks.
 
@@ -40,6 +42,29 @@ pnpm tauri build
 ```
 
 The first launch may show macOS's "Allow accessory to connect?" prompt for the controller. Click **Allow**. A locally built app opens normally. If you copy it to another Mac, right-click it and choose **Open**, or use System Settings → Privacy & Security → **Open Anyway**.
+
+### Controls
+
+On the controller, while PalmSong is in front and no game is on (you can turn this off in **Settings**):
+
+| Button | What it does |
+| --- | --- |
+| ✕ | play or pause |
+| L1, R1 | previous or next song |
+| D-pad up, down | stronger or weaker; hold to go on |
+| D-pad left, right | change the mode |
+
+On the keyboard: Space plays or pauses, ⌘K finds a song, ⌘1 to ⌘4 open the pages. The Mac's play keys and Control Center work with your library songs, also while PalmSong is in the background.
+
+Shuffle and repeat are in the bar at the bottom. After a restart your last song is there again, paused where you left it. Starting a library song while PalmSong listens to another app pauses that app.
+
+**Settings** has three tabs:
+
+- **General**: lightbar, triggers, the remote, appearance, and **Show it again** for the welcome.
+- **Sync**: for when you feel a hit before or after you hear it. PalmSong remembers the values for each sound output, so headphones and speakers each keep theirs.
+- **Controller check**: whether everything works, and a pulse for each hand.
+
+> **Flashing light:** **Flash on beats** makes the lightbar flash with the music, and flashing light can cause seizures in some people. It's off by default, and PalmSong warns you before it turns on. The lightbar's slow colour changes stay.
 
 ### Connecting over Bluetooth
 

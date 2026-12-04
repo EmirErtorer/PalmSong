@@ -124,17 +124,16 @@ pub fn spawn_forwarder(app: AppHandle, rx: Receiver<GameEvent>) {
                         mode, offset_ms, ..
                     } => {
                         let st = app.state::<AppState>();
-                        let mut s = st.settings.lock().clone();
-                        if mode == "feel" {
-                            s.game.input_offset_ms = offset_ms.round();
-                        } else {
-                            // The sound test measures the whole chain; the feel
-                            // test's part is kept separately as input offset.
-                            s.game.audio_offset_ms = (offset_ms - s.game.input_offset_ms).round();
-                            s.game.calibrated = true;
-                        }
-                        st.save_settings(&s);
-                        let _ = app.emit("settings", s);
+                        st.change(&app, |s| {
+                            if mode == "feel" {
+                                s.game.input_offset_ms = offset_ms.round();
+                            } else {
+                                // The sound test measures the whole chain; the feel
+                                // test's part is kept separately as input offset.
+                                s.game.audio_offset_ms = (offset_ms - s.game.input_offset_ms).round();
+                                s.game.calibrated = true;
+                            }
+                        });
                     }
                     _ => {}
                 }
@@ -161,12 +160,17 @@ pub fn game_start(
         .into_iter()
         .next()
         .ok_or("track not found")?;
-    let g = st.settings.lock().game.clone();
+    st.hush();
+    let (g, flashes) = {
+        let s = st.settings.lock();
+        (s.game.clone(), s.lights.flash_on_beats)
+    };
     let tuning = GameTuning {
         perfect_ms: g.perfect_ms,
         good_ms: g.good_ms,
         audio_offset_ms: g.audio_offset_ms,
         input_offset_ms: g.input_offset_ms,
+        flashes,
     };
     let ctl = session::start_game(st.engine.clone(), track, difficulty, tuning, gs.tx.clone());
     *gs.session.lock() = Some(ctl);
@@ -194,6 +198,7 @@ pub fn calib_tap_start(st: State<'_, AppState>, gs: State<'_, GameState>, mode: 
     if let Some(old) = gs.session.lock().take() {
         old.stop();
     }
+    st.hush();
     let ctl = session::start_tap_calibration(st.engine.clone(), mode == "feel", gs.tx.clone());
     *gs.session.lock() = Some(ctl);
 }

@@ -276,7 +276,7 @@ export function SongControls() {
                   : "A new song starts right away and feels like Hybrid until it's prepared."}
               </div>
             </div>
-            <Toggle on={sp.wait_until_ready} onChange={(v) => set({ wait_until_ready: v })} />
+            <Toggle label="Wait until a song is ready" on={sp.wait_until_ready} onChange={(v) => set({ wait_until_ready: v })} />
           </div>
         </div>
       </div>

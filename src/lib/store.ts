@@ -43,6 +43,8 @@ export interface AppState {
   hud: Hud | null;
   /** Asking before the lightbar may flash. */
   askFlash: boolean;
+  /** A game has the window to itself. */
+  playing: boolean;
   view: ViewId;
   settingsTab: SettingsTab;
 }
@@ -73,6 +75,7 @@ let state: AppState = {
   toasts: [],
   hud: null,
   askFlash: false,
+  playing: false,
   view: "feel",
   settingsTab: "general",
 };

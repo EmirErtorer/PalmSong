@@ -170,10 +170,6 @@ pub struct Shared {
     pub fx: parking_lot::Mutex<Option<Producer<Fx>>>,
     /// Game mode multiplier on the music haptics (1 = normal).
     pub game_bed: AtomicF32,
-    /// Host time until which music haptics are dropped (a missed note).
-    pub duck_until_ns: AtomicU64,
-    /// Silence the actuators entirely (calibrating to sound only).
-    pub haptic_mute: AtomicBool,
     live: AtomicU8,
     /// Host time when captured sound last arrived.
     pub(crate) captured_ns: AtomicU64,
@@ -218,8 +214,6 @@ impl Shared {
             duration: AtomicF64::new(0.0),
             fx: parking_lot::Mutex::new(None),
             game_bed: AtomicF32::new(1.0),
-            duck_until_ns: AtomicU64::new(0),
-            haptic_mute: AtomicBool::new(false),
             live: AtomicU8::new(Live::No as u8),
             captured_ns: AtomicU64::new(0),
             live_bass: AtomicF32::new(0.0),
@@ -641,9 +635,8 @@ impl HapticCore {
         while let Ok(fx) = self.fx.pop() {
             self.feel.trigger_fx(fx.kind, fx.amp, fx.pan);
         }
-        let ducked = playback_ns < sh.duck_until_ns.load(Ordering::Relaxed);
         self.feel
-            .set_game_bed(if ducked { 0.06 } else { sh.game_bed.get() });
+            .set_game_bed(sh.game_bed.get());
         // Core Audio sends nothing while no app plays.
         let since = now_ns().saturating_sub(sh.captured_ns.load(Ordering::Acquire));
         let quiet = live == Live::Direct && since > LIVE_IDLE_NS;
@@ -741,9 +734,6 @@ impl HapticCore {
                 },
                 song,
             );
-            if sh.haptic_mute.load(Ordering::Relaxed) {
-                self.out_block[..n].fill([0.0, 0.0]);
-            }
             for k in 0..n {
                 let f = (done + k) * channels;
                 if ch_l < channels {

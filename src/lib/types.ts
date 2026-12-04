@@ -68,12 +68,9 @@ export interface TriggerSettings {
 }
 
 export interface GameSettings {
-  audioOffsetMs: number;
-  inputOffsetMs: number;
-  perfectMs: number;
-  goodMs: number;
+  /** How late presses usually are with this sound output; learned. */
+  timingMs: number;
   scrollSpeed: number;
-  calibrated: boolean;
 }
 
 /** Appearance: follow macOS, or always light or dark. */
@@ -107,15 +104,13 @@ export type Repeat = "off" | "all" | "one";
 export interface OutputSync {
   name: string;
   offsetMs: number;
-  audioOffsetMs: number;
-  inputOffsetMs: number;
-  calibrated: boolean;
+  timingMs: number;
 }
 
 /** The kinds in the touch tour. */
 export type Instrument = "kick" | "snare" | "hat" | "bass" | "voice" | "melody";
 
-/** A button on the controller, as the welcome gets it. */
+/** A button on the controller, as the welcome and the Play page get it. */
 export type Pad = "cross" | "circle" | "l1" | "r1" | "up" | "right" | "down" | "left";
 
 /** What the controller just changed. */

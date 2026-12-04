@@ -4,6 +4,7 @@
 import { emit } from "@tauri-apps/api/event";
 import { mockConvertFileSrc, mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import type { ListenSettings, ListenStatus, DeviceStatus, OtherSong, PlayerStatus, PrepareStatus, Settings, Track } from "./types";
+import type { Chart, Difficulty, Note } from "./game";
 import { PRESETS } from "./types";
 
 const params = new URLSearchParams(location.search);
@@ -45,15 +46,15 @@ let settings: Settings = {
   volume: 1,
   hideDock: false,
   trayPulse: true,
-  game: { audioOffsetMs: 0, inputOffsetMs: 0, perfectMs: 35, goodMs: 80, scrollSpeed: 1, calibrated: true },
+  game: { timingMs: 38, scrollSpeed: 1 },
   shuffle: false,
   repeat: "off",
   controllerRemote: true,
   // ?welcome shows the first steps.
   welcomed: !params.has("welcome"),
   outputs: {
-    speakers: { name: "MacBook Air Speakers", offsetMs: 0, audioOffsetMs: 0, inputOffsetMs: 0, calibrated: true },
-    airpods: { name: "AirPods Pro", offsetMs: -25, audioOffsetMs: 12, inputOffsetMs: 8, calibrated: true },
+    speakers: { name: "MacBook Air Speakers", offsetMs: 0, timingMs: 38 },
+    airpods: { name: "AirPods Pro", offsetMs: -25, timingMs: 0 },
   },
   output: "speakers",
 };
@@ -148,38 +149,60 @@ if (params.has("battery")) Object.assign(device, { battery: Number(params.get("b
 const link = params.get("link");
 if (link) Object.assign(device, { link: "Bluetooth", audio_device: null, audio_channels: 0, charging: "discharging", haptic_stream: link.endsWith("hd"), reports_per_sec: link.endsWith("hd") ? 129 : 62 });
 
-let gameTimer: number | undefined;
-function simulateGame() {
-  clearInterval(gameTimer);
-  const notes = [] as { time: number; lane: number; hold: number }[];
-  for (let i = 0; i < 400; i++) {
-    const t = 0.5 + i * 0.465;
-    notes.push({ time: t, lane: i % 2 ? 5 : 0, hold: i % 16 === 0 ? 1.2 : 0 });
-    if (i % 2) notes.push({ time: t + 0.23, lane: 1 + ((i >> 1) % 4), hold: 0 });
+// ?game=10 ends it after 10 s, ?grade=0.4 plays worse.
+const game: { timer?: number; paused: boolean; time: number } = { paused: false, time: 0 };
+function simulateGame(difficulty: Difficulty) {
+  clearInterval(game.timer);
+  const beat = 60 / 129;
+  const duration = Number(params.get("game") ?? 200);
+  const notes: Note[] = [];
+  const add = (b: number, lane: number, part: Note["part"], hold = 0) => notes.push({ time: 0.5 + b * beat, lane, hold: hold * beat, part });
+  for (let bar = 0; bar < duration / beat / 4 - 2; bar++) {
+    const b = bar * 4;
+    if (bar % 12 === 9) continue;
+    add(b, 0, "kick");
+    add(b + 1, 3, "snare");
+    if (difficulty !== "easy") add(b + 2, 0, "kick");
+    add(b + 3, 3, "snare");
+    if (bar % 2) add(b + 1.5, 1 + (bar % 4 === 1 ? 1 : 0), "voice");
+    if (bar % 4 === 2) add(b, 2, "voice", 2.4);
+    if (bar % 4 === 3) add(b + 2.5, 1, "voice");
   }
-  notes.sort((a, b) => a.time - b.time);
-  emit("game", { type: "chart", notes, difficulty: "medium", tempo: 129, duration: 200, title: "Şımarık", start: 0 });
-  const t0 = performance.now();
+  notes.sort((x, y) => x.time - y.time);
+  const beats = Array.from({ length: Math.floor(duration / beat) }, (_, i) => 0.5 + i * beat);
+  const windows: Chart["windows"] = [75, 135, 200];
+  emit("game", { type: "chart", notes, difficulty, tempo: 129, duration, title: "Şımarık", start: 0, beats, downbeats: beats.filter((_, i) => i % 4 === 0), windows });
+  const score = { score: 0, combo: 0, max_combo: 0, perfect: 0, great: 0, good: 0, miss: 0, multiplier: 1, accuracy: 1 };
+  const luck = Number(params.get("grade") ?? 1);
   let next = 0;
-  const score = { score: 0, combo: 0, max_combo: 0, perfect: 0, good: 0, miss: 0, hold_ticks: 0, multiplier: 1, accuracy: 1 };
-  gameTimer = window.setInterval(() => {
-    const time = (performance.now() - t0) / 1000 - 3;
-    while (next < notes.length && notes[next].time < time - 0.02) {
-      const r = Math.random();
-      const judgment = r < 0.7 ? "perfect" : r < 0.9 ? "good" : "miss";
-      if (judgment === "miss") { score.miss++; score.combo = 0; } else { score.combo++; judgment === "perfect" ? score.perfect++ : score.good++; score.score += judgment === "perfect" ? 100 : 50; }
+  let last = performance.now();
+  Object.assign(game, { paused: false, time: -3 });
+  game.timer = window.setInterval(() => {
+    const t = performance.now();
+    if (!game.paused) game.time += (t - last) / 1000;
+    last = t;
+    while (next < notes.length && notes[next].time < game.time) {
+      const { lane, hold } = notes[next];
+      const r = Math.random() / luck;
+      const judgment = r < 0.6 ? "perfect" : r < 0.85 ? "great" : r < 0.96 ? "good" : "miss";
+      const error_ms = judgment === "miss" ? null : (Math.random() < 0.5 ? -1 : 1) * ({ perfect: 0, great: 75, good: 135 }[judgment] + Math.random() * 60);
+      score[judgment]++;
+      score.combo = judgment === "miss" ? 0 : score.combo + 1;
       score.max_combo = Math.max(score.max_combo, score.combo);
       score.multiplier = 1 + Math.min(3, Math.floor(score.combo / 10));
-      const judged = score.perfect + score.good + score.miss;
-      score.accuracy = (score.perfect + score.good * 0.5) / judged;
-      emit("game", { type: "press", lane: notes[next].lane, down: true });
-      emit("game", { type: "judgment", hit: { index: next, lane: notes[next].lane, judgment, error_ms: 5 }, score: { ...score } });
-      const lane = notes[next].lane;
-      setTimeout(() => emit("game", { type: "press", lane, down: false }), 80);
+      score.score += { perfect: 100, great: 80, good: 50, miss: 0 }[judgment] * score.multiplier;
+      score.accuracy = (score.perfect + score.great * 0.8 + score.good * 0.5) / (next + 1);
+      if (error_ms != null) emit("game", { type: "press", lane, down: true });
+      emit("game", { type: "judgment", hit: { index: next, lane, judgment, error_ms }, score: { ...score } });
+      setTimeout(() => emit("game", { type: "press", lane, down: false }), Math.max(80, hold * 1000));
       next++;
     }
-    emit("game", { type: "state", time, playing: true, score: { ...score } });
-  }, 16);
+    emit("game", { type: "state", time: game.time, at_ms: t, playing: !game.paused, score: { ...score } });
+    if (game.time < duration) return;
+    clearInterval(game.timer);
+    const grade = score.accuracy >= 0.95 ? "S" : score.accuracy >= 0.87 ? "A" : score.accuracy >= 0.75 ? "B" : score.accuracy >= 0.6 ? "C" : "D";
+    emit("game-over", { results: { score, grade, difficulty, title: "Şımarık", trackId: "t1", notes: notes.length }, best: null, newBest: luck === 1 });
+  }, 33);
 }
 
 let prepare: PrepareStatus = { active: false, running: null, waiting: [], total: 0, done: 0, failed: 0, paused: false, problem: null, pace: null };
@@ -267,7 +290,15 @@ export function installMock() {
         case "game_scores":
           return { medium: { score: 48250, accuracy: 0.91, grade: "A", maxCombo: 112, date: 0 } };
         case "game_start":
-          simulateGame();
+          simulateGame(a.difficulty as Difficulty);
+          return null;
+        case "game_stop":
+          clearInterval(game.timer);
+          return null;
+        case "game_pause":
+          game.paused = a.paused as boolean;
+          if (!game.paused) game.time -= 2;
+          emit("game", { type: "paused", paused: game.paused, no_controller: params.has("gone") });
           return null;
         case "diagnostics":
           return {

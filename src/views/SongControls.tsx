@@ -1,5 +1,6 @@
 // Song mode's side panel: what state the current song is in (model download,
 // preparing, ready, problem) and the controls for each layer.
+import type { ReactNode } from "react";
 import { api } from "../lib/api";
 import { openPicker, updateParams, useStore } from "../lib/store";
 import type { SongFocus, SongParams } from "../lib/types";
@@ -27,7 +28,7 @@ function noteName(m: number) {
   return `${NOTE[((r % 12) + 12) % 12]}${Math.floor(r / 12) - 1}`;
 }
 
-function ProgressBar({ value }: { value: number }) {
+export function ProgressBar({ value }: { value: number }) {
   return (
     <div className="progress">
       <div className="progress-fill" style={{ width: `${Math.round(Math.min(1, Math.max(0, value)) * 100)}%` }} />
@@ -35,13 +36,48 @@ function ProgressBar({ value }: { value: number }) {
   );
 }
 
-const STAGE: Record<string, string> = {
+export const STAGE: Record<string, string> = {
   start: "Getting ready",
   decode: "Reading the file",
   separate: "Separating voice, instruments, bass and drums",
   melody: "Following the voice",
   instrument: "Following the instruments",
 };
+
+/** Asks for the download that splits songs into their parts. */
+export function ModelSetup({ children }: { children: ReactNode }) {
+  const model = useStore((s) => s.model);
+  const size = Math.round(model?.sizeMb ?? 166);
+  return (
+    <div className="card song-status">
+      <div className="card-head">
+        <h3>One-time setup</h3>
+      </div>
+      <div className="muted" style={{ fontSize: 13 }}>
+        {children} a {size} MB model to split each song into voice, instruments, bass and drums. It runs on your Mac; nothing is uploaded.
+      </div>
+      {model?.downloading ? (
+        <div className="col" style={{ gap: 6, marginTop: 12 }}>
+          <ProgressBar value={model.progress} />
+          <span className="faint tabular" style={{ fontSize: 12 }}>
+            Downloading {Math.round(model.progress * 100)}%
+          </span>
+        </div>
+      ) : (
+        <>
+          {model?.error && (
+            <div className="err-text" style={{ marginTop: 10 }}>
+              {model.error}
+            </div>
+          )}
+          <button className="btn primary" style={{ marginTop: 12 }} onClick={() => api.modelDownload()}>
+            {model?.error ? "Try again" : `Download (${size} MB)`}
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
 
 export function SongStatus() {
   const model = useStore((s) => s.model);
@@ -57,38 +93,7 @@ export function SongStatus() {
   const error = track ? songError[track.path] : undefined;
   const song = player?.song;
 
-  if (!model?.installed) {
-    return (
-      <div className="card song-status">
-        <div className="card-head">
-          <h3>One-time setup</h3>
-        </div>
-        <div className="muted" style={{ fontSize: 13 }}>
-          Song mode uses a {Math.round(model?.sizeMb ?? 166)} MB model to split each song into voice, instruments, bass and drums. It runs on your Mac;
-          nothing is uploaded.
-        </div>
-        {model?.downloading ? (
-          <div className="col" style={{ gap: 6, marginTop: 12 }}>
-            <ProgressBar value={model.progress} />
-            <span className="faint tabular" style={{ fontSize: 12 }}>
-              Downloading {Math.round(model.progress * 100)}%
-            </span>
-          </div>
-        ) : (
-          <>
-            {model?.error && (
-              <div className="err-text" style={{ marginTop: 10 }}>
-                {model.error}
-              </div>
-            )}
-            <button className="btn primary" style={{ marginTop: 12 }} onClick={() => api.modelDownload()}>
-              {model?.error ? "Try again" : `Download (${Math.round(model?.sizeMb ?? 166)} MB)`}
-            </button>
-          </>
-        )}
-      </div>
-    );
-  }
+  if (!model?.installed) return <ModelSetup>Song mode uses</ModelSetup>;
   if (!track) {
     return (
       <div className="card song-status">

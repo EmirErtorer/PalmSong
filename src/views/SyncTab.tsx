@@ -5,7 +5,6 @@ import { api } from "../lib/api";
 import { songPlaying, updateSettings, useStore } from "../lib/store";
 import { Slider } from "../components/Controls";
 import { IconPause, IconPlay, IconSpeaker } from "../components/Icons";
-import { GameCalibration } from "./GameView";
 
 const ms = (v: number) => `${v > 0 ? "+" : ""}${Math.round(v)} ms`;
 
@@ -80,7 +79,33 @@ export function SyncTab() {
           <Slider label="Haptic offset" value={s.offsetMs} min={-300} max={300} step={1} format={ms} onChange={setOffset} />
         </div>
       </div>
-      <GameCalibration />
+      <div className="card">
+        <div className="card-head">
+          <h3>Play along</h3>
+          <span className="badge hot tabular">{ms(s.game.timingMs)}</span>
+        </div>
+        <div className="col" style={{ gap: 14 }}>
+          <div className="muted" style={{ lineHeight: 1.5 }}>
+            {Math.abs(s.game.timingMs) < 1
+              ? "Nothing to set here. Everybody presses a little early or late; PalmSong learns how much while you play and counts it in."
+              : `You usually press ${Math.abs(Math.round(s.game.timingMs))} ms ${s.game.timingMs > 0 ? "late" : "early"} with this sound output. PalmSong learned that while you played and counts it in.`}
+          </div>
+          <div className="row">
+            <button className="btn" disabled={s.game.timingMs === 0} onClick={() => updateSettings((x) => ({ ...x, game: { ...x.game, timingMs: 0 } }))}>
+              Forget it
+            </button>
+          </div>
+          <Slider
+            label="Speed of the notes"
+            value={s.game.scrollSpeed}
+            min={0.6}
+            max={1.8}
+            step={0.1}
+            format={(v) => `${v.toFixed(1)}×`}
+            onChange={(v) => updateSettings((x) => ({ ...x, game: { ...x.game, scrollSpeed: Math.round(v * 10) / 10 } }))}
+          />
+        </div>
+      </div>
     </div>
   );
 }

@@ -50,6 +50,8 @@ pub struct AppState {
     front: AtomicU8,
     /// The welcome is open and gets the controller's buttons.
     touring: AtomicBool,
+    /// A page that uses the buttons is open.
+    pads: AtomicBool,
 }
 
 /// What media keys and the controller ask for. It's done on a thread of its
@@ -598,6 +600,13 @@ fn tour_play(st: State<'_, AppState>, instrument: Instrument) -> [Vec<f32>; 2] {
     shape
 }
 
+/// A page with its own use for the controller's buttons opens or closes. It
+/// gets them as `pad` events.
+#[tauri::command]
+fn pads(st: State<'_, AppState>, on: bool) {
+    st.pads.store(on, Ordering::Relaxed);
+}
+
 /// The welcome is open: music stops, and the buttons of the controller go to
 /// it (as `pad` events).
 #[tauri::command(async)]
@@ -786,9 +795,10 @@ fn spawn_emitter(app: AppHandle, todo: Sender<Do>) {
                 if let Some(p) = remote.step(m.buttons, Instant::now())
                     && st.front.load(Ordering::Relaxed) != 0
                 {
-                    if st.touring.load(Ordering::Relaxed) {
+                    let remote = !st.engine.busy() && st.settings.lock().controller_remote;
+                    if st.touring.load(Ordering::Relaxed) || (remote && st.pads.load(Ordering::Relaxed)) {
                         let _ = app.emit("pad", p.name());
-                    } else if !st.engine.busy() && st.settings.lock().controller_remote {
+                    } else if remote {
                         let _ = todo.send(Do::Press(p));
                     }
                 }
@@ -891,6 +901,7 @@ pub fn run() {
                 resume: Resume::load(&data),
                 front: AtomicU8::new(0),
                 touring: AtomicBool::new(false),
+                pads: AtomicBool::new(false),
             };
             state.apply_settings(&settings, None);
             state.resume.restore(&state.engine, &state.library.lock().tracks);
@@ -974,6 +985,7 @@ pub fn run() {
             device_stop_test,
             tour_play,
             touring,
+            pads,
             device_blink,
             diagnostics,
             calibration_start,
@@ -987,8 +999,6 @@ pub fn run() {
             game::game_start,
             game::game_stop,
             game::game_pause,
-            game::calib_tap_start,
-            game::calib_tap_stop,
             game::game_scores,
             open_main,
             full_screen,

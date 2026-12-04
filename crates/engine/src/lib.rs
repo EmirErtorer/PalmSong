@@ -4,6 +4,7 @@ pub mod analysis;
 pub mod bt;
 pub mod bt_out;
 pub mod cache;
+pub mod chart;
 pub mod clock;
 pub mod decode;
 pub mod device;

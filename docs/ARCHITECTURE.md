@@ -7,7 +7,7 @@ crates/dualsense   protocol (report layouts, trigger encoders) + USB and Bluetoo
 crates/engine      everything audio and haptic; no UI
 crates/doctor      hardware check CLI on top of dualsense + engine
 src-tauri          app shell: commands, menu-bar panel, settings, library, scores
-src/               UI (React + Motion + PixiJS); renders and sends commands only
+src/               UI (React + Motion); renders and sends commands only
 ```
 
 The Rust side owns audio, haptics, timing and input. The UI never sits in a timing path: it gets meters and status as events, and its commands change engine state.
@@ -68,7 +68,7 @@ haptic feed (music, LFE included)
   → transient shaper: (fast env / slow env) + kick boost from the analysis (2 ms early), weighted by Punch over a Smoothness-set sustain
   → tone LPF (Smoothness) → auto-gain (song bass loudness → target) → compressor → Intensity × master
   + Beat voices (kick thump, snare tap, hat tick from analysed onsets)
-  + game fx voices (Perfect click, Good tap)
+  + game fx voices (a click for Perfect and Great, a softer tap for Good)
   → lookahead limiter (0.92) → fade (pause/seek) → soft clip
 ```
 
@@ -153,18 +153,17 @@ Without the library, or on a macOS where it no longer works, the bar says what i
 
 ## Game
 
-- `game::generate` turns the analysis into a chart per difficulty:
-  - candidates are scored by kind, beat position and energy, snapped to the beat grid, and picked greedily under gap and density rules;
-  - lanes are assigned with no big jumps on fast runs, and rests are left in breakdowns;
-  - holds come on sustained bass and at drops.
-- `game::Judge` matches presses to the nearest pending note on that lane within the Good window. It tracks combo, multiplier, holds and accuracy.
-- `session::start_game` subscribes to input reports, which are timestamped in the controller thread when they arrive. It maps each report onto track time through the music clock minus the calibrated offsets, then judges.
-- Feedback:
-  - haptic fx through a lock-free queue into the haptic core;
-  - a combo-driven bed gain, and a duck on a miss;
-  - trigger resistance ahead of and during trigger notes;
-  - lightbar flashes.
-- The UI draws the highway with PixiJS. It follows the engine's song clock with gentle correction and gets judgments as events.
+- `chart.rs` makes the notes from the song map (the separated stems) and the beats:
+  - Every candidate is something that happens in the song: a drum hit, a sung note that's struck anew, or an onset in the instruments' stem. Nothing is moved to the beat grid.
+  - Each gets a score: for drums how steady the hit is over the four bars before and after and where it is in the bar, for the tune whether it starts a phrase, how long and how loud it is.
+  - A difficulty takes the highest scores as long as its gaps, its notes per 2 s and its buttons at once allow. If the tune has less than 30% of the notes, its score is raised and it's done again.
+  - Kick is L2, snare R2; the tune goes → when it falls and □ when it rises. Without drums for 5 s it uses all four, low to high.
+- `game::Judge` matches presses to the nearest open note on that button. `game::Timing` learns the player's usual offset: the median of the last 16 presses, moved towards in small steps. It's only used for judging. The notes on the screen always follow the real time, or the two would chase each other.
+- `session::start_game` prepares the song if needed, then plays it in Song mode with every layer. Input reports are timestamped in the controller thread when they arrive and mapped to song time through the music clock. The triggers count from a light pull.
+- Feedback: a click in the hand that hit, through a lock-free queue into the haptic core; the song gets fuller with the streak (60 to 100%); light trigger effects; the lightbar, if flashes are on.
+- The page gets the controller's buttons outside a game (`pads` command, `pad` events). During a game the session reads them itself, also Options, ✕ and ○.
+- `src/components/game/highway.ts` draws the notes on a 2D canvas. `State` events carry the song time and the Mac's clock at that moment. The canvas works out how far the two clocks are apart from the quickest event and runs on by itself in between.
+- Without a controller: `PALMSONG_BOT=70,40` in a debug build plays by itself, 70 ms late and up to 40 ms off. `doctor chart --svg` draws the notes over the stems.
 
 ## Extension points
 

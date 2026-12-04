@@ -1,10 +1,10 @@
-//! Game mode commands, high scores and calibration results.
+//! Play along: commands, best scores and the learned timing.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use crossbeam_channel::{Receiver, Sender};
-use engine::game::Difficulty;
+use engine::chart::{CHART_VERSION, Difficulty};
 use engine::session::{self, GameEvent, GameTuning, SessionControl};
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
@@ -55,7 +55,7 @@ pub struct GameState {
 
 fn key(path: &Path, start: f64, d: Difficulty) -> Option<String> {
     let k = engine::cache::file_key(path).ok()?;
-    Some(format!("{k}:{start:.2}:{d:?}"))
+    Some(format!("{k}:{start:.2}:{d:?}:{CHART_VERSION}"))
 }
 
 #[derive(Serialize, Clone)]
@@ -66,7 +66,7 @@ struct OverPayload {
     new_best: bool,
 }
 
-/// Forwards game events to the UI; records scores and calibration results.
+/// Forwards game events to the UI; records scores and the learned timing.
 pub fn spawn_forwarder(app: AppHandle, rx: Receiver<GameEvent>) {
     std::thread::Builder::new()
         .name("game-events".into())
@@ -89,9 +89,7 @@ pub fn spawn_forwarder(app: AppHandle, rx: Receiver<GameEvent>) {
                         if let Some(k) = k {
                             let mut sc = gs.scores.lock();
                             let prev = sc.map.get(&k).cloned();
-                            if results.completed
-                                && prev.as_ref().is_none_or(|p| results.score.score > p.score)
-                            {
+                            if prev.as_ref().is_none_or(|p| results.score.score > p.score) {
                                 let b = Best {
                                     score: results.score.score,
                                     accuracy: results.score.accuracy,
@@ -120,20 +118,12 @@ pub fn spawn_forwarder(app: AppHandle, rx: Receiver<GameEvent>) {
                         );
                         *gs.session.lock() = None;
                     }
-                    GameEvent::CalibDone {
-                        mode, offset_ms, ..
-                    } => {
-                        let st = app.state::<AppState>();
-                        st.change(&app, |s| {
-                            if mode == "feel" {
-                                s.game.input_offset_ms = offset_ms.round();
-                            } else {
-                                // The sound test measures the whole chain; the feel
-                                // test's part is kept separately as input offset.
-                                s.game.audio_offset_ms = (offset_ms - s.game.input_offset_ms).round();
-                                s.game.calibrated = true;
-                            }
-                        });
+                    GameEvent::Learned { offset_ms } => {
+                        let ms = offset_ms.round();
+                        app.state::<AppState>().change(&app, |s| s.game.timing_ms = ms);
+                    }
+                    GameEvent::Quit | GameEvent::Error { .. } => {
+                        *app.state::<GameState>().session.lock() = None;
                     }
                     _ => {}
                 }
@@ -161,15 +151,12 @@ pub fn game_start(
         .next()
         .ok_or("track not found")?;
     st.hush();
-    let (g, flashes) = {
+    let (offset_ms, flashes) = {
         let s = st.settings.lock();
-        (s.game.clone(), s.lights.flash_on_beats)
+        (s.game.timing_ms, s.lights.flash_on_beats)
     };
     let tuning = GameTuning {
-        perfect_ms: g.perfect_ms,
-        good_ms: g.good_ms,
-        audio_offset_ms: g.audio_offset_ms,
-        input_offset_ms: g.input_offset_ms,
+        offset_ms,
         flashes,
     };
     let ctl = session::start_game(st.engine.clone(), track, difficulty, tuning, gs.tx.clone());
@@ -185,28 +172,9 @@ pub fn game_stop(gs: State<'_, GameState>) {
 }
 
 #[tauri::command]
-pub fn game_pause(st: State<'_, AppState>, paused: bool) {
-    if paused {
-        st.engine.player.pause();
-    } else {
-        st.engine.player.play();
-    }
-}
-
-#[tauri::command]
-pub fn calib_tap_start(st: State<'_, AppState>, gs: State<'_, GameState>, mode: String) {
-    if let Some(old) = gs.session.lock().take() {
-        old.stop();
-    }
-    st.hush();
-    let ctl = session::start_tap_calibration(st.engine.clone(), mode == "feel", gs.tx.clone());
-    *gs.session.lock() = Some(ctl);
-}
-
-#[tauri::command]
-pub fn calib_tap_stop(gs: State<'_, GameState>) {
-    if let Some(s) = gs.session.lock().take() {
-        s.stop();
+pub fn game_pause(gs: State<'_, GameState>, paused: bool) {
+    if let Some(s) = gs.session.lock().as_ref() {
+        s.pause(paused);
     }
 }
 

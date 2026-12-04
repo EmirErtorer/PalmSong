@@ -1,184 +1,108 @@
-// Play-along mode: pick a song and difficulty, play on the highway, see
-// results. Judging happens in the engine; this view only renders.
-import { invoke } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
-import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { fmtTime } from "../lib/api";
-import { useStore } from "../lib/store";
-import type { Track } from "../lib/types";
-import { Cover, clickable, listKeys } from "../components/Controls";
-import { Highway, LANE_LABELS, type HighwayHandle, type HwNote } from "../components/Highway";
+// Play along: pick a song and how hard, play it on the controller, see how it
+// went. The engine makes the notes and judges; this only shows it. A game
+// covers the whole window.
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { api, fmtTime, on } from "../lib/api";
+import { DIFFICULTIES, type Best, type Chart, type Difficulty, type Hit, type Over, type Score } from "../lib/game";
+import { getState, setState, useStore } from "../lib/store";
+import type { Pad, Track } from "../lib/types";
+import { Cover, Key, clickable, listKeys } from "../components/Controls";
+import { IconCheck, IconGame } from "../components/Icons";
 import { onBluetooth } from "../components/LinkStatus";
-import { IconGame, IconPause, IconPlay, IconX } from "../components/Icons";
+import { matches } from "../components/SongPicker";
+import { BUTTONS, ButtonCap } from "../components/game/buttons";
+import type { Highway } from "../components/game/highway";
+import { ResultsPage } from "../components/game/Results";
+import { Stage, type Paused } from "../components/game/Stage";
+import { ModelSetup, ProgressBar, STAGE } from "./SongControls";
 
-type Difficulty = "easy" | "medium" | "hard" | "expert";
-const DIFFS: { id: Difficulty; label: string; desc: string }[] = [
-  { id: "easy", label: "Easy", desc: "Kicks and snares on the beat" },
-  { id: "medium", label: "Medium", desc: "Eighth notes, a few holds" },
-  { id: "hard", label: "Hard", desc: "Hats, chords, faster runs" },
-  { id: "expert", label: "Expert", desc: "Everything the song has" },
-];
-
-interface Score {
-  score: number;
-  combo: number;
-  max_combo: number;
-  perfect: number;
-  good: number;
-  miss: number;
-  multiplier: number;
-  accuracy: number;
-}
-interface Best {
-  score: number;
-  accuracy: number;
-  grade: string;
-  maxCombo: number;
-}
-interface Results {
-  score: Score;
-  grade: string;
+interface Choice {
+  track: Track;
   difficulty: Difficulty;
-  title: string;
-  trackId: string;
-  notes: number;
-  completed: boolean;
 }
 
-type GameEv =
-  | { type: "preparing"; progress: number }
-  | { type: "chart"; notes: HwNote[]; difficulty: Difficulty; tempo: number; duration: number; title: string; start: number }
-  | { type: "state"; time: number; playing: boolean; score: Score }
-  | { type: "judgment"; hit: { index: number; lane: number; judgment: "perfect" | "good" | "miss"; error_ms: number | null }; score: Score }
-  | { type: "press"; lane: number; down: boolean }
-  | { type: "error"; message: string }
-  | { type: "calibTap"; count: number; needed: number; error_ms: number }
-  | { type: "calibDone"; mode: string; offset_ms: number; spread_ms: number; taps: number };
+type Phase = { is: "pick" } | { is: "preparing" } | { is: "playing"; chart: Chart } | { is: "over"; chart: Chart; over: Over };
 
-/** Tap-along calibration (required before the first game). */
-export function GameCalibration({ compact = false }: { compact?: boolean }) {
-  const g = useStore((s) => s.settings?.game);
-  const [running, setRunning] = useState<null | "audio" | "feel">(null);
-  const [taps, setTaps] = useState<{ count: number; needed: number; last: number } | null>(null);
-  const [result, setResult] = useState<string | null>(null);
-  const [feelDone, setFeelDone] = useState(false);
-  const connected = useStore((s) => !!s.device?.connected);
+/** Calls `f` with the buttons of the controller while it's shown. */
+function usePad(f: (b: Pad) => void) {
+  const ref = useRef(f);
+  ref.current = f;
   useEffect(() => {
-    const un = listen<GameEv>("game", (e) => {
-      const ev = e.payload;
-      if (ev.type === "calibTap") setTaps({ count: ev.count, needed: ev.needed, last: ev.error_ms });
-      if (ev.type === "calibDone") {
-        if (ev.mode === "feel") setFeelDone(true);
-        setRunning(null);
-        setTaps(null);
-        setResult(`${ev.mode === "feel" ? "Feel" : "Sound"} offset ${ev.offset_ms > 0 ? "+" : ""}${Math.round(ev.offset_ms)} ms (spread ±${Math.round(ev.spread_ms / 2)} ms)`);
-      }
-    });
+    const un = on.pad((b) => ref.current(b));
     return () => {
-      un.then((f) => f());
+      un.then((x) => x());
     };
   }, []);
-  const start = (mode: "audio" | "feel") => {
-    setResult(null);
-    setTaps({ count: 0, needed: 16, last: 0 });
-    setRunning(mode);
-    invoke("calib_tap_start", { mode });
-  };
-  const stop = () => {
-    invoke("calib_tap_stop");
-    setRunning(null);
-    setTaps(null);
-  };
-  if (!g) return null;
-  return (
-    <div className="card">
-      <div className="card-head">
-        <h3>Game timing</h3>
-        {g.calibrated ? <span className="badge ok">Calibrated</span> : <span className="badge bad">Required before playing</span>}
-      </div>
-      <div className="col" style={{ gap: 12 }}>
-        {!compact && (
-          <div className="muted" style={{ lineHeight: 1.5 }}>
-            Tap any face button or trigger in time with the clicks: 3 warm-up taps, then 16 counted. First tap to what you
-            <b> feel</b> (music muted), then to what you <b>hear</b> (haptics muted).
-          </div>
-        )}
-        <div className="row">
-          <button className={`btn ${feelDone ? "" : "primary"}`} disabled={!!running || !connected} onClick={() => start("feel")}>
-            1 · Tap to what you feel
-          </button>
-          <button className={`btn ${feelDone ? "primary" : ""}`} disabled={!!running || !connected} onClick={() => start("audio")}>
-            2 · Tap to what you hear
-          </button>
-          {!connected && <span className="faint" style={{ fontSize: 12 }}>Connect the controller: you tap its buttons.</span>}
-          {running && (
-            <button className="btn" onClick={stop}>
-              Stop
-            </button>
-          )}
-        </div>
-        {taps && (
-          <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
-            {Array.from({ length: taps.needed }, (_, i) => (
-              <motion.span
-                key={i}
-                className="dot"
-                animate={{ scale: i < taps.count ? 1.3 : 1 }}
-                style={{ background: i < taps.count ? "var(--accent)" : undefined }}
-              />
-            ))}
-            <span className="faint tabular" style={{ marginLeft: 8 }}>
-              {taps.count > 0 ? `last ${taps.last > 0 ? "+" : ""}${Math.round(taps.last)} ms` : running === "feel" ? "Tap with the pulses…" : "Tap with the clicks…"}
-            </span>
-          </div>
-        )}
-        {result && <div className="hot-text" style={{ fontWeight: 650 }}>{result}</div>}
-        <div className="faint tabular" style={{ fontSize: 12 }}>
-          Input offset {Math.round(g.inputOffsetMs)} ms · audio offset {Math.round(g.audioOffsetMs)} ms · windows Perfect ±{g.perfectMs} ms, Good ±{g.goodMs} ms
-        </div>
-      </div>
-    </div>
-  );
 }
 
-function SongPicker({ onStart }: { onStart: (t: Track, d: Difficulty) => void }) {
+function Picker({ choice, setChoice, onStart }: { choice: Choice | null; setChoice: (c: Choice) => void; onStart: () => void }) {
   const library = useStore((s) => s.library);
-  const calibrated = useStore((s) => s.settings?.game.calibrated ?? false);
+  const prepared = useStore((s) => s.prepared);
+  const model = useStore((s) => s.model);
+  const connected = useStore((s) => !!s.device?.connected);
   const bluetooth = useStore((s) => onBluetooth(s.device));
-  const tracks = useMemo(() => library.filter((t) => !t.error), [library]);
-  const [sel, setSel] = useState<Track | null>(tracks[0] ?? null);
-  const [diff, setDiff] = useState<Difficulty>("medium");
-  const [bests, setBests] = useState<Record<string, Best>>({});
+  const remote = useStore((s) => !!s.settings?.controllerRemote);
   const [q, setQ] = useState("");
+  const [bests, setBests] = useState<Partial<Record<Difficulty, Best>>>({});
+  const list = useMemo(() => library.filter((t) => !t.error && matches(t, q)), [library, q]);
+  const { track, difficulty } = choice ?? { track: null, difficulty: "easy" as Difficulty };
+  const ready = !!track && !!model?.installed && connected;
+
   useEffect(() => {
-    if (sel) invoke<Record<string, Best>>("game_scores", { trackId: sel.id }).then(setBests);
-  }, [sel]);
-  const list = tracks.filter((t) => `${t.title} ${t.artist ?? ""}`.toLowerCase().includes(q.toLowerCase()));
+    if (!track) return;
+    let gone = false;
+    api.gameScores(track.id).then((b) => !gone && setBests(b));
+    document.querySelector(`.play-list [data-id="${CSS.escape(track.id)}"]`)?.scrollIntoView({ block: "nearest" });
+    return () => {
+      gone = true;
+    };
+  }, [track]);
+
+  usePad((b) => {
+    if (!track || getState().picker || getState().askFlash) return;
+    const step = b === "up" || b === "left" ? -1 : 1;
+    if (b === "up" || b === "down") {
+      const next = list[list.findIndex((t) => t.id === track.id) + step];
+      if (next) setChoice({ track: next, difficulty });
+    } else if (b === "left" || b === "right") {
+      const next = DIFFICULTIES[DIFFICULTIES.findIndex((d) => d.id === difficulty) + step];
+      if (next) setChoice({ track, difficulty: next.id });
+    } else if (b === "cross" && ready) {
+      onStart();
+    }
+  });
+
   return (
-    <div className="col" style={{ gap: 16 }}>
-      <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-end" }}>
+    <div className="play-pick">
+      <div className="play-head">
         <div>
           <h1>
-            <span className="hot-text">Play along</span>
+            Play <span className="hot-text">along</span>
           </h1>
           <div className="muted" style={{ marginTop: 4 }}>
-            Kicks on L2 / R2, everything else on the face buttons. Feel every hit.
+            Press what you feel. Every note is a drum, a word or a tone that's really in the song.
           </div>
         </div>
         <input className="search" placeholder="Search songs" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
-      {bluetooth && (
-        <div className="notice">
-          Over Bluetooth you feel your own hits about 0.1 seconds late. Plug in the cable for Play along.
-        </div>
-      )}
-      {!calibrated && <GameCalibration compact />}
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 340px", gap: 18 }}>
-        <div className="card" style={{ padding: 8, height: "calc(100vh - 260px)", minHeight: 370, overflow: "auto" }} onKeyDown={listKeys}>
-          {list.length === 0 && <div className="faint" style={{ padding: 16 }}>Add songs in the Library first.</div>}
+      {bluetooth && <div className="notice">Over Bluetooth you feel the click of your own hits about 0.1 seconds late. The cable is better for this.</div>}
+      <div className="play-cols">
+        <div className="card play-list" onKeyDown={listKeys}>
+          {list.length === 0 && (
+            <div className="faint" style={{ padding: 16 }}>
+              {library.length ? "No song with that name." : "Add songs in the Library first."}
+            </div>
+          )}
           {list.map((t) => (
-            <div key={t.id} data-id={t.id} className={`queue-item ${sel?.id === t.id ? "current" : ""}`} {...clickable(() => setSel(t))} aria-current={sel?.id === t.id} onDoubleClick={() => calibrated && onStart(t, diff)}>
+            <div
+              key={t.id}
+              data-id={t.id}
+              className={`queue-item ${track?.id === t.id ? "current" : ""}`}
+              {...clickable(() => setChoice({ track: t, difficulty }))}
+              aria-current={track?.id === t.id}
+              onDoubleClick={() => ready && onStart()}
+            >
               <Cover path={t.cover} size={36} radius={7} />
               <div style={{ minWidth: 0, flex: 1 }}>
                 <div className="ellipsis" style={{ fontWeight: 560 }}>
@@ -188,274 +112,240 @@ function SongPicker({ onStart }: { onStart: (t: Track, d: Difficulty) => void })
                   {t.artist ?? "–"}
                 </div>
               </div>
+              {prepared[t.path] && <IconCheck className="play-ready" aria-label="Ready to play" />}
               <span className="faint tabular">{fmtTime(t.duration)}</span>
             </div>
           ))}
         </div>
-        <div className="col" style={{ gap: 12 }}>
-          {sel && (
-            <div className="card row" style={{ gap: 14 }}>
-              <Cover path={sel.cover} size={64} radius={12} />
+
+        <div className="play-side">
+          {track && (
+            <div className="play-song">
+              <Cover path={track.cover} size={104} radius={8} />
               <div style={{ minWidth: 0 }}>
-                <div className="ellipsis" style={{ fontWeight: 650, fontSize: 15 }}>
-                  {sel.title}
+                <div className="play-title">{track.title}</div>
+                <div className="muted ellipsis">{[track.artist, track.album].filter(Boolean).join(" · ") || "–"}</div>
+                <div className="stage-label">
+                  {prepared[track.path] ? "Ready to play" : "Gets its notes first, once. About a third of the song's length"}
                 </div>
-                <div className="ellipsis muted">{sel.artist ?? "–"}</div>
               </div>
             </div>
           )}
-          {DIFFS.map((d) => (
-            <button key={d.id} className={`preset ${diff === d.id ? "on" : ""}`} onClick={() => setDiff(d.id)} style={{ display: "flex", alignItems: "center", gap: 12 }}>
-              {diff === d.id && <motion.div layoutId="diff-ring" className="preset-ring" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
-              <div style={{ flex: 1 }}>
-                <div className="preset-name">{d.label}</div>
-                <div className="preset-desc">{d.desc}</div>
-              </div>
-              {bests[d.id] && (
-                <div style={{ textAlign: "right" }}>
-                  <div className="hot-text" style={{ fontWeight: 800, fontSize: 18 }}>
-                    {bests[d.id].grade}
-                  </div>
-                  <div className="faint tabular" style={{ fontSize: 11 }}>
-                    {bests[d.id].score.toLocaleString()}
-                  </div>
-                </div>
+          <div className="play-levels" role="radiogroup" aria-label="Difficulty">
+            {DIFFICULTIES.map((d) => (
+              <button
+                key={d.id}
+                className={`mode-card ${difficulty === d.id ? "on" : ""}`}
+                role="radio"
+                aria-checked={difficulty === d.id}
+                disabled={!track}
+                onClick={() => track && setChoice({ track, difficulty: d.id })}
+              >
+                <span className="instrument-name">
+                  {d.label}
+                  {bests[d.id] && (
+                    <span className="play-best tabular" title={`Best: ${bests[d.id]!.score.toLocaleString("en-US")} points, ${Math.round(bests[d.id]!.accuracy * 100)}%`}>
+                      {bests[d.id]!.grade}
+                    </span>
+                  )}
+                </span>
+                <span className="faint">{d.about}</span>
+              </button>
+            ))}
+          </div>
+          {model && !model.installed ? (
+            <ModelSetup>To find the notes, Play along uses</ModelSetup>
+          ) : (
+            <div className="play-go">
+              <button className="btn primary" disabled={!ready} onClick={onStart}>
+                <IconGame /> {connected ? "Start" : "Connect the controller to play"}
+              </button>
+              {connected && remote && (
+                <span className="faint">
+                  <Key>▲</Key> <Key>▼</Key> song <Key>◀</Key> <Key>▶</Key> difficulty <Key>✕</Key> start
+                </span>
               )}
-            </button>
-          ))}
-          <button className="btn primary" style={{ height: 44, justifyContent: "center", fontSize: 15 }} disabled={!sel || !calibrated} onClick={() => sel && onStart(sel, diff)}>
-            <IconGame /> {calibrated ? "Start" : "Do the two tap tests above first"}
-          </button>
+            </div>
+          )}
+          <div className="play-buttons">
+            {BUTTONS.map((b, i) => (
+              <div key={b.name}>
+                <ButtonCap lane={i} size={74} />
+                <span className="stage-label">{b.part}</span>
+              </div>
+            ))}
+            <div className="faint">Where no drums play, all four follow the tune, from low to high.</div>
+          </div>
         </div>
       </div>
     </div>
   );
 }
 
-function ResultsCard({ r, best, newBest, onRetry, onBack }: { r: Results; best: Best | null; newBest: boolean; onRetry: () => void; onBack: () => void }) {
-  const s = r.score;
+function Preparing({ track, onCancel }: { track: Track; onCancel: () => void }) {
+  const at = useStore((s) => s.songProgress[track.path]);
+  const ready = useStore((s) => !!s.prepared[track.path]);
   return (
-    <motion.div className="card" initial={{ opacity: 0, scale: 0.96, y: 12 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ type: "spring", stiffness: 320, damping: 26 }} style={{ maxWidth: 560, margin: "40px auto", padding: 30, textAlign: "center" }}>
-      <div className="faint" style={{ textTransform: "uppercase", letterSpacing: "0.1em", fontSize: 11, fontWeight: 700 }}>
-        {r.completed ? "Song complete" : "Stopped"} · {r.difficulty}
-      </div>
-      <h2 style={{ marginTop: 6 }}>{r.title}</h2>
-      <motion.div initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.15, type: "spring", stiffness: 260, damping: 14 }} className="hot-text" style={{ fontSize: 96, fontWeight: 900, lineHeight: 1.1, fontFamily: "var(--font-display)" }}>
-        {r.grade}
-      </motion.div>
-      <div className="tabular" style={{ fontSize: 28, fontWeight: 700 }}>
-        {s.score.toLocaleString()}
-      </div>
-      {newBest && <div className="badge hot" style={{ marginTop: 8 }}>New best!</div>}
-      <div className="row" style={{ justifyContent: "center", gap: 26, marginTop: 20 }}>
-        {[
-          ["Accuracy", `${(s.accuracy * 100).toFixed(1)}%`],
-          ["Perfect", s.perfect],
-          ["Good", s.good],
-          ["Miss", s.miss],
-          ["Max combo", s.max_combo],
-        ].map(([k, v]) => (
-          <div key={k} className="readout">
-            <div className="readout-value">{v}</div>
-            <div className="readout-label">{k}</div>
-          </div>
-        ))}
-      </div>
-      {best && !newBest && (
-        <div className="faint" style={{ marginTop: 14 }}>
-          Best: {best.grade} · {best.score.toLocaleString()}
-        </div>
+    <div className="stage-wait">
+      <Cover path={track.cover} size={160} radius={10} />
+      <h1>{track.title}</h1>
+      {ready ? (
+        <div className="muted">Getting ready</div>
+      ) : (
+        <>
+          <div className="muted">{STAGE[at?.stage ?? "start"] ?? at?.stage}. This happens once per song.</div>
+          <ProgressBar value={at?.progress ?? 0} />
+          <div className="stage-label">{Math.round((at?.progress ?? 0) * 100)}%</div>
+        </>
       )}
-      <div className="row" style={{ justifyContent: "center", marginTop: 22 }}>
-        <button className="btn primary" onClick={onRetry}>
-          Play again
-        </button>
-        <button className="btn" onClick={onBack}>
-          Choose another song
-        </button>
-      </div>
-    </motion.div>
+      <button className="btn" onClick={onCancel}>
+        Cancel
+      </button>
+    </div>
   );
 }
 
 export function GameView() {
-  const [phase, setPhase] = useState<"select" | "loading" | "playing" | "results">("select");
-  const [chart, setChart] = useState<{ notes: HwNote[]; title: string; duration: number; start: number } | null>(null);
+  const [choice, setChoice] = useState<Choice | null>(() => {
+    const { library, player, prepared } = getState();
+    const songs = library.filter((t) => !t.error);
+    const track = songs.find((t) => t.id === player?.track?.id) ?? songs.find((t) => prepared[t.path]) ?? songs[0];
+    return track ? { track, difficulty: "easy" } : null;
+  });
+  const [phase, showPhase] = useState<Phase>({ is: "pick" });
   const [score, setScore] = useState<Score | null>(null);
-  const [progress, setProgress] = useState(0);
-  const [time, setTime] = useState(0);
-  const [paused, setPaused] = useState(false);
-  const [over, setOver] = useState<{ results: Results; best: Best | null; newBest: boolean } | null>(null);
+  const [paused, setPaused] = useState<Paused | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const last = useRef<{ track: Track; diff: Difficulty } | null>(null);
-  const hw = useRef<HighwayHandle | null>(null);
-  const speed = useStore((s) => s.settings?.game.scrollSpeed ?? 1);
-  const phaseRef = useRef(phase);
-  phaseRef.current = phase;
-
-  useEffect(() => {
-    const unGame = listen<GameEv>("game", (e) => {
-      const ev = e.payload;
-      switch (ev.type) {
-        case "preparing":
-          setProgress(ev.progress);
-          break;
-        case "chart":
-          setChart({ notes: ev.notes, title: ev.title, duration: ev.duration, start: ev.start });
-          setScore(null);
-          setPhase("playing");
-          break;
-        case "state":
-          hw.current?.setTime(ev.time, ev.playing);
-          setScore(ev.score);
-          setTime(ev.time);
-          break;
-        case "judgment":
-          hw.current?.judge(ev.hit.index, ev.hit.lane, ev.hit.judgment);
-          setScore(ev.score);
-          break;
-        case "press":
-          hw.current?.press(ev.lane, ev.down);
-          break;
-        case "error":
-          setError(ev.message);
-          setPhase("select");
-          break;
-      }
-    });
-    const unOver = listen<{ results: Results; best: Best | null; newBest: boolean }>("game-over", (e) => {
-      setOver(e.payload);
-      setPhase("results");
-    });
-    const onKey = (e: KeyboardEvent) => {
-      if (phaseRef.current === "playing" && (e.key === "Escape" || e.code === "Space")) {
-        e.preventDefault();
-        setPaused((p) => {
-          invoke("game_pause", { paused: !p });
-          return !p;
-        });
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      unGame.then((f) => f());
-      unOver.then((f) => f());
-      window.removeEventListener("keydown", onKey);
-      if (phaseRef.current === "playing" || phaseRef.current === "loading") invoke("game_stop");
-    };
+  const highway = useRef<Highway | null>(null);
+  const hits = useRef<Hit[]>([]);
+  // Events can come before the page is drawn again, so they look here.
+  const now = useRef(phase);
+  const setPhase = useCallback((p: Phase) => {
+    now.current = p;
+    showPhase(p);
   }, []);
 
-  const start = (track: Track, diff: Difficulty) => {
-    last.current = { track, diff };
+  const start = useCallback(() => {
+    if (!choice) return;
     setError(null);
-    setOver(null);
-    setPaused(false);
-    setProgress(0);
-    setPhase("loading");
-    invoke("game_start", { trackId: track.id, difficulty: diff }).catch((e) => {
+    setPaused(null);
+    setScore(null);
+    hits.current = [];
+    setPhase({ is: "preparing" });
+    api.gameStart(choice.track.id, choice.difficulty).catch((e) => {
       setError(String(e));
-      setPhase("select");
+      setPhase({ is: "pick" });
     });
-  };
+  }, [choice, setPhase]);
+  const back = useCallback(() => {
+    api.gameStop();
+    setPhase({ is: "pick" });
+  }, [setPhase]);
 
-  if (phase === "select")
-    return (
-      <>
-        {error && <div className="card err-text" style={{ marginBottom: 12 }}>{error}</div>}
-        <SongPicker onStart={start} />
-      </>
-    );
-  if (phase === "results" && over)
-    return <ResultsCard r={over.results} best={over.best} newBest={over.newBest} onRetry={() => last.current && start(last.current.track, last.current.diff)} onBack={() => setPhase("select")} />;
-  if (phase === "loading" || !chart)
-    return (
-      <div className="col" style={{ alignItems: "center", justifyContent: "center", height: "60vh", gap: 12 }}>
-        <h2>Preparing chart…</h2>
-        <div className="faint">{progress > 0 ? `Analysing ${Math.round(progress * 100)}%` : "Reading the song"}</div>
-      </div>
-    );
+  useEffect(() => {
+    const un = [
+      on.game((ev) => {
+        const p = now.current;
+        // What's left of a game that was quit.
+        if (p.is !== "preparing" && p.is !== "playing") return;
+        switch (ev.type) {
+          case "chart":
+            setPhase({ is: "playing", chart: ev });
+            break;
+          case "state":
+            highway.current?.setTime(ev.time, ev.at_ms, ev.playing);
+            setScore((s) => (s?.score === ev.score.score && s.combo === ev.score.combo ? s : ev.score));
+            break;
+          case "judgment":
+            hits.current.push(ev.hit);
+            highway.current?.judge(ev.hit, ev.score.combo);
+            setScore(ev.score);
+            break;
+          case "press":
+            highway.current?.press(ev.lane, ev.down);
+            break;
+          case "paused":
+            setPaused(ev.paused ? { noController: ev.no_controller } : null);
+            break;
+          case "quit":
+            setPhase({ is: "pick" });
+            break;
+          case "error":
+            setError(ev.message);
+            setPhase({ is: "pick" });
+            break;
+        }
+      }),
+      on.gameOver((over) => {
+        const p = now.current;
+        if (p.is === "playing") setPhase({ is: "over", chart: p.chart, over });
+      }),
+    ];
+    // The controller chooses the song here, instead of being the remote.
+    api.pads(true);
+    return () => {
+      un.forEach((u) => u.then((f) => f()));
+      api.pads(false);
+      if (now.current.is !== "pick") api.gameStop();
+    };
+  }, [setPhase]);
 
-  const s = score;
-  const countdown = time < chart.start ? Math.ceil(chart.start - time) : 0;
+  const covered = phase.is !== "pick";
+  useEffect(() => {
+    setState({ playing: covered });
+    return () => setState({ playing: false });
+  }, [covered]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const p = now.current;
+      const go = e.key === "Escape" || e.code === "Space";
+      // Space on a button presses that button.
+      if (!go || p.is === "pick" || (e.code === "Space" && e.target instanceof HTMLButtonElement)) return;
+      e.preventDefault();
+      if (p.is === "playing") api.gamePause(!paused);
+      else if (e.key === "Escape") back();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [paused, back]);
+
+  usePad((b) => {
+    if (phase.is !== "over") return;
+    if (b === "cross") start();
+    if (b === "circle") back();
+  });
+
   return (
-    <div style={{ position: "absolute", inset: "0 0 0 0", display: "flex", flexDirection: "column" }}>
-      <div className="row" style={{ padding: "0 32px 10px", justifyContent: "space-between" }}>
-        <div className="row" style={{ gap: 26 }}>
-          <div className="readout">
-            <div className="readout-value">{(s?.score ?? 0).toLocaleString()}</div>
-            <div className="readout-label">Score</div>
-          </div>
-          <div className="readout">
-            <div className="readout-value">{((s?.accuracy ?? 1) * 100).toFixed(1)}%</div>
-            <div className="readout-label">Accuracy</div>
-          </div>
-          <div className="readout">
-            <div className="readout-value">×{s?.multiplier ?? 1}</div>
-            <div className="readout-label">Multiplier</div>
-          </div>
+    <>
+      {error && (
+        <div className="notice err-text" style={{ marginBottom: 14 }}>
+          {error}
         </div>
-        <div className="muted ellipsis" style={{ maxWidth: 360, fontWeight: 600 }}>
-          {chart.title}
-        </div>
-        <div className="row">
-          <button
-            className="btn"
-            onClick={() =>
-              setPaused((p) => {
-                invoke("game_pause", { paused: !p });
-                return !p;
-              })
-            }
-          >
-            {paused ? <IconPlay /> : <IconPause />} {paused ? "Resume" : "Pause"}
-          </button>
-          <button className="btn" onClick={() => invoke("game_stop").then(() => setPhase("select"))}>
-            <IconX /> Quit
-          </button>
-        </div>
-      </div>
-      <div style={{ padding: "0 32px" }}>
-        <div className="seek-rail" style={{ position: "relative", top: 0 }}>
-          <div className="seek-fill" style={{ width: `${Math.max(0, Math.min(1, (time - chart.start) / Math.max(1, chart.duration - chart.start))) * 100}%`, background: "var(--hot)" }} />
-        </div>
-      </div>
-      <div style={{ position: "relative", flex: 1 }}>
-        <Highway notes={chart.notes} speed={speed} handleRef={hw} />
-        <AnimatePresence>
-          {(s?.combo ?? 0) >= 5 && (
-            <motion.div
-              key={Math.floor((s?.combo ?? 0) / 10)}
-              initial={{ scale: 1.4, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ opacity: 0 }}
-              style={{ position: "absolute", top: 18, left: 0, right: 0, textAlign: "center", pointerEvents: "none" }}
-            >
-              <div className="hot-text tabular" style={{ fontSize: 44, fontWeight: 900 }}>
-                {s?.combo}
-              </div>
-              <div className="readout-label">combo</div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-        {countdown > 0 && (
-          <motion.div key={countdown} initial={{ scale: 1.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", pointerEvents: "none" }}>
-            <div className="hot-text" style={{ fontSize: 120, fontWeight: 900 }}>
-              {countdown}
-            </div>
-          </motion.div>
+      )}
+      {phase.is === "pick" && <Picker choice={choice} setChoice={setChoice} onStart={start} />}
+      {covered &&
+        choice &&
+        createPortal(
+          <div className="stage-cover">
+            <div className="stage-drag" data-tauri-drag-region />
+            {phase.is === "preparing" && <Preparing track={choice.track} onCancel={back} />}
+            {phase.is === "playing" && (
+              <Stage
+                chart={phase.chart}
+                track={choice.track}
+                score={score}
+                paused={paused}
+                onPause={(p) => api.gamePause(p)}
+                onAgain={start}
+                onQuit={back}
+                highway={highway}
+              />
+            )}
+            {phase.is === "over" && <ResultsPage over={phase.over} track={choice.track} chart={phase.chart} hits={hits.current} onAgain={start} onBack={back} />}
+          </div>,
+          document.body,
         )}
-        {paused && (
-          <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", background: "rgba(0,0,0,0.35)", backdropFilter: "blur(6px)" }}>
-            <div className="col" style={{ alignItems: "center" }}>
-              <h1>Paused</h1>
-              <div className="muted">Space or Esc to resume</div>
-            </div>
-          </div>
-        )}
-        <div className="faint" style={{ position: "absolute", bottom: 8, left: 32, fontSize: 11 }}>
-          Lanes: {LANE_LABELS.join("  ")}
-        </div>
-      </div>
-    </div>
+    </>
   );
 }

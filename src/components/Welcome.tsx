@@ -9,7 +9,7 @@ import { openPicker, updateParams, updateSettings, useStore } from "../lib/store
 import type { FeelMode, Hand, Instrument } from "../lib/types";
 import { pickFiles } from "../views/FeelView";
 import { Controller3D } from "./Controller3D";
-import { Slider, useFrame } from "./Controls";
+import { Key, Slider, useFrame } from "./Controls";
 import { IconBluetooth, IconFolder, IconLibrary, IconListen, IconPlay, IconPlus, IconUsb } from "./Icons";
 import { BluetoothHint, linkDot, linkName } from "./LinkStatus";
 
@@ -261,7 +261,6 @@ function Feel({ head }: Head) {
   );
 }
 
-const Key = ({ children }: { children: ReactNode }) => <kbd>{children}</kbd>;
 
 function Modes({ head }: Head) {
   const mode = useStore((s) => s.settings!.params.mode);

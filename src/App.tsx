@@ -47,11 +47,12 @@ export function App() {
   const view = useStore((s) => s.view);
   const ready = useStore((s) => s.ready);
   const welcome = useStore((s) => s.settings?.welcomed === false);
+  const covered = useStore((s) => s.playing) || welcome;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      // The welcome and the question have the window to themselves.
-      if (getState().askFlash || getState().settings?.welcomed === false) return;
+      // The welcome, the question and a game have the window to themselves.
+      if (getState().askFlash || getState().settings?.welcomed === false || getState().playing) return;
       if (e.metaKey && e.key.toLowerCase() === "k") {
         e.preventDefault();
         openPicker(!getState().picker);
@@ -86,7 +87,7 @@ export function App() {
   const Current = VIEWS.find((v) => v.id === view)!.view;
   return (
     <div className="app">
-      <nav className="nav drag" inert={welcome}>
+      <nav className="nav drag" inert={covered}>
         <img className="nav-logo" src="/logo.svg" draggable={false} />
         {VIEWS.map((v) => (
           <button key={v.id} className={`nav-item ${view === v.id ? "active" : ""}`} aria-current={view === v.id ? "page" : undefined} onClick={() => setView(v.id)} style={{ WebkitAppRegion: "no-drag" } as never}>
@@ -98,7 +99,7 @@ export function App() {
         <div className="nav-spacer" />
         <NavDevice />
       </nav>
-      <main className="main" inert={welcome}>
+      <main className="main" inert={covered}>
         <div className="topbar drag" data-tauri-drag-region />
         <div className="view" ref={viewRef}>
           {ready && !welcome && (
@@ -120,7 +121,7 @@ export function App() {
           )}
         </div>
       </main>
-      <NowPlayingBar inert={welcome} />
+      <NowPlayingBar inert={covered} />
       <SongPicker />
       <DropTarget />
       <Hud />

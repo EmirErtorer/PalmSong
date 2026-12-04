@@ -156,6 +156,9 @@ export function Cover({ path, size, radius }: { path: string | null | undefined;
   return <img className="cover" style={style} src={url} onError={() => setFailed(true)} draggable={false} />;
 }
 
+/** A key, or a button of the controller. */
+export const Key = ({ children }: { children: ReactNode }) => <kbd>{children}</kbd>;
+
 /** Calls `f(dt)` every animation frame while mounted. */
 export function useFrame(f: (dt: number, now: number) => void) {
   const ref = useRef(f);

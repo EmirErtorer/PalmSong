@@ -13,7 +13,7 @@ The goal is a music experience that Deaf and hard-of-hearing people can feel: th
 - **Welcome**: the first start shows how to connect, and lets you feel a kick, a snare, a hi-hat, a bass, a voice and instruments one by one.
 - **Remote**: the controller's buttons control the music while PalmSong is in front. See [below](#controls).
 - **Menu-bar panel**: mode, intensity, preset, triggers, transport and controller status, without opening the window.
-- **Play along**: a rhythm game generated from your own songs. Kicks go to L2/R2 and other hits to the face buttons, with four difficulties. Hits are judged against the audio clock, and you feel them as clicks.
+- **Play along**: a rhythm game made from your own songs, with four buttons: **L2** (kick), **D-pad right** (the tune goes down), **□** (the tune goes up) and **R2** (snare). Every note is really in the song. There are four difficulties, and the game learns how early or late you press. See [below](#play-along).
 
 It plays MP3 (MPEG-1/2/2.5, CBR/VBR, gapless), FLAC (8–32-bit, any sample rate, multichannel, cue sheets), WAV, AIFF, ALAC, AAC/M4A and Ogg Vorbis.
 
@@ -23,7 +23,7 @@ It plays MP3 (MPEG-1/2/2.5, CBR/VBR, gapless), FLAC (8–32-bit, any sample rate
 - For any sound on your Mac: macOS 14.2 or newer. Your own files work without it.
 - The controller, connected in one of two ways:
   - **USB-C data cable** (best): full haptics always.
-  - **Bluetooth**: full haptics while PalmSong is in full screen, simple rumble while it's in a window. Full haptics also need macOS 14 and Apple silicon. Over Bluetooth, Play along answers your button presses about 0.1 seconds late. [How to connect](#connecting-over-bluetooth).
+  - **Bluetooth**: full haptics while PalmSong is in full screen, simple rumble while it's in a window. Full haptics also need macOS 14 and Apple silicon. Over Bluetooth, the click of your own hits in Play along comes about 0.1 seconds late. [How to connect](#connecting-over-bluetooth).
 - To build: Rust (stable), Node 20+ and pnpm. Xcode Command Line Tools are needed for the Tauri bundler.
 
 ## Run
@@ -92,6 +92,18 @@ If it says **No sound gets through**, click **Open System Settings**, go to **Sy
 - The volume is the one you set in the other app.
 - **Over Bluetooth** you feel the sound about a tenth of a second after you hear it. **Hold the sound back** fixes that: PalmSong mutes the other app and plays its sound 0.16 seconds later, together with the haptics. Good for music. In a video the picture then runs ahead of the sound.
 
+### Play along
+
+1. Connect the controller and open **Play**.
+2. Pick a song and how hard. Start with **Easy**. On the controller: D-pad up and down for the song, left and right for the difficulty.
+3. Click **Start** or press ✕. A song without a ✓ is prepared first, once. That takes about a third of its length, and it needs the same one-time download as Song mode.
+4. Press a button when its note reaches the button at the bottom. Keep it down for notes with a long trail.
+
+- You don't have to hit the line exactly, and extra presses cost nothing.
+- Everybody presses a little early or late, and wireless headphones add to it. The game learns how much within about ten notes and counts it in. It remembers it for each sound output (**Settings → Sync**, where you can also change the speed of the notes).
+- **Options** pauses, then ✕ goes on and ○ quits. On the keyboard: space or Esc.
+- Where no drums play, all four buttons follow the tune, from low (L2) to high (R2).
+
 ## Hardware checks without the UI
 
 `doctor` is a command-line tool that proves each hardware path:
@@ -113,7 +125,7 @@ cargo run -p doctor --release -- report
 | `input` | prints button and trigger input |
 | `file <path>` | shows how a file decodes |
 | `analyze <path>` | prints the tempo, beats and drops the analysis finds |
-| `chart <path>` | prints game chart statistics per difficulty |
+| `chart <paths>` | what the Play along notes of prepared songs are made of (`--svg notes.svg` draws them over the stems) |
 | `play <path>` | plays the song with haptics and prints sync and underrun stats each second |
 | `game <path>` | runs a short game session without the UI |
 | `listen apps`, `listen levels` | which apps have sound open, and the levels PalmSong gets from them (`--app Spotify` for one) |
@@ -199,7 +211,7 @@ It's how the UI is tested end to end against the real engine without clicking by
 | `crates/engine` | Decoding, resampling, analysis, haptic DSP, playback, sync, device manager, game logic |
 | `crates/doctor` | Hardware check CLI |
 | `src-tauri` | The app shell: commands, menu-bar panel, settings, library, scores |
-| `src` | The UI (React, Motion, PixiJS) |
+| `src` | The UI (React, Motion) |
 | `docs/` | [Deaf-first plan](docs/DEAF-FIRST-PLAN.md), [tactile palette](docs/PALETTE.md), [architecture](docs/ARCHITECTURE.md), [decisions](docs/DECISIONS.md), [hardware notes](docs/NOTES.md), [protocol](docs/PROTOCOL.md) |
 | `TESTING.md` | Manual test plan |
 

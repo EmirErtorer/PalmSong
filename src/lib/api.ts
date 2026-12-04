@@ -1,6 +1,7 @@
 // Thin typed wrappers over Tauri commands and events.
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import type { Best, Difficulty, GameEvent, Over } from "./game";
 import type {
   Bootstrap,
   Diagnostics,
@@ -46,6 +47,11 @@ export const api = {
   deviceTest: (signal: string, route: TestRoute) => invoke<void>("device_test", { signal, route }),
   deviceStopTest: () => invoke<void>("device_stop_test"),
   tourPlay: (instrument: Instrument) => invoke<[number[], number[]]>("tour_play", { instrument }),
+  pads: (on: boolean) => invoke<void>("pads", { on }),
+  gameStart: (trackId: string, difficulty: Difficulty) => invoke<void>("game_start", { trackId, difficulty }),
+  gameStop: () => invoke<void>("game_stop"),
+  gamePause: (paused: boolean) => invoke<void>("game_pause", { paused }),
+  gameScores: (trackId: string) => invoke<Partial<Record<Difficulty, Best>>>("game_scores", { trackId }),
   touring: (on: boolean) => invoke<void>("touring", { on }),
   calibrationStart: (bpm: number) => invoke<void>("calibration_start", { bpm }),
   calibrationStop: () => invoke<void>("calibration_stop"),
@@ -72,6 +78,8 @@ export const on = {
   engine: (f: (e: EngineEvent) => void) => listen<EngineEvent>("engine-event", (e) => f(e.payload)),
   hud: (f: (h: Hud) => void) => listen<Hud>("hud", (e) => f(e.payload)),
   pad: (f: (b: Pad) => void) => listen<Pad>("pad", (e) => f(e.payload)),
+  game: (f: (e: GameEvent) => void) => listen<GameEvent>("game", (e) => f(e.payload)),
+  gameOver: (f: (o: Over) => void) => listen<Over>("game-over", (e) => f(e.payload)),
   model: (f: (m: ModelStatus) => void) => listen<ModelStatus>("model-progress", (e) => f(e.payload)),
   scan: (f: (p: { done: number; total: number; finished: boolean }) => void) =>
     listen<{ done: number; total: number; finished: boolean }>("scan-progress", (e) => f(e.payload)),

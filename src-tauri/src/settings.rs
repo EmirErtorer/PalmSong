@@ -13,25 +13,17 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct GameSettings {
-    /// Added to the audio clock when judging (ms). Set by calibration.
-    pub audio_offset_ms: f32,
-    /// Subtracted from input timestamps (ms). Set by calibration.
-    pub input_offset_ms: f32,
-    pub perfect_ms: f32,
-    pub good_ms: f32,
+    /// How late presses usually are with this sound output (ms). The game
+    /// learns it while playing.
+    pub timing_ms: f32,
     pub scroll_speed: f32,
-    pub calibrated: bool,
 }
 
 impl Default for GameSettings {
     fn default() -> Self {
         GameSettings {
-            audio_offset_ms: 0.0,
-            input_offset_ms: 0.0,
-            perfect_ms: 35.0,
-            good_ms: 80.0,
+            timing_ms: 0.0,
             scroll_speed: 1.0,
-            calibrated: false,
         }
     }
 }
@@ -71,9 +63,7 @@ pub struct Settings {
 pub struct OutputSync {
     pub name: String,
     pub offset_ms: f32,
-    pub audio_offset_ms: f32,
-    pub input_offset_ms: f32,
-    pub calibrated: bool,
+    pub timing_ms: f32,
 }
 
 impl Settings {
@@ -81,9 +71,7 @@ impl Settings {
     pub fn remember_sync(&mut self) {
         if let Some(o) = self.outputs.get_mut(&self.output) {
             o.offset_ms = self.offset_ms;
-            o.audio_offset_ms = self.game.audio_offset_ms;
-            o.input_offset_ms = self.game.input_offset_ms;
-            o.calibrated = self.game.calibrated;
+            o.timing_ms = self.game.timing_ms;
         }
     }
 
@@ -99,18 +87,14 @@ impl Settings {
             return self.remember_sync();
         }
         self.offset_ms = o.offset_ms;
-        self.game.audio_offset_ms = o.audio_offset_ms;
-        self.game.input_offset_ms = o.input_offset_ms;
-        self.game.calibrated = o.calibrated;
+        self.game.timing_ms = o.timing_ms;
     }
 
     /// A window sent these. Its copy can be older than a change of the output.
     pub fn keeping_output(mut self, now: &Settings) -> Settings {
         if self.output != now.output {
             self.offset_ms = now.offset_ms;
-            self.game.audio_offset_ms = now.game.audio_offset_ms;
-            self.game.input_offset_ms = now.game.input_offset_ms;
-            self.game.calibrated = now.game.calibrated;
+            self.game.timing_ms = now.game.timing_ms;
         }
         self.output = now.output.clone();
         self.outputs = now.outputs.clone();
@@ -198,16 +182,16 @@ mod tests {
     #[test]
     fn each_output_has_its_own_sync() {
         let mut s = Settings { offset_ms: 12.0, ..Default::default() };
-        s.game.calibrated = true;
+        s.game.timing_ms = 40.0;
         // What was set before this existed belongs to the first one.
         s.use_output("speakers", "Speakers");
-        assert_eq!((s.offset_ms, s.game.calibrated), (12.0, true));
+        assert_eq!((s.offset_ms, s.game.timing_ms), (12.0, 40.0));
         s.use_output("airpods", "AirPods");
-        assert_eq!((s.offset_ms, s.game.calibrated), (0.0, false));
+        assert_eq!((s.offset_ms, s.game.timing_ms), (0.0, 0.0));
         s.offset_ms = -30.0;
         s.remember_sync();
         s.use_output("speakers", "Speakers");
-        assert_eq!((s.offset_ms, s.game.calibrated), (12.0, true));
+        assert_eq!((s.offset_ms, s.game.timing_ms), (12.0, 40.0));
         assert_eq!(s.outputs["airpods"].offset_ms, -30.0);
         let json = serde_json::to_string(&s).unwrap();
         assert_eq!(serde_json::from_str::<Settings>(&json).unwrap(), s);
@@ -222,6 +206,16 @@ mod tests {
         s.use_output("airpods", "AirPods");
         let n = old.keeping_output(&s);
         assert_eq!((n.offset_ms, n.volume, n.output.as_str()), (0.0, 0.5, "airpods"));
+    }
+
+    /// The tap tests of older versions were often wrong by 0.2 s.
+    #[test]
+    fn old_tap_tests_are_forgotten() {
+        let s: Settings = serde_json::from_str(
+            r#"{"game":{"audioOffsetMs":-256.0,"inputOffsetMs":70.0,"perfectMs":35.0,"goodMs":80.0,"scrollSpeed":1.2,"calibrated":true}}"#,
+        )
+        .unwrap();
+        assert_eq!((s.game.timing_ms, s.game.scroll_speed), (0.0, 1.2));
     }
 
     /// Settings saved by an older version stay as they were.

@@ -4,7 +4,7 @@
 use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use crossbeam_channel::{Receiver, Sender};
@@ -662,6 +662,53 @@ impl Engine {
         self.songs.lock().get(path).map(|(m, _)| m.clone())
     }
 
+    /// The parts of a song for a game, prepared first if needed. None if
+    /// `stop` is set meanwhile.
+    pub(crate) fn parts_of(&self, path: &Path, stop: &AtomicBool) -> anyhow::Result<Option<(Arc<SongMap>, Arc<Analysis>)>> {
+        let key = self.file_keys.key(path)?;
+        let stored = || {
+            let m = Arc::new(self.song_cache.load(&key)?);
+            self.songs.lock().insert(path.to_path_buf(), (m.clone(), true));
+            Some(m)
+        };
+        let mut map = self.song_for(path).or_else(stored);
+        if map.is_none() {
+            #[cfg(feature = "stems")]
+            crate::song::models::installed(&self.models_dir, &crate::song::models::HTDEMUCS).ok_or(NoModel)?;
+            self.song_jobs.plan.lock().want(&[path.to_path_buf()], path);
+            self.song_jobs.cv.notify_one();
+            while self.song_jobs.plan.lock().building(path) {
+                if stop.load(Ordering::Acquire) {
+                    // Nothing is wanted any more.
+                    self.song_jobs.plan.lock().want(&[], Path::new(""));
+                    self.send_prepare_status();
+                    return Ok(None);
+                }
+                std::thread::sleep(Duration::from_millis(50));
+            }
+            map = self.song_for(path).or_else(stored);
+        }
+        let Some(map) = map else {
+            anyhow::bail!("This song couldn't be prepared. Try another one.");
+        };
+        let analysis = match self.analysis_for(path) {
+            Some(a) => a,
+            None => Arc::new(self.cache.get_or_analyze(path, |_| {})?.1),
+        };
+        Ok((!stop.load(Ordering::Acquire)).then_some((map, analysis)))
+    }
+
+    /// Open a song for a game, paused at its start. Its queue is put aside.
+    pub(crate) fn load_for_game(&self, track: &Track, map: Arc<SongMap>, analysis: Arc<Analysis>) -> anyhow::Result<()> {
+        let src = LocalFileSource::open_range(&track.path, track.start, track.end)?;
+        let index = self.queue.lock().set(vec![track.clone()], Some(0));
+        self.player.load(Box::new(src), track.start, false);
+        self.player.set_analysis(Some(analysis));
+        self.player.set_song(Some(map));
+        let _ = self.events.send(EngineEvent::TrackChanged { index });
+        Ok(())
+    }
+
     /// Hand the current track's song map to the player, or queue it (and
     /// the next track's) when Song mode is on. Call again to retry after a
     /// failure (for example once the model has been downloaded).
@@ -1050,6 +1097,10 @@ impl Engine {
     }
 
     pub fn device_status(&self) -> DeviceStatus {
+        #[cfg(debug_assertions)]
+        if std::env::var_os("PALMSONG_BOT").is_some() {
+            return DeviceStatus { connected: true, ..self.device.status() };
+        }
         self.device.status()
     }
 

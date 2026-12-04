@@ -16,6 +16,7 @@ use crate::cache::AnalysisCache;
 use crate::device::{DeviceCmd, DeviceManager, DeviceStatus};
 use crate::feel::FeelParams;
 use crate::library::Track;
+use crate::listen::{ListenSettings, ListenState, ListenStatus, Listener};
 use crate::player::{PlayState, Player};
 use crate::prepare::{FileKeys, Job, Outcome, Plan, PrepareStatus};
 use crate::song::{SongCache, SongMap};
@@ -177,6 +178,8 @@ pub struct PlayerStatus {
     pub song_building: bool,
     /// The current track is held until its song map is ready.
     pub waiting_for_song: bool,
+    /// Playing along with other apps; `None` when it's off.
+    pub listening: Option<ListenStatus>,
     pub stats: Stats,
 }
 
@@ -243,7 +246,10 @@ struct AnalysisJobs {
 }
 
 pub struct Engine {
-    pub player: Player,
+    pub player: Arc<Player>,
+    listener: Listener,
+    /// Where the song was when listening began.
+    parked_at: Mutex<f64>,
     pub device: DeviceManager,
     cache: Arc<AnalysisCache>,
     queue: Arc<Mutex<QueueState>>,
@@ -265,11 +271,13 @@ pub struct Engine {
 
 impl Engine {
     pub fn new(cache_dir: impl Into<PathBuf>) -> anyhow::Result<Arc<Engine>> {
-        let player = Player::new()?;
+        let player = Arc::new(Player::new()?);
         let device = DeviceManager::start(player.shared.clone(), player.haptic.clone());
         let (events, events_rx) = crossbeam_channel::unbounded();
         let cache_dir = cache_dir.into();
         let engine = Arc::new(Engine {
+            listener: Listener::start(player.clone()),
+            parked_at: Mutex::new(0.0),
             player,
             device,
             song_cache: Arc::new(SongCache::new(cache_dir.clone())),
@@ -834,6 +842,7 @@ impl Engine {
                 return;
             }
         }
+        self.stop_listening();
         match opened {
             Ok(src) => {
                 let wait = self.should_wait_for_song(&track.path);
@@ -859,6 +868,7 @@ impl Engine {
 
     /// Play a click track (for latency calibration) outside the queue.
     pub fn play_click_track(&self, bpm: f64) {
+        self.stop_listening();
         self.queue.lock().index = None;
         self.player.load(
             Box::new(crate::source::ClickSource::new(bpm, 600.0)),
@@ -870,11 +880,23 @@ impl Engine {
 
     /// Play (also starts a song held for its song map, as Hybrid for now).
     pub fn play(&self) {
+        self.stop_listening();
         *self.song_autoplay.lock() = None;
         self.player.play();
     }
 
+    /// Pause the song, or stop listening to other apps.
+    pub fn pause(&self) {
+        if self.listener.on() {
+            return self.stop_listening();
+        }
+        self.player.pause();
+    }
+
     pub fn toggle(&self) {
+        if self.listener.on() {
+            return self.stop_listening();
+        }
         match self.player.state() {
             PlayState::Playing => {
                 *self.song_autoplay.lock() = None;
@@ -908,8 +930,32 @@ impl Engine {
         self.play_index(i.saturating_sub(1));
     }
 
+    // ---- other apps ------------------------------------------------------
+
+    /// Play along with what other apps play. A song that's on is paused.
+    pub fn listen(&self, s: ListenSettings) {
+        if !self.listener.on() {
+            *self.parked_at.lock() = self.status().position;
+            // A song held for its song map must not start in the middle.
+            *self.song_autoplay.lock() = None;
+        }
+        self.listener.listen(s);
+    }
+
+    /// Back to the songs: the one that was on is paused where it was.
+    pub fn stop_listening(&self) {
+        self.listener.stop();
+    }
+
+    pub fn listening(&self) -> bool {
+        self.listener.on()
+    }
+
     /// Seek within the current track (seconds from its start).
     pub fn seek(&self, secs: f64) {
+        if self.listener.on() {
+            return;
+        }
         let start = {
             let q = self.queue.lock();
             q.index
@@ -962,7 +1008,11 @@ impl Engine {
             .as_ref()
             .and_then(|t| t.duration)
             .unwrap_or_else(|| sh.duration.get() - start);
-        let position = (self.player.position() - start).clamp(0.0, duration.max(0.0));
+        let listening = Some(self.listener.status()).filter(|l| l.state != ListenState::Off);
+        let position = match listening {
+            Some(_) => *self.parked_at.lock(),
+            None => (self.player.position() - start).clamp(0.0, duration.max(0.0)),
+        };
         let analysis = track.as_ref().and_then(|t| {
             self.results
                 .lock()
@@ -995,6 +1045,7 @@ impl Engine {
             song,
             song_building,
             waiting_for_song: self.waiting_for_song(),
+            listening,
             stats: Stats {
                 music_underruns: st.music_underruns.load(Ordering::Relaxed),
                 haptic_underruns: st.haptic_underruns.load(Ordering::Relaxed),

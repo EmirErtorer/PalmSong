@@ -83,6 +83,25 @@ pub struct Analysis {
 }
 
 impl Analysis {
+    /// Nothing known, with room for `onsets` hits.
+    pub fn empty(onsets: usize) -> Analysis {
+        Analysis {
+            version: ANALYSIS_VERSION,
+            duration: 0.0,
+            bass_loudness: 0.0,
+            loudness: 0.0,
+            tempo: 0.0,
+            beats: vec![],
+            downbeats: vec![],
+            onsets: Vec::with_capacity(onsets),
+            env_rate: (FPS / ENV_DECIM as f64) as f32,
+            energy: vec![],
+            bass: vec![],
+            sections: vec![],
+            drops: vec![],
+        }
+    }
+
     pub fn energy_at(&self, t: f64) -> f32 {
         sample_env(&self.energy, self.env_rate, t)
     }
@@ -115,20 +134,20 @@ fn sample_env(env: &[f32], rate: f32, t: f64) -> f32 {
 }
 
 #[derive(Clone, Copy, Debug, Default)]
-struct Hop {
-    low_e: f32,
-    sub_e: f32,
-    bass_e: f32,
-    rms: f32,
-    low_l: f32,
-    low_r: f32,
-    mid_flux: f32,
-    high_flux: f32,
-    full_flux: f32,
-    mid_l: f32,
-    mid_r: f32,
-    high_l: f32,
-    high_r: f32,
+pub(crate) struct Hop {
+    pub(crate) low_e: f32,
+    pub(crate) sub_e: f32,
+    pub(crate) bass_e: f32,
+    pub(crate) rms: f32,
+    pub(crate) low_l: f32,
+    pub(crate) low_r: f32,
+    pub(crate) mid_flux: f32,
+    pub(crate) high_flux: f32,
+    pub(crate) full_flux: f32,
+    pub(crate) mid_l: f32,
+    pub(crate) mid_r: f32,
+    pub(crate) high_l: f32,
+    pub(crate) high_r: f32,
 }
 
 /// Per-channel time-domain filters.
@@ -280,6 +299,12 @@ impl Analyzer {
         self.hops.push(h);
     }
 
+    /// Hand over the hops finished since the last call (live listening).
+    pub(crate) fn take_hops(&mut self, mut f: impl FnMut(&Hop)) {
+        self.hops.iter().for_each(&mut f);
+        self.hops.clear();
+    }
+
     pub fn frames(&self) -> u64 {
         self.frames
     }
@@ -361,7 +386,23 @@ fn normalise(v: &mut [f32]) {
     v.iter_mut().for_each(|x| *x = (*x / s).min(1.5));
 }
 
-fn pan_of(l: f32, r: f32) -> f32 {
+/// Kick, snare or hat, from the strengths in the low, mid and high band and
+/// which of them has a peak.
+pub(crate) fn classify(peak: [bool; 3], low: f32, mid: f32, high: f32) -> u8 {
+    let mut kinds = 0u8;
+    if peak[0] && low >= 0.25 && low >= 0.6 * mid.max(high * 0.7) {
+        kinds |= KICK;
+    }
+    if peak[1] && mid >= 0.3 && high >= 0.2 && mid >= 0.7 * low {
+        kinds |= SNARE;
+    }
+    if peak[2] && high >= 0.2 && kinds & (KICK | SNARE) == 0 && low < 0.35 {
+        kinds |= HAT;
+    }
+    kinds
+}
+
+pub(crate) fn pan_of(l: f32, r: f32) -> f32 {
     let t = l + r;
     if t <= 1e-12 {
         0.0
@@ -372,8 +413,8 @@ fn pan_of(l: f32, r: f32) -> f32 {
 
 /// Window centre offsets so reported times line up with the true attack.
 /// Time-domain bands report at the hop end; FFT bands at the window centre.
-const LOW_LAG_S: f64 = HOP as f64 / RATE as f64 * 0.5;
-const FFT_LAG_S: f64 = (FFT_LEN as f64 * 0.5 - HOP as f64 * 0.25) / RATE as f64;
+pub(crate) const LOW_LAG_S: f64 = HOP as f64 / RATE as f64 * 0.5;
+pub(crate) const FFT_LAG_S: f64 = (FFT_LEN as f64 * 0.5 - HOP as f64 * 0.25) / RATE as f64;
 
 fn finish(hops: &[Hop], frames: u64) -> Analysis {
     let duration = frames as f64 / RATE as f64;
@@ -381,19 +422,8 @@ fn finish(hops: &[Hop], frames: u64) -> Analysis {
     let hop_t = |i: usize| (i + 1) as f64 / FPS;
     if n < 16 {
         return Analysis {
-            version: ANALYSIS_VERSION,
             duration,
-            bass_loudness: 0.0,
-            loudness: 0.0,
-            tempo: 0.0,
-            beats: vec![],
-            downbeats: vec![],
-            onsets: vec![],
-            env_rate: (FPS / ENV_DECIM as f64) as f32,
-            energy: vec![],
-            bass: vec![],
-            sections: vec![],
-            drops: vec![],
+            ..Analysis::empty(0)
         };
     }
 
@@ -458,16 +488,7 @@ fn finish(hops: &[Hop], frames: u64) -> Analysis {
         let low = li.map_or(at(&low_nov, i0) * 0.5, |i| low_nov[i]);
         let mid = mi.map_or(at(&mid_nov, i0) * 0.5, |i| mid_nov[i]);
         let high = hi.map_or(at(&high_nov, i0) * 0.5, |i| high_nov[i]);
-        let mut kinds = 0u8;
-        if li.is_some() && low >= 0.25 && low >= 0.6 * mid.max(high * 0.7) {
-            kinds |= KICK;
-        }
-        if mi.is_some() && mid >= 0.3 && high >= 0.2 && mid >= 0.7 * low {
-            kinds |= SNARE;
-        }
-        if hi.is_some() && high >= 0.2 && kinds & (KICK | SNARE) == 0 && low < 0.35 {
-            kinds |= HAT;
-        }
+        let kinds = classify([li.is_some(), mi.is_some(), hi.is_some()], low, mid, high);
         // Time: prefer the band that defines the event.
         let time = if let Some(i) = li.filter(|_| kinds & KICK != 0) {
             hop_t(i) - LOW_LAG_S
@@ -798,7 +819,7 @@ pub fn analyze_file(path: &Path, mut progress: impl FnMut(f32)) -> Result<Analys
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::testsignals::kick;
 
@@ -844,15 +865,15 @@ mod tests {
         }
     }
 
-    struct Track {
-        audio: Vec<[f32; 2]>,
-        kicks: Vec<f64>,
-        snares: Vec<f64>,
-        hats: Vec<f64>,
+    pub(crate) struct Track {
+        pub(crate) audio: Vec<[f32; 2]>,
+        pub(crate) kicks: Vec<f64>,
+        pub(crate) snares: Vec<f64>,
+        pub(crate) hats: Vec<f64>,
     }
 
     /// Four-on-the-floor kick, snare on 2 and 4, hats on the off-beats.
-    fn drum_track(bpm: f64, bars: usize, offset: f64) -> Track {
+    pub(crate) fn drum_track(bpm: f64, bars: usize, offset: f64) -> Track {
         let beat = 60.0 / bpm;
         let len = offset + bars as f64 * 4.0 * beat + 1.0;
         let mut audio = vec![[0.0f32; 2]; secs(len)];
@@ -887,7 +908,7 @@ mod tests {
     }
 
     /// (recall, precision, mean abs error s) of detected vs truth within tol.
-    fn score(det: &[f64], truth: &[f64], tol: f64) -> (f64, f64, f64) {
+    pub(crate) fn score(det: &[f64], truth: &[f64], tol: f64) -> (f64, f64, f64) {
         let mut hit = 0;
         let mut err = 0.0;
         for &t in truth {

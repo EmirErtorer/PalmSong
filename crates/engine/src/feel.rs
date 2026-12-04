@@ -693,6 +693,21 @@ impl FeelEngine {
         self.mix_gain = g;
     }
 
+    /// The same for live sound, whose loudness is only known so far.
+    pub fn set_loudness(&mut self, bass: f32) {
+        self.mix_gain = if bass > 1e-4 {
+            (AUTO_TARGET / bass).clamp(0.25, 8.0)
+        } else {
+            1.0
+        };
+    }
+
+    /// The first `n` hits were dropped from the (live) analysis.
+    pub fn forget_onsets(&mut self, n: usize) {
+        self.next_onset = self.next_onset.saturating_sub(n);
+        self.kick_idx = self.kick_idx.saturating_sub(n);
+    }
+
     /// Take in a new song map (or none): the bass stem's loudness for its
     /// auto-gain, and the singing range for the melody voice.
     fn set_song(&mut self, song: Option<&SongMap>) {

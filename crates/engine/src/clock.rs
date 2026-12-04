@@ -17,7 +17,11 @@ fn timebase() -> (u64, u64) {
 /// Nanoseconds on the host clock, comparable with cpal's `StreamInstant`.
 pub fn now_ns() -> u64 {
     // SAFETY: no arguments, reads the monotonic clock.
-    let t = unsafe { mach2::mach_time::mach_absolute_time() };
+    ticks_to_ns(unsafe { mach2::mach_time::mach_absolute_time() })
+}
+
+/// Core Audio's host time in nanoseconds.
+pub fn ticks_to_ns(t: u64) -> u64 {
     let (n, d) = timebase();
     (t as u128 * n as u128 / d as u128) as u64
 }
@@ -105,6 +109,21 @@ pub fn make_thread_realtime(period_ns: u64) {
     if r != 0 {
         log::warn!("no real-time scheduling ({r})");
     }
+}
+
+/// Undo [`make_thread_realtime`].
+pub fn make_thread_normal() {
+    use mach2::thread_policy::*;
+    let mut p = thread_standard_policy { no_data: 0 };
+    // SAFETY: this flavour takes no data.
+    unsafe {
+        thread_policy_set(
+            mach2::mach_init::mach_thread_self(),
+            THREAD_STANDARD_POLICY,
+            (&raw mut p).cast(),
+            THREAD_STANDARD_POLICY_COUNT,
+        )
+    };
 }
 
 /// An f32 stored in an AtomicU32.

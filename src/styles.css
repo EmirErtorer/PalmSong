@@ -809,24 +809,6 @@ h3 {
   display: block;
 }
 
-.empty-drop {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  text-align: center;
-  z-index: 2;
-}
-
-.empty-drop .big {
-  font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 650;
-}
-
 .side {
   display: flex;
   flex-direction: column;
@@ -1814,7 +1796,6 @@ kbd {
   border-radius: 0;
 }
 
-.empty-drop .big,
 .drop-overlay .big,
 .picker-empty h2 {
   font-family: var(--font-display);
@@ -2112,5 +2093,150 @@ kbd {
   .lib-row > :nth-child(4),
   .lib-row > :nth-child(5) {
     display: none;
+  }
+}
+
+/* Playing along with other apps. */
+.icon-btn.live {
+  color: var(--accent);
+}
+
+.cover.listen-cover {
+  color: var(--accent);
+}
+
+.live-line {
+  width: 100%;
+  height: 14px;
+  line-height: 14px;
+  text-align: center;
+  font-size: 11px;
+}
+
+.listen-choices {
+  display: flex;
+  flex-direction: column;
+  max-height: 190px;
+  overflow-y: auto;
+  margin: 0 -8px;
+}
+
+.listen-choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex: none;
+  height: 32px;
+  padding: 0 10px 0 12px;
+  border-radius: 5px;
+  text-align: left;
+  color: var(--text-2);
+}
+
+.listen-choice:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.listen-choice.on {
+  background: var(--surface-2);
+  box-shadow: inset 3px 0 0 var(--blood);
+  color: var(--text);
+}
+
+.listen-note {
+  flex: none;
+  font-size: 11.5px;
+}
+
+.listen-state {
+  margin-top: 10px;
+  font-size: 12px;
+}
+
+.listen-trouble {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 12px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+
+.listen-hold {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.picker-listen {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  text-align: left;
+  font-size: 13px;
+}
+
+.picker-listen:hover {
+  background: var(--surface-2);
+  border-color: var(--line-strong);
+}
+
+.picker-listen svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: var(--accent);
+}
+
+.picker-listen span {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.picker-listen b {
+  font-weight: 580;
+}
+
+.picker-listen .faint {
+  font-size: 12px;
+}
+
+/* No songs yet: the ways to begin, in the free strip under the controller. */
+.empty-pick-bar.first {
+  bottom: 16px;
+  right: 18px;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.empty-title {
+  width: 100%;
+  font-family: var(--font-display);
+  font-size: 17px;
+}
+
+/* The smallest window: the mode switch and the column beside it get tighter. */
+@media (max-width: 1140px) {
+  .feel {
+    grid-template-columns: minmax(0, 1fr) 310px;
+  }
+
+  .seg.big button {
+    padding: 0 13px;
+    font-size: 13px;
   }
 }

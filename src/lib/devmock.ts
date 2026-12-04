@@ -3,8 +3,10 @@
 // the app: main.tsx only imports it when Tauri is absent in a dev build.
 import { emit } from "@tauri-apps/api/event";
 import { mockConvertFileSrc, mockIPC, mockWindows } from "@tauri-apps/api/mocks";
-import type { DeviceStatus, PlayerStatus, PrepareStatus, Settings, Track } from "./types";
+import type { ListenSettings, ListenStatus, DeviceStatus, PlayerStatus, PrepareStatus, Settings, Track } from "./types";
 import { PRESETS } from "./types";
+
+const params = new URLSearchParams(location.search);
 
 const track = (i: number, title: string, artist: string, album: string, dur: number, codec = "flac", bits: number | null = 16): Track => ({
   id: `t${i}`,
@@ -24,7 +26,8 @@ const track = (i: number, title: string, artist: string, album: string, dur: num
   error: null,
 });
 
-const library: Track[] = [
+// ?empty shows the app with no songs.
+const library: Track[] = params.has("empty") ? [] : [
   track(1, "Şımarık", "Tarkan", "Ölürüm Sana", 235),
   track(2, "Hüp (Ozinga Disco Mix)", "Tarkan", "Best Of", 269, "mp3", null),
   track(3, "Kuzu Kuzu", "Tarkan", "Karma", 233, "mp3", null),
@@ -45,6 +48,18 @@ let settings: Settings = {
   game: { audioOffsetMs: 0, inputOffsetMs: 0, perfectMs: 35, goodMs: 80, scrollSpeed: 1, calibrated: true },
 };
 
+// ?listen=hearing (or another state) shows the app listening to other apps;
+// ?listen=hearing:Spotify to one app.
+const [listenState, listenApp = null] = params.get("listen")?.split(":") ?? [];
+const listenStatus = (state: ListenStatus["state"], app: string | null, hold: boolean): ListenStatus => ({
+  state,
+  app,
+  hold,
+  message: state === "failed" ? "this Mac has no sound output" : null,
+  late_ms: hold ? 0 : 12,
+});
+let listening = listenState ? listenStatus(listenState as ListenStatus["state"], listenApp, false) : null;
+if (listenApp) settings.listen = { app: `/Applications/${listenApp}.app`, hold: false };
 let playing = true;
 let position = 42;
 const start = performance.now();
@@ -54,7 +69,7 @@ const player = (): PlayerStatus => ({
   position,
   duration: 235,
   index: 0,
-  track: library[0],
+  track: library[0] ?? null,
   volume: settings.volume,
   offset_ms: settings.offsetMs,
   analysis: { tempo: 129.1, beats: 507, kicks: 871, snares: 816, hats: 296, drops: [11.1], bass_loudness: 0.162, cached: true },
@@ -62,6 +77,7 @@ const player = (): PlayerStatus => ({
   song: null,
   song_building: false,
   waiting_for_song: false,
+  listening,
   stats: {
     music_underruns: 0,
     haptic_underruns: 0,
@@ -96,7 +112,7 @@ const device: DeviceStatus = {
 };
 
 // ?link=bluetooth or ?link=bluetooth-hd shows the app as over Bluetooth.
-const link = new URLSearchParams(location.search).get("link");
+const link = params.get("link");
 if (link) Object.assign(device, { link: "Bluetooth", audio_device: null, audio_channels: 0, charging: "discharging", haptic_stream: link.endsWith("hd"), reports_per_sec: link.endsWith("hd") ? 129 : 62 });
 
 let gameTimer: number | undefined;
@@ -134,7 +150,7 @@ function simulateGame() {
 }
 
 let prepare: PrepareStatus = { active: false, running: null, waiting: [], total: 0, done: 0, failed: 0, paused: false, problem: null, pace: null };
-const ready = [library[0].path];
+const ready = library.slice(0, 1).map((t) => t.path);
 let prepareTimer: number | undefined;
 function simulatePrepare(paths: string[]) {
   const set = (p: Partial<PrepareStatus>) => {
@@ -166,7 +182,7 @@ export function installMock() {
       const a = (args ?? {}) as Record<string, unknown>;
       switch (cmd) {
         case "bootstrap":
-          return { settings, library, queue: library.slice(0, 4), queueIndex: 0, player: player(), device };
+          return { settings, library, queue: library.slice(0, 4), queueIndex: 0, player: player(), device, canListen: true };
         case "get_status":
           return { player: player(), device };
         case "set_settings":
@@ -176,7 +192,19 @@ export function installMock() {
           settings = { ...settings, params: a.params as Settings["params"] };
           return null;
         case "transport":
-          if (a.action === "toggle") playing = !playing;
+          if (listening) listening = null;
+          else if (a.action === "toggle") playing = !playing;
+          return null;
+        case "sound_apps":
+          return ["Spotify", "Google Chrome", "Music"].map((name, i) => ({ name, path: `/Applications/${name}.app`, playing: i === 0 }));
+        case "listen_start": {
+          const l = a.listen as ListenSettings;
+          settings = { ...settings, listen: l };
+          listening = listenStatus(listening?.state ?? "hearing", l.app?.match(/([^/]+)\.app$/)?.[1] ?? null, l.hold);
+          return null;
+        }
+        case "listen_stop":
+          listening = null;
           return null;
         case "seek":
           position = a.secs as number;

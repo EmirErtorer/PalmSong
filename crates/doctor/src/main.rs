@@ -15,6 +15,7 @@ use engine::testsignals::{RATE, TestSignal};
 
 mod bt_cmd;
 mod bt_limits;
+mod listen_cmd;
 mod palette_cmd;
 mod song_cmds;
 mod song_render;
@@ -32,6 +33,11 @@ enum Cmd {
     Report,
     /// Set the lightbar colour.
     Led { r: u8, g: u8, b: u8 },
+    /// Checks for playing along with any sound on the Mac.
+    Listen {
+        #[command(subcommand)]
+        action: listen_cmd::ListenCmd,
+    },
     /// Cycle red, green, blue and the player LEDs (visible proof of HID writes).
     Blink,
     /// List Core Audio output devices with channel counts and rates.
@@ -220,6 +226,7 @@ fn main() -> Result<()> {
             Ok(())
         }),
         Cmd::Blink => blink(),
+        Cmd::Listen { action } => listen_cmd::run(action),
         Cmd::Audio => {
             audio_report()?;
             Ok(())

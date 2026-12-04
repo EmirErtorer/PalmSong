@@ -2,7 +2,7 @@
 // you see (search included) becomes what plays next.
 import { useMemo, useState } from "react";
 import { api, fmtTime, formatBadge } from "../lib/api";
-import { playTrack, toast, useStore } from "../lib/store";
+import { playTrack, songPlaying, toast, useStore } from "../lib/store";
 import type { Track } from "../lib/types";
 import { Cover } from "../components/Controls";
 import { IconFolder, IconPlay, IconPlus, IconX } from "../components/Icons";
@@ -35,7 +35,7 @@ export function LibraryView() {
   const playable = list.filter((t) => !t.error);
   const ready = usePrepared(library);
   const currentId = player?.track?.id;
-  const playing = player?.state === "playing";
+  const playing = songPlaying(player);
   const upNext = queueIndex != null ? queue.slice(queueIndex + 1) : queue;
   const now = queueIndex != null ? queue[queueIndex] : undefined;
 
@@ -162,7 +162,7 @@ export function LibraryView() {
             <div className="card-head" style={{ marginBottom: 6 }}>
               <h3>Now playing</h3>
             </div>
-            <SongRow t={now} current playing={playing} onPlay={() => api.transport("toggle")} />
+            <SongRow t={now} current playing={playing} onPlay={() => api.transport(player?.listening ? "play" : "toggle")} />
           </>
         )}
         <div className="card-head" style={{ marginTop: now ? 14 : 0, marginBottom: 6 }}>

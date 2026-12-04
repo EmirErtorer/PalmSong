@@ -13,6 +13,8 @@ export interface Toast {
 
 export interface AppState {
   ready: boolean;
+  /** This macOS can let PalmSong hear other apps. */
+  canListen: boolean;
   settings: Settings | null;
   library: Track[];
   queue: Track[];
@@ -39,6 +41,7 @@ export interface AppState {
 
 let state: AppState = {
   ready: false,
+  canListen: false,
   settings: null,
   library: [],
   queue: [],
@@ -115,11 +118,14 @@ export function toast(text: string, kind: Toast["kind"] = "info") {
   setTimeout(() => setState((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), kind === "error" ? 6000 : 3200);
 }
 
+/** Is a song playing (and not another app's sound)? */
+export const songPlaying = (p: PlayerStatus | null | undefined) => p?.state === "playing" && !p.listening;
+
 /** Interpolated playback position for smooth seek bars. */
 export function livePosition(): number {
   const p = state.player;
   if (!p) return 0;
-  if (p.state !== "playing") return p.position;
+  if (!songPlaying(p)) return p.position;
   return Math.min(p.duration, p.position + (performance.now() - state.statusAt) / 1000);
 }
 
@@ -128,6 +134,7 @@ export async function connect() {
   const b = await api.bootstrap();
   setState({
     ready: true,
+    canListen: b.canListen,
     settings: b.settings,
     library: b.library,
     queue: b.queue,

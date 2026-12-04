@@ -3,9 +3,10 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { api, fmtTime } from "../lib/api";
-import { livePosition, openPicker, setState, toast, updateSettings, useStore } from "../lib/store";
+import { listenText, listenTitle, startListening } from "../lib/listen";
+import { livePosition, openPicker, setState, songPlaying, toast, updateSettings, useStore } from "../lib/store";
 import { Cover, useFrame } from "./Controls";
-import { IconLibrary, IconNext, IconPause, IconPlay, IconPrev, IconSpeaker } from "./Icons";
+import { IconLibrary, IconListen, IconNext, IconPause, IconPlay, IconPrev, IconSpeaker, IconStop } from "./Icons";
 import { LRMeter } from "./Visualizer";
 
 export function SeekBar() {
@@ -68,22 +69,62 @@ export function SeekBar() {
   );
 }
 
+export const ListenCover = () => (
+  <div className="cover listen-cover">
+    <IconListen />
+  </div>
+);
+
+/** Previous, play or pause, next; or only Stop while listening. */
+export function TransportButtons() {
+  const live = useStore((s) => !!s.player?.listening);
+  const playing = useStore((s) => songPlaying(s.player));
+  if (live)
+    return (
+      <button className="play-btn" onClick={() => api.listenStop()} title="Stop listening (Space)">
+        <IconStop />
+      </button>
+    );
+  return (
+    <>
+      <button className="icon-btn" onClick={() => api.transport("prev")} title="Previous">
+        <IconPrev />
+      </button>
+      <button className="play-btn" onClick={() => api.transport("toggle")} title="Play / Pause (Space)">
+        {playing ? <IconPause /> : <IconPlay style={{ marginLeft: 2 }} />}
+      </button>
+      <button className="icon-btn" onClick={() => api.transport("next")} title="Next">
+        <IconNext />
+      </button>
+    </>
+  );
+}
+
+/** In the seek bar's place: there's nothing to seek in live sound. */
+export function LiveLine() {
+  const track = useStore((s) => s.player?.track);
+  return <div className="live-line faint ellipsis">{track ? `Live · ${track.title} is paused` : "Live"}</div>;
+}
+
 export function NowPlayingBar() {
   const player = useStore((s) => s.player);
   const settings = useStore((s) => s.settings);
   const songProgress = useStore((s) => s.songProgress);
   const t = player?.track;
-  const playing = player?.state === "playing";
+  const live = player?.listening;
+  const canListen = useStore((s) => s.canListen);
   const building = t ? (songProgress[t.path] ?? (player?.song_building ? { stage: "start", progress: 0 } : undefined)) : undefined;
   const songMode = settings?.params.mode === "song";
   return (
     <div className="npbar">
       <div className="np-track clickable" onClick={() => openPicker(true)} title="Choose a song (⌘K)">
-        <Cover path={t?.cover} />
+        {live ? <ListenCover /> : <Cover path={t?.cover} />}
         <div style={{ minWidth: 0 }}>
-          <div className="np-title">{t ? t.title : "Nothing playing"}</div>
+          <div className="np-title">{live ? listenTitle(live) : t ? t.title : "Nothing playing"}</div>
           <div className="np-artist">
-            {t
+            {live
+              ? listenText(live)
+              : t
               ? songMode && building
                 ? `Preparing Song mode · ${Math.round(building.progress * 100)}%`
                 : (t.artist ?? "Unknown artist")
@@ -96,17 +137,18 @@ export function NowPlayingBar() {
           <button className="icon-btn" onClick={() => openPicker(true)} title="Songs (⌘K)">
             <IconLibrary />
           </button>
-          <button className="icon-btn" onClick={() => api.transport("prev")} title="Previous">
-            <IconPrev />
-          </button>
-          <button className="play-btn" onClick={() => api.transport("toggle")} title="Play / Pause (Space)">
-            {playing ? <IconPause /> : <IconPlay style={{ marginLeft: 2 }} />}
-          </button>
-          <button className="icon-btn" onClick={() => api.transport("next")} title="Next">
-            <IconNext />
-          </button>
+          <TransportButtons />
+          {canListen && (
+            <button
+              className={`icon-btn ${live ? "live" : ""}`}
+              onClick={() => (live ? api.listenStop() : startListening())}
+              title={live ? "Stop listening" : "Feel what other apps play"}
+            >
+              <IconListen />
+            </button>
+          )}
         </div>
-        <SeekBar />
+        {live ? <LiveLine /> : <SeekBar />}
       </div>
       <div className="np-right">
         <div className="lr-meter" title="Haptic output, left and right actuators">
@@ -123,8 +165,9 @@ export function NowPlayingBar() {
             const v = Number(e.target.value);
             updateSettings((s) => ({ ...s, volume: v }));
           }}
+          disabled={!!live && !live.hold}
           style={{ width: 90, accentColor: "var(--accent)" }}
-          title="Music volume (haptics are set separately)"
+          title={live && !live.hold ? "The app you're listening to sets its own volume" : "Music volume (haptics are set separately)"}
         />
       </div>
     </div>

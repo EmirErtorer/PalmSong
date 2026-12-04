@@ -69,9 +69,11 @@ export const IconNext = (p: P) => (
   </svg>
 );
 export const IconPrev = (p: P) => (
-  <svg {...base(p)} fill="currentColor" stroke="none" transform="scale(-1,1)">
-    <path d="M5 6.3v11.4a.8.8 0 0 0 1.25.66l8.2-5.7a.8.8 0 0 0 0-1.32l-8.2-5.7A.8.8 0 0 0 5 6.3Z" />
-    <rect x="16.5" y="5.5" width="2.6" height="13" rx="1" />
+  <svg {...base(p)} fill="currentColor" stroke="none">
+    <g transform="translate(24 0) scale(-1 1)">
+      <path d="M5 6.3v11.4a.8.8 0 0 0 1.25.66l8.2-5.7a.8.8 0 0 0 0-1.32l-8.2-5.7A.8.8 0 0 0 5 6.3Z" />
+      <rect x="16.5" y="5.5" width="2.6" height="13" rx="1" />
+    </g>
   </svg>
 );
 export const IconPlus = (p: P) => (
@@ -94,6 +96,18 @@ export const IconNote = (p: P) => (
 export const IconCheck = (p: P) => (
   <svg {...base(p)}>
     <path d="m5 12.5 4.5 4.5L19 7.5" />
+  </svg>
+);
+export const IconStop = (p: P) => (
+  <svg {...base(p)}>
+    <rect x="6.5" y="6.5" width="11" height="11" rx="1.5" fill="currentColor" />
+  </svg>
+);
+/** Any sound on the Mac: a source with waves on both sides. */
+export const IconListen = (p: P) => (
+  <svg {...base(p)}>
+    <circle cx="12" cy="12" r="2" fill="currentColor" />
+    <path d="M8.2 8.2a5.4 5.4 0 0 0 0 7.6M15.8 8.2a5.4 5.4 0 0 1 0 7.6M5 5a9.9 9.9 0 0 0 0 14M19 5a9.9 9.9 0 0 1 0 14" />
   </svg>
 );
 export const IconX = (p: P) => (

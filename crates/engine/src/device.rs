@@ -21,7 +21,7 @@ use serde::{Deserialize, Serialize};
 use crate::bt_out::{BtOutput, LinkSpeed};
 use crate::clock::now_ns;
 use crate::lights::{LightEngine, LightInputs, LightSettings, TriggerSettings};
-use crate::player::{HAPTIC_RATE, HapticCoreHandle, PlayState, Shared, is_controller_name};
+use crate::player::{HAPTIC_RATE, HapticCoreHandle, Live, PlayState, Shared, is_controller_name};
 use crate::testsignals::TestSignal;
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, Default)]
@@ -634,9 +634,13 @@ impl Worker {
             kick: m.kick.get(),
         };
         let a = sh.analysis.load();
-        let f = self
-            .light_engine
-            .frame(&inp, a.as_deref(), &self.lights, &self.triggers, dt);
+        let f = self.light_engine.frame(
+            &inp,
+            a.as_deref().filter(|_| sh.live() == Live::No),
+            &self.lights,
+            &self.triggers,
+            dt,
+        );
         let (left, right) = self.trigger_override.unwrap_or((f.left, f.right));
         Sent {
             color: self.light_override.unwrap_or(f.color),

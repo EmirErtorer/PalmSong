@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { feltMode } from "../lib/listen";
 import { getState, meters, useStore } from "../lib/store";
 import { BODY_COLOURS, bodyColourCode } from "./controller/bodyColours";
 import { COLOURS, PARTS, TOUCH_TRAIL, buildController, type ControllerModel } from "./controller/build";
@@ -184,7 +185,7 @@ function frame(s: Scene, dt: number, now: number, live: boolean) {
 
   const m = meters.smooth;
   const playing = live || st.player?.state === "playing";
-  const song = st.settings?.params.mode === "song";
+  const song = feltMode(st) === "song";
   const hand = st.settings?.params.song?.melody_hand ?? "right";
   const c = s.colours;
   const melody = m.instrument > m.voice * 1.2 ? c.inst : c.voice;
@@ -233,9 +234,12 @@ const tmpM = new THREE.Matrix4();
 
 /** Move the model's controls with the real ones: buttons (bit i is part
  * i + 1, the D-pad hat parts 16..19), sticks and triggers. */
+/** No button, and the D-pad in its middle. */
+const NONE_HELD = 8 << 16;
+
 function showControls(s: Scene, model: ControllerModel, dt: number, connected: boolean) {
   const r = meters.raw;
-  const held = connected ? (r.buttons ?? 0) : 0;
+  const held = connected ? (r.buttons ?? NONE_HELD) : NONE_HELD;
   const sticks = connected && r.sticks ? r.sticks : [0, 0, 0, 0];
   const trig = connected && r.triggers ? r.triggers : [0, 0];
   const hat = (held >> 16) & 0xf;

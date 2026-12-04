@@ -3,11 +3,13 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { AnimatePresence, motion } from "motion/react";
 import { useRef } from "react";
 import { AUDIO_EXTENSIONS, api } from "../lib/api";
+import { feltMode, startListening } from "../lib/listen";
 import { meters, openPicker, updateParams, updateSettings, useStore } from "../lib/store";
 import { PRESETS, matchPreset, type FeelMode, type Hand, type Preset } from "../lib/types";
 import { Controller3D } from "../components/Controller3D";
 import { Segmented, Slider, Toggle, useFrame } from "../components/Controls";
-import { IconFolder, IconLibrary, IconPlus } from "../components/Icons";
+import { IconFolder, IconLibrary, IconListen, IconPlus } from "../components/Icons";
+import { ListenCard } from "../components/Listen";
 import { BluetoothHint, linkDot, linkName, linkText } from "../components/LinkStatus";
 import { Visualizer } from "../components/Visualizer";
 import { SongControls } from "./SongControls";
@@ -34,7 +36,7 @@ const MODE_TITLE: Record<FeelMode, string> = { subwoofer: "Subwoofer", beat: "Be
 
 function Readouts() {
   const player = useStore((s) => s.player);
-  const songMode = useStore((s) => s.settings?.params.mode === "song");
+  const songMode = useStore((s) => feltMode(s) === "song");
   const device = useStore((s) => s.device);
   const ag = useRef<HTMLDivElement>(null);
   useFrame(() => {
@@ -43,14 +45,15 @@ function Readouts() {
       ag.current.textContent = `${v >= 0 ? "+" : ""}${v.toFixed(1)} dB`;
     }
   });
-  const a = player?.analysis;
+  const live = !!player?.listening;
+  const a = live ? null : player?.analysis;
   return (
     <div className="stage-readouts">
       <div className="row" style={{ gap: 26 }}>
-        <div className="readout">
+        {!live && <div className="readout">
           <div className="readout-value">{a ? Math.round(a.tempo) : player?.analyzing ? "…" : "–"}</div>
           <div className="readout-label">BPM</div>
-        </div>
+        </div>}
         <div className="readout">
           <div className="readout-value" ref={ag}>
             0.0 dB
@@ -173,6 +176,7 @@ function BeatControls({ hybrid }: { hybrid: boolean }) {
 
 function QuickFx() {
   const s = useStore((st) => st.settings!);
+  const live = useStore((st) => !!st.player?.listening);
   return (
     <div className="card">
       <div className="card-head">
@@ -210,6 +214,11 @@ function QuickFx() {
           <span className="slider-label">Flash on beats</span>
           <Toggle on={s.lights.flash_on_beats} onChange={(v) => updateSettings((x) => ({ ...x, lights: { ...x.lights, flash_on_beats: v } }))} />
         </div>
+        {live && s.triggers.mode !== "off" && (
+          <div className="faint" style={{ fontSize: 12 }}>
+            The triggers only move with songs from your library.
+          </div>
+        )}
       </div>
     </div>
   );
@@ -278,8 +287,10 @@ export function FeelView() {
   const player = useStore((s) => s.player);
   const library = useStore((s) => s.library);
   const libraryEmpty = library.length === 0;
+  const canListen = useStore((s) => s.canListen);
   if (!settings) return null;
-  const mode = settings.params.mode;
+  const live = !!player?.listening;
+  const mode = live && settings.params.mode === "song" ? "hybrid" : settings.params.mode;
   const hasTrack = !!player?.track;
   return (
     <div className="feel">
@@ -309,7 +320,7 @@ export function FeelView() {
             hot
             value={mode}
             options={[
-              { value: "song", label: "Song" },
+              ...(live ? [] : [{ value: "song" as const, label: "Song" }]),
               { value: "subwoofer", label: "Subwoofer" },
               { value: "beat", label: "Beat" },
               { value: "hybrid", label: "Hybrid" },
@@ -323,29 +334,34 @@ export function FeelView() {
             <Readouts />
             <Controller3D />
             {mode === "song" && hasTrack && <SongNotice />}
-            {hasTrack && <HandLabels hand={settings.params.song?.melody_hand ?? "right"} song={mode === "song"} />}
-            {!hasTrack && libraryEmpty && (
-              <motion.div className="empty-drop" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-                <div style={{ marginTop: 210 }} className="col">
-                  <div className="big">Add a song to feel it</div>
-                  <div className="row" style={{ justifyContent: "center" }}>
-                    <button className="btn primary" onClick={() => pickFiles(false)}>
-                      <IconPlus /> Choose files
-                    </button>
-                    <button className="btn" onClick={() => pickFiles(true)}>
-                      <IconFolder /> Add folder
-                    </button>
-                  </div>
-                  <div className="faint">or drop files anywhere on this window</div>
-                </div>
+            {(hasTrack || live) && <HandLabels hand={settings.params.song?.melody_hand ?? "right"} song={mode === "song"} />}
+            {!live && !hasTrack && libraryEmpty && (
+              <motion.div className="empty-pick-bar first" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                <div className="empty-title">Add a song, or drop one here</div>
+                <button className="btn small primary" onClick={() => pickFiles(false)}>
+                  <IconPlus /> Choose files
+                </button>
+                <button className="btn small" onClick={() => pickFiles(true)}>
+                  <IconFolder /> Add folder
+                </button>
+                {canListen && (
+                  <button className="btn small" onClick={() => startListening({ app: null })}>
+                    <IconListen /> Any sound on this Mac
+                  </button>
+                )}
               </motion.div>
             )}
-            {!hasTrack && !libraryEmpty && (
+            {!live && !hasTrack && !libraryEmpty && (
               <motion.div className="empty-pick-bar" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
                 <span className="muted">Nothing playing</span>
                 <button className="btn small primary" onClick={() => openPicker(true)}>
                   <IconLibrary /> Pick a song
                 </button>
+                {canListen && (
+                  <button className="btn small" onClick={() => startListening({ app: null })}>
+                    <IconListen /> Any sound on this Mac
+                  </button>
+                )}
               </motion.div>
             )}
           </div>
@@ -353,6 +369,7 @@ export function FeelView() {
         </div>
       </div>
       <div className="side">
+        {live && <ListenCard />}
         <div className="card">
           <Slider
             label="Master intensity"

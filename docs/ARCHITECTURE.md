@@ -18,8 +18,8 @@ The Rust side owns audio, haptics, timing and input. The UI never sits in a timi
                          ┌──────────── feeder thread ────────────┐
  AudioSource ──decode──▶ │ downmix → resample to device rate     │──music ring──▶ music callback ──▶ Mac output
  (LocalFileSource,       │          resample to 48 kHz           │                  │ publishes MusicClock
-  ClickSource, later     └───────────────────────────────────────┘                  │ (track time ↔ host time)
-  LiveTapSource)                         │                                          ▼
+  ClickSource, held      └───────────────────────────────────────┘                  │ (track time ↔ host time)
+  live sound)                            │                                          ▼
                                          └────haptic ring (48 kHz)──▶ HapticCore ◀── reads clock, PI-locks
                                                                        │ FeelEngine (Subwoofer/Beat/Hybrid/Song + game fx)
                                                        controller callback (4 ch, writes ch 3/4)
@@ -30,6 +30,9 @@ The Rust side owns audio, haptics, timing and input. The UI never sits in a timi
  analysis worker:   decode → 48 kHz → features → onsets/beats/sections, cached by file hash
  song-map worker:   (Song mode only) decode → 44.1 kHz → HT-Demucs stems → melody, drum hits, low-rate
                     bass stem, stem activity; cached by file hash; current and next track only
+ listen thread:     (other apps' sound) keeps a Core Audio process tap on what was picked and starts a
+                    new one when the output device or the app's processes change
+ tap callback:      Core Audio's thread: passes the captured sound on and, in direct mode, publishes MusicClock
  queue watcher:     advances the queue when a track ends
  ui emitter (app):  meters every 8 ms, status every 240 ms, engine/game events
  game session:      judges input on the music timeline, drives haptic fx, triggers, lightbar
@@ -122,6 +125,15 @@ Focus routes one layer to both hands (Voice, Bass or Drums) for learning.
 - Hits in Play along can't be known ahead, so over Bluetooth their feedback is about 0.1 s late.
 - Game Mode needs a games category and `LSSupportsGameMode` (`src-tauri/Info.plist`), and the main window in full screen. The `full_screen` command also shows the app in the Dock meanwhile, since macOS has no full screen for apps hidden from it.
 
+## Other apps' sound
+
+`tap.rs` reads what other apps play through a Core Audio process tap (macOS 14.2) on the current output device. `listen.rs` decides what is tapped and gives the sound to the player in one of two ways:
+
+- **Direct:** the apps stay audible. The tap callback publishes the music clock (when each captured sample is heard), the music callback plays silence, and the feeder resamples the sound and passes it on at once. The haptic core keeps its read head just as far behind as this haptic output turns out to need, 1 to 2 ms with the Mac's speakers and the cable. Core Audio sends nothing while no app plays, so a gap counts as silence.
+- **Held** (for Bluetooth): the apps are muted, and `HeldSource` plays their sound 0.16 s later through the same path as a file. Everything after that works as usual.
+
+`live.rs` finds kicks, snares and hats and the loudness from the past only, with the features of the song analysis. A hit is known about 15 ms after it happens. The song that was on is parked in the feeder and comes back paused.
+
 ## Game
 
 - `game::generate` turns the analysis into a chart per difficulty:
@@ -139,5 +151,4 @@ Focus routes one layer to both hands (Voice, Bass or Drums) for learning.
 
 ## Extension points
 
-- **Live capture:** implement `source::AudioSource` for a Core Audio process tap (`LiveTapSource`). `known_in_advance = false` means no pre-analysis (Subwoofer only). For game lookahead, delay its music output by N seconds and analyse the undelayed signal. The player needs no changes.
-- **Other platforms:** cpal, hidapi and symphonia are cross-platform. The macOS-specific parts are `clock.rs` (mach time), the tray/panel code and the bundle config.
+- **Other platforms:** cpal, hidapi and symphonia are cross-platform. The macOS-specific parts are `clock.rs` (mach time), `tap.rs` (other apps' sound), the tray/panel code and the bundle config.

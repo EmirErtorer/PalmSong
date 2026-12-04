@@ -3,11 +3,12 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api, fmtTime } from "../lib/api";
-import { openPicker, playTrack, toast, useStore } from "../lib/store";
+import { startListening } from "../lib/listen";
+import { openPicker, playTrack, songPlaying, toast, useStore } from "../lib/store";
 import type { Track } from "../lib/types";
 import { pickFiles } from "../views/FeelView";
 import { Cover } from "./Controls";
-import { IconFolder, IconPlay, IconPlus, IconX } from "./Icons";
+import { IconFolder, IconListen, IconPlay, IconPlus, IconX } from "./Icons";
 
 export function matches(t: Track, q: string) {
   if (!q) return true;
@@ -89,10 +90,11 @@ export function SongPicker() {
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(0);
   const input = useRef<HTMLInputElement>(null);
+  const canListen = useStore((s) => s.canListen);
   const list = useMemo(() => library.filter((t) => matches(t, q)), [library, q]);
   const upNext = queueIndex != null ? queue.slice(queueIndex + 1, queueIndex + 6) : [];
   const currentId = player?.track?.id;
-  const playing = player?.state === "playing";
+  const playing = songPlaying(player);
 
   useEffect(() => {
     if (open) {
@@ -153,6 +155,21 @@ export function SongPicker() {
                 <IconX />
               </button>
             </div>
+            {canListen && !q && (
+              <button
+                className="picker-listen"
+                onClick={() => {
+                  startListening({ app: null });
+                  openPicker(false);
+                }}
+              >
+                <IconListen />
+                <span>
+                  <b>Any sound on this Mac</b>
+                  <span className="faint">Feel Spotify, YouTube, a film: whatever is playing</span>
+                </span>
+              </button>
+            )}
             {library.length === 0 ? (
               <div className="picker-empty">
                 <h2>No songs yet</h2>

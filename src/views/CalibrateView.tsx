@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useState } from "react";
-import { updateSettings, useStore } from "../lib/store";
+import { songPlaying, updateSettings, useStore } from "../lib/store";
 import { Slider } from "../components/Controls";
 import { IconPause, IconPlay } from "../components/Icons";
 import { GameCalibration } from "./GameView";
@@ -10,7 +10,7 @@ export function CalibrateView() {
   const player = useStore((st) => st.player);
   const [running, setRunning] = useState(false);
   if (!s) return null;
-  const playingClicks = running && player?.state === "playing" && !player.track;
+  const playingClicks = running && songPlaying(player) && !player?.track;
   const setOffset = (v: number) => updateSettings((x) => ({ ...x, offsetMs: Math.round(Math.max(-300, Math.min(300, v))) }));
 
   return (

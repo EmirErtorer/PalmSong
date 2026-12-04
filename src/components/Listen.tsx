@@ -1,0 +1,96 @@
+// Playing along with other apps: what's being listened to, and the choices.
+import { useEffect, useState } from "react";
+import { api } from "../lib/api";
+import { listenText, startListening } from "../lib/listen";
+import { useStore } from "../lib/store";
+import type { SoundApp } from "../lib/types";
+import { Toggle } from "./Controls";
+import { IconStop } from "./Icons";
+import { onBluetooth } from "./LinkStatus";
+
+/** Apps with sound, looked up again while this is on screen. */
+function useSoundApps(): SoundApp[] {
+  const [apps, setApps] = useState<SoundApp[]>([]);
+  useEffect(() => {
+    let gone = false;
+    const look = () => api.soundApps().then((a) => !gone && setApps(a ?? [])).catch(() => {});
+    look();
+    const t = setInterval(look, 1500);
+    return () => {
+      gone = true;
+      clearInterval(t);
+    };
+  }, []);
+  return apps;
+}
+
+function Choice(props: { name: string; note?: string; on: boolean; onPick: () => void }) {
+  return (
+    <button className={`listen-choice ${props.on ? "on" : ""}`} role="radio" aria-checked={props.on} onClick={props.onPick}>
+      <span className="ellipsis">{props.name}</span>
+      {props.note && <span className="faint listen-note">{props.note}</span>}
+    </button>
+  );
+}
+
+/** What to do when nothing gets through. */
+function Trouble() {
+  const l = useStore((s) => s.player?.listening);
+  if (l?.state === "deaf")
+    return (
+      <div className="listen-trouble">
+        <div>
+          Something is playing, but PalmSong only gets silence. macOS may not let it listen yet: turn on PalmSong under <b>System Audio Recording</b>.
+        </div>
+        <button className="btn small primary" onClick={() => api.openListenPermission()}>
+          Open System Settings
+        </button>
+      </div>
+    );
+  if (l?.state === "failed") return <div className="listen-trouble">Can't listen: {l.message ?? "unknown problem"}. Trying again…</div>;
+  return null;
+}
+
+export function ListenCard() {
+  const l = useStore((s) => s.player?.listening);
+  const choice = useStore((s) => s.settings?.listen);
+  const bluetooth = useStore((s) => onBluetooth(s.device));
+  const songMode = useStore((s) => s.settings?.params.mode === "song");
+  const apps = useSoundApps();
+  if (!l) return null;
+  const app = choice?.app ?? null;
+  const gone = app && !apps.some((a) => a.path === app);
+  return (
+    <div className="card">
+      <div className="card-head">
+        <h3>Listening to</h3>
+        <button className="btn small" onClick={() => api.listenStop()}>
+          <IconStop /> Stop
+        </button>
+      </div>
+      <div className="listen-choices" role="radiogroup" aria-label="What to listen to">
+        <Choice name="Any sound on this Mac" on={!app} onPick={() => startListening({ app: null })} />
+        {gone && <Choice name={l.app ?? app} note="not open" on onPick={() => {}} />}
+        {apps.map((a) => (
+          <Choice key={a.path} name={a.name} note={a.playing ? "playing" : undefined} on={a.path === app} onPick={() => startListening({ app: a.path })} />
+        ))}
+      </div>
+      {l.state !== "deaf" && l.state !== "failed" && <div className="listen-state faint">{listenText(l)}</div>}
+      <Trouble />
+      {songMode && <div className="listen-state faint">Song mode needs a song from your library, so this feels like Hybrid.</div>}
+      {(bluetooth || l.hold) && (
+        <div className="listen-hold">
+          <div className="row" style={{ justifyContent: "space-between" }}>
+            <span className="slider-label">Hold the sound back</span>
+            <Toggle on={l.hold} onChange={(hold) => startListening({ hold })} />
+          </div>
+          <div className="faint">
+            {l.hold
+              ? "You hear and feel it together. Videos run a sixth of a second ahead of their sound."
+              : "Bluetooth needs a moment, so you feel it just after you hear it. This delays the sound to match."}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 
 use engine::device::HapticsPath;
 use engine::feel::FeelParams;
+use engine::listen::ListenSettings;
 use engine::lights::{LightSettings, TriggerSettings};
 use serde::{Deserialize, Serialize};
 
@@ -48,6 +49,8 @@ pub struct Settings {
     pub tray_pulse: bool,
     pub game: GameSettings,
     pub theme: Theme,
+    /// What to listen to when playing along with other apps.
+    pub listen: ListenSettings,
 }
 
 /// Appearance: follow macOS, or always light or dark.
@@ -78,6 +81,7 @@ impl Default for Settings {
             tray_pulse: true,
             game: GameSettings::default(),
             theme: Theme::System,
+            listen: ListenSettings::default(),
         }
     }
 }

@@ -10,5 +10,8 @@
 	<true/>
 	<key>GCSupportsGameMode</key>
 	<true/>
+	<!-- Shown when macOS asks whether PalmSong may hear what other apps play. -->
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>PalmSong turns the sound of your other apps into haptics in your controller. It isn't recorded or sent anywhere.</string>
 </dict>
 </plist>

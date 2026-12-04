@@ -1,6 +1,7 @@
 // Scrolling lanes of what is being felt: sub, bass, kick, and the actuator
 // output. Canvas only; reads the shared meter object every frame.
 import { useRef } from "react";
+import { feltMode } from "../lib/listen";
 import { getState, meters } from "../lib/store";
 import { useFrame } from "./Controls";
 
@@ -63,7 +64,7 @@ export function Visualizer() {
     const g = c.getContext("2d")!;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, W, H);
-    const lanes = getState().settings?.params.mode === "song" ? SONG_LANES : LANES;
+    const lanes = feltMode(getState()) === "song" ? SONG_LANES : LANES;
     const left = 56;
     const laneH = (H - 16) / lanes.length;
     const css = getComputedStyle(document.documentElement);

@@ -91,6 +91,7 @@ export interface Settings {
   trayPulse: boolean;
   game: GameSettings;
   theme?: ThemeChoice;
+  listen?: ListenSettings;
 }
 
 export interface Track {
@@ -154,6 +155,31 @@ export interface EngineStats {
   controller_stream: boolean;
 }
 
+/** What to listen to when playing along with other apps. */
+export interface ListenSettings {
+  /** Only this app (its path); null is everything. */
+  app: string | null;
+  /** Mute the apps and play their sound a moment later. */
+  hold: boolean;
+}
+
+export interface ListenStatus {
+  state: "off" | "starting" | "hearing" | "quiet" | "deaf" | "noApp" | "failed";
+  /** The chosen app's name; null is everything. */
+  app: string | null;
+  hold: boolean;
+  message: string | null;
+  /** How much later than it's heard the sound is felt. */
+  late_ms: number;
+}
+
+/** An app whose sound can be picked. */
+export interface SoundApp {
+  name: string;
+  path: string;
+  playing: boolean;
+}
+
 export interface PlayerStatus {
   state: PlayState;
   position: number;
@@ -167,6 +193,8 @@ export interface PlayerStatus {
   song: SongSummary | null;
   song_building: boolean;
   waiting_for_song: boolean;
+  /** Set while playing along with other apps. */
+  listening?: ListenStatus | null;
   stats: EngineStats;
 }
 
@@ -227,6 +255,8 @@ export interface Bootstrap {
   queueIndex: number | null;
   player: PlayerStatus;
   device: DeviceStatus;
+  /** Can this macOS let PalmSong hear other apps? */
+  canListen: boolean;
 }
 
 export interface Diagnostics {

@@ -9,9 +9,10 @@ import { connect, updateParams, updateSettings, useStore } from "./lib/store";
 import { PRESETS, matchPreset, type Preset, type SongFocus } from "./lib/types";
 import { SONG_DEFAULTS } from "./views/SongControls";
 import { Cover, Segmented, Slider, Toggle } from "./components/Controls";
-import { IconBattery, IconBluetooth, IconLibrary, IconNext, IconPause, IconPlay, IconPrev, IconUsb } from "./components/Icons";
+import { IconBattery, IconBluetooth, IconLibrary, IconListen, IconUsb } from "./components/Icons";
 import { linkDot, linkName, linkText, onBluetooth } from "./components/LinkStatus";
-import { SeekBar } from "./components/Chrome";
+import { ListenCover, LiveLine, SeekBar, TransportButtons } from "./components/Chrome";
+import { feltMode, listenText, listenTitle, startListening } from "./lib/listen";
 import { LRMeter } from "./components/Visualizer";
 import { followTheme } from "./lib/theme";
 import "./styles.css";
@@ -21,21 +22,23 @@ function Panel() {
   const player = useStore((s) => s.player);
   const device = useStore((s) => s.device);
   const settings = useStore((s) => s.settings);
+  const canListen = useStore((s) => s.canListen);
+  const mode = useStore(feltMode);
   if (!ready || !settings) return <div className="panel-root" />;
   const t = player?.track;
   const p = settings.params;
   const preset = matchPreset(p.sub);
-  const playing = player?.state === "playing";
+  const live = player?.listening;
   return (
     <div className="panel-root">
       <div className="panel-now">
-        <Cover path={t?.cover} />
+        {live ? <ListenCover /> : <Cover path={t?.cover} />}
         <div style={{ minWidth: 0, flex: 1 }}>
           <div className="faint" style={{ fontSize: 10.5, textTransform: "uppercase", letterSpacing: "0.08em", fontWeight: 600 }}>
             Now feeling
           </div>
-          <div className="np-title">{t?.title ?? "Nothing playing"}</div>
-          <div className="np-artist">{t?.artist ?? " "}</div>
+          <div className="np-title">{live ? listenTitle(live) : (t?.title ?? "Nothing playing")}</div>
+          <div className="np-artist">{live ? listenText(live) : (t?.artist ?? " ")}</div>
         </div>
         <LRMeter width={56} height={22} />
       </div>
@@ -50,24 +53,25 @@ function Panel() {
         >
           <IconLibrary />
         </button>
-        <button className="icon-btn" onClick={() => api.transport("prev")}>
-          <IconPrev />
-        </button>
-        <button className="play-btn" onClick={() => api.transport("toggle")}>
-          {playing ? <IconPause /> : <IconPlay style={{ marginLeft: 2 }} />}
-        </button>
-        <button className="icon-btn" onClick={() => api.transport("next")}>
-          <IconNext />
-        </button>
+        <TransportButtons />
+        {canListen && (
+          <button
+            className={`icon-btn ${live ? "live" : ""}`}
+            title={live ? "Stop listening" : "Feel what other apps play"}
+            onClick={() => (live ? api.listenStop() : startListening())}
+          >
+            <IconListen />
+          </button>
+        )}
       </div>
-      <SeekBar />
+      {live ? <LiveLine /> : <SeekBar />}
       <div className="panel-section">
         <Segmented
           id="panel-mode"
           hot
-          value={p.mode}
+          value={mode}
           options={[
-            { value: "song", label: "Song" },
+            ...(live ? [] : [{ value: "song" as const, label: "Song" }]),
             { value: "subwoofer", label: "Subwoofer" },
             { value: "beat", label: "Beat" },
             { value: "hybrid", label: "Hybrid" },
@@ -76,7 +80,7 @@ function Panel() {
         />
         <Slider label="Intensity" value={p.master} min={0} max={1} onChange={(v) => updateParams((x) => ({ ...x, master: v }))} />
       </div>
-      {p.mode === "song" ? (
+      {mode === "song" ? (
         <div className="seg-full">
           <Segmented<SongFocus>
             id="panel-focus"

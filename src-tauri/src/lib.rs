@@ -17,7 +17,9 @@ use cpal::traits::{DeviceTrait, HostTrait};
 use engine::device::{DeviceCmd, DeviceStatus, TestRoute};
 use engine::feel::FeelParams;
 use engine::library::Track;
+use engine::listen::ListenSettings;
 use engine::prepare::PrepareStatus;
+use engine::tap::SoundApp;
 use engine::testsignals::TestSignal;
 use engine::{Engine, PlayerStatus};
 use parking_lot::Mutex;
@@ -68,6 +70,8 @@ struct Bootstrap {
     queue_index: Option<usize>,
     player: PlayerStatus,
     device: DeviceStatus,
+    /// Can this macOS let PalmSong hear other apps?
+    can_listen: bool,
 }
 
 type CmdResult<T> = Result<T, String>;
@@ -89,6 +93,7 @@ fn bootstrap(st: State<'_, AppState>) -> Bootstrap {
         queue_index,
         player: st.engine.status(),
         device: st.engine.device_status(),
+        can_listen: engine::tap::supported(),
     }
 }
 
@@ -208,12 +213,54 @@ fn transport(st: State<'_, AppState>, action: String) {
     match action.as_str() {
         "toggle" => e.toggle(),
         "play" => e.play(),
-        "pause" => e.player.pause(),
+        "pause" => e.pause(),
         "next" => e.next(),
         "prev" => e.prev(),
-        "stop" => e.player.stop(),
+        "stop" => {
+            e.stop_listening();
+            e.player.stop();
+        }
         _ => {}
     }
+}
+
+/// Apps whose sound can be picked, the ones playing first.
+#[tauri::command(async)]
+fn sound_apps() -> Vec<SoundApp> {
+    engine::tap::pickable_apps()
+}
+
+/// Play along with what other apps play. The choice is remembered.
+#[tauri::command(async)]
+fn listen_start(app: AppHandle, st: State<'_, AppState>, gs: State<'_, game::GameState>, listen: ListenSettings) {
+    if let Some(game) = gs.session.lock().take() {
+        game.stop();
+    }
+    let saved = {
+        let mut s = st.settings.lock();
+        s.listen = listen.clone();
+        st.store.save(&s);
+        s.clone()
+    };
+    let _ = app.emit("settings", saved);
+    st.engine.listen(listen);
+    let _ = app.emit("status", status_payload(&st));
+}
+
+#[tauri::command(async)]
+fn listen_stop(app: AppHandle, st: State<'_, AppState>) {
+    st.engine.stop_listening();
+    let _ = app.emit("status", status_payload(&st));
+}
+
+/// Where macOS keeps the switch that lets PalmSong hear other apps.
+#[tauri::command]
+fn open_listen_permission() -> CmdResult<()> {
+    std::process::Command::new("open")
+        .arg("x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -631,6 +678,10 @@ pub fn run() {
             play_index,
             transport,
             seek,
+            sound_apps,
+            listen_start,
+            listen_stop,
+            open_listen_permission,
             set_params,
             set_settings,
             device_test,

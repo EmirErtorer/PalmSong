@@ -8,11 +8,11 @@ import { api } from "./lib/api";
 import { connect, updateParams, updateSettings, useStore } from "./lib/store";
 import { PRESETS, matchPreset, type Preset, type SongFocus } from "./lib/types";
 import { SONG_DEFAULTS } from "./views/SongControls";
-import { Cover, Segmented, Slider, Toggle } from "./components/Controls";
+import { Segmented, Slider, Toggle } from "./components/Controls";
 import { IconBattery, IconBluetooth, IconLibrary, IconListen, IconUsb } from "./components/Icons";
 import { linkDot, linkName, linkText, onBluetooth } from "./components/LinkStatus";
-import { ListenCover, LiveLine, SeekBar, TransportButtons } from "./components/Chrome";
-import { feltMode, listenText, listenTitle, startListening } from "./lib/listen";
+import { NowCover, TimeLine, TransportButtons } from "./components/Chrome";
+import { feltMode, listenLine, listenTitle, startListening } from "./lib/listen";
 import { LRMeter } from "./components/Visualizer";
 import { followTheme } from "./lib/theme";
 import "./styles.css";
@@ -20,6 +20,7 @@ import "./styles.css";
 function Panel() {
   const ready = useStore((s) => s.ready);
   const player = useStore((s) => s.player);
+  const other = useStore((s) => s.other);
   const device = useStore((s) => s.device);
   const settings = useStore((s) => s.settings);
   const canListen = useStore((s) => s.canListen);
@@ -32,13 +33,13 @@ function Panel() {
   return (
     <div className="panel-root">
       <div className="panel-now">
-        {live ? <ListenCover /> : <Cover path={t?.cover} />}
+        <NowCover />
         <div style={{ minWidth: 0, flex: 1 }}>
           <div className="faint" style={{ fontSize: 10.5, textTransform: "uppercase", letterSpacing: "0.08em", fontWeight: 600 }}>
             Now feeling
           </div>
-          <div className="np-title">{live ? listenTitle(live) : (t?.title ?? "Nothing playing")}</div>
-          <div className="np-artist">{live ? listenText(live) : (t?.artist ?? " ")}</div>
+          <div className="np-title">{live ? listenTitle(live, other) : (t?.title ?? "Nothing playing")}</div>
+          <div className="np-artist">{live ? listenLine(live, other) : (t?.artist ?? " ")}</div>
         </div>
         <LRMeter width={56} height={22} />
       </div>
@@ -64,7 +65,7 @@ function Panel() {
           </button>
         )}
       </div>
-      {live ? <LiveLine /> : <SeekBar />}
+      <TimeLine />
       <div className="panel-section">
         <Segmented
           id="panel-mode"

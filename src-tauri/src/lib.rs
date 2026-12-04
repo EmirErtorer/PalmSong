@@ -5,6 +5,7 @@
 mod devbridge;
 mod game;
 mod library;
+mod nowplaying;
 mod settings;
 mod tray;
 
@@ -17,7 +18,7 @@ use cpal::traits::{DeviceTrait, HostTrait};
 use engine::device::{DeviceCmd, DeviceStatus, TestRoute};
 use engine::feel::FeelParams;
 use engine::library::Track;
-use engine::listen::ListenSettings;
+use engine::listen::{ListenSettings, ListenState};
 use engine::prepare::PrepareStatus;
 use engine::tap::SoundApp;
 use engine::testsignals::TestSignal;
@@ -27,6 +28,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
 
 use library::Library;
+use nowplaying::{NowPlaying, OtherSong};
 use settings::{Settings, SettingsStore};
 
 pub struct AppState {
@@ -34,12 +36,28 @@ pub struct AppState {
     pub library: Arc<Mutex<Library>>,
     pub settings: Mutex<Settings>,
     store: SettingsStore,
+    now: NowPlaying,
 }
 
 impl AppState {
     pub fn save_settings(&self, s: &Settings) {
         self.store.save(s);
         *self.settings.lock() = s.clone();
+    }
+
+    /// The song that's heard from another app, if it says what it is.
+    fn other(&self) -> Option<OtherSong> {
+        let heard = self.engine.status().listening?.state == ListenState::Hearing;
+        self.now.song(heard)
+    }
+
+    /// Play or pause what's shown: the song from the library, or the other
+    /// app's. Without one of those, stop listening.
+    pub fn toggle(&self) {
+        match self.other() {
+            Some(s) => self.now.tell(if s.playing { "pause" } else { "play" }),
+            None => self.engine.toggle(),
+        }
     }
 
     fn apply_settings(&self, s: &Settings) {
@@ -58,6 +76,8 @@ impl AppState {
 #[serde(rename_all = "camelCase")]
 struct StatusPayload {
     player: PlayerStatus,
+    /// What another app plays, while listening.
+    other: Option<OtherSong>,
     device: DeviceStatus,
 }
 
@@ -69,6 +89,7 @@ struct Bootstrap {
     queue: Vec<Track>,
     queue_index: Option<usize>,
     player: PlayerStatus,
+    other: Option<OtherSong>,
     device: DeviceStatus,
     /// Can this macOS let PalmSong hear other apps?
     can_listen: bool,
@@ -79,6 +100,7 @@ type CmdResult<T> = Result<T, String>;
 fn status_payload(st: &AppState) -> StatusPayload {
     StatusPayload {
         player: st.engine.status(),
+        other: st.other(),
         device: st.engine.device_status(),
     }
 }
@@ -92,6 +114,7 @@ fn bootstrap(st: State<'_, AppState>) -> Bootstrap {
         queue,
         queue_index,
         player: st.engine.status(),
+        other: st.other(),
         device: st.engine.device_status(),
         can_listen: engine::tap::supported(),
     }
@@ -208,12 +231,14 @@ fn play_index(st: State<'_, AppState>, index: usize) {
 }
 
 #[tauri::command(async)]
-fn transport(st: State<'_, AppState>, action: String) {
+fn transport(app: AppHandle, st: State<'_, AppState>, action: String) {
     let e = &st.engine;
     match action.as_str() {
-        "toggle" => e.toggle(),
+        "toggle" => st.toggle(),
+        // The song from the library, also while listening.
         "play" => e.play(),
         "pause" => e.pause(),
+        "next" | "prev" if st.other().is_some() => st.now.tell(&action),
         "next" => e.next(),
         "prev" => e.prev(),
         "stop" => {
@@ -221,6 +246,9 @@ fn transport(st: State<'_, AppState>, action: String) {
             e.player.stop();
         }
         _ => {}
+    }
+    if st.now.on() {
+        let _ = app.emit("status", status_payload(&st));
     }
 }
 
@@ -243,13 +271,16 @@ fn listen_start(app: AppHandle, st: State<'_, AppState>, gs: State<'_, game::Gam
         s.clone()
     };
     let _ = app.emit("settings", saved);
+    let id = listen.app.as_deref().and_then(engine::tap::bundle_id);
     st.engine.listen(listen);
+    st.now.follow(id.as_deref());
     let _ = app.emit("status", status_payload(&st));
 }
 
 #[tauri::command(async)]
 fn listen_stop(app: AppHandle, st: State<'_, AppState>) {
     st.engine.stop_listening();
+    st.now.stop();
     let _ = app.emit("status", status_payload(&st));
 }
 
@@ -265,7 +296,10 @@ fn open_listen_permission() -> CmdResult<()> {
 
 #[tauri::command]
 fn seek(st: State<'_, AppState>, secs: f64) {
-    st.engine.seek(secs);
+    match st.other() {
+        Some(_) => st.now.tell(&format!("seek {secs}")),
+        None => st.engine.seek(secs),
+    }
 }
 
 #[tauri::command]
@@ -588,6 +622,10 @@ fn spawn_emitter(app: AppHandle) {
                 let m = st.engine.meters();
                 let _ = app.emit("meters", m);
                 if tick.is_multiple_of(30) {
+                    // A song from the library also ends the listening.
+                    if st.now.on() && !st.engine.listening() {
+                        st.now.stop();
+                    }
                     let _ = app.emit("status", status_payload(&st));
                 }
                 while let Ok(ev) = events.try_recv() {
@@ -623,6 +661,12 @@ pub fn run() {
                 library: Arc::new(Mutex::new(Library::load(&data, &cache))),
                 settings: Mutex::new(settings.clone()),
                 store,
+                now: NowPlaying::new(cache.join("now"), {
+                    let app = app.handle().clone();
+                    move || {
+                        let _ = app.emit("status", status_payload(&app.state::<AppState>()));
+                    }
+                }),
             };
             state.apply_settings(&settings);
             if settings.hide_dock {
@@ -711,6 +755,7 @@ pub fn run() {
         .run(|app, event| match event {
             tauri::RunEvent::Reopen { .. } => tray::show_main(app),
             tauri::RunEvent::Exit => {
+                app.state::<AppState>().now.stop();
                 // A rumble level stays until the next one comes.
                 let (tx, rx) = crossbeam_channel::bounded(1);
                 app.state::<AppState>().engine.device_cmd(DeviceCmd::Quiet(tx));

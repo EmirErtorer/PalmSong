@@ -10,6 +10,7 @@ import type {
   ListenSettings,
   MeterFrame,
   ModelStatus,
+  OtherSong,
   PlayerStatus,
   PrepareStatus,
   Settings,
@@ -18,9 +19,11 @@ import type {
   Track,
 } from "./types";
 
+type Status = { player: PlayerStatus; other: OtherSong | null; device: DeviceStatus };
+
 export const api = {
   bootstrap: () => invoke<Bootstrap>("bootstrap"),
-  status: () => invoke<{ player: PlayerStatus; device: DeviceStatus }>("get_status"),
+  status: () => invoke<Status>("get_status"),
   libraryAdd: (paths: string[], play = false) => invoke<void>("library_add", { paths, play }),
   libraryRemove: (ids: string[]) => invoke<void>("library_remove", { ids }),
   libraryClear: () => invoke<void>("library_clear"),
@@ -54,8 +57,8 @@ export const api = {
 
 export const on = {
   meters: (f: (m: MeterFrame) => void): Promise<UnlistenFn> => listen<MeterFrame>("meters", (e) => f(e.payload)),
-  status: (f: (s: { player: PlayerStatus; device: DeviceStatus }) => void) =>
-    listen<{ player: PlayerStatus; device: DeviceStatus }>("status", (e) => f(e.payload)),
+  status: (f: (s: Status) => void) =>
+    listen<Status>("status", (e) => f(e.payload)),
   library: (f: (t: Track[]) => void) => listen<Track[]>("library", (e) => f(e.payload)),
   queue: (f: (q: [Track[], number | null]) => void) => listen<[Track[], number | null]>("queue", (e) => f(e.payload)),
   settings: (f: (s: Settings) => void) => listen<Settings>("settings", (e) => f(e.payload)),

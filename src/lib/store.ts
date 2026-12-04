@@ -3,7 +3,7 @@
 // canvas/rAF loops read directly, so 120 Hz updates never re-render React.
 import { useSyncExternalStore } from "react";
 import { api, on } from "./api";
-import type { DeviceStatus, EngineEvent, MeterFrame, ModelStatus, PlayerStatus, PrepareStatus, Settings, Track } from "./types";
+import type { DeviceStatus, EngineEvent, MeterFrame, ModelStatus, OtherSong, PlayerStatus, PrepareStatus, Settings, Track } from "./types";
 
 export interface Toast {
   id: number;
@@ -15,6 +15,8 @@ export interface AppState {
   ready: boolean;
   /** This macOS can let PalmSong hear other apps. */
   canListen: boolean;
+  /** What another app plays, while listening to it. */
+  other: OtherSong | null;
   settings: Settings | null;
   library: Track[];
   queue: Track[];
@@ -42,6 +44,7 @@ export interface AppState {
 let state: AppState = {
   ready: false,
   canListen: false,
+  other: null,
   settings: null,
   library: [],
   queue: [],
@@ -124,6 +127,8 @@ export const songPlaying = (p: PlayerStatus | null | undefined) => p?.state === 
 /** Interpolated playback position for smooth seek bars. */
 export function livePosition(): number {
   const p = state.player;
+  const o = state.other;
+  if (o) return Math.min(o.duration, o.position + (o.playing ? ((performance.now() - state.statusAt) / 1000) * o.rate : 0));
   if (!p) return 0;
   if (!songPlaying(p)) return p.position;
   return Math.min(p.duration, p.position + (performance.now() - state.statusAt) / 1000);
@@ -140,6 +145,7 @@ export async function connect() {
     queue: b.queue,
     queueIndex: b.queueIndex,
     player: b.player,
+    other: b.other,
     device: b.device,
     statusAt: performance.now(),
   });
@@ -147,7 +153,7 @@ export async function connect() {
     meters.raw = m;
     meters.at = performance.now();
   });
-  await on.status(({ player, device }) => setState({ player, device, statusAt: performance.now() }));
+  await on.status(({ player, other, device }) => setState({ player, other, device, statusAt: performance.now() }));
   await on.library((library) => {
     setState({ library });
     loadPrepared();
@@ -203,7 +209,7 @@ export async function connect() {
           delete err[e.path];
           return { songProgress: p, songError: err, prepared: { ...s.prepared, [e.path]: true } };
         });
-        api.status().then(({ player, device }) => setState({ player, device, statusAt: performance.now() }));
+        api.status().then(({ player, other, device }) => setState({ player, other, device, statusAt: performance.now() }));
         break;
       case "songFailed":
         setState((s) => {
@@ -216,7 +222,7 @@ export async function connect() {
         setPrepare(e.status);
         break;
       case "trackChanged":
-        api.status().then(({ player, device }) => setState({ player, device, statusAt: performance.now() }));
+        api.status().then(({ player, other, device }) => setState({ player, other, device, statusAt: performance.now() }));
         break;
     }
   });

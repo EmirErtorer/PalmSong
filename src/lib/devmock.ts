@@ -3,7 +3,7 @@
 // the app: main.tsx only imports it when Tauri is absent in a dev build.
 import { emit } from "@tauri-apps/api/event";
 import { mockConvertFileSrc, mockIPC, mockWindows } from "@tauri-apps/api/mocks";
-import type { ListenSettings, ListenStatus, DeviceStatus, PlayerStatus, PrepareStatus, Settings, Track } from "./types";
+import type { ListenSettings, ListenStatus, DeviceStatus, OtherSong, PlayerStatus, PrepareStatus, Settings, Track } from "./types";
 import { PRESETS } from "./types";
 
 const params = new URLSearchParams(location.search);
@@ -60,6 +60,24 @@ const listenStatus = (state: ListenStatus["state"], app: string | null, hold: bo
 });
 let listening = listenState ? listenStatus(listenState as ListenStatus["state"], listenApp, false) : null;
 if (listenApp) settings.listen = { app: `/Applications/${listenApp}.app`, hold: false };
+// &song adds what the other app plays; &song=stream one without an end.
+const other = (): OtherSong | null =>
+  listening && params.has("song")
+    ? {
+        app: listenApp ?? "Spotify",
+        title: "A Song With Quite a Long Title That Doesn't Fit",
+        artist: "Somebody",
+        album: null,
+        cover: null,
+        duration: params.get("song") === "stream" ? 0 : 258,
+        position,
+        rate: 1,
+        playing,
+        canNext: true,
+        canPrev: params.get("song") !== "stream",
+        canSeek: params.get("song") !== "stream",
+      }
+    : null;
 let playing = true;
 let position = 42;
 const start = performance.now();
@@ -182,9 +200,9 @@ export function installMock() {
       const a = (args ?? {}) as Record<string, unknown>;
       switch (cmd) {
         case "bootstrap":
-          return { settings, library, queue: library.slice(0, 4), queueIndex: 0, player: player(), device, canListen: true };
+          return { settings, library, queue: library.slice(0, 4), queueIndex: 0, player: player(), other: other(), device, canListen: true };
         case "get_status":
-          return { player: player(), device };
+          return { player: player(), other: other(), device };
         case "set_settings":
           settings = a.settings as Settings;
           return null;
@@ -192,7 +210,7 @@ export function installMock() {
           settings = { ...settings, params: a.params as Settings["params"] };
           return null;
         case "transport":
-          if (listening) listening = null;
+          if (listening && !other()) listening = null;
           else if (a.action === "toggle") playing = !playing;
           return null;
         case "sound_apps":
@@ -268,5 +286,5 @@ export function installMock() {
       position,
     });
   }, 1000 / 60);
-  setInterval(() => emit("status", { player: player(), device }), 250);
+  setInterval(() => emit("status", { player: player(), other: other(), device }), 250);
 }

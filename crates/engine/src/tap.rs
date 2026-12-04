@@ -596,6 +596,12 @@ pub fn pickable_apps() -> Vec<SoundApp> {
     apps
 }
 
+/// The app's identifier, like `com.spotify.client`.
+pub fn bundle_id(app: &Path) -> Option<String> {
+    let b = NSBundle::bundleWithPath(&NSString::from_str(&app.to_string_lossy()))?;
+    Some(b.bundleIdentifier()?.to_string())
+}
+
 /// Does this app have no icon in the Dock?
 fn in_background(app: &Path) -> bool {
     let Some(b) = NSBundle::bundleWithPath(&NSString::from_str(&app.to_string_lossy())) else {

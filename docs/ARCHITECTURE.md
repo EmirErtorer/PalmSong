@@ -134,6 +134,12 @@ Focus routes one layer to both hands (Voice, Bass or Drums) for learning.
 
 `live.rs` finds kicks, snares and hats and the loudness from the past only, with the features of the song analysis. A hit is known about 15 ms after it happens. The song that was on is parked in the feeder and comes back paused.
 
+### Which song it is
+
+`src-tauri/src/nowplaying.rs` gets the title, cover and position from macOS, and sends play, pause, next, previous and seek back. macOS tells them only to programs that come with it, so a small library (`src-tauri/native/nowplaying.m`, built by `build.rs`, shipped in the app's Frameworks folder) runs inside `/usr/bin/perl` while PalmSong listens. They talk over its input and output, one line each. The library ends when its input does, so it can't outlive the app. The cover is a file in the app's cache folder that's deleted with the song.
+
+Without the library, or on a macOS where it no longer works, the bar says what it's listening to, and there's only a stop button.
+
 ## Game
 
 - `game::generate` turns the analysis into a chart per difficulty:

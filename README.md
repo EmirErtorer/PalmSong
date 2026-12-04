@@ -8,7 +8,7 @@ The goal is a music experience that Deaf and hard-of-hearing people can feel: th
 - **Subwoofer** (default): the bass of whatever you play, tuned for the actuators. It uses a steep crossover, moves sub-bass up an octave into the range the coils feel best, keeps kicks punchy, and evens out loudness from song to song. There are six live controls and four presets (Punchy, Deep, Rumble, Clean).
 - **Beat**: designed hits for every kick, snare and hi-hat the analysis finds, panned left and right.
 - **Hybrid**: a soft bass bed with beat hits on top.
-- **Any sound on your Mac**: feel Spotify, Apple Music, YouTube or a film while it plays, in Subwoofer, Beat or Hybrid. See [below](#any-sound-on-your-mac).
+- **Any sound on your Mac**: feel Spotify, Apple Music, YouTube or a film while it plays, in Subwoofer, Beat or Hybrid. The bar shows its title and cover, and the buttons control it. See [below](#any-sound-on-your-mac).
 - **Triggers and lightbar**: a resistance pulse on downbeats, tension that builds before drops, and colour that follows the music's energy with flashes on beats.
 - **Menu-bar panel**: mode, intensity, preset, triggers, transport and controller status, without opening the window.
 - **Play along**: a rhythm game generated from your own songs. Kicks go to L2/R2 and other hits to the face buttons, with four difficulties. Hits are judged against the audio clock, and you feel them as clicks.
@@ -56,13 +56,14 @@ Pairing with the Mac makes the controller forget the PS5. To go back, plug it in
 
 1. In PalmSong, click the round wave button (the last one in the bar at the bottom). The panel on the right now says **Listening to**.
 2. The first time, macOS asks whether PalmSong may record the sound of other apps. Click **Allow**. The sound is only turned into haptics; nothing is saved or sent.
-3. Play something in any app. The bar at the bottom says **Following along live**.
+3. Play something in any app. The bar at the bottom shows the song, its cover and the app. Play, pause, next, previous and the timeline control that app.
 4. To follow one app only, click its name under **Listening to**. An app shows up there once it has opened its sound.
-5. Click the stop button to go back to your songs.
+5. Click the wave button again to go back to your songs.
 
 If it says **No sound gets through**, click **Open System Settings**, go to **System Audio Recording** and turn on PalmSong.
 
 - Song mode needs the whole song ahead of time, so it only works with files from your library. Meanwhile you feel Hybrid. The trigger effects also need a file.
+- A few apps, like most games, don't tell macOS what they play. Then the bar says **Following along live** and only has a stop button.
 - The volume is the one you set in the other app.
 - **Over Bluetooth** you feel the sound about a tenth of a second after you hear it. **Hold the sound back** fixes that: PalmSong mutes the other app and plays its sound 0.16 seconds later, together with the haptics. Good for music. In a video the picture then runs ahead of the sound.
 

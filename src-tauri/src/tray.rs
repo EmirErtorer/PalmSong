@@ -58,10 +58,12 @@ pub fn build(app: &AppHandle) -> tauri::Result<TrayIcon> {
         .on_menu_event(|app, ev| match ev.id().as_ref() {
             "open" => show_main(app),
             "toggle" => {
-                if let Some(st) = app.try_state::<crate::AppState>() {
-                    let engine = st.engine.clone();
-                    std::thread::spawn(move || engine.toggle());
-                }
+                let app = app.clone();
+                std::thread::spawn(move || {
+                    if let Some(st) = app.try_state::<crate::AppState>() {
+                        st.toggle();
+                    }
+                });
             }
             "quit" => app.exit(0),
             _ => {}

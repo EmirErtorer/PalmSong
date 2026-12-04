@@ -1,7 +1,7 @@
 // Playing along with other apps: what to say about it, and starting it.
 import { api } from "./api";
 import { getState, setState, toast, type AppState } from "./store";
-import type { FeelMode, ListenSettings, ListenStatus } from "./types";
+import type { FeelMode, ListenSettings, ListenStatus, OtherSong } from "./types";
 
 /** Start listening, or change what's listened to. Without a choice, the one
  * from last time. */
@@ -13,9 +13,14 @@ export function startListening(patch: Partial<ListenSettings> = {}) {
   api.listenStart(listen).catch((e) => toast(`Couldn't listen: ${e}`, "error"));
 }
 
-export const listenTitle = (l: ListenStatus) => l.app ?? "Any sound on this Mac";
+export const listenTitle = (l: ListenStatus, o: OtherSong | null) => o?.title ?? l.app ?? "Any sound on this Mac";
 
-export function listenText(l: ListenStatus): string {
+/** Under the title: who it's by, unless there's something to say. */
+export const listenLine = (l: ListenStatus, o: OtherSong | null) =>
+  o && l.state !== "deaf" && l.state !== "failed" ? [o.artist, o.app].filter(Boolean).join(" · ") : listenText(l, o);
+
+export function listenText(l: ListenStatus, o: OtherSong | null): string {
+  if (l.state === "quiet" && o) return o.playing ? `Silent right now in ${o.app}` : `Paused in ${o.app}`;
   switch (l.state) {
     case "starting":
       return "Starting…";

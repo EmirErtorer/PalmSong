@@ -173,6 +173,25 @@ export interface ListenStatus {
   late_ms: number;
 }
 
+/** What another app plays, when it says so. */
+export interface OtherSong {
+  app: string;
+  title: string;
+  artist: string | null;
+  album: string | null;
+  /** An image file that's gone when the song is. */
+  cover: string | null;
+  /** 0 for something without an end. */
+  duration: number;
+  position: number;
+  /** Song seconds per second. */
+  rate: number;
+  playing: boolean;
+  canNext: boolean;
+  canPrev: boolean;
+  canSeek: boolean;
+}
+
 /** An app whose sound can be picked. */
 export interface SoundApp {
   name: string;
@@ -254,6 +273,7 @@ export interface Bootstrap {
   queue: Track[];
   queueIndex: number | null;
   player: PlayerStatus;
+  other: OtherSong | null;
   device: DeviceStatus;
   /** Can this macOS let PalmSong hear other apps? */
   canListen: boolean;

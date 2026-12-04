@@ -2101,6 +2101,11 @@ kbd {
   color: var(--accent);
 }
 
+.icon-btn:disabled {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
 .cover.listen-cover {
   color: var(--accent);
 }

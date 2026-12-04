@@ -53,6 +53,7 @@ function Trouble() {
 
 export function ListenCard() {
   const l = useStore((s) => s.player?.listening);
+  const other = useStore((s) => s.other);
   const choice = useStore((s) => s.settings?.listen);
   const bluetooth = useStore((s) => onBluetooth(s.device));
   const songMode = useStore((s) => s.settings?.params.mode === "song");
@@ -75,7 +76,7 @@ export function ListenCard() {
           <Choice key={a.path} name={a.name} note={a.playing ? "playing" : undefined} on={a.path === app} onPick={() => startListening({ app: a.path })} />
         ))}
       </div>
-      {l.state !== "deaf" && l.state !== "failed" && <div className="listen-state faint">{listenText(l)}</div>}
+      {l.state !== "deaf" && l.state !== "failed" && <div className="listen-state faint">{listenText(l, other)}</div>}
       <Trouble />
       {songMode && <div className="listen-state faint">Song mode needs a song from your library, so this feels like Hybrid.</div>}
       {(bluetooth || l.hold) && (

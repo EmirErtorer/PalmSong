@@ -7,7 +7,7 @@
 ![Apple silicon](https://img.shields.io/badge/Apple%20silicon-ff3d7f?style=for-the-badge)
 ![DualSense](https://img.shields.io/badge/DualSense-USB%20%26%20Bluetooth-ff3d7f?style=for-the-badge&logo=playstation&logoColor=white)
 
-<!-- ANIMATION: hero. Song mode playing: zoom into the controller as the grips pulse, then over to the lanes. -->
+<img src="assets/readme/hero.gif" width="100%" alt="PalmSong playing a song: the controller's grips light up where you feel it, then the Play along game.">
 
 PalmSong turns music into vibration on a DualSense controller, on your Mac. It's made first for Deaf and hard-of-hearing people: you feel the singer's melody in one hand, the bass in the other, and the drums in both. Everything runs on your Mac, and nothing is uploaded.
 
@@ -15,12 +15,12 @@ PalmSong turns music into vibration on a DualSense controller, on your Mac. It's
 
 <table>
 <tr>
-<td width="50%"><!-- ANIMATION: song --><b>Song</b><br>The song is split into voice, bass, drums and the rest. The voice's melody rises and falls in one hand.</td>
-<td width="50%"><!-- ANIMATION: subwoofer --><b>Subwoofer</b><br>The bass of anything you play, tuned for the controller, with four presets. <b>Beat</b> and <b>Hybrid</b> add a tap for every drum hit.</td>
+<td width="50%"><img src="assets/readme/song.gif" width="100%" alt="Song mode: voice, instruments, bass and drums lanes under the controller"><br><b>Song</b><br>The song is split into voice, bass, drums and the rest. The voice's melody rises and falls in one hand.</td>
+<td width="50%"><img src="assets/readme/subwoofer.gif" width="100%" alt="Subwoofer mode: sub, bass and kick lanes under the controller"><br><b>Subwoofer</b><br>The bass of anything you play, tuned for the controller, with four presets. <b>Beat</b> and <b>Hybrid</b> add a tap for every drum hit.</td>
 </tr>
 <tr>
-<td><!-- ANIMATION: any-sound --><b>Any sound on your Mac</b><br>Spotify, Apple Music, YouTube or a film, felt while it plays. The bar shows what's playing and controls it.</td>
-<td><!-- ANIMATION: play-along --><b>Play along</b><br>A rhythm game made from your own songs, with four buttons. Every note is really in the song.</td>
+<td><img src="assets/readme/any-sound.gif" width="100%" alt="Listening to the Music app, felt in Subwoofer mode"><br><b>Any sound on your Mac</b><br>Spotify, Apple Music, YouTube or a film, felt while it plays. The bar shows what's playing and controls it.</td>
+<td><img src="assets/readme/play-along.gif" width="100%" alt="Play along: notes coming down four lanes"><br><b>Play along</b><br>A rhythm game made from your own songs, with four buttons. Every note is really in the song.</td>
 </tr>
 </table>
 
@@ -112,6 +112,7 @@ Rust, Node and pnpm, then `pnpm install` and `pnpm tauri build`. [docs/DEVELOPIN
 
 - Song mode uses [Spleeter](https://github.com/deezer/spleeter) by Deezer (MIT), in the ONNX form made by [Best-Practice](https://huggingface.co/Best-Practice/spleeter-4stems-onnx) (Apache-2.0). It's downloaded on first use, not bundled.
 - The 3D controller is based on "[Playstation 5 Dualsense](https://sketchfab.com/3d-models/playstation-5-dualsense-878c1f882808477ab81c2fe86d5a3936)" by [AHarmlessPotato](https://sketchfab.com/AHarmlessPotato) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). [The changes made](public/models/CREDITS.md).
+- The music in the clips above is from [The Beautiful Machine](https://freemusicarchive.org/music/Josh_Woodward/The_Beautiful_Machine) by [Josh Woodward](https://joshwoodward.com) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
 - The title is set in [Fraunces](https://fonts.google.com/specimen/Fraunces) (SIL OFL 1.1).
 
 ## Licence

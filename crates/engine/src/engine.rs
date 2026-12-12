@@ -261,6 +261,9 @@ pub struct Engine {
     song_autoplay: Mutex<Option<PathBuf>>,
     /// Folder holding the stem separation model.
     pub models_dir: PathBuf,
+    /// The model that splits songs for Song mode.
+    #[cfg(feature = "stems")]
+    separation: Mutex<crate::song::models::Model>,
 }
 
 impl Engine {
@@ -298,6 +301,8 @@ impl Engine {
             models_dir: crate::song::models::default_dir(),
             #[cfg(not(feature = "stems"))]
             models_dir: PathBuf::new(),
+            #[cfg(feature = "stems")]
+            separation: Mutex::new(Default::default()),
         });
         Engine::spawn_analysis_worker(&engine);
         Engine::spawn_song_loader(&engine);
@@ -394,7 +399,7 @@ impl Engine {
                         if eng.song_for(&path).is_some() || missing.contains(&path) {
                             continue;
                         }
-                        let stored = eng.file_keys.key(&path).ok().and_then(|k| eng.song_cache.load(&k));
+                        let stored = eng.song_key(&path).ok().and_then(|k| eng.song_cache.load(&k));
                         match stored {
                             Some(m) => eng.song_arrived(&path, m, true),
                             // Build it (or say what's wrong with it).
@@ -468,10 +473,20 @@ impl Engine {
 
     fn build_job(&self, job: Job) {
         let path = job.path.clone();
+        #[cfg(feature = "stems")]
+        let model = self.separation();
         // A panic on one odd file must not end preparing for good.
         let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.build_song(&job)))
             .unwrap_or_else(|_| Err(anyhow::anyhow!("something in this file can't be handled")));
         let finish = |o| self.song_jobs.plan.lock().finish(o);
+        #[cfg(feature = "stems")]
+        if model != self.separation() && res.is_ok() {
+            // Built with the model that was chosen before: it's kept on
+            // disk for that model, and this song is wanted with the new one.
+            finish(Outcome::Ready { pace: None });
+            self.prepare_song();
+            return;
+        }
         match res {
             Ok(built) => {
                 let pace = built
@@ -483,7 +498,7 @@ impl Engine {
                 if wanted || self.current_path().as_deref() == Some(path.as_path()) {
                     let cached = built.is_none();
                     let map = built.or_else(|| {
-                        let key = self.file_keys.key(&path).ok()?;
+                        let key = self.song_key(&path).ok()?;
                         self.song_cache.load(&key)
                     });
                     if let Some(m) = map {
@@ -526,24 +541,26 @@ impl Engine {
     /// Build a song's map and store it. None: it was stored already.
     fn build_song(&self, job: &Job) -> anyhow::Result<Option<SongMap>> {
         let path = &job.path;
-        let key = self.file_keys.key(path)?;
+        let key = self.song_key(path)?;
         if self.song_cache.has(&key) && (job.background || self.song_cache.load(&key).is_some()) {
             return Ok(None);
         }
         #[cfg(feature = "stems")]
         {
-            use crate::song::models::{HTDEMUCS, installed};
             use crate::song::stems::{Backend, Separator};
-            let model = installed(&self.models_dir, &HTDEMUCS).ok_or(NoModel)?;
+            let model = self.separation();
+            if !model.installed(&self.models_dir) {
+                return Err(NoModel.into());
+            }
             let mut sep = if job.background {
-                Separator::load_background(&model, Backend::Cpu)?
+                Separator::load_background(&self.models_dir, model, Backend::Cpu)?
             } else {
-                Separator::load(&model, Backend::Cpu)?
+                Separator::load(&self.models_dir, model, Backend::Cpu)?
             };
             sep.cancel = Some(job.cancel.clone());
             let mut last = -1.0f32;
             let m = crate::song::build(path, &mut sep, |stage, p| {
-                let p = crate::prepare::overall(stage, p);
+                let p = crate::prepare::overall(stage, p, model.split_share());
                 if p - last >= 0.01 || p >= 1.0 {
                     last = p;
                     let _ = self.events.send(EngineEvent::SongProgress {
@@ -621,7 +638,11 @@ impl Engine {
     pub fn prepared(&self, paths: &[PathBuf]) -> Vec<PathBuf> {
         paths
             .iter()
-            .filter(|p| self.file_keys.known(p).is_some_and(|k| self.song_cache.has(&k)))
+            .filter(|p| {
+                self.file_keys
+                    .known(p)
+                    .is_some_and(|k| self.song_cache.has(&format!("{k}{}", self.key_suffix())))
+            })
             .cloned()
             .collect()
     }
@@ -652,10 +673,46 @@ impl Engine {
         #[cfg(feature = "stems")]
         {
             // Without the model nothing will be built: don't hold.
-            crate::song::models::installed(&self.models_dir, &crate::song::models::HTDEMUCS).is_some()
+            self.separation().installed(&self.models_dir)
         }
         #[cfg(not(feature = "stems"))]
         false
+    }
+
+    /// The model that splits songs for Song mode.
+    #[cfg(feature = "stems")]
+    pub fn separation(&self) -> crate::song::models::Model {
+        *self.separation.lock()
+    }
+
+    /// Split songs with another model from now on. Each model keeps its own
+    /// prepared songs, so switching back finds them again.
+    #[cfg(feature = "stems")]
+    pub fn set_separation(&self, model: crate::song::models::Model) {
+        {
+            let mut cur = self.separation.lock();
+            if *cur == model {
+                return;
+            }
+            *cur = model;
+        }
+        self.song_jobs.plan.lock().model_changed();
+        self.songs.lock().clear();
+        self.player.set_song(None);
+        self.prepare_song();
+        self.send_prepare_status();
+    }
+
+    fn key_suffix(&self) -> &'static str {
+        #[cfg(feature = "stems")]
+        return self.separation().key_suffix();
+        #[cfg(not(feature = "stems"))]
+        ""
+    }
+
+    /// A file's key in the song cache, for the model in use.
+    fn song_key(&self, path: &Path) -> std::io::Result<String> {
+        Ok(format!("{}{}", self.file_keys.key(path)?, self.key_suffix()))
     }
 
     pub fn song_for(&self, path: &Path) -> Option<Arc<SongMap>> {
@@ -665,7 +722,7 @@ impl Engine {
     /// The parts of a song for a game, prepared first if needed. None if
     /// `stop` is set meanwhile.
     pub(crate) fn parts_of(&self, path: &Path, stop: &AtomicBool) -> anyhow::Result<Option<(Arc<SongMap>, Arc<Analysis>)>> {
-        let key = self.file_keys.key(path)?;
+        let key = self.song_key(path)?;
         let stored = || {
             let m = Arc::new(self.song_cache.load(&key)?);
             self.songs.lock().insert(path.to_path_buf(), (m.clone(), true));
@@ -674,7 +731,9 @@ impl Engine {
         let mut map = self.song_for(path).or_else(stored);
         if map.is_none() {
             #[cfg(feature = "stems")]
-            crate::song::models::installed(&self.models_dir, &crate::song::models::HTDEMUCS).ok_or(NoModel)?;
+            if !self.separation().installed(&self.models_dir) {
+                return Err(NoModel.into());
+            }
             self.song_jobs.plan.lock().want(&[path.to_path_buf()], path);
             self.song_jobs.cv.notify_one();
             while self.song_jobs.plan.lock().building(path) {

@@ -5,7 +5,9 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use anyhow::{Context, Result};
-use engine::song::models::{self, HTDEMUCS};
+use std::sync::OnceLock;
+
+use engine::song::models::{self, Model};
 use engine::song::stems::{self, Backend, Separator};
 use engine::song::{SongCache, SongMap, melody};
 
@@ -13,66 +15,93 @@ pub fn backend(name: &str) -> Backend {
     if name == "cpu" { Backend::Cpu } else { Backend::CoreMl }
 }
 
-/// Path of the separation model, downloading it if needed.
-pub fn model_path() -> Result<PathBuf> {
+static MODEL: OnceLock<Model> = OnceLock::new();
+
+/// The `--model` option.
+pub fn choose_model(name: &str) -> Result<()> {
+    let m = match name {
+        "spleeter" => Model::Spleeter,
+        "htdemucs" => Model::HtDemucs,
+        _ => anyhow::bail!("unknown model {name:?}: use spleeter or htdemucs"),
+    };
+    MODEL.set(m).ok();
+    Ok(())
+}
+
+pub fn chosen() -> Model {
+    *MODEL.get().unwrap_or(&Model::Spleeter)
+}
+
+/// The models folder with the chosen model in it, downloading it if needed.
+pub fn model_dir() -> Result<PathBuf> {
     let dir = models::default_dir();
-    if let Some(p) = models::installed(&dir, &HTDEMUCS) {
-        return Ok(p);
+    let m = chosen();
+    if m.installed(&dir) {
+        return Ok(dir);
     }
     println!(
-        "{}\n  downloading {} ({:.0} MB) to {}",
-        HTDEMUCS.description,
-        HTDEMUCS.file,
-        HTDEMUCS.size as f64 / 1e6,
+        "{}\n  downloading {} file(s), {:.0} MB, to {}",
+        m.files()[0].description,
+        m.files().len(),
+        m.size() as f64 / 1e6,
         dir.display()
     );
     let mut last = 0u64;
-    let p = models::ensure(&dir, &HTDEMUCS, |got, total| {
+    m.ensure(&dir, |got, total| {
         if got - last > 8 << 20 || got == total {
             last = got;
             println!("  {:5.1}%  {:.0} MB", got as f64 / total as f64 * 100.0, got as f64 / 1e6);
         }
     })?;
-    println!("  verified (sha256 {})", HTDEMUCS.sha256);
-    Ok(p)
+    println!("  verified (sha256)");
+    Ok(dir)
 }
 
 pub fn model(action: &str) -> Result<()> {
     let dir = models::default_dir();
+    let m = chosen();
     match action {
         "fetch" => {
-            let p = model_path()?;
-            println!("model ready: {}", p.display());
+            let p = model_dir()?;
+            println!("model ready: {} in {}", m.name(), p.display());
         }
         "verify" => {
-            let p = models::installed(&dir, &HTDEMUCS).context("model not downloaded yet")?;
-            let t = Instant::now();
-            let h = models::sha256_file(&p)?;
-            println!(
-                "{}: {} ({:.1} s)",
-                p.display(),
-                if h == HTDEMUCS.sha256 { "checksum OK" } else { "CHECKSUM WRONG" },
-                t.elapsed().as_secs_f32()
-            );
+            for f in m.files() {
+                let p = models::installed(&dir, f).context("model not downloaded yet")?;
+                let t = Instant::now();
+                let h = models::sha256_file(&p)?;
+                println!(
+                    "{}: {} ({:.1} s)",
+                    p.display(),
+                    if h == f.sha256 { "checksum OK" } else { "CHECKSUM WRONG" },
+                    t.elapsed().as_secs_f32()
+                );
+            }
         }
-        _ => match models::installed(&dir, &HTDEMUCS) {
-            Some(p) => println!("installed: {}", p.display()),
-            None => println!(
-                "not downloaded: {} ({:.0} MB). Run `doctor model fetch`.",
-                HTDEMUCS.file,
-                HTDEMUCS.size as f64 / 1e6
-            ),
-        },
+        _ => {
+            for m in Model::ALL {
+                if m.installed(&dir) {
+                    println!("{}: installed in {}", m.name(), dir.display());
+                } else {
+                    println!(
+                        "{}: not downloaded ({:.0} MB). Run `doctor --model {} model fetch`.",
+                        m.name(),
+                        m.size() as f64 / 1e6,
+                        if m == Model::Spleeter { "spleeter" } else { "htdemucs" }
+                    );
+                }
+            }
+        }
     }
     Ok(())
 }
 
 /// Separate (part of) a file and write the four stems as WAV files.
 pub fn stems_cmd(path: &Path, out: &Path, start: f64, secs: f64, backend_name: &str) -> Result<()> {
-    let model = model_path()?;
+    let dir = model_dir()?;
     let t = Instant::now();
-    let mut sep = Separator::load(&model, backend(backend_name))?;
-    println!("model loaded on {:?} in {:.1} s", sep.backend, t.elapsed().as_secs_f32());
+    let mut sep = Separator::load(&dir, chosen(), backend(backend_name))?;
+    println!("{} loaded on {:?} in {:.1} s", chosen().name(), sep.backend, t.elapsed().as_secs_f32());
     let mut mix = engine::song::decode_planar(path, stems::RATE)?;
     let a = ((start * stems::RATE as f64) as usize).min(mix[0].len());
     let b = if secs > 0.0 {
@@ -122,12 +151,12 @@ pub fn stems_cmd(path: &Path, out: &Path, start: f64, secs: f64, backend_name: &
 /// Song map for a file: from the cache, or built now.
 pub fn song_map(path: &Path, backend_name: &str, rebuild: bool) -> Result<SongMap> {
     let cache = SongCache::new(cache_dir());
-    let key = engine::cache::file_key(path)?;
+    let key = format!("{}{}", engine::cache::file_key(path)?, chosen().key_suffix());
     if !rebuild && let Some(m) = cache.load(&key) {
         return Ok(m);
     }
-    let model = model_path()?;
-    let mut sep = Separator::load(&model, backend(backend_name))?;
+    let dir = model_dir()?;
+    let mut sep = Separator::load(&dir, chosen(), backend(backend_name))?;
     let mut last = String::new();
     let m = engine::song::build(path, &mut sep, |stage, p| {
         let line = format!("  {stage} {:3.0}%", p * 100.0);

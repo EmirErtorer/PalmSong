@@ -130,7 +130,7 @@ cargo run -p doctor --release -- report
 | `game <path>` | runs a short game session without the UI |
 | `listen apps`, `listen levels` | which apps have sound open, and the levels PalmSong gets from them (`--app Spotify` for one) |
 | `listen hits <paths>` | how well live hits match the real drums of songs that are ready for Song mode |
-| `model fetch` | downloads and checks the stem separation model (166 MB, needed for Song mode) |
+| `model fetch` | downloads and checks the stem separation model (Spleeter, 157 MB, needed for Song mode). Add `--model htdemucs` for HT-Demucs (166 MB); `--model` works the same way for `stems`, `song` and `model status` |
 | `stems <path>` | splits a file into drums, bass, other and vocals WAVs (`--start`, `--secs`, `--out`) |
 | `song <path>` | builds the song map, prints the melody as text, and with `--export <folder>` writes haptic renders and a chart |
 | `melody <path>` | tracks the melody of a file (for example a vocal stem) and writes it as CSV |
@@ -161,13 +161,15 @@ cargo bench -p engine
 
 Song is the first mode on the Feel page, and the default for new installs.
 
-1. **One-time download.** The first time, the Song panel on the right offers **Download (166 MB)**. The model is HT-Demucs (Meta's Demucs v4) exported to ONNX by StemSplit, downloaded from a pinned revision and checked against its SHA-256. It runs on your Mac; nothing is uploaded. The export is published under MIT; check the licence of the original weights before shipping the app publicly (see [decisions](docs/DECISIONS.md)). Without the app, the same download is:
+1. **One-time download.** The first time, the Song panel on the right offers **Download (157 MB)**. The model is Deezer's Spleeter (4 stems), exported to ONNX by Best-Practice, downloaded from a pinned revision and checked against its SHA-256. It runs on your Mac; nothing is uploaded. Without the app, the same download is:
    ```bash
    cargo run -p doctor --release -- model fetch
    ```
    It ends with `model ready:` and the path (`~/Library/Application Support/dev.emir.palmsong/models/`).
+
+   **Splitting songs**, at the bottom of the Song panel, can switch to HT-Demucs (Meta's Demucs v4, 166 MB, its own download). It separates more cleanly but is about 6 times slower, and its licence doesn't allow sharing PalmSong with it, so it's for testing on your own Mac. Songs prepared with one model stay prepared when you switch back. [docs/SPLEETER-VS-DEMUCS.md](docs/SPLEETER-VS-DEMUCS.md) compares the two.
 2. **Pick a song.** Click the song in the now-playing bar, or press **⌘K** anywhere, to open the song picker. Search, then click a song or press Return. When nothing is playing, the Feel page lists songs to pick too.
-3. **The first play of each song prepares it:** the app separates the stems, tracks the voice and the instruments, finds the drum hits, and caches the result (the "song map"). The panel shows the progress. It takes about a third of the song's length on an M3 (70 s for a 4-minute song). Until it's ready, Song feels like Hybrid. After that it loads instantly, and switching songs cancels the preparation of the one you left.
+3. **The first play of each song prepares it:** the app separates the stems, tracks the voice and the instruments, finds the drum hits, and caches the result (the "song map"). The panel shows the progress. It takes about 11 s for a 4-minute song on an M3 (about 70 s with HT-Demucs). Until it's ready, Song feels like Hybrid. After that it loads instantly, and switching songs cancels the preparation of the one you left.
 4. **Controls:** Focus (feel one layer alone, in both hands), Simple or Rich, the melody hand, the level of each layer, and how closely the melody follows the voice. Labels under the controller drawing say what each hand carries.
 
 **To skip the wait, prepare songs ahead of time:** in the Library, press **Prepare all**. It works through the list in the background while you play music or do something else.
@@ -234,5 +236,7 @@ pnpm tauri build --target universal-apple-darwin
 ## License
 
 MIT. See [LICENSE](LICENSE). This project isn't affiliated with or endorsed by Sony; "DualSense" is used only to say which controller it works with.
+
+Song mode splits songs with [Spleeter](https://github.com/deezer/spleeter) by Deezer (code and trained models under MIT), in the ONNX form made by [Best-Practice](https://huggingface.co/Best-Practice/spleeter-4stems-onnx) (Apache-2.0). The model is downloaded on first use, not bundled.
 
 The 3D controller on the Feel page is based on "[Playstation 5 Dualsense](https://sketchfab.com/3d-models/playstation-5-dualsense-878c1f882808477ab81c2fe86d5a3936)" by [AHarmlessPotato](https://sketchfab.com/AHarmlessPotato), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [public/models/CREDITS.md](public/models/CREDITS.md) for the changes made.

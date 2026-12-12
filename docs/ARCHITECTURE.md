@@ -28,8 +28,9 @@ The Rust side owns audio, haptics, timing and input. The UI never sits in a timi
  controller thread: HID hot-plug, haptics enable every 1 s, rumble fallback, lights/triggers at 60 Hz,
                     input reports timestamped on arrival → game session
  analysis worker:   decode → 48 kHz → features → onsets/beats/sections, cached by file hash
- song-map worker:   (Song mode only) decode → 44.1 kHz → HT-Demucs stems → melody, drum hits, low-rate
-                    bass stem, stem activity; cached by file hash; current and next track only
+ song-map worker:   (Song mode only) decode → 44.1 kHz → stems (Spleeter or HT-Demucs) → melody, drum
+                    hits, low-rate bass stem, stem activity; cached by file hash + model; current and
+                    next track only
  listen thread:     (other apps' sound) keeps a Core Audio process tap on what was picked and starts a
                     new one when the output device or the app's processes change
  tap callback:      Core Audio's thread: passes the captured sound on and, in direct mode, publishes MusicClock
@@ -92,14 +93,16 @@ The result is about 300 KB per song, cached with postcard under the app cache di
 
 `engine::song` builds a song map per file, offline, once:
 
-- `stems::Separator` runs HT-Demucs (ONNX Runtime through the `ort` crate, CPU) on 7.8 s windows of 44.1 kHz stereo with a quarter overlap and linear cross-fades, after normalising the whole song by its mono mean and deviation as the Demucs command line does. `separate_streaming` hands finished samples to a sink in order, so memory stays at one window whatever the song's length.
+- `stems::Separator` runs the model chosen in Settings (`models::Model`, saved as `separation`): Spleeter (the default) or HT-Demucs, both through ONNX Runtime (the `ort` crate, CPU). Both stream finished samples to the same sink, in the order drums, bass, other, vocals.
+- Spleeter (`song::spleeter`) is four U-Nets, one per stem, that see magnitude spectrograms. The STFT is in Rust (rustfft): 4096-sample periodic Hann frames, 1024 hop, 3072 samples of padding at the front, splits of 512 frames, the networks seeing the lowest 1536 bins (16 kHz). Each stem's mask is its estimate squared over the sum of all four squared (a Wiener-style ratio, so the stems add up to the song), extended above 16 kHz with its mean, applied to the song's complex spectrum and turned back with a weighted overlap-add. Non-finite network output counts as silence.
+- HT-Demucs runs on 7.8 s windows of 44.1 kHz stereo with a quarter overlap and linear cross-fades, after normalising the whole song by its mono mean and deviation as the Demucs command line does. For either model, `separate_streaming` hands finished samples to a sink in order, so memory stays at one window whatever the song's length.
 - The sink keeps:
   - the vocal stem (mono, 44.1 kHz) for the melody;
   - the bass stem resampled to 2 kHz mono, stored as i16 (about 1 MB for 4 minutes);
   - the drum stem resampled to 48 kHz and fed to the existing `Analyzer`, whose onsets become the song's drum hits, then gated by the drum stem's activity so bleed doesn't count;
   - per-stem RMS at 100 Hz, stored as 0..255 activity.
 - `melody::track` is pYIN: YIN difference function by FFT on 2048-sample frames every 10 ms, Beta(2, 18) threshold prior with Boltzmann trough weights, then Viterbi over 20-cent bins × voiced/unvoiced with triangular pitch transitions and a 1% voicing switch. The vocal stem's level gates voicing. The result is cleaned (runs under 50 ms dropped, 5-frame median), then split into notes at voicing gaps, held pitch changes (> 0.7 semitone for 40 ms) and re-attacks (level dips). Short notes merge into their closest neighbour, and legato neighbours under half a semitone apart join.
-- `SongCache` stores the map with postcard next to the analysis cache, keyed by the file hash plus `SONG_VERSION`.
+- `SongCache` stores the map with postcard next to the analysis cache, keyed by the file hash plus `SONG_VERSION`; Spleeter maps add `-spleeter` to the key, so switching models keeps both sets.
 
 `FeelEngine` in Song mode (when the map is there; otherwise it plays like Hybrid):
 

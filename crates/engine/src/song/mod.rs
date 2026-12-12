@@ -12,6 +12,8 @@ pub mod melody;
 #[cfg(feature = "stems")]
 pub mod models;
 #[cfg(feature = "stems")]
+pub mod spleeter;
+#[cfg(feature = "stems")]
 pub mod stems;
 
 use std::fs;

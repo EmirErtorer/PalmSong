@@ -266,7 +266,14 @@ export function installMock() {
           position = a.secs as number;
           return null;
         case "model_status":
-          return { installed: true, sizeMb: 166, downloading: false, progress: 1, error: null };
+          return {
+            model: settings.separation ?? "spleeter",
+            installed: true,
+            sizeMb: settings.separation === "htdemucs" ? 166 : 157,
+            downloading: false,
+            progress: 1,
+            error: null,
+          };
         case "prepared":
           return { ready, status: prepare };
         case "prepare_all":

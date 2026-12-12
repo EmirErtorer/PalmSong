@@ -97,7 +97,11 @@ export interface Settings {
   /** Sync per sound output, by its id. Only the app changes these two. */
   outputs: Record<string, OutputSync>;
   output: string;
+  /** The model that splits songs for Song mode. */
+  separation?: SeparationModel;
 }
+
+export type SeparationModel = "spleeter" | "htdemucs";
 
 export type Repeat = "off" | "all" | "one";
 
@@ -139,6 +143,7 @@ export interface Track {
 
 /** The stem separation model Song mode needs. */
 export interface ModelStatus {
+  model: SeparationModel;
   installed: boolean;
   sizeMb: number;
   downloading: boolean;

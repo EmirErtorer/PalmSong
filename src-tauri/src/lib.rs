@@ -25,6 +25,7 @@ use engine::feel::{FeelMode, FeelParams};
 use engine::library::Track;
 use engine::listen::{ListenSettings, ListenState};
 use engine::prepare::PrepareStatus;
+use engine::song::models::Model;
 use engine::tap::SoundApp;
 use engine::testsignals::TestSignal;
 use engine::tour::{self, Instrument};
@@ -208,6 +209,9 @@ impl AppState {
         }
         if changed!(triggers) {
             e.device_cmd(DeviceCmd::SetTriggers(s.triggers));
+        }
+        if changed!(separation) {
+            e.set_separation(s.separation);
         }
     }
 }
@@ -454,6 +458,8 @@ fn set_params(app: AppHandle, st: State<'_, AppState>, params: FeelParams) {
 #[derive(Serialize, Clone, Default)]
 #[serde(rename_all = "camelCase")]
 struct ModelStatus {
+    /// The chosen model, which the rest is about.
+    model: Model,
     installed: bool,
     size_mb: f32,
     downloading: bool,
@@ -462,6 +468,7 @@ struct ModelStatus {
 }
 
 static MODEL: Mutex<ModelStatus> = Mutex::new(ModelStatus {
+    model: Model::Spleeter,
     installed: false,
     size_mb: 0.0,
     downloading: false,
@@ -471,10 +478,15 @@ static MODEL: Mutex<ModelStatus> = Mutex::new(ModelStatus {
 
 #[tauri::command]
 fn model_status(st: State<'_, AppState>) -> ModelStatus {
-    use engine::song::models::{HTDEMUCS, installed};
     let mut m = MODEL.lock();
-    m.installed = installed(&st.engine.models_dir, &HTDEMUCS).is_some();
-    m.size_mb = HTDEMUCS.size as f32 / 1e6;
+    let model = st.engine.separation();
+    if m.model != model && !m.downloading {
+        m.error = None;
+        m.progress = 0.0;
+    }
+    m.model = model;
+    m.installed = model.installed(&st.engine.models_dir);
+    m.size_mb = model.size() as f32 / 1e6;
     m.clone()
 }
 
@@ -483,12 +495,14 @@ fn model_status(st: State<'_, AppState>) -> ModelStatus {
 /// preparing the current song.
 #[tauri::command]
 fn model_download(app: AppHandle, st: State<'_, AppState>) {
-    use engine::song::models::{HTDEMUCS, ensure};
+    let model = st.engine.separation();
     {
         let mut m = MODEL.lock();
         if m.downloading {
             return;
         }
+        m.model = model;
+        m.size_mb = model.size() as f32 / 1e6;
         m.downloading = true;
         m.progress = 0.0;
         m.error = None;
@@ -499,7 +513,7 @@ fn model_download(app: AppHandle, st: State<'_, AppState>) {
             let _ = app.emit("model-progress", MODEL.lock().clone());
         };
         let mut last = 0.0f32;
-        let res = ensure(&engine.models_dir, &HTDEMUCS, |got, total| {
+        let res = model.ensure(&engine.models_dir, |got, total| {
             let p = got as f32 / total.max(1) as f32;
             if p - last > 0.01 || got == total {
                 last = p;
@@ -512,7 +526,7 @@ fn model_download(app: AppHandle, st: State<'_, AppState>) {
             m.downloading = false;
             match &res {
                 Ok(_) => {
-                    m.installed = true;
+                    m.installed = model == engine.separation();
                     m.progress = 1.0;
                 }
                 Err(e) => m.error = Some(e.to_string()),

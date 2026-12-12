@@ -2,8 +2,8 @@
 // preparing, ready, problem) and the controls for each layer.
 import type { ReactNode } from "react";
 import { api } from "../lib/api";
-import { openPicker, updateParams, useStore } from "../lib/store";
-import type { SongFocus, SongParams } from "../lib/types";
+import { openPicker, setState, updateParams, updateSettings, useStore } from "../lib/store";
+import type { SeparationModel, SongFocus, SongParams } from "../lib/types";
 import { Segmented, Slider, Toggle } from "../components/Controls";
 
 /** Song mode settings as the engine fills them in when missing. */
@@ -176,6 +176,42 @@ export function SongStatus() {
   );
 }
 
+/** Which model splits songs into their parts. Each keeps its own prepared songs. */
+function Separation() {
+  const model = useStore((s) => s.settings?.separation ?? "spleeter");
+  const choose = (separation: SeparationModel) => {
+    updateSettings((s) => ({ ...s, separation }));
+    // The engine has it once the settings are saved.
+    setTimeout(() => api.modelStatus().then((m) => setState({ model: m })), 300);
+  };
+  return (
+    <div className="card">
+      <div className="card-head">
+        <h3>Splitting songs</h3>
+      </div>
+      <div className="col" style={{ gap: 8 }}>
+        <div className="seg-full">
+          <Segmented<SeparationModel>
+            id="song-model"
+            value={model}
+            options={[
+              { value: "spleeter", label: "Spleeter" },
+              { value: "htdemucs", label: "HT-Demucs" },
+            ]}
+            onChange={choose}
+          />
+        </div>
+        <div className="faint" style={{ fontSize: 12 }}>
+          {model === "spleeter"
+            ? "Fast and free to share. Separates a little less cleanly. 157 MB."
+            : "Cleaner, but slower, and only for testing: its licence doesn't allow sharing PalmSong with it. 166 MB."}{" "}
+          Songs prepared with one stay prepared when you switch back.
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function SongControls() {
   const params = useStore((s) => s.settings!.params);
   const sp: SongParams = { ...SONG_DEFAULTS, ...params.song };
@@ -285,6 +321,7 @@ export function SongControls() {
           </div>
         </div>
       </div>
+      <Separation />
     </>
   );
 }

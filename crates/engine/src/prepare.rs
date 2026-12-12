@@ -99,6 +99,19 @@ impl Plan {
         }
     }
 
+    /// Songs are split by another model now: stop the song being built (a
+    /// background one goes back to the front of the list) and forget the
+    /// pace, which was measured with the old model.
+    pub fn model_changed(&mut self) {
+        // The list was made of songs the old model hadn't prepared: end it,
+        // so the library shows what the new model has and can start again.
+        self.stop_batch();
+        if let Some(r) = &self.running {
+            r.cancel.store(true, Ordering::Relaxed);
+        }
+        self.pace = None;
+    }
+
     /// Start the background list, or add to it while it runs. Songs already
     /// on it are left where they are.
     pub fn start_batch(&mut self, songs: impl IntoIterator<Item = PathBuf>) {
@@ -263,14 +276,18 @@ impl Plan {
     }
 }
 
-/// How far a build is as a whole, from its stage. Separation is nearly all
-/// of the work, so one number per song climbs evenly from 0 to 1.
-pub fn overall(stage: &str, p: f32) -> f32 {
+/// How far a build is as a whole, from its stage, so one number per song
+/// climbs evenly from 0 to 1. `split` is the separation's share of the time
+/// (measured: 0.95 for HT-Demucs, 0.8 for Spleeter); decoding takes 2%, and
+/// the melody 45% of what's left after separation.
+pub fn overall(stage: &str, p: f32, split: f32) -> f32 {
+    let decode = 0.02;
+    let melody = decode + split + 0.45 * (1.0 - decode - split);
     let (from, to) = match stage {
-        "decode" => (0.0, 0.03),
-        "separate" => (0.03, 0.97),
-        "melody" => (0.97, 0.985),
-        _ => (0.985, 1.0),
+        "decode" => (0.0, decode),
+        "separate" => (decode, decode + split),
+        "melody" => (decode + split, melody),
+        _ => (melody, 1.0),
     };
     from + (to - from) * p.clamp(0.0, 1.0)
 }
@@ -391,6 +408,19 @@ mod tests {
         let j = plan.take().unwrap();
         assert_eq!(j.path, p("b"));
         assert!(!j.cancel.load(Ordering::Relaxed));
+    }
+
+    #[test]
+    fn another_model_ends_the_list_and_drops_the_build() {
+        let mut plan = Plan::default();
+        plan.start_batch(songs("a b c"));
+        let j = plan.take().unwrap();
+        plan.model_changed();
+        assert!(j.cancel.load(Ordering::Relaxed));
+        assert!(!plan.status().active);
+        plan.finish(Outcome::Cancelled);
+        assert!(plan.take().is_none());
+        assert!(plan.status().waiting.is_empty());
     }
 
     #[test]
@@ -527,15 +557,17 @@ mod tests {
 
     #[test]
     fn progress_only_climbs() {
-        let mut last = -1.0;
-        for stage in ["decode", "separate", "melody", "instrument"] {
-            for i in 0..=10 {
-                let v = overall(stage, i as f32 / 10.0);
-                assert!(v >= last, "{stage} {i}");
-                last = v;
+        for split in [0.8, 0.95] {
+            let mut last = -1.0;
+            for stage in ["decode", "separate", "melody", "instrument"] {
+                for i in 0..=10 {
+                    let v = overall(stage, i as f32 / 10.0, split);
+                    assert!(v >= last, "{stage} {i}");
+                    last = v;
+                }
             }
+            assert!((last - 1.0).abs() < 1e-6);
         }
-        assert_eq!(last, 1.0);
     }
 
     #[test]

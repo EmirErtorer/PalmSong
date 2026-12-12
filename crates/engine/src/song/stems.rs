@@ -1,7 +1,7 @@
 //! Stem separation: splits a song into drums, bass, other and vocals with
-//! HT-Demucs running in ONNX Runtime.
+//! Spleeter (see `spleeter`) or HT-Demucs, running in ONNX Runtime.
 //!
-//! The model takes 7.8 s windows of 44.1 kHz stereo. Windows overlap by a
+//! HT-Demucs takes 7.8 s windows of 44.1 kHz stereo. Windows overlap by a
 //! quarter and are blended with linear fades, as Demucs' own `apply_model`
 //! does. Like the Demucs command line, the whole song is normalised by the
 //! mean and standard deviation of its mono mix before separation, and the
@@ -13,6 +13,8 @@ use anyhow::{Context, Result, bail};
 use ort::session::Session;
 use ort::session::builder::GraphOptimizationLevel;
 use ort::value::Tensor;
+
+use super::models::Model;
 
 pub const RATE: u32 = 44_100;
 /// Samples per model window (7.8 s).
@@ -83,8 +85,14 @@ impl std::fmt::Display for Cancelled {
 
 impl std::error::Error for Cancelled {}
 
+enum Nets {
+    Demucs(Box<Session>),
+    Spleeter(Box<[Session; 4]>),
+}
+
 pub struct Separator {
-    session: Session,
+    nets: Nets,
+    pub model: Model,
     pub backend: Backend,
     /// When set and raised, separation stops before the next window with
     /// a `Cancelled` error (the app switched to another song).
@@ -92,26 +100,40 @@ pub struct Separator {
 }
 
 impl Separator {
-    /// Load the model. Core ML is tried first when asked for (as an
-    /// ML Program, which handles this graph); if it can't take the model,
-    /// the CPU is used instead and `backend` says so.
-    pub fn load(model: &Path, backend: Backend) -> Result<Separator> {
-        Self::load_with(model, backend, cores().min(8))
+    /// Load a model from the models folder. Core ML is tried first when
+    /// asked for (as an ML Program); if it can't take the model, the CPU is
+    /// used instead and `backend` says so.
+    pub fn load(dir: &Path, model: Model, backend: Backend) -> Result<Separator> {
+        Self::load_with(dir, model, backend, cores().min(8))
     }
 
     /// Like `load`, for work in the background: half the cores, which is a
     /// quarter slower but leaves the Mac free for everything else.
-    pub fn load_background(model: &Path, backend: Backend) -> Result<Separator> {
-        Self::load_with(model, backend, (cores() / 2).clamp(1, 4))
+    pub fn load_background(dir: &Path, model: Model, backend: Backend) -> Result<Separator> {
+        Self::load_with(dir, model, backend, (cores() / 2).clamp(1, 4))
     }
 
-    fn load_with(model: &Path, backend: Backend, threads: usize) -> Result<Separator> {
+    fn load_with(dir: &Path, model: Model, backend: Backend, threads: usize) -> Result<Separator> {
+        if !model.installed(dir) {
+            bail!("the {} model isn't downloaded", model.name());
+        }
         let env = environment()?;
+        let open = |coreml: bool| -> Result<Nets> {
+            let files = model.files();
+            Ok(match model {
+                Model::HtDemucs => Nets::Demucs(Box::new(Self::session(&env, &dir.join(files[0].file), coreml, threads, "mix")?)),
+                Model::Spleeter => {
+                    let s = |i: usize| Self::session(&env, &dir.join(files[i].file), coreml, threads, "x");
+                    Nets::Spleeter(Box::new([s(0)?, s(1)?, s(2)?, s(3)?]))
+                }
+            })
+        };
         if backend == Backend::CoreMl {
-            match Self::session(&env, model, true, threads) {
-                Ok(session) => {
+            match open(true) {
+                Ok(nets) => {
                     return Ok(Separator {
-                        session,
+                        nets,
+                        model,
                         backend,
                         cancel: None,
                     });
@@ -119,9 +141,9 @@ impl Separator {
                 Err(e) => log::warn!("Core ML can't run the separation model, using the CPU: {e}"),
             }
         }
-        let session = Self::session(&env, model, false, threads)?;
         Ok(Separator {
-            session,
+            nets: open(false)?,
+            model,
             backend: Backend::Cpu,
             cancel: None,
         })
@@ -132,6 +154,7 @@ impl Separator {
         model: &Path,
         coreml: bool,
         threads: usize,
+        input: &str,
     ) -> Result<Session> {
         use ort::ep::coreml::{CoreML, ModelFormat};
         use ort::session::builder::AutoDevicePolicy;
@@ -156,7 +179,7 @@ impl Separator {
             .commit_from_file(model)
             .with_context(|| format!("loading {}", model.display()))?;
         let names: Vec<&str> = session.inputs().iter().map(|i| i.name()).collect();
-        if names != ["mix"] {
+        if names != [input] {
             bail!("unexpected model inputs {names:?}");
         }
         Ok(session)
@@ -168,13 +191,13 @@ impl Separator {
             .is_some_and(|c| c.load(std::sync::atomic::Ordering::Relaxed))
     }
 
-    /// Run the model on one window (`WINDOW` samples per channel, planar).
-    fn run_window(&mut self, l: &[f32], r: &[f32]) -> Result<Vec<f32>> {
+    /// Run HT-Demucs on one window (`WINDOW` samples per channel, planar).
+    fn run_window(session: &mut Session, l: &[f32], r: &[f32]) -> Result<Vec<f32>> {
         let mut data = Vec::with_capacity(2 * WINDOW);
         data.extend_from_slice(l);
         data.extend_from_slice(r);
         let input = Tensor::from_array(([1usize, 2, WINDOW], data))?;
-        let outputs = self.session.run(ort::inputs!["mix" => input])?;
+        let outputs = session.run(ort::inputs!["mix" => input])?;
         let (shape, out) = outputs["stems"].try_extract_tensor::<f32>()?;
         let dims: Vec<i64> = shape.iter().copied().collect();
         if dims != [1, 4, 2, WINDOW as i64] {
@@ -211,6 +234,21 @@ impl Separator {
     pub fn separate_streaming(
         &mut self,
         mix: &Planar,
+        sink: impl FnMut(&[[f32; 8]]),
+        progress: impl FnMut(f32),
+    ) -> Result<()> {
+        let cancel = self.cancel.clone();
+        let cancelled = || cancel.as_ref().is_some_and(|c| c.load(std::sync::atomic::Ordering::Relaxed));
+        match &mut self.nets {
+            Nets::Spleeter(nets) => super::spleeter::separate_streaming(nets, mix, cancelled, sink, progress),
+            Nets::Demucs(session) => Self::demucs_streaming(session, mix, cancelled, sink, progress),
+        }
+    }
+
+    fn demucs_streaming(
+        session: &mut Session,
+        mix: &Planar,
+        cancelled: impl Fn() -> bool,
         mut sink: impl FnMut(&[[f32; 8]]),
         mut progress: impl FnMut(f32),
     ) -> Result<()> {
@@ -246,10 +284,10 @@ impl Separator {
                 l[i] = (a - mean) * scale;
                 r[i] = (b - mean) * scale;
             }
-            if self.cancelled() {
+            if cancelled() {
                 return Err(Cancelled.into());
             }
-            let out = self.run_window(&l, &r)?;
+            let out = Self::run_window(session, &l, &r)?;
             for i in 0..n {
                 for (k, v) in acc[i].iter_mut().enumerate() {
                     *v += out[k * WINDOW + i] * window[i];

@@ -56,6 +56,8 @@ pub struct Settings {
     pub outputs: BTreeMap<String, OutputSync>,
     /// The id of the current sound output.
     pub output: String,
+    /// The model that splits songs for Song mode.
+    pub separation: engine::song::models::Model,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
@@ -137,6 +139,7 @@ impl Default for Settings {
             welcomed: false,
             outputs: BTreeMap::new(),
             output: String::new(),
+            separation: Default::default(),
         }
     }
 }

@@ -48,7 +48,7 @@ export function Stage(props: {
   const combo = score?.combo ?? 0;
   const times = score?.multiplier ?? 1;
   return (
-    <div className="stage">
+    <div className="game-stage">
       <canvas ref={canvas} />
       <div className="stage-progress">
         <div ref={fill} />

@@ -2896,8 +2896,9 @@ kbd {
   -webkit-app-region: drag;
 }
 
-.stage,
-.stage canvas {
+/* Not .stage: that's the Feel page's controller area. */
+.game-stage,
+.game-stage canvas {
   position: absolute;
   inset: 0;
   width: 100%;

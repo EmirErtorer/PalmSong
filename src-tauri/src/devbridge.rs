@@ -23,6 +23,54 @@ use tauri::{AppHandle, Manager};
 
 pub const PORT: u16 = 47811;
 
+/// Started with PALMSONG_BACKGROUND: stay behind the windows in use.
+pub fn background() -> bool {
+    std::env::var_os("PALMSONG_BACKGROUND").is_some()
+}
+
+/// Keep the main window at the back, and keep its page drawing there:
+/// WebKit stops animation frames in windows it thinks nobody sees.
+pub fn keep_behind(app: &AppHandle) {
+    if !background() {
+        return;
+    }
+    let Some(win) = app.get_webview_window("main") else { return };
+    let _ = win.hide();
+    #[cfg(target_os = "macos")]
+    let _ = win.with_webview(|wv| {
+        let view = wv.inner() as *mut objc2::runtime::AnyObject;
+        if view.is_null() {
+            return;
+        }
+        // SAFETY: `view` is the live WKWebView and its window; each message
+        // is sent only if the object answers to it.
+        unsafe {
+            let sel = objc2::sel!(_setWindowOcclusionDetectionEnabled:);
+            let ok: bool = objc2::msg_send![&*view, respondsToSelector: sel];
+            if ok {
+                let _: () = objc2::msg_send![&*view, _setWindowOcclusionDetectionEnabled: false];
+            }
+            // macOS 14+: don't suspend or throttle the page while inactive
+            // (WKInactiveSchedulingPolicyNone = 2).
+            let config: *mut objc2::runtime::AnyObject = objc2::msg_send![&*view, configuration];
+            let prefs: *mut objc2::runtime::AnyObject = objc2::msg_send![&*config, preferences];
+            let sel = objc2::sel!(setInactiveSchedulingPolicy:);
+            let has: bool = objc2::msg_send![&*prefs, respondsToSelector: sel];
+            if has {
+                let _: () = objc2::msg_send![&*prefs, setInactiveSchedulingPolicy: 2isize];
+            }
+            log::info!("keep behind: occlusion setter {ok}, scheduling policy {has}");
+            // Back on screen, behind everything else, once WebKit stops
+            // checking whether it's covered.
+            let ns = wv.ns_window() as *mut objc2::runtime::AnyObject;
+            if !ns.is_null() {
+                let none = std::ptr::null::<objc2::runtime::AnyObject>();
+                let _: () = objc2::msg_send![&*ns, orderBack: none];
+            }
+        }
+    });
+}
+
 /// The macOS window number (CGWindowID) of a window.
 #[cfg(target_os = "macos")]
 fn window_number(win: &tauri::WebviewWindow) -> Option<isize> {

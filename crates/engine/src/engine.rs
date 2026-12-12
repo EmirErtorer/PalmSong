@@ -1157,8 +1157,21 @@ impl Engine {
 
     pub fn device_status(&self) -> DeviceStatus {
         #[cfg(debug_assertions)]
-        if std::env::var_os("PALMSONG_BOT").is_some() {
-            return DeviceStatus { connected: true, ..self.device.status() };
+        {
+            // For recording the README animations without a controller.
+            if std::env::var_os("PALMSONG_FILM").is_some() {
+                return DeviceStatus {
+                    connected: true,
+                    link: Some(dualsense::Link::Usb),
+                    product: Some("DualSense Wireless Controller".into()),
+                    battery: Some(100),
+                    haptic_stream: true,
+                    ..self.device.status()
+                };
+            }
+            if std::env::var_os("PALMSONG_BOT").is_some() {
+                return DeviceStatus { connected: true, ..self.device.status() };
+            }
         }
         self.device.status()
     }

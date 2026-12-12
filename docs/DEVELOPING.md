@@ -148,3 +148,14 @@ pnpm tauri build --target universal-apple-darwin
 ## README art
 
 The title and divider are drawn by `tools/readme/banners.py` (see the top of that file for the font).
+The divider's shape is 8 s of the song map of "Tick Tock" by Josh Woodward (CC BY 4.0) from 1:15, in `tools/readme/divider-data.json`.
+
+The GIFs are window recordings of a debug build, with the songs from *The Beautiful Machine* by Josh Woodward (CC BY 4.0) only. Nothing else may be heard or shown in them.
+
+1. Build the debug app (`cargo build -p palmsong`) and the recorder (`swiftc -O tools/readme/rec.swift -o target/rec`).
+2. Start the app in a home folder of its own with `tools/readme/film.sh <home>`. The top of that file says how to add the bot for Play along and a song for "Any sound". The window stays behind your other windows and doesn't take focus.
+3. Add the songs and set up each screen with `tools/dev.sh eval`.
+4. Record with `target/rec palmsong <seconds> <dir>/raw/<name>.mov`.
+5. Cut and convert with `python3 tools/readme/clips.py <dir>`, then copy the GIFs from `<dir>/gif` to `assets/readme`.
+
+These switches only work in debug builds.

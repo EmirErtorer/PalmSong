@@ -894,6 +894,11 @@ fn follow_output(app: &AppHandle, st: &AppState) {
 pub fn run() {
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info")).init();
     tauri::Builder::default()
+        // A debug build started with PALMSONG_BACKGROUND stays behind the
+        // windows in use (for recording and tests that must not take focus).
+        .activate_ignoring_other_apps(
+            !(cfg!(debug_assertions) && std::env::var_os("PALMSONG_BACKGROUND").is_some()),
+        )
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_positioner::init())
         .setup(|app| {
@@ -940,6 +945,8 @@ pub fn run() {
             spawn_emitter(app.handle().clone(), todo);
             #[cfg(debug_assertions)]
             devbridge::start(app.handle().clone());
+            #[cfg(debug_assertions)]
+            devbridge::keep_behind(app.handle());
             Ok(())
         })
         .on_window_event(|window, event| match event {

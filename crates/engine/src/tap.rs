@@ -246,6 +246,8 @@ pub struct Tap {
     pub rate: u32,
     /// The output it listens to. When that changes, start a new tap.
     pub output: Output,
+    /// Set to end a film tap's thread.
+    film: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
 }
 
 /// Captured frames per callback: 2.7 ms at 48 kHz.
@@ -324,6 +326,9 @@ impl Tap {
     /// speakers for as long as the tap runs, so the sound can be played
     /// again later by the caller.
     pub fn start(target: &Target, mute: bool, f: OnSound) -> anyhow::Result<Tap> {
+        if let Some(path) = film::sound() {
+            return film::tap(&path, f);
+        }
         anyhow::ensure!(supported(), "this needs macOS 14.2 or newer");
         let output =
             Output::current().ok_or_else(|| anyhow::anyhow!("this Mac has no sound output"))?;
@@ -369,6 +374,7 @@ impl Tap {
             callback: std::ptr::null_mut(),
             rate: 48_000,
             output,
+            film: None,
         };
         // SAFETY: `supported` made sure that the function exists.
         check("Listening to other apps", unsafe {
@@ -484,6 +490,9 @@ fn get_format(tap: AudioObjectID) -> Option<AudioStreamBasicDescription> {
 
 impl Drop for Tap {
     fn drop(&mut self) {
+        if let Some(stop) = &self.film {
+            stop.store(true, Ordering::Release);
+        }
         // SAFETY: undoes `start` in reverse order. After the IO proc is
         // destroyed, the callback is no longer used.
         unsafe {
@@ -501,6 +510,70 @@ impl Drop for Tap {
                 drop(Box::from_raw(self.callback));
             }
         }
+    }
+}
+
+// -------------------------------------------------------------------- film
+
+/// For recording the README clips: a debug build started with
+/// PALMSONG_FILM_SOUND=<file.f32> hears that file (raw 32-bit float stereo
+/// at the output's rate) instead of the Mac, from one made-up "Music" app.
+mod film {
+    use super::*;
+    use std::sync::Arc;
+    use std::sync::atomic::AtomicBool;
+    use std::time::{Duration, Instant};
+
+    pub fn sound() -> Option<PathBuf> {
+        #[cfg(debug_assertions)]
+        return std::env::var_os("PALMSONG_FILM_SOUND").map(PathBuf::from);
+        #[cfg(not(debug_assertions))]
+        None
+    }
+
+    pub fn apps() -> Vec<SoundApp> {
+        vec![SoundApp {
+            name: "Music".into(),
+            path: "/System/Applications/Music.app".into(),
+            playing: true,
+            objects: Vec::new(),
+        }]
+    }
+
+    pub fn tap(path: &Path, mut f: OnSound) -> anyhow::Result<Tap> {
+        let output =
+            Output::current().ok_or_else(|| anyhow::anyhow!("this Mac has no sound output"))?;
+        let rate = output.rate().round() as u32;
+        let bytes = std::fs::read(path)?;
+        let sound: Vec<f32> = bytes
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|b| f32::from_le_bytes(*b))
+            .collect();
+        let stop = Arc::new(AtomicBool::new(false));
+        let st = stop.clone();
+        std::thread::spawn(move || {
+            let chunk = BUFFER as usize * 2;
+            let start = Instant::now();
+            for (i, part) in sound.chunks(chunk).enumerate() {
+                if st.load(Ordering::Acquire) {
+                    return;
+                }
+                let due = start + Duration::from_secs_f64((i * BUFFER as usize) as f64 / rate as f64);
+                std::thread::sleep(due.saturating_duration_since(Instant::now()));
+                f(part, crate::clock::now_ns());
+            }
+        });
+        Ok(Tap {
+            tap: 0,
+            device: 0,
+            proc_id: None,
+            callback: std::ptr::null_mut(),
+            rate,
+            output,
+            film: Some(stop),
+        })
     }
 }
 
@@ -556,6 +629,9 @@ fn responsible(pid: i32) -> i32 {
 
 /// Apps that have sound open, the ones playing first.
 pub fn sound_apps() -> Vec<SoundApp> {
+    if film::sound().is_some() {
+        return film::apps();
+    }
     if !supported() {
         return Vec::new();
     }

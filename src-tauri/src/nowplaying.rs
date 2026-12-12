@@ -149,6 +149,9 @@ impl NowPlaying {
 
     /// Follow this app (its bundle id), or whichever plays.
     pub fn follow(&self, app: Option<&str>) {
+        if film_song().is_some() {
+            return;
+        }
         let mut h = self.helper.lock();
         if h.as_mut().is_none_or(|h| !matches!(h.child.try_wait(), Ok(None))) {
             *h = self.start();
@@ -181,6 +184,9 @@ impl NowPlaying {
 
     /// The song, unless it's paused and something else is `heard`.
     pub fn song(&self, heard: bool) -> Option<OtherSong> {
+        if let Some(s) = film_song() {
+            return Some(s);
+        }
         let now = self.now.lock();
         if heard && now.paused.is_some_and(|t| t.elapsed() > STALE) {
             return None;
@@ -233,6 +239,36 @@ impl NowPlaying {
             .ok()?;
         Some(Helper { child, tell })
     }
+}
+
+/// For recording the README clips (debug builds): the made-up "Music" app
+/// that PALMSONG_FILM_SOUND plays from shows PALMSONG_FILM_SONG
+/// ("title|artist|seconds"), started when the app was.
+fn film_song() -> Option<OtherSong> {
+    #[cfg(debug_assertions)]
+    {
+        static START: std::sync::LazyLock<f64> = std::sync::LazyLock::new(unix);
+        let v = std::env::var("PALMSONG_FILM_SONG").ok()?;
+        let mut p = v.split('|');
+        let (title, artist) = (p.next()?.to_string(), p.next().map(str::to_string));
+        let duration: f64 = p.next()?.parse().ok()?;
+        return Some(OtherSong {
+            app: "Music".into(),
+            title,
+            artist,
+            album: None,
+            cover: None,
+            duration,
+            position: (unix() - *START).clamp(0.0, duration),
+            rate: 1.0,
+            playing: true,
+            can_next: true,
+            can_prev: true,
+            can_seek: false,
+        });
+    }
+    #[allow(unreachable_code)]
+    None
 }
 
 /// Seconds since 1970.

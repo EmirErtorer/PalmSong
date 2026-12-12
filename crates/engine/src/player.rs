@@ -336,12 +336,15 @@ impl MusicCallback {
             // rounded off instead of hard-clipping in the DAC.
             let ol = soft_clip(l * g, 0.89, 1.0);
             let or = soft_clip(r * g, 0.89, 1.0);
+            pl = pl.max(ol.abs());
+            pr = pr.max(or.abs());
+            if film_silent() {
+                continue;
+            }
             frame[0] = ol;
             if self.channels > 1 {
                 frame[1] = or;
             }
-            pl = pl.max(ol.abs());
-            pr = pr.max(or.abs());
         }
         if underrun {
             sh.stats.music_underruns.fetch_add(1, Ordering::Relaxed);
@@ -1676,4 +1679,17 @@ mod tests {
         assert!(c.heard.onsets.len() <= LIVE_HITS && c.heard.onsets.capacity() == LIVE_HITS);
         assert_eq!(c.heard.onsets.last().unwrap().time, 499.0);
     }
+}
+
+/// Debug builds started with PALMSONG_FILM play to nobody: everything moves
+/// as usual but the speakers stay quiet, for recording the README clips.
+fn film_silent() -> bool {
+    #[cfg(debug_assertions)]
+    {
+        static ON: std::sync::LazyLock<bool> =
+            std::sync::LazyLock::new(|| std::env::var_os("PALMSONG_FILM").is_some());
+        *ON
+    }
+    #[cfg(not(debug_assertions))]
+    false
 }

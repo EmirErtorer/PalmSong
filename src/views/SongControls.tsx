@@ -176,7 +176,8 @@ export function SongStatus() {
   );
 }
 
-/** Which model splits songs into their parts. Each keeps its own prepared songs. */
+/** Which model splits songs into their parts (development builds only).
+ * Each keeps its own prepared songs. */
 function Separation() {
   const model = useStore((s) => s.settings?.separation ?? "spleeter");
   const choose = (separation: SeparationModel) => {
@@ -321,7 +322,8 @@ export function SongControls() {
           </div>
         </div>
       </div>
-      <Separation />
+      {/* HT-Demucs may not be shared: the choice is for development builds only. */}
+      {import.meta.env.DEV && <Separation />}
     </>
   );
 }

@@ -30,5 +30,8 @@ opt-level = 1
 opt-level = 3
 
 [profile.release]
-lto = "thin"
-codegen-units = 4
+# Smaller download: whole-program LTO, and no symbol tables (crash reports
+# still name the app; backtraces lose function names).
+lto = "fat"
+codegen-units = 1
+strip = true

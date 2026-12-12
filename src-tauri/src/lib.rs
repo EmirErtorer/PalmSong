@@ -210,7 +210,9 @@ impl AppState {
         if changed!(triggers) {
             e.device_cmd(DeviceCmd::SetTriggers(s.triggers));
         }
-        if changed!(separation) {
+        // HT-Demucs's weights may not be shared, so release builds always use
+        // Spleeter; the choice is only for testing in debug builds.
+        if changed!(separation) && cfg!(debug_assertions) {
             e.set_separation(s.separation);
         }
     }

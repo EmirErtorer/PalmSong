@@ -7,7 +7,7 @@
 ![Apple silicon](https://img.shields.io/badge/Apple%20silicon-ff3d7f?style=for-the-badge)
 ![DualSense](https://img.shields.io/badge/DualSense-USB%20%26%20Bluetooth-ff3d7f?style=for-the-badge&logo=playstation&logoColor=white)
 
-<img src="assets/readme/hero.gif" width="100%" alt="PalmSong playing a song: the controller's grips light up where you feel it, then the Play along game.">
+<img src="assets/readme/hero.gif" width="100%" alt="A 3D controller feeling a song: the left grip lights up with the bass, the right grip with the melody, and both pulse with the drums.">
 
 PalmSong turns music into vibration on a DualSense controller, on your Mac. It's made first for Deaf and hard-of-hearing people: you feel the singer's melody in one hand, the bass in the other, and the drums in both. Everything runs on your Mac, and nothing is uploaded.
 
@@ -112,7 +112,8 @@ Rust, Node and pnpm, then `pnpm install` and `pnpm tauri build`. [docs/DEVELOPIN
 
 - Song mode uses [Spleeter](https://github.com/deezer/spleeter) by Deezer (MIT), in the ONNX form made by [Best-Practice](https://huggingface.co/Best-Practice/spleeter-4stems-onnx) (Apache-2.0). It's downloaded on first use, not bundled.
 - The 3D controller is based on "[Playstation 5 Dualsense](https://sketchfab.com/3d-models/playstation-5-dualsense-878c1f882808477ab81c2fe86d5a3936)" by [AHarmlessPotato](https://sketchfab.com/AHarmlessPotato) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). [The changes made](public/models/CREDITS.md).
-- The music in the clips above is from [The Beautiful Machine](https://freemusicarchive.org/music/Josh_Woodward/The_Beautiful_Machine) by [Josh Woodward](https://joshwoodward.com) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
+- The top clip moves to music written for PalmSong.
+- The music in the mode clips is from [The Beautiful Machine](https://freemusicarchive.org/music/Josh_Woodward/The_Beautiful_Machine) by [Josh Woodward](https://joshwoodward.com) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
 - The title is set in [Fraunces](https://fonts.google.com/specimen/Fraunces) (SIL OFL 1.1).
 
 ## Licence

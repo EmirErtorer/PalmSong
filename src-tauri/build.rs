@@ -1,7 +1,7 @@
 fn main() {
-    // Before tauri_build, which wants to find it.
-    #[cfg(target_os = "macos")]
-    {
+    // Before tauri_build, which wants to find it. Build scripts run on the
+    // computer that builds, so ask Cargo which system the app is for.
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
         now_playing_library();
         media_keys();
     }
@@ -10,7 +10,6 @@ fn main() {
 
 /// PalmSong's own song in Control Center (see `src/media.rs`), linked into the
 /// app.
-#[cfg(target_os = "macos")]
 fn media_keys() {
     use std::process::Command;
     const SOURCE: &str = "native/mediakeys.m";
@@ -40,7 +39,6 @@ fn media_keys() {
 /// The library that reads what other apps play (see `src/nowplaying.rs`).
 /// Apple's perl loads it, so it needs the kinds of code perl has: arm64e and
 /// x86_64, whatever the app is built for.
-#[cfg(target_os = "macos")]
 fn now_playing_library() {
     use std::process::Command;
     const SOURCE: &str = "native/nowplaying.m";

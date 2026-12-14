@@ -592,7 +592,7 @@ fn prepare_stop(st: State<'_, AppState>) {
 fn set_settings(app: AppHandle, st: State<'_, AppState>, settings: Settings) {
     let hide = settings.hide_dock;
     if st.settings.lock().hide_dock != hide {
-        let _ = app.set_dock_visibility(!hide);
+        show_in_dock(&app, !hide);
     }
     st.change(&app, |s| *s = settings.keeping_output(s));
 }
@@ -776,13 +776,21 @@ fn full_screen(app: AppHandle, st: State<'_, AppState>, on: bool) -> CmdResult<(
     if on {
         if st.settings.lock().hide_dock {
             // macOS has no full screen for an app that's hidden from the Dock.
-            let _ = app.set_dock_visibility(true);
+            show_in_dock(&app, true);
             hide_dock_after_full_screen(app.clone(), w.clone());
             std::thread::sleep(Duration::from_millis(400));
         }
         tray::show_main(&app);
     }
     w.set_fullscreen(on).map_err(|e| e.to_string())
+}
+
+/// The Dock icon is a Mac thing; elsewhere the app is always in the taskbar.
+fn show_in_dock(app: &AppHandle, visible: bool) {
+    #[cfg(target_os = "macos")]
+    let _ = app.set_dock_visibility(visible);
+    #[cfg(not(target_os = "macos"))]
+    let _ = (app, visible);
 }
 
 fn hide_dock_after_full_screen(app: AppHandle, w: tauri::WebviewWindow) {
@@ -793,7 +801,7 @@ fn hide_dock_after_full_screen(app: AppHandle, w: tauri::WebviewWindow) {
             std::thread::sleep(Duration::from_millis(500));
         }
         let hide = app.state::<AppState>().settings.lock().hide_dock;
-        let _ = app.set_dock_visibility(!hide);
+        show_in_dock(&app, !hide);
     });
 }
 
@@ -903,12 +911,14 @@ fn follow_output(app: &AppHandle, st: &AppState) {
 
 pub fn run() {
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info")).init();
-    tauri::Builder::default()
-        // A debug build started with PALMSONG_BACKGROUND stays behind the
-        // windows in use (for recording and tests that must not take focus).
-        .activate_ignoring_other_apps(
-            !(cfg!(debug_assertions) && std::env::var_os("PALMSONG_BACKGROUND").is_some()),
-        )
+    let builder = tauri::Builder::default();
+    // A debug build started with PALMSONG_BACKGROUND stays behind the
+    // windows in use (for recording and tests that must not take focus).
+    #[cfg(target_os = "macos")]
+    let builder = builder.activate_ignoring_other_apps(
+        !(cfg!(debug_assertions) && std::env::var_os("PALMSONG_BACKGROUND").is_some()),
+    );
+    builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_positioner::init())
         .setup(|app| {
@@ -937,7 +947,7 @@ pub fn run() {
             state.apply_settings(&settings, None);
             state.resume.restore(&state.engine, &state.library.lock().tracks);
             if settings.hide_dock {
-                let _ = app.handle().set_dock_visibility(false);
+                show_in_dock(app.handle(), false);
             }
             app.manage(state);
             let (gtx, grx) = crossbeam_channel::unbounded();
@@ -1041,6 +1051,7 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while building the app")
         .run(|app, event| match event {
+            #[cfg(target_os = "macos")]
             tauri::RunEvent::Reopen { .. } => tray::show_main(app),
             tauri::RunEvent::Exit => {
                 let st = app.state::<AppState>();

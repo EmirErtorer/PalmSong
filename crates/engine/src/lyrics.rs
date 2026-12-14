@@ -130,7 +130,21 @@ pub fn find(song: &Path, tag: Option<&str>, melody: Option<&Melody>, written: Op
         None => tag.map(|t| (t.to_string(), Source::Tags)),
     };
     let mut l = match own {
-        Some((text, source)) => from_text(&text, source, melody)?,
+        Some((text, source)) => {
+            let heard = written.as_ref().filter(|w| !w.lines.is_empty());
+            match (parse_lrc(&text).is_none(), heard) {
+                (true, Some(h)) => match by_transcript(&text, source, h) {
+                    Some(mut l) => {
+                        if let Some(m) = melody {
+                            fit_to_voice(&mut l, &m.notes);
+                        }
+                        l
+                    }
+                    None => from_text(&text, source, melody)?,
+                },
+                _ => from_text(&text, source, melody)?,
+            }
+        }
         None => {
             let mut w = written.filter(|w| !w.lines.is_empty())?;
             if let Some(m) = melody {
@@ -230,6 +244,15 @@ pub fn fit_to_voice(l: &mut Lyrics, notes: &[Note]) {
 }
 
 /// Whether the song has lyrics of its own (an .lrc or a lyrics tag).
+/// Whether the song's own lyrics are plain text with no times, so they are
+/// timed from the singing (and better from a transcript of it).
+pub fn own_untimed(song: &Path, tag: Option<&str>) -> bool {
+    match lrc_path(song).and_then(|p| read_text(&p)) {
+        Some(t) => parse_lrc(&t).is_none(),
+        None => tag.is_some_and(|t| !t.trim().is_empty() && parse_lrc(t).is_none()),
+    }
+}
+
 pub fn has_own(song: &Path, tag: Option<&str>) -> bool {
     tag.is_some_and(|t| !t.trim().is_empty()) || lrc_path(song).is_some()
 }
@@ -496,6 +519,151 @@ fn line_syllables(text: &str) -> usize {
 }
 
 // ---------------------------------------------------------------- alignment
+
+/// A word reduced to what's compared: lower case letters and digits.
+fn norm(w: &str) -> String {
+    w.chars().filter(|c| c.is_alphanumeric()).flat_map(char::to_lowercase).collect()
+}
+
+/// How alike two words are, 0..1 (1 - edit distance / longer length).
+fn alike(a: &str, b: &str) -> f32 {
+    if a == b {
+        return 1.0;
+    }
+    let (a, b): (Vec<char>, Vec<char>) = (a.chars().collect(), b.chars().collect());
+    if a.is_empty() || b.is_empty() {
+        return 0.0;
+    }
+    let mut row: Vec<usize> = (0..=b.len()).collect();
+    for i in 1..=a.len() {
+        let mut prev = row[0];
+        row[0] = i;
+        for j in 1..=b.len() {
+            let keep = row[j];
+            row[j] = (row[j] + 1).min(row[j - 1] + 1).min(prev + usize::from(a[i - 1] != b[j - 1]));
+            prev = keep;
+        }
+    }
+    1.0 - row[b.len()] as f32 / a.len().max(b.len()) as f32
+}
+
+/// Plain lyrics timed by what was heard: the song's own words are matched
+/// in order to a transcript of the singing (which may mishear some) and
+/// take its word times. Counting notes can't tell where lines start when
+/// the singer never pauses, and one wrong guess shifts every line after
+/// it; words can't drift like that. None when too few words match (a
+/// transcript in another language, or of something else).
+pub fn by_transcript(text: &str, source: Source, heard: &Lyrics) -> Option<Lyrics> {
+    let plain: Vec<String> = text
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty() && !is_section_label(l) && line_syllables(l) > 0)
+        .map(str::to_string)
+        .collect();
+    // Ours: (line, text, normalised); theirs: (normalised, start, end).
+    let ours: Vec<(usize, &str, String)> = plain
+        .iter()
+        .enumerate()
+        .flat_map(|(k, l)| l.split_whitespace().map(move |w| (k, w, norm(w))))
+        .filter(|(_, _, n)| !n.is_empty())
+        .collect();
+    let theirs: Vec<(String, f64, f64)> = heard
+        .lines
+        .iter()
+        .flat_map(|l| l.words.iter().map(|w| (norm(&w.text), w.start, w.end)))
+        .filter(|(n, _, _)| !n.is_empty())
+        .collect();
+    let (n, m) = (ours.len(), theirs.len());
+    if n == 0 || m == 0 {
+        return None;
+    }
+    // Global alignment: a match scores by likeness, a skip on either side
+    // costs a little (lyrics repeat a chorus the text writes once, the
+    // transcript drops or adds words).
+    const GAP: f32 = -0.4;
+    let score = |i: usize, j: usize| {
+        let a = alike(&ours[i].2, &theirs[j].0);
+        if a >= 0.5 { 2.0 * a - 0.6 } else { -1.0 }
+    };
+    let mut dp = vec![0f32; (n + 1) * (m + 1)];
+    let at = |i: usize, j: usize| i * (m + 1) + j;
+    for i in 1..=n {
+        dp[at(i, 0)] = GAP * i as f32;
+    }
+    for j in 1..=m {
+        dp[at(0, j)] = GAP * j as f32;
+    }
+    for i in 1..=n {
+        for j in 1..=m {
+            let d = dp[at(i - 1, j - 1)] + score(i - 1, j - 1);
+            let u = dp[at(i - 1, j)] + GAP;
+            let l = dp[at(i, j - 1)] + GAP;
+            dp[at(i, j)] = d.max(u).max(l);
+        }
+    }
+    let mut time: Vec<Option<(f64, f64)>> = vec![None; n];
+    let (mut i, mut j) = (n, m);
+    while i > 0 && j > 0 {
+        let here = dp[at(i, j)];
+        if (here - (dp[at(i - 1, j - 1)] + score(i - 1, j - 1))).abs() < 1e-4 {
+            if alike(&ours[i - 1].2, &theirs[j - 1].0) >= 0.5 {
+                time[i - 1] = Some((theirs[j - 1].1, theirs[j - 1].2));
+            }
+            i -= 1;
+            j -= 1;
+        } else if (here - (dp[at(i - 1, j)] + GAP)).abs() < 1e-4 {
+            i -= 1;
+        } else {
+            j -= 1;
+        }
+    }
+    let matched = time.iter().filter(|t| t.is_some()).count();
+    if (matched as f32) < 0.35 * n as f32 {
+        return None;
+    }
+    // Words not heard get times between the heard ones around them, by
+    // syllables; at either end, at a steady pace away from the nearest.
+    const PER_SYL: f64 = 0.3;
+    let syl: Vec<f64> = ours.iter().map(|(_, w, _)| syllables(w).max(1) as f64).collect();
+    let mut k = 0;
+    while k < n {
+        if time[k].is_some() {
+            k += 1;
+            continue;
+        }
+        let a = k;
+        while k < n && time[k].is_none() {
+            k += 1;
+        }
+        let run: f64 = syl[a..k].iter().sum();
+        let (from, to) = match (a.checked_sub(1).and_then(|p| time[p]), time.get(k).copied().flatten()) {
+            (Some(p), Some(q)) => (p.1, q.0.max(p.1)),
+            (Some(p), None) => (p.1, p.1 + run * PER_SYL),
+            (None, Some(q)) => ((q.0 - run * PER_SYL).max(0.0), q.0),
+            (None, None) => return None,
+        };
+        let mut t = from;
+        for x in a..k {
+            let len = (to - from) * syl[x] / run;
+            time[x] = Some((t, t + len));
+            t += len;
+        }
+    }
+    let mut lines: Vec<Line> = plain
+        .iter()
+        .map(|text| Line { start: 0.0, end: 0.0, text: text.clone(), words: Vec::new() })
+        .collect();
+    for (x, (line, w, _)) in ours.iter().enumerate() {
+        let (s, e) = time[x]?;
+        lines[*line].words.push(Word { start: s, end: e, text: w.to_string() });
+    }
+    lines.retain(|l| !l.words.is_empty());
+    for l in &mut lines {
+        l.start = l.words[0].start;
+        l.end = l.words[l.words.len() - 1].end;
+    }
+    Some(Lyrics { lines, timing: Timing::Aligned, source, lang: None, translation: None })
+}
 
 /// Silence that ends a sung phrase.
 const PHRASE_GAP: f64 = 0.25;
@@ -793,6 +961,31 @@ mod tests {
             low: 55.0,
             high: 70.0,
         }
+    }
+
+    #[test]
+    fn plain_lyrics_take_the_times_of_the_words_heard() {
+        let heard = Lyrics {
+            lines: vec![Line {
+                start: 2.0,
+                end: 9.0,
+                text: String::new(),
+                words: [("Lucy", 2.0), ("dreams", 2.5), ("like", 3.0), ("highway", 3.5), ("too", 6.0), ("many", 6.4), ("walks", 7.0)]
+                    .iter()
+                    .map(|(t, s)| Word { start: *s, end: s + 0.4, text: t.to_string() })
+                    .collect(),
+            }],
+            timing: Timing::Words,
+            source: Source::Written,
+            lang: None,
+            translation: None,
+        };
+        let l = by_transcript("Brucie dreams, life's a highway\nToo many roads", Source::Tags, &heard).unwrap();
+        assert_eq!(l.lines.len(), 2);
+        // The intro sound before 2 s isn't taken for the first line, and the
+        // second line starts where its words were heard, not a line early.
+        assert!((l.lines[0].start - 2.0).abs() < 0.6, "{}", l.lines[0].start);
+        assert_eq!(l.lines[1].start, 6.0);
     }
 
     #[test]

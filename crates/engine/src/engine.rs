@@ -641,7 +641,10 @@ impl Engine {
         if !lm.installed(&self.models_dir) || self.song_cache.has_lyrics(key) {
             return None;
         }
-        (!crate::lyrics::has_own(path, lyrics_tag(path).as_deref())).then_some(lm)
+        // Songs without lyrics get them written; songs with plain lyrics (no
+        // times) get a transcript too, which times their words.
+        let tag = lyrics_tag(path);
+        (!crate::lyrics::has_own(path, tag.as_deref()) || crate::lyrics::own_untimed(path, tag.as_deref())).then_some(lm)
     }
 
     #[cfg(feature = "whisper")]

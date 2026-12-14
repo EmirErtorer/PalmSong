@@ -10,7 +10,8 @@ import { Segmented, useFrame } from "./Controls";
 const HIDE_KEY = "palmsong.lyricsHidden";
 const ORIGINAL_KEY = "palmsong.lyricsOriginalFirst";
 
-const DELAY_KEY = "palmsong.lyricsDelay";
+// v2: nudges made before lyrics were timed by their words are dropped.
+const DELAY_KEY = "palmsong.lyricsDelay2";
 /** Each song's own lyrics nudge, in seconds: positive shows the words later. */
 function readDelays(): Record<string, number> {
   try {
@@ -93,6 +94,39 @@ function Roll({
   );
 }
 
+/** A button that steps once on press and keeps stepping while held. */
+function StepButton({ label, onStep, children }: { label: string; onStep: (big: boolean) => void; children: React.ReactNode }) {
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const stop = () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+  };
+  useEffect(() => stop, []);
+  return (
+    <button
+      className="lyrics-toggle"
+      aria-label={label}
+      title={label}
+      onPointerDown={(e) => {
+        const big = e.shiftKey;
+        onStep(big);
+        const again = (wait: number) => {
+          timer.current = setTimeout(() => {
+            onStep(big);
+            again(110);
+          }, wait);
+        };
+        again(400);
+      }}
+      onPointerUp={stop}
+      onPointerLeave={stop}
+      onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onStep(e.shiftKey))}
+    >
+      {children}
+    </button>
+  );
+}
+
 type Editing = { what: "words" | "translation"; lines: string[] };
 
 /** Which line is on at `t`: the last one started, held until the next. */
@@ -141,6 +175,13 @@ export function Lyrics() {
     else all[path] = v;
     localStorage.setItem(DELAY_KEY, JSON.stringify(all));
     setDelayState(v);
+  };
+  // Steps repeat while a button is held, so they add up from the latest.
+  const delayNow = useRef(0);
+  delayNow.current = delay;
+  const nudge = (by: number) => {
+    delayNow.current += by;
+    setDelay(delayNow.current);
   };
 
   // Again once the song map is ready: plain lyrics are lined up with it.
@@ -321,15 +362,18 @@ export function Lyrics() {
         </button>
       )}
       <div className="lyrics-delay" title="If the words come too early or too late for this song, move them. Remembered for this song.">
-        <button className="lyrics-toggle" onClick={() => setDelay(delay - STEP)} aria-label="Show the words sooner">
+        <StepButton label="Show the words sooner (Shift: a whole second)" onStep={(big) => nudge(big ? -1 : -STEP)}>
           −
-        </button>
-        <button className="lyrics-delay-value" onClick={() => setDelay(0)} disabled={delay === 0} title={delay === 0 ? "Words on time" : "Back to no change"}>
-          {delay === 0 ? "Timing" : `${delay > 0 ? "+" : "−"}${Math.abs(delay).toFixed(2)} s`}
-        </button>
-        <button className="lyrics-toggle" onClick={() => setDelay(delay + STEP)} aria-label="Show the words later">
+        </StepButton>
+        <span className="lyrics-delay-value">{delay === 0 ? "Timing" : `${delay > 0 ? "+" : "−"}${Math.abs(delay).toFixed(2)} s`}</span>
+        <StepButton label="Show the words later (Shift: a whole second)" onStep={(big) => nudge(big ? 1 : STEP)}>
           +
-        </button>
+        </StepButton>
+        {delay !== 0 && (
+          <button className="lyrics-toggle" onClick={() => setDelay(0)} title="Back to no change">
+            ×
+          </button>
+        )}
       </div>
       <button className="lyrics-toggle" onClick={() => edit("words")} title="Fix the words">
         Edit

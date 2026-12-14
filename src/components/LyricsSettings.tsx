@@ -48,12 +48,12 @@ export function LyricsSettings() {
       </div>
       <div className="setting">
         <div className="setting-text">
-          <div className="setting-title">Write lyrics for songs without them</div>
+          <div className="setting-title">Listen to the singing for lyrics</div>
           <div className="setting-sub">
-            While a song is prepared for Song mode, PalmSong listens to the singing and writes down the words, so they light up as they're sung. Lyrics in an .lrc file or in the song itself always come first. It makes mistakes, mostly on shouted or heavily processed vocals. The words stay on this computer.
+            While a song is prepared for Song mode, PalmSong listens to the singing. Songs without lyrics get them written down; songs whose lyrics have no times get each word timed to when it's sung. Lyrics in an .lrc file or in the song itself always come first. Written words have mistakes, mostly on shouted or heavily processed vocals. The words stay on this computer.
           </div>
         </div>
-        <Toggle label="Write lyrics for songs without them" on={on} onChange={(v) => set({ writeLyrics: v })} />
+        <Toggle label="Listen to the singing for lyrics" on={on} onChange={(v) => set({ writeLyrics: v })} />
       </div>
       {on && (
         <>

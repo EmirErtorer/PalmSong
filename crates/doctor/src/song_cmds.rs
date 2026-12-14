@@ -189,7 +189,9 @@ pub fn lyrics_cmd(path: &Path, backend_name: &str, text: Option<&Path>, written:
         }
         None => {
             let tag = engine::decode::FileDecoder::open(path)?.tags.lyrics;
-            lyrics::find(path, tag.as_deref(), Some(&map.melody), None, 0.0)
+            let key = format!("{}{}", engine::cache::file_key(path)?, chosen().key_suffix());
+            let heard = if std::env::var_os("NOHEARD").is_some() { None } else { SongCache::new(cache_dir()).load_lyrics(&key) };
+            lyrics::find(path, tag.as_deref(), Some(&map.melody), heard, 0.0)
         }
     };
     let Some(l) = l else {
@@ -277,6 +279,17 @@ pub fn write_lyrics_cmd(path: &Path, model: &str, backend_name: &str) -> Result<
     for l in &lines {
         println!("{}:{:05.2}  {}", (l.start / 60.0) as u32, l.start % 60.0, l.text);
     }
+    // Kept like the app keeps it: it writes lyrics for songs without any
+    // and times the words of plain ones.
+    let key = format!("{}{}", engine::cache::file_key(path)?, chosen().key_suffix());
+    let l = engine::lyrics::Lyrics {
+        lines: lines.clone(),
+        timing: engine::lyrics::Timing::Words,
+        source: engine::lyrics::Source::Written,
+        lang: lang.clone(),
+        translation: None,
+    };
+    SongCache::new(cache_dir()).store_lyrics(&key, &l)?;
     println!(
         "{} lines, language {:?}. Song {:.0} s, singing {:.0} s in {} stretches. Split + map {split:.1} s, model load {load:.1} s, writing {write:.1} s",
         lines.len(),

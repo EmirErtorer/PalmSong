@@ -1003,8 +1003,13 @@ impl Engine {
     /// A song's lyrics, timed against its song map when they have no times
     /// of their own. `offset`: where the track starts in the file.
     pub fn lyrics_for(&self, path: &Path, offset: f64) -> Option<crate::lyrics::Lyrics> {
-        let map = self.song_for(path);
-        let mut l = crate::lyrics::find(path, lyrics_tag(path).as_deref(), map.as_ref().map(|m| &m.melody), self.written_lyrics(path), 0.0)?;
+        // A prepared song not played yet has its map only on disk: lyrics
+        // asked for then (a song restored paused) must still be timed.
+        let melody = match self.song_for(path) {
+            Some(m) => Some(m.melody.clone()),
+            None => self.known_key(path).and_then(|k| self.song_cache.load(&k)).map(|m| m.melody),
+        };
+        let mut l = crate::lyrics::find(path, lyrics_tag(path).as_deref(), melody.as_ref(), self.written_lyrics(path), 0.0)?;
         l.translation = self.translation_of(path, &l);
         crate::lyrics::shift(&mut l, offset);
         Some(l)

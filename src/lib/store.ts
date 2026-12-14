@@ -290,7 +290,9 @@ export async function connect() {
           delete p[e.path];
           const err = { ...s.songError };
           delete err[e.path];
-          return { songProgress: p, songError: err, prepared: { ...s.prepared, [e.path]: true } };
+          // A map that arrives for a song already marked ready still needs
+          // its lyrics fetched again: they get lined up with it.
+          return { songProgress: p, songError: err, prepared: { ...s.prepared, [e.path]: true }, lyricsAt: { ...s.lyricsAt, [e.path]: Date.now() } };
         });
         api.status().then(({ player, other, device }) => setState({ player, other, device, statusAt: performance.now() }));
         break;

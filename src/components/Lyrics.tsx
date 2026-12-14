@@ -9,6 +9,17 @@ import { Segmented, useFrame } from "./Controls";
 const HIDE_KEY = "palmsong.lyricsHidden";
 const ORIGINAL_KEY = "palmsong.lyricsOriginalFirst";
 
+const DELAY_KEY = "palmsong.lyricsDelay";
+/** Each song's own lyrics nudge, in seconds: positive shows the words later. */
+function readDelays(): Record<string, number> {
+  try {
+    return JSON.parse(localStorage.getItem(DELAY_KEY) ?? "{}") ?? {};
+  } catch {
+    return {};
+  }
+}
+const STEP = 0.25;
+
 type Editing = { what: "words" | "translation"; lines: string[] };
 
 /** Which line is on at `t`: the last one started, held until the next. */
@@ -37,6 +48,16 @@ export function Lyrics() {
   const stage = work?.stage ?? null;
   const [hidden, setHidden] = useState(() => localStorage.getItem(HIDE_KEY) === "1");
   const [at, setAt] = useState<{ line: number; word: number }>({ line: -1, word: -1 });
+  const [delay, setDelayState] = useState(0);
+  useEffect(() => setDelayState(readDelays()[path] ?? 0), [path]);
+  const setDelay = (d: number) => {
+    const v = Math.round(Math.max(-10, Math.min(10, d)) * 100) / 100;
+    const all = readDelays();
+    if (v === 0) delete all[path];
+    else all[path] = v;
+    localStorage.setItem(DELAY_KEY, JSON.stringify(all));
+    setDelayState(v);
+  };
 
   // Again once the song map is ready: plain lyrics are lined up with it.
   useEffect(() => {
@@ -69,7 +90,7 @@ export function Lyrics() {
 
   useFrame(() => {
     if (!lyrics || hidden || editing || lyrics.timing === "none") return;
-    const t = livePosition();
+    const t = livePosition() - delay;
     const line = lineAt(lyrics, t);
     const words = line >= 0 ? lyrics.lines[line].words : [];
     let word = -1;
@@ -247,6 +268,17 @@ export function Lyrics() {
             {originalFirst ? "Translation" : "Original"}
           </button>
         )}
+        <div className="lyrics-delay" title="If the words come too early or too late for this song, move them. Remembered for this song.">
+          <button className="lyrics-toggle" onClick={() => setDelay(delay - STEP)} aria-label="Show the words sooner">
+            −
+          </button>
+          <button className="lyrics-delay-value" onClick={() => setDelay(0)} disabled={delay === 0} title={delay === 0 ? "Words on time" : "Back to no change"}>
+            {delay === 0 ? "Timing" : `${delay > 0 ? "+" : "−"}${Math.abs(delay).toFixed(2)} s`}
+          </button>
+          <button className="lyrics-toggle" onClick={() => setDelay(delay + STEP)} aria-label="Show the words later">
+            +
+          </button>
+        </div>
         <button className="lyrics-toggle" onClick={() => edit("words")} title="Fix the words">
           Edit
         </button>

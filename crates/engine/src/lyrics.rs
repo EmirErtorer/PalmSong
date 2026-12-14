@@ -536,14 +536,44 @@ fn phrases(notes: &[Note]) -> Vec<Phrase> {
     out
 }
 
+/// Split phrases at their widest gap between notes, widest first, until
+/// there are `want` of them or none can be split.
+fn split_phrases(mut ph: Vec<Phrase>, notes: &[Note], want: usize) -> Vec<Phrase> {
+    let make = |a: usize, b: usize| Phrase {
+        a,
+        b,
+        start: notes[a].start,
+        end: notes[a..b].iter().map(|n| n.end).fold(f64::MIN, f64::max),
+        attacks: (notes[a..b].iter().filter(|n| n.attack).count() as f64).max(1.0),
+    };
+    while ph.len() < want {
+        // The widest gap inside any phrase: (phrase, note it starts at, gap).
+        let mut best: Option<(usize, usize, f64)> = None;
+        for (k, p) in ph.iter().enumerate() {
+            for i in p.a + 1..p.b {
+                let gap = notes[i].start - notes[i - 1].end;
+                if best.is_none_or(|(_, _, g)| gap > g) {
+                    best = Some((k, i, gap));
+                }
+            }
+        }
+        let Some((k, i, _)) = best else { break };
+        let p = ph[k];
+        ph.splice(k..=k, [make(p.a, i), make(i, p.b)]);
+    }
+    ph
+}
+
 /// Which notes each line is sung on, as [start, end) indices into `notes`,
 /// or None if there's too little singing to tell. Lines take whole phrases;
 /// phrases the text doesn't have (a repeated chorus, humming) are skipped.
 fn align(lines: &[String], notes: &[Note]) -> Option<Vec<(usize, usize)>> {
     let loud: Vec<usize> = (0..notes.len()).filter(|&i| notes[i].level >= QUIET).collect();
     let kept: Vec<Note> = loud.iter().map(|&i| notes[i]).collect();
-    let ph = phrases(&kept);
     let l = lines.len();
+    // Fast singing with barely a breath has fewer pauses than lines: cut
+    // the runs at their widest gaps until there are some to spare.
+    let ph = split_phrases(phrases(&kept), &kept, l + l / 4);
     if ph.len() < l || kept.len() < 4 {
         return None;
     }

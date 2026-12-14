@@ -4,6 +4,9 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type { Best, Difficulty, GameEvent, Over } from "./game";
 import type {
   Lyrics,
+  LyricsLine,
+  LyricsModelName,
+  LyricsModelStatus,
   Playlist,
   PlaylistEntry,
   Bootstrap,
@@ -46,6 +49,9 @@ export const api = {
   openListenPermission: () => invoke<void>("open_listen_permission"),
   openSupport: () => invoke<void>("open_support"),
   lyrics: (id: string) => invoke<Lyrics | null>("lyrics", { id }),
+  lyricsSave: (id: string, lines: LyricsLine[]) => invoke<void>("lyrics_save", { id, lines }),
+  lyricsModelStatus: (model: LyricsModelName) => invoke<LyricsModelStatus>("lyrics_model_status", { model }),
+  lyricsModelDownload: (model: LyricsModelName) => invoke<void>("lyrics_model_download", { model }),
   playlists: () => invoke<Playlist[]>("playlists_get"),
   playlistPut: (playlist: Playlist) => invoke<void>("playlist_put", { playlist }),
   playlistDelete: (id: string) => invoke<void>("playlist_delete", { id }),
@@ -92,6 +98,7 @@ export const on = {
   game: (f: (e: GameEvent) => void) => listen<GameEvent>("game", (e) => f(e.payload)),
   gameOver: (f: (o: Over) => void) => listen<Over>("game-over", (e) => f(e.payload)),
   model: (f: (m: ModelStatus) => void) => listen<ModelStatus>("model-progress", (e) => f(e.payload)),
+  lyricsModel: (f: (m: LyricsModelStatus) => void) => listen<LyricsModelStatus>("lyrics-model-progress", (e) => f(e.payload)),
   scan: (f: (p: { done: number; total: number; finished: boolean }) => void) =>
     listen<{ done: number; total: number; finished: boolean }>("scan-progress", (e) => f(e.payload)),
 };

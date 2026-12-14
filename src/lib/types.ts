@@ -99,6 +99,21 @@ export interface Settings {
   output: string;
   /** The model that splits songs for Song mode. */
   separation?: SeparationModel;
+  /** Write lyrics for songs without any. */
+  writeLyrics?: boolean;
+  lyricsModel?: LyricsModelName;
+}
+
+export type LyricsModelName = "turbo" | "small";
+
+/** The model that writes lyrics: is it there, and is a download running. */
+export interface LyricsModelStatus {
+  model: LyricsModelName;
+  installed: boolean;
+  sizeMb: number;
+  downloading: boolean;
+  progress: number;
+  error: string | null;
 }
 
 export type SeparationModel = "spleeter" | "htdemucs";
@@ -325,6 +340,7 @@ export type EngineEvent =
   | { type: "playbackError"; message: string }
   | { type: "songProgress"; path: string; stage: string; progress: number }
   | { type: "songReady"; path: string; summary: SongSummary | null }
+  | { type: "lyricsReady"; path: string }
   | { type: "songFailed"; path: string; message: string }
   | { type: "prepare"; status: PrepareStatus };
 
@@ -384,7 +400,7 @@ export interface Lyrics {
   lines: LyricsLine[];
   /** words/lines: from the file; aligned: from the singing; none: no times yet. */
   timing: "words" | "lines" | "aligned" | "none";
-  source: "file" | "tags";
+  source: "file" | "tags" | "written";
 }
 
 /** A song in a playlist, kept by id and file so a missing one still shows. */

@@ -3306,6 +3306,70 @@ kbd {
   position: static;
 }
 
+.lyrics-tools {
+  position: absolute;
+  right: 14px;
+  bottom: 10px;
+  display: flex;
+  gap: 6px;
+}
+
+.lyrics-tools .lyrics-toggle {
+  position: static;
+}
+
+.lyrics-by {
+  position: absolute;
+  left: 18px;
+  bottom: 12px;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.lyrics.editing {
+  text-align: left;
+  padding: 12px 18px;
+  gap: 10px;
+}
+
+.lyrics-edit-list {
+  max-height: 220px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lyrics-edit-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+
+.lyrics-edit-row input {
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 5px 8px;
+}
+
+.lyrics-edit-row input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.lyrics-edit-foot {
+  gap: 8px;
+}
+
 .lyrics-toggle:hover {
   color: var(--text);
   border-color: var(--text-3);

@@ -335,6 +335,13 @@ export function installMock() {
             player: player(),
             hidError: null,
           };
+        case "lyrics_save":
+          return null;
+        case "lyrics_model_status":
+        case "lyrics_model_download": {
+          const model = (args as { model: "turbo" | "small" }).model;
+          return { model, installed: false, sizeMb: model === "turbo" ? 574 : 190, downloading: false, progress: 0, error: null };
+        }
         case "playlists_get":
           return playlists;
         case "playlist_put": {
@@ -358,7 +365,7 @@ export function installMock() {
             const words = text.split(" ").map((w, k, all) => ({ start: start + (k * 3) / all.length, end: start + ((k + 1) * 3) / all.length, text: w }));
             return { start, end: start + 3, text, words };
           });
-          return { lines, timing: "aligned", source: "tags" };
+          return { lines, timing: "words", source: "written" };
         }
         case "open_support":
           console.log("open_support");

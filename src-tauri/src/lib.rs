@@ -36,6 +36,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
 
 use library::Library;
+use engine::song::whisper::LyricsModel;
 use playlists::{Entry, Playlist, Playlists};
 use nowplaying::{NowPlaying, OtherSong};
 use remote::Press;
@@ -217,6 +218,9 @@ impl AppState {
         // Spleeter; the choice is only for testing in debug builds.
         if changed!(separation) && cfg!(debug_assertions) {
             e.set_separation(s.separation);
+        }
+        if changed!(write_lyrics) || changed!(lyrics_model) {
+            e.set_lyrics_model(s.write_lyrics.then_some(s.lyrics_model));
         }
     }
 }
@@ -655,6 +659,111 @@ fn model_download(app: AppHandle, st: State<'_, AppState>) {
             engine.prepare_song();
         }
     });
+}
+
+/// The lyrics model: is it there, and is a download running.
+#[derive(Serialize, Clone, Default)]
+#[serde(rename_all = "camelCase")]
+struct LyricsModelStatus {
+    model: LyricsModel,
+    installed: bool,
+    size_mb: f32,
+    downloading: bool,
+    progress: f32,
+    error: Option<String>,
+}
+
+static LYRICS_MODEL: Mutex<Option<LyricsModelStatus>> = Mutex::new(None);
+
+#[tauri::command]
+fn lyrics_model_status(st: State<'_, AppState>, model: LyricsModel) -> LyricsModelStatus {
+    let mut g = LYRICS_MODEL.lock();
+    let m = g.get_or_insert_with(LyricsModelStatus::default);
+    if m.model != model && !m.downloading {
+        m.error = None;
+        m.progress = 0.0;
+        m.model = model;
+    }
+    let mut out = m.clone();
+    out.model = model;
+    out.installed = model.installed(&st.engine.models_dir);
+    out.size_mb = model.spec().size as f32 / 1e6;
+    out
+}
+
+/// Download (and verify) a lyrics model in the background, emitting
+/// `lyrics-model-progress`. Songs prepared from then on get lyrics.
+#[tauri::command]
+fn lyrics_model_download(app: AppHandle, st: State<'_, AppState>, model: LyricsModel) {
+    {
+        let mut g = LYRICS_MODEL.lock();
+        let m = g.get_or_insert_with(LyricsModelStatus::default);
+        if m.downloading {
+            return;
+        }
+        *m = LyricsModelStatus {
+            model,
+            installed: false,
+            size_mb: model.spec().size as f32 / 1e6,
+            downloading: true,
+            progress: 0.0,
+            error: None,
+        };
+    }
+    let engine = st.engine.clone();
+    std::thread::spawn(move || {
+        let emit = |app: &AppHandle| {
+            if let Some(m) = LYRICS_MODEL.lock().clone() {
+                let _ = app.emit("lyrics-model-progress", m);
+            }
+        };
+        let mut last = 0.0f32;
+        let res = model.ensure(&engine.models_dir, |got, total| {
+            let p = got as f32 / total.max(1) as f32;
+            if p - last > 0.01 || got == total {
+                last = p;
+                if let Some(m) = LYRICS_MODEL.lock().as_mut() {
+                    m.progress = p;
+                }
+                emit(&app);
+            }
+        });
+        if let Some(m) = LYRICS_MODEL.lock().as_mut() {
+            m.downloading = false;
+            match &res {
+                Ok(()) => {
+                    m.installed = true;
+                    m.progress = 1.0;
+                }
+                Err(e) => m.error = Some(e.to_string()),
+            }
+        }
+        emit(&app);
+        // The engine checks for the model when it prepares a song; the one
+        // playing gets its lyrics now.
+        if res.is_ok() {
+            engine.prepare_song();
+        }
+    });
+}
+
+/// Save edited lyrics as an .lrc next to the song, which then comes first.
+#[tauri::command(async)]
+fn lyrics_save(st: State<'_, AppState>, id: String, lines: Vec<engine::lyrics::Line>) -> CmdResult<()> {
+    let ids = [id];
+    let track = st
+        .library
+        .lock()
+        .by_ids(&ids)
+        .pop()
+        .or_else(|| st.engine.queue().0.into_iter().find(|t| t.id == ids[0]))
+        .ok_or("That song isn't in the library any more.")?;
+    // An .lrc that's there already is the one being edited.
+    let file = engine::lyrics::lrc_path(&track.path).unwrap_or_else(|| track.path.with_extension("lrc"));
+    std::fs::write(&file, engine::lyrics::to_lrc(&lines, track.start))
+        .map_err(|e| format!("Couldn't save the lyrics next to the song ({}): {e}", file.display()))?;
+    st.engine.lyrics_changed(&track.path);
+    Ok(())
 }
 
 /// Try building the current song's map again (after a failure).
@@ -1131,6 +1240,9 @@ pub fn run() {
             open_listen_permission,
             open_support,
             lyrics,
+            lyrics_model_status,
+            lyrics_model_download,
+            lyrics_save,
             playlists_get,
             playlist_put,
             playlist_delete,

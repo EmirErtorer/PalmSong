@@ -2,7 +2,7 @@
 // on the music clock, with the next line below it.
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
-import { livePosition, useStore } from "../lib/store";
+import { livePosition, toast, useStore } from "../lib/store";
 import type { Lyrics as LyricsData } from "../lib/types";
 import { useFrame } from "./Controls";
 
@@ -24,6 +24,9 @@ export function Lyrics() {
   const id = useStore((s) => (s.player?.listening ? null : (s.player?.track?.id ?? null)));
   const path = useStore((s) => s.player?.track?.path ?? "");
   const ready = useStore((s) => !!s.prepared[path]);
+  const written = useStore((s) => s.lyricsAt[path] ?? 0);
+  const [editing, setEditing] = useState<string[] | null>(null);
+  const [saved, setSaved] = useState(0);
   const [lyrics, setLyrics] = useState<LyricsData | null>(null);
   const [hidden, setHidden] = useState(() => localStorage.getItem(HIDE_KEY) === "1");
   const [at, setAt] = useState<{ line: number; word: number }>({ line: -1, word: -1 });
@@ -31,6 +34,7 @@ export function Lyrics() {
   // Again once the song map is ready: plain lyrics are lined up with it.
   useEffect(() => {
     setLyrics(null);
+    setEditing(null);
     if (!id) return;
     let live = true;
     api
@@ -40,10 +44,10 @@ export function Lyrics() {
     return () => {
       live = false;
     };
-  }, [id, ready]);
+  }, [id, ready, written, saved]);
 
   useFrame(() => {
-    if (!lyrics || hidden || lyrics.timing === "none") return;
+    if (!lyrics || hidden || editing || lyrics.timing === "none") return;
     const t = livePosition();
     const line = lineAt(lyrics, t);
     const words = line >= 0 ? lyrics.lines[line].words : [];
@@ -76,6 +80,53 @@ export function Lyrics() {
       </div>
     );
   }
+  const save = async () => {
+    if (!editing || !id) return;
+    const lines = lyrics.lines.map((l, k) => ({ ...l, text: editing[k].trim() })).filter((l) => l.text);
+    try {
+      await api.lyricsSave(id, lines);
+      toast("Saved the lyrics next to the song");
+      setSaved(Date.now());
+    } catch (e) {
+      toast(String(e), "error");
+    }
+  };
+  if (editing) {
+    return (
+      <div className="lyrics editing">
+        <div
+          className="lyrics-edit-list"
+          ref={(el) => {
+            // Open at the line being sung.
+            if (el && !el.dataset.placed) {
+              el.dataset.placed = "1";
+              (el.children[Math.max(0, at.line)] as HTMLElement | undefined)?.scrollIntoView({ block: "center" });
+            }
+          }}
+        >
+          {lyrics.lines.map((l, k) => (
+            <label key={k} className="lyrics-edit-row">
+              <span className="faint tabular">
+                {Math.floor(l.start / 60)}:{String(Math.floor(l.start % 60)).padStart(2, "0")}
+              </span>
+              <input value={editing[k]} onChange={(e) => setEditing(editing.map((x, j) => (j === k ? e.target.value : x)))} />
+            </label>
+          ))}
+        </div>
+        <div className="row lyrics-edit-foot">
+          <span className="faint" style={{ marginRight: "auto", fontSize: 12 }}>
+            Saved as an .lrc file next to the song. Empty a line to remove it.
+          </span>
+          <button className="btn small" onClick={() => setEditing(null)}>
+            Cancel
+          </button>
+          <button className="btn small primary" onClick={save}>
+            Save
+          </button>
+        </div>
+      </div>
+    );
+  }
   const cur = at.line >= 0 ? lyrics.lines[at.line] : null;
   const next = lyrics.lines[at.line + 1] ?? null;
   return (
@@ -92,9 +143,15 @@ export function Lyrics() {
           : <span className="lyrics-rest">·  ·  ·</span>}
       </div>
       <div className="lyrics-next">{next?.text ?? " "}</div>
-      <button className="lyrics-toggle" onClick={toggle} title={lyrics.timing === "aligned" ? "Timed from the singing. Hide the words" : "Hide the words"}>
-        Hide
-      </button>
+      {lyrics.source === "written" && <span className="lyrics-by" title="PalmSong wrote these from the singing; some words may be wrong">Written by PalmSong</span>}
+      <div className="lyrics-tools">
+        <button className="lyrics-toggle" onClick={() => setEditing(lyrics.lines.map((l) => l.text))} title="Fix the words">
+          Edit
+        </button>
+        <button className="lyrics-toggle" onClick={toggle} title={lyrics.timing === "aligned" ? "Timed from the singing. Hide the words" : "Hide the words"}>
+          Hide
+        </button>
+      </div>
     </div>
   );
 }

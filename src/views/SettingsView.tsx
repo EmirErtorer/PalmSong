@@ -1,6 +1,7 @@
 import { setState, updateSettings, useStore } from "../lib/store";
 import { Segmented, Slider, Toggle } from "../components/Controls";
 import { switchFlash } from "../components/Overlays";
+import { LyricsSettings } from "../components/LyricsSettings";
 import { ButtonGuide } from "../components/Welcome";
 import { CheckTab } from "./CheckTab";
 import { SyncTab } from "./SyncTab";
@@ -143,6 +144,7 @@ function General() {
           </div>
         </div>
 
+        <LyricsSettings />
       </div>
       <div className="col">
         <div className="card">

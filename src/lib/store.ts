@@ -3,7 +3,7 @@
 // canvas/rAF loops read directly, so 120 Hz updates never re-render React.
 import { useSyncExternalStore } from "react";
 import { api, on } from "./api";
-import type { DeviceStatus, EngineEvent, Hud, MeterFrame, ModelStatus, OtherSong, PlayerStatus, Playlist, PrepareStatus, Settings, Track } from "./types";
+import type { DeviceStatus, EngineEvent, Hud, MeterFrame, ModelStatus, OtherSong, LyricsModelStatus, PlayerStatus, Playlist, PrepareStatus, Settings, Track } from "./types";
 
 export interface Toast {
   id: number;
@@ -33,6 +33,9 @@ export interface AppState {
   songError: Record<string, string>;
   /** Files that are ready for Song mode. */
   prepared: Record<string, true>;
+  /** When PalmSong last wrote lyrics for a file (to fetch them again). */
+  lyricsAt: Record<string, number>;
+  lyricsModel: LyricsModelStatus | null;
   prepare: PrepareStatus | null;
   /** Songs to prepare once the model is there: asking first, then downloading. */
   prepareLater: { ids: string[]; agreed: boolean } | null;
@@ -70,6 +73,8 @@ let state: AppState = {
   songProgress: {},
   songError: {},
   prepared: {},
+  lyricsAt: {},
+  lyricsModel: null,
   prepare: null,
   prepareLater: null,
   model: null,
@@ -198,6 +203,7 @@ export async function connect() {
   await on.hud(showHud);
   api.playlists().then((playlists) => setState({ playlists }));
   await on.playlists((playlists) => setState({ playlists }));
+  await on.lyricsModel((lyricsModel) => setState({ lyricsModel }));
   await on.library((library) => {
     setState({ library });
     loadPrepared();
@@ -254,6 +260,9 @@ export async function connect() {
           return { songProgress: p, songError: err, prepared: { ...s.prepared, [e.path]: true } };
         });
         api.status().then(({ player, other, device }) => setState({ player, other, device, statusAt: performance.now() }));
+        break;
+      case "lyricsReady":
+        setState((s) => ({ lyricsAt: { ...s.lyricsAt, [e.path]: Date.now() } }));
         break;
       case "songFailed":
         setState((s) => {

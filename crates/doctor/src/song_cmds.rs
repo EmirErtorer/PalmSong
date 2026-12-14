@@ -172,11 +172,21 @@ pub fn song_map(path: &Path, backend_name: &str, rebuild: bool) -> Result<SongMa
 
 /// The app's own analysis cache, so `doctor` and the app build each
 /// song's analysis and song map only once between them.
-pub fn lyrics_cmd(path: &Path, backend_name: &str, text: Option<&Path>) -> Result<()> {
+pub fn lyrics_cmd(path: &Path, backend_name: &str, text: Option<&Path>, written: bool) -> Result<()> {
     use engine::lyrics::{self, Source};
     let map = song_map(path, backend_name, false)?;
     let l = match text {
         Some(t) => lyrics::from_text(&std::fs::read_to_string(t)?, Source::File, Some(&map.melody)),
+        None if written => {
+            let key = format!("{}{}", engine::cache::file_key(path)?, chosen().key_suffix());
+            let mut w = SongCache::new(cache_dir()).load_lyrics(&key);
+            if std::env::var_os("RAW").is_none()
+                && let Some(w) = &mut w
+            {
+                lyrics::fit_to_voice(w, &map.melody.notes);
+            }
+            w
+        }
         None => {
             let tag = engine::decode::FileDecoder::open(path)?.tags.lyrics;
             lyrics::find(path, tag.as_deref(), Some(&map.melody), None, 0.0)
@@ -192,6 +202,30 @@ pub fn lyrics_cmd(path: &Path, backend_name: &str, text: Option<&Path>) -> Resul
         println!("{} - {}  {}", m(line.start), m(line.end), line.text);
     }
     println!("{} syllables for the melody hand", l.syllable_times().len());
+    // How long after each line shows the voice starts it: the first sung
+    // note from 0.3 s before the line on. Big leads mean the line shows early.
+    let notes = &map.melody.notes;
+    let mut leads: Vec<f64> = Vec::new();
+    for line in &l.lines {
+        if let Some(n) = notes.iter().find(|n| n.end > line.start - 0.3 && n.level >= 0.08) {
+            let lead = n.start - line.start;
+            leads.push(lead);
+            if lead.abs() > 0.6 {
+                println!("  {:7.2}  voice {:+5.2} s  {}", line.start, lead, line.text);
+            }
+        }
+    }
+    if !leads.is_empty() {
+        let mut s = leads.clone();
+        s.sort_by(f64::total_cmp);
+        let late = leads.iter().filter(|x| **x > 0.6).count();
+        println!(
+            "voice starts after the line shows: median {:+.2} s, {} of {} lines over 0.6 s early",
+            s[s.len() / 2],
+            late,
+            leads.len()
+        );
+    }
     if std::env::var_os("LYRICS_DEBUG").is_some() {
         let n = &map.melody.notes;
         let attacks = n.iter().filter(|x| x.attack).count();

@@ -154,6 +154,9 @@ enum Cmd {
         /// Use this text or .lrc file instead of the song's own lyrics.
         #[arg(long)]
         text: Option<std::path::PathBuf>,
+        /// Use the lyrics PalmSong wrote for it (from the song cache).
+        #[arg(long)]
+        written: bool,
     },
     /// Write a song's lyrics with Whisper from its voice stem, and time it.
     /// Downloads the model first if it isn't there (asks nothing: only run
@@ -333,7 +336,7 @@ fn main() -> Result<()> {
         Cmd::WriteLyrics { path, whisper, backend } => song_cmds::write_lyrics_cmd(&path, &whisper, &backend),
         Cmd::Translate { path, to, from } => song_cmds::translate_cmd(&path, &to, from.as_deref()),
         Cmd::PhotoData { path, out, backend } => song_cmds::photo_data_cmd(&path, &out, &backend),
-        Cmd::Lyrics { path, backend, text } => song_cmds::lyrics_cmd(&path, &backend, text.as_deref()),
+        Cmd::Lyrics { path, backend, text, written } => song_cmds::lyrics_cmd(&path, &backend, text.as_deref(), written),
         Cmd::Song {
             path,
             backend,

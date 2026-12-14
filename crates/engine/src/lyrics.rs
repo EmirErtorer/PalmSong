@@ -131,7 +131,13 @@ pub fn find(song: &Path, tag: Option<&str>, melody: Option<&Melody>, written: Op
     };
     let mut l = match own {
         Some((text, source)) => from_text(&text, source, melody)?,
-        None => written.filter(|w| !w.lines.is_empty())?,
+        None => {
+            let mut w = written.filter(|w| !w.lines.is_empty())?;
+            if let Some(m) = melody {
+                fit_to_voice(&mut w, &m.notes);
+            }
+            w
+        }
     };
     shift(&mut l, offset);
     Some(l)
@@ -190,6 +196,36 @@ pub fn match_translation(lines: &[Line], edited: &str) -> Vec<String> {
             let plain: Vec<&str> = edited.lines().map(str::trim).filter(|x| !x.is_empty()).collect();
             (0..lines.len()).map(|k| plain.get(k).map(|x| x.to_string()).unwrap_or_default()).collect()
         }
+    }
+}
+
+/// Put written lines on the singing. Whisper hears the right words but its
+/// times are smeared: a line often starts seconds before the voice. Each
+/// line moves to the sung notes between its neighbours, and its words onto
+/// those notes' syllables, the way plain lyrics are lined up.
+pub fn fit_to_voice(l: &mut Lyrics, notes: &[Note]) {
+    const REACH: f64 = 0.5;
+    let spans: Vec<(f64, f64)> = l.lines.iter().map(|x| (x.start, x.end)).collect();
+    for (k, line) in l.lines.iter_mut().enumerate() {
+        let lo = (spans[k].0 - REACH).max(if k > 0 { spans[k - 1].1 } else { f64::MIN });
+        let hi = (spans[k].1 + REACH).min(spans.get(k + 1).map_or(f64::MAX, |n| n.0));
+        let sung: Vec<Note> = notes
+            .iter()
+            .filter(|n| n.level >= QUIET && n.start >= lo && n.start < hi)
+            .copied()
+            .collect();
+        let (Some(first), Some(last)) = (sung.first(), sung.last()) else { continue };
+        // Far off means these notes are someone else's line: leave it.
+        if (first.start - line.start).abs() > 4.0 {
+            continue;
+        }
+        let words = words_on_notes(&line.text, &sung);
+        if words.is_empty() {
+            continue;
+        }
+        line.start = first.start;
+        line.end = last.end.max(first.start + 0.2);
+        line.words = words;
     }
 }
 
@@ -727,6 +763,30 @@ mod tests {
             low: 55.0,
             high: 70.0,
         }
+    }
+
+    #[test]
+    fn written_lines_move_onto_the_singing() {
+        let note = |start: f64, end: f64| Note { start, end, midi: 60.0, level: 0.5, attack: true };
+        // Whisper says the line starts at 10 s; the voice comes in at 12.
+        let mut l = Lyrics {
+            lines: vec![Line {
+                start: 10.0,
+                end: 16.0,
+                text: "hello there world".into(),
+                words: Vec::new(),
+            }],
+            timing: Timing::Words,
+            source: Source::Written,
+            lang: None,
+            translation: None,
+        };
+        fit_to_voice(&mut l, &[note(12.0, 12.5), note(12.6, 13.0), note(13.2, 14.0), note(14.1, 15.5)]);
+        let line = &l.lines[0];
+        assert_eq!(line.start, 12.0);
+        assert_eq!(line.end, 15.5);
+        assert_eq!(line.words.len(), 3);
+        assert!(line.words[0].start >= 12.0 && line.words[2].start > line.words[1].start);
     }
 
     #[test]

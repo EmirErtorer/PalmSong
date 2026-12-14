@@ -180,6 +180,7 @@ The GIFs are window recordings of a debug build, with the songs from *The Beauti
 2. Start the app in a home folder of its own with `tools/readme/film.sh <home>`. The top of that file says how to add the bot for Play along and a song for "Any sound". The window stays behind your other windows and doesn't take focus.
 3. Add the songs and set up each screen with `tools/dev.sh eval`.
 4. Record with `target/rec palmsong <seconds> <dir>/raw/<name>.mov`.
+   The mode clips each use their own controller colour, set before reloading with `localStorage.setItem("palmsong.bodyColour", code)` (`00` white for Song, `02` Cosmic Red for Subwoofer, `05` Starlight Blue for Any sound), and click through Focus, the presets or the modes with `tools/dev.sh eval` while they record (the times are in `clips.py`).
 5. Cut and convert with `python3 tools/readme/clips.py <dir>`, then copy the GIFs from `<dir>/gif` to `assets/readme`.
 
 These switches only work in debug builds.

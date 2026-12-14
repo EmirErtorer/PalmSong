@@ -19,11 +19,11 @@ The 79-second teaser, with sound and captions.
 
 <table>
 <tr>
-<td width="50%"><img src="assets/readme/song.gif" width="100%" alt="Song mode: voice, instruments, bass and drums lanes under the controller"><br><b>Song</b><br>The song is split into voice, bass, drums and the rest. The voice's melody rises and falls in one hand.</td>
-<td width="50%"><img src="assets/readme/subwoofer.gif" width="100%" alt="Subwoofer mode: sub, bass and kick lanes under the controller"><br><b>Subwoofer</b><br>The bass of anything you play, tuned for the controller, with four presets. <b>Beat</b> and <b>Hybrid</b> add a tap for every drum hit.</td>
+<td width="50%"><img src="assets/readme/song.gif" width="100%" alt="Song mode on a white controller: Focus switches between all parts, the voice, the bass and the drums, and the lanes and the controller follow"><br><b>Song</b><br>The song is split into voice, bass, drums and the rest. The voice's melody rises and falls in one hand, and <b>Focus</b> lets you feel one part alone.</td>
+<td width="50%"><img src="assets/readme/subwoofer.gif" width="100%" alt="Subwoofer mode on a red controller, going through the Punchy, Deep, Rumble and Clean presets"><br><b>Subwoofer</b><br>The bass of anything you play, tuned for the controller, with four presets. <b>Beat</b> and <b>Hybrid</b> add a tap for every drum hit.</td>
 </tr>
 <tr>
-<td><img src="assets/readme/any-sound.gif" width="100%" alt="Listening to the Music app, felt in Subwoofer mode"><br><b>Any sound on your Mac</b><br>Spotify, Apple Music, YouTube or a film, felt while it plays. The bar shows what's playing and controls it.</td>
+<td><img src="assets/readme/any-sound.gif" width="100%" alt="Any sound on a blue controller: the Music app is playing, and the mode changes from Subwoofer to Beat to Hybrid"><br><b>Any sound on your Mac</b><br>Spotify, Apple Music, YouTube or a film, felt while it plays. The bar shows what's playing and controls it.</td>
 <td><img src="assets/readme/play-along.gif" width="100%" alt="Play along: notes coming down four lanes"><br><b>Play along</b><br>A rhythm game made from your own songs, with four buttons. Every note is really in the song.</td>
 </tr>
 </table>

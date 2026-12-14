@@ -84,7 +84,11 @@ def clip(name, src, start, dur, box, fps=25, w=640, h=480):
 if __name__ == "__main__":
     want = sys.argv[2:] or ["hero", "song", "sub", "listen", "game"]
     if "hero" in want: hero()
-    if "song" in want: clip("song", f"{R}/feel.mov", 8, 5.5, (230, 300, 1547, 1160))
-    if "sub" in want: clip("sub", f"{R}/sub.mov", 3, 5.5, (230, 270, 1547, 1160))
-    if "listen" in want: clip("listen", f"{R}/listen.mov", 4, 5.5, (620, 100, 1867, 1400))
+    # song.mov, sub.mov and listen.mov are the 12 s takes with clicks: Focus
+    # Voice, Bass, Drums, All; presets Deep, Rumble, Clean, Punchy; Beat, Hybrid.
+    # Song and Subwoofer show the stage and the panel beside it; Any sound
+    # keeps 4:3 to match Play along in its row and shows the player bar.
+    if "song" in want: clip("song", f"{R}/song.mov", 1.0, 10.5, (205, 70, 2290, 1399), fps=20, w=720, h=440)
+    if "sub" in want: clip("sub", f"{R}/sub.mov", 1.0, 10.5, (205, 70, 2290, 1399), fps=20, w=720, h=440)
+    if "listen" in want: clip("listen", f"{R}/listen.mov", 1.5, 10.0, (214, 0, 2240, 1680), fps=20)
     if "game" in want: clip("game", f"{R}/game.mov", 7, 5.5, (480, 300, 1600, 1200))

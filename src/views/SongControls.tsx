@@ -24,7 +24,7 @@ export const SONG_DEFAULTS: SongParams = {
 };
 
 const NOTE = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
-function noteName(m: number) {
+export function noteName(m: number) {
   const r = Math.round(m);
   return `${NOTE[((r % 12) + 12) % 12]}${Math.floor(r / 12) - 1}`;
 }
@@ -140,30 +140,8 @@ export function SongStatus() {
       </div>
     );
   }
-  if (song) {
-    return (
-      <div className="card song-status">
-        <div className="card-head">
-          <h3>Ready</h3>
-          <span className="badge">{song.cached ? "Prepared earlier" : `Prepared in ${Math.round(song.build_secs)} s`}</span>
-        </div>
-        <div className="song-facts">
-          <div>
-            <b>{Math.round(song.voiced * 100)}%</b>
-            <span>with singing</span>
-          </div>
-          <div>
-            <b>{song.notes > 0 ? `${noteName(song.low)}–${noteName(song.high)}` : "–"}</b>
-            <span>voice range</span>
-          </div>
-          <div>
-            <b>{song.drum_hits.toLocaleString()}</b>
-            <span>drum hits</span>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  // Ready: the song facts card says so.
+  if (song) return null;
   return (
     <div className="card song-status">
       <div className="card-head">

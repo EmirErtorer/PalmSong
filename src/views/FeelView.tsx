@@ -1,20 +1,20 @@
 // The home screen: pick a song, feel it. Song mode first.
 import { open } from "@tauri-apps/plugin-dialog";
 import { AnimatePresence, motion } from "motion/react";
-import { useRef } from "react";
 import { AUDIO_EXTENSIONS, api } from "../lib/api";
-import { feltMode, startListening } from "../lib/listen";
-import { meters, openPicker, updateParams, updateSettings, useStore } from "../lib/store";
+import { startListening } from "../lib/listen";
+import { openPicker, updateParams, updateSettings, useStore } from "../lib/store";
 import { PRESETS, matchPreset, type FeelMode, type FeelParams, type Hand, type Preset } from "../lib/types";
 import { Controller3D } from "../components/Controller3D";
 import { Lyrics } from "../components/Lyrics";
-import { Segmented, Slider, Toggle, useFrame } from "../components/Controls";
+import { Segmented, Slider, Toggle } from "../components/Controls";
 import { IconFolder, IconLibrary, IconListen, IconPlus } from "../components/Icons";
 import { switchFlash } from "../components/Overlays";
 import { ListenCard } from "../components/Listen";
 import { BluetoothHint, linkDot, linkName, linkText } from "../components/LinkStatus";
 import { Visualizer } from "../components/Visualizer";
 import { SongControls } from "./SongControls";
+import { SongFacts } from "../components/SongFacts";
 import { thisComputer } from "../lib/os";
 
 export async function pickFiles(folder = false) {
@@ -37,45 +37,12 @@ const PRESET_INFO: Record<Preset, { name: string; desc: string; glyph: string }>
 
 const MODE_TITLE: Record<FeelMode, string> = { subwoofer: "Subwoofer", beat: "Beat", hybrid: "Hybrid", song: "Song" };
 
+/** The controller's link, top right of the stage. The song's numbers are in
+ * the side column (SongFacts), where they explain themselves. */
 function Readouts() {
-  const player = useStore((s) => s.player);
-  const songMode = useStore((s) => feltMode(s) === "song");
   const device = useStore((s) => s.device);
-  const ag = useRef<HTMLDivElement>(null);
-  useFrame(() => {
-    if (ag.current) {
-      const v = meters.smooth.auto_gain_db;
-      ag.current.textContent = `${v >= 0 ? "+" : ""}${v.toFixed(1)} dB`;
-    }
-  });
-  const live = !!player?.listening;
-  const a = live ? null : player?.analysis;
   return (
     <div className="stage-readouts">
-      <div className="row" style={{ gap: 26 }}>
-        {!live && <div className="readout">
-          <div className="readout-value">{a ? Math.round(a.tempo) : player?.analyzing ? "…" : "–"}</div>
-          <div className="readout-label">BPM</div>
-        </div>}
-        <div className="readout">
-          <div className="readout-value" ref={ag}>
-            0.0 dB
-          </div>
-          <div className="readout-label">Auto gain</div>
-        </div>
-        {a && !songMode && (
-          <div className="readout">
-            <div className="readout-value">{a.kicks}</div>
-            <div className="readout-label">Kicks found</div>
-          </div>
-        )}
-        {songMode && player?.song && (
-          <div className="readout">
-            <div className="readout-value">{Math.round(player.song.voiced * 100)}%</div>
-            <div className="readout-label">With singing</div>
-          </div>
-        )}
-      </div>
       <div className="readout" style={{ alignItems: "flex-end" }}>
         <div className="row" style={{ gap: 6 }}>
           <span className={linkDot(device)} />
@@ -387,6 +354,7 @@ export function FeelView() {
             onChange={(v) => updateParams((p) => ({ ...p, master: v }))}
           />
         </div>
+        <SongFacts />
         {mode === "song" && <SongControls />}
         {mode === "subwoofer" && <SubwooferControls />}
         {mode === "beat" && <BeatControls hybrid={false} />}

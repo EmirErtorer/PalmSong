@@ -4527,6 +4527,7 @@ kbd {
   inset: 0;
   border-radius: inherit;
   overflow: hidden;
+  background: #120b0d;
 }
 
 .music-scene-msg {
@@ -4562,7 +4563,7 @@ kbd {
   justify-content: center;
   gap: 18px;
   font-size: 12px;
-  color: var(--text-2);
+  color: #cfc4c6;
   pointer-events: none;
 }
 

@@ -26,20 +26,15 @@ const SNARE = 2;
 const HAT = 4;
 const BEAT = 8;
 
-type Colours = { voice: string; inst: string; bass: string; drums: string; line: string; text: string };
-
-function readColours(el: Element): Colours {
-  const cs = getComputedStyle(el);
-  const v = (n: string, f: string) => cs.getPropertyValue(n).trim() || f;
-  return {
-    voice: v("--c-voice", "#ff3d7f"),
-    inst: v("--c-inst", "#ffb4c8"),
-    bass: v("--c-bass", "#d3162f"),
-    drums: v("--c-drums", "#f4ecea"),
-    line: v("--line", "#2a2224"),
-    text: v("--text-3", "#8a7d80"),
-  };
-}
+/** The music views' own colours: four hues that can't be mixed up, on
+ * their own dark backdrop (so they read the same in the light theme). */
+export const MUSIC = {
+  voice: "#ff4f8b",
+  inst: "#ffb547",
+  bass: "#7a63ff",
+  drums: "#f4f1ec",
+  text: "#9a8f92",
+};
 
 /** "#rrggbb" plus an alpha, as rgba(). */
 function rgba(hex: string, a: number) {
@@ -126,17 +121,13 @@ const AHEAD = 6;
 
 export function ScoreScene({ picture }: { picture: Picture | null }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const st = useRef({ colours: null as Colours | null, at: 0, flash: new Map<number, number>() });
+  const st = useRef({});
 
-  useFrame((_dt, now) => {
+  useFrame(() => {
     const c = canvas.current;
     if (!c || !c.clientWidth) return;
-    const s = st.current;
-    if (!s.colours || now - s.at > 2000) {
-      s.colours = readColours(c);
-      s.at = now;
-    }
-    const col = s.colours;
+    void st.current;
+    const col = MUSIC;
     const { g, W, H } = fit(c);
     const p = picture;
     if (!p) return;
@@ -302,175 +293,208 @@ export function ScoreScene({ picture }: { picture: Picture | null }) {
 
 // ---- Glow ---------------------------------------------------------------
 
-const RIBBON = 240;
-const MOTES = 90;
+const TRAIL = 180; // samples at 60 a second: three seconds each way
+const MOTES = 70;
 
 type Mote = { x: number; y: number; vx: number; vy: number; r: number; life: number };
-type Ring = { r: number; a: number; w: number; speed: number; squash: number };
+type Burst = { kind: "kick" | "snare" | "hat"; age: number; strength: number; x: number; y: number; sparks: { a: number; v: number }[] };
 
+/** Everything starts from one point in the middle: the voice leaves it as a
+ * ribbon spreading to both sides at the height of the sung pitch, drum hits
+ * burst out of it, the bass glows behind it and instruments drift around. */
 export function GlowScene({ picture }: { picture: Picture | null }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const st = useRef({
-    level: new Float32Array(RIBBON),
-    pitch: new Float32Array(RIBBON).fill(0.5),
+    level: new Float32Array(TRAIL),
+    pitch: new Float32Array(TRAIL).fill(0.5),
     head: 0,
     acc: 0,
     motes: [] as Mote[],
-    rings: [] as Ring[],
+    bursts: [] as Burst[],
     lastDrum: 0,
     lastT: -1,
     pulse: 0,
     pitchNow: 0.5,
-    lean: 0,
     bass: 0,
     t: 0,
-    colours: null as Colours | null,
-    at: 0,
   });
 
-  useFrame((dt, now) => {
+  useFrame((dt) => {
     const c = canvas.current;
     if (!c || !c.clientWidth) return;
     const s = st.current;
-    if (!s.colours || now - s.at > 2000) {
-      s.colours = readColours(c);
-      s.at = now;
-    }
-    const col = s.colours;
+    const col = MUSIC;
     const m = meters.smooth;
     const raw = meters.raw;
     const song = feltMode(getState()) === "song";
     const quiet = calm.matches;
     const p = picture;
     const t = livePosition();
-    // A seek or a new song: don't replay everything in between.
     if (s.lastT < 0 || t < s.lastT || t - s.lastT > 0.5) s.lastT = t;
 
     const voice = song ? Math.min(1, m.voice * 2.4) : 0;
     const inst = song ? Math.min(1, m.instrument * 2.6) : Math.min(1, Math.max(m.music_l, m.music_r) * 0.8);
     const bass = Math.min(1, song ? m.bass * 1.6 : Math.max(m.sub * 1.4, m.bass * 1.6));
     s.t += dt;
-    s.bass += (bass - s.bass) * (1 - Math.exp(-dt / 0.08));
-    const lr = m.music_l + m.music_r > 0.02 ? (m.music_r - m.music_l) / (m.music_l + m.music_r) : 0;
-    s.lean += (lr - s.lean) * (1 - Math.exp(-dt / 0.4));
+    s.bass += (bass - s.bass) * (1 - Math.exp(-dt / 0.1));
 
-    // The sung pitch, gliding between notes the way a voice does.
+    // The sung pitch glides between notes, as a voice does.
     const n = p?.has_notes ? noteAt(p.voice, t) : null;
-    if (n) s.pitchNow += (pitchY(n[2], p!.voice_range) - s.pitchNow) * (1 - Math.exp(-dt / 0.06));
+    if (n) s.pitchNow += (pitchY(n[2], p!.voice_range) - s.pitchNow) * (1 - Math.exp(-dt / 0.12));
 
-    // Beats swell the glow, bars more; drum hits send rings by kind.
-    const ring = (kinds: number, strength: number) => {
-      if (s.rings.length > 14) return;
-      if (kinds & KICK) s.rings.push({ r: 0.1, a: 0.75 * strength, w: 4, speed: 0.55, squash: 0.62 });
-      else if (kinds & SNARE) s.rings.push({ r: 0.06, a: 0.6 * strength, w: 1.6, speed: 1.3, squash: 0.62 });
-      else if (kinds & HAT) s.rings.push({ r: 0.03, a: 0.25 * strength, w: 1, speed: 1.8, squash: 1 });
+    const { g, W, H } = fit(c);
+    const cx = W / 2;
+    const mid = H / 2;
+    const unit = Math.min(W, H);
+    const yOf = (pitch: number) => mid + (0.5 - pitch) * H * 0.5;
+    const headY = yOf(s.pitchNow);
+
+    // Drum hits, from the song's own drum part when it's known.
+    const burst = (kinds: number, strength: number) => {
+      if (s.bursts.length > 16) return;
+      const kind = kinds & KICK ? "kick" : kinds & SNARE ? "snare" : kinds & HAT ? "hat" : null;
+      if (!kind) return;
+      const sparks =
+        kind === "snare"
+          ? Array.from({ length: quiet ? 4 : 9 }, () => ({ a: Math.random() * Math.PI * 2, v: 0.6 + Math.random() * 0.6 }))
+          : kind === "hat"
+            ? Array.from({ length: 2 }, () => ({ a: Math.random() * Math.PI * 2, v: 0.15 + Math.random() * 0.2 }))
+            : [];
+      s.bursts.push({ kind, age: 0, strength, x: cx, y: headY, sparks });
     };
     if (p && p.beats.length) {
       for (let i = lowerBound(p.beats, s.lastT, (x) => x); i < p.beats.length && p.beats[i] <= t; i++) {
         if (p.beats[i] <= s.lastT) continue;
         const bar = lowerBound(p.downbeats, p.beats[i] - 0.02, (x) => x);
-        s.pulse = Math.max(s.pulse, Math.abs((p.downbeats[bar] ?? -1) - p.beats[i]) < 0.04 ? 1 : 0.55);
+        s.pulse = Math.max(s.pulse, Math.abs((p.downbeats[bar] ?? -1) - p.beats[i]) < 0.04 ? 1 : 0.5);
       }
       for (let i = lowerBound(p.drums, s.lastT, (d) => d[0]); i < p.drums.length && p.drums[i][0] <= t; i++) {
-        if (p.drums[i][0] > s.lastT) ring(p.drums[i][1], quiet ? 0.5 : 1);
+        if (p.drums[i][0] > s.lastT) burst(p.drums[i][1], quiet ? 0.5 : 1);
       }
     } else {
       const drum = Math.min(1, song ? raw.drums * 2.2 : raw.kick);
-      if (drum > 0.35 && drum > s.lastDrum + 0.15) ring(KICK, drum * (quiet ? 0.5 : 1));
+      if (drum > 0.35 && drum > s.lastDrum + 0.15) burst(KICK, drum * (quiet ? 0.5 : 1));
       s.lastDrum = drum;
     }
     s.lastT = t;
-    s.pulse *= Math.exp(-dt / 0.18);
+    s.pulse *= Math.exp(-dt / 0.2);
 
-    s.acc += dt * 120;
+    s.acc += dt * 60;
     while (s.acc >= 1) {
       s.acc -= 1;
+      s.head = (s.head + 1) % TRAIL;
       s.level[s.head] = voice;
       s.pitch[s.head] = s.pitchNow;
-      s.head = (s.head + 1) % RIBBON;
     }
 
-    const want = Math.round(MOTES * (quiet ? 0.4 : 1) * (0.25 + inst * 0.75));
-    while (s.motes.length < want) {
-      const a = Math.random() * Math.PI * 2;
-      const d = 0.15 + Math.random() * 0.55;
-      s.motes.push({ x: Math.cos(a) * d, y: Math.sin(a) * d * 0.6, vx: (Math.random() - 0.5) * 0.03, vy: -0.01 - Math.random() * 0.03, r: 0.6 + Math.random() * 1.8, life: 0 });
-    }
-
-    const { g, W, H } = fit(c);
-    const cx = W / 2 + s.lean * W * 0.12;
-    const cy = H / 2;
-    const unit = Math.min(W, H);
-
-    // Bass: a deep glow that breathes, swelling on the beat.
-    const br = unit * (0.3 + s.bass * 0.36 + s.pulse * (quiet ? 0.02 : 0.07));
-    const bg = g.createRadialGradient(cx, cy, 0, cx, cy, br);
-    bg.addColorStop(0, rgba(col.bass, 0.2 + s.bass * 0.5 + s.pulse * 0.12));
-    bg.addColorStop(0.55, rgba(col.bass, 0.08 + s.bass * 0.2));
+    // Bass: a violet glow behind everything, breathing, swelling on beats.
+    const br = unit * (0.35 + s.bass * 0.4 + s.pulse * (quiet ? 0.02 : 0.08));
+    const bg = g.createRadialGradient(cx, mid, 0, cx, mid, br);
+    bg.addColorStop(0, rgba(col.bass, 0.12 + s.bass * 0.45 + s.pulse * 0.1));
+    bg.addColorStop(0.5, rgba(col.bass, 0.05 + s.bass * 0.16));
     bg.addColorStop(1, rgba(col.bass, 0));
     g.fillStyle = bg;
     g.fillRect(0, 0, W, H);
 
     g.globalCompositeOperation = "lighter";
+
+    // Instruments: amber light drifting up, more and brighter as they play.
+    const want = Math.round(MOTES * (quiet ? 0.4 : 1) * (0.2 + inst * 0.8));
+    while (s.motes.length < want) {
+      s.motes.push({ x: (Math.random() - 0.5) * 1.7, y: -0.1 + Math.random() * 0.45, vx: (Math.random() - 0.5) * 0.02, vy: -0.02 - Math.random() * 0.04, r: 0.8 + Math.random() * 1.6, life: 0 });
+    }
     const speed = quiet ? 0.4 : 1;
     s.motes = s.motes.filter((q, i) => {
       q.life += dt;
-      q.x += (q.vx + s.lean * 0.01) * dt * speed * (0.6 + inst);
-      q.y += q.vy * dt * speed * (0.6 + inst);
-      const out = Math.abs(q.x) > 0.8 || q.y < -0.55 || (i >= want && Math.random() < dt * 2);
-      if (out) return false;
-      const a = Math.min(1, q.life / 0.8) * (0.18 + inst * 0.7) * (0.6 + 0.4 * Math.sin(s.t * 2 + i));
+      q.x += q.vx * dt * speed;
+      q.y += q.vy * dt * speed * (0.5 + inst);
+      if (q.y < -0.45 || (i >= want && Math.random() < dt * 2)) return false;
+      const a = Math.min(1, q.life / 1) * Math.min(1, (q.y + 0.45) * 4) * (0.15 + inst * 0.65);
       g.fillStyle = rgba(col.inst, a);
       g.beginPath();
-      g.arc(cx + q.x * W * 0.6, cy + q.y * H, q.r * (1 + inst), 0, Math.PI * 2);
+      g.arc(cx + q.x * W * 0.5, mid + q.y * H, q.r * (1 + inst * 0.8), 0, Math.PI * 2);
       g.fill();
       return true;
     });
 
-    s.rings = s.rings.filter((r) => {
-      r.r += dt * r.speed * (quiet ? 0.4 : 1);
-      r.a -= dt * (quiet ? 0.6 : 1.2);
-      if (r.a <= 0) return false;
-      g.strokeStyle = rgba(col.drums, r.a);
-      g.lineWidth = r.w;
-      g.beginPath();
-      g.ellipse(cx, cy, r.r * unit, r.r * unit * r.squash, 0, 0, Math.PI * 2);
-      g.stroke();
-      return true;
-    });
-
-    // Voice: a ribbon at the height of the sung pitch, newest at the right,
-    // as thick as the singing is loud. Without notes it stays in the middle.
-    const left = W * 0.06;
-    const span = W * 0.88;
-    const yOf = (pitch: number) => cy + (0.5 - pitch) * H * 0.55;
-    for (let strand = 0; strand < 3; strand++) {
-      const off = (strand - 1) * 3;
-      g.beginPath();
-      for (let k = 0; k < RIBBON; k++) {
-        const i = (s.head + k) % RIBBON;
-        const v = s.level[i];
-        const x = left + (k / (RIBBON - 1)) * span;
-        const shimmer = quiet ? 0 : Math.sin(k * 0.08 + s.t * 2 + strand * 2.1) * v * 6;
-        const y = yOf(s.pitch[i]) + off * (0.5 + v) + shimmer;
-        if (k === 0) g.moveTo(x, y);
-        else g.lineTo(x, y);
+    // Voice: one ribbon leaving the middle to both sides. Its height is the
+    // pitch, its thickness how loud the singing is; older singing fades out.
+    const step = 3;
+    const pts: { d: number; y: number; w: number; a: number }[] = [];
+    for (let k = 0; k < TRAIL; k += step) {
+      const i = (s.head - k + TRAIL) % TRAIL;
+      const v = s.level[i];
+      const age = k / TRAIL;
+      pts.push({ d: age * W * 0.47, y: yOf(s.pitch[i]), w: 0.8 + v * 16 * (1 - age * 0.5), a: v });
+    }
+    // Drawn as one filled band per side: the top edge out, the bottom
+    // edge back, through midpoints so the curve stays smooth.
+    g.globalCompositeOperation = "source-over";
+    const edge = (side: number, sign: number, list: typeof pts) => {
+      for (let k = 0; k < list.length - 1; k++) {
+        const a = list[k];
+        const b = list[k + 1];
+        const ax = cx + side * a.d;
+        const ay = a.y + (sign * a.w) / 2;
+        const mx = (ax + cx + side * b.d) / 2;
+        const my = (ay + b.y + (sign * b.w) / 2) / 2;
+        if (k === 0) g.lineTo(ax, ay);
+        g.quadraticCurveTo(ax, ay, mx, my);
       }
-      const a = 0.06 + voice * (0.85 - strand * 0.2);
-      const fade = g.createLinearGradient(left, 0, left + span, 0);
-      fade.addColorStop(0, rgba(col.voice, 0));
-      fade.addColorStop(0.25, rgba(col.voice, a * 0.6));
-      fade.addColorStop(0.92, rgba(col.voice, a));
+    };
+    for (const side of [-1, 1]) {
+      g.beginPath();
+      g.moveTo(cx, pts[0].y);
+      edge(side, -1, pts);
+      edge(side, 1, [...pts].reverse());
+      g.closePath();
+      const fade = g.createLinearGradient(cx, 0, cx + side * W * 0.47, 0);
+      fade.addColorStop(0, rgba(col.voice, 0.95));
+      fade.addColorStop(0.5, rgba(col.voice, 0.5));
       fade.addColorStop(1, rgba(col.voice, 0));
-      g.strokeStyle = fade;
-      g.lineWidth = 1 + voice * (4 - strand);
-      g.lineCap = "round";
-      g.lineJoin = "round";
-      g.shadowColor = rgba(col.voice, 0.8);
-      g.shadowBlur = strand === 1 ? voice * 14 : 0;
-      g.stroke();
+      g.fillStyle = fade;
+      g.shadowColor = rgba(col.voice, 0.7);
+      g.shadowBlur = 8 + voice * 10;
+      g.fill();
     }
     g.shadowBlur = 0;
+    g.globalCompositeOperation = "lighter";
+    // The point it all comes from.
+    g.fillStyle = rgba(col.voice, 0.35 + voice * 0.65);
+    g.shadowColor = col.voice;
+    g.shadowBlur = 10 + voice * 20;
+    g.beginPath();
+    g.arc(cx, headY, 3 + voice * 6, 0, Math.PI * 2);
+    g.fill();
+    g.shadowBlur = 0;
+
+    // Drums: a soft flash for kicks, sparks for snares, a twinkle for hats.
+    s.bursts = s.bursts.filter((b) => {
+      b.age += dt * (quiet ? 0.6 : 1);
+      const life = b.kind === "kick" ? 0.45 : b.kind === "snare" ? 0.35 : 0.25;
+      const f = b.age / life;
+      if (f >= 1) return false;
+      if (b.kind === "kick") {
+        const r = unit * (0.06 + f * 0.22);
+        const kg = g.createRadialGradient(b.x, b.y, 0, b.x, b.y, r);
+        kg.addColorStop(0, rgba(col.drums, 0.45 * b.strength * (1 - f)));
+        kg.addColorStop(0.7, rgba(col.drums, 0.16 * b.strength * (1 - f)));
+        kg.addColorStop(1, rgba(col.drums, 0));
+        g.fillStyle = kg;
+        g.beginPath();
+        g.arc(b.x, b.y, r, 0, Math.PI * 2);
+        g.fill();
+      } else {
+        g.fillStyle = rgba(col.drums, (b.kind === "snare" ? 0.9 : 0.6) * b.strength * (1 - f));
+        for (const sp of b.sparks) {
+          const d = unit * sp.v * (b.kind === "snare" ? 0.22 : 0.12) * f;
+          g.beginPath();
+          g.arc(b.x + Math.cos(sp.a) * d, b.y + Math.sin(sp.a) * d * 0.7, b.kind === "snare" ? 1.8 : 1.2, 0, Math.PI * 2);
+          g.fill();
+        }
+      }
+      return true;
+    });
     g.globalCompositeOperation = "source-over";
   });
 
@@ -485,21 +509,21 @@ export function GlowScene({ picture }: { picture: Picture | null }) {
 export function MusicLegend({ song }: { song: boolean }) {
   const parts = song
     ? [
-        ["--c-voice", "Voice", "the ribbon: higher when the singing goes up"],
-        ["--c-inst", "Instruments", "the drifting light"],
-        ["--c-bass", "Bass", "the glow: it swells on each beat"],
-        ["--c-drums", "Drums", "rings: wide for kicks, quick for snares, small for hi-hats"],
+        [MUSIC.voice, "Voice", "the ribbon: higher when the singing goes up, thicker when it's loud"],
+        [MUSIC.inst, "Instruments", "the drifting light"],
+        [MUSIC.bass, "Bass", "the glow: it swells on each beat"],
+        [MUSIC.drums, "Drums", "bursts from the middle: a soft flash for kicks, sparks for snares, a twinkle for hi-hats"],
       ]
     : [
-        ["--c-inst", "Music", "the drifting light"],
-        ["--c-bass", "Bass", "the glow: it swells on each beat"],
-        ["--c-drums", "Drums", "rings: wide for kicks, quick for snares, small for hi-hats"],
+        [MUSIC.inst, "Music", "the drifting light"],
+        [MUSIC.bass, "Bass", "the glow: it swells on each beat"],
+        [MUSIC.drums, "Drums", "bursts from the middle: a soft flash for kicks, sparks for snares, a twinkle for hi-hats"],
       ];
   return (
     <div className="music-legend">
       {parts.map(([c, name, what]) => (
         <span key={name} title={`${name}: ${what}`}>
-          <i style={{ background: `var(${c})` }} />
+          <i style={{ background: c }} />
           {name}
         </span>
       ))}

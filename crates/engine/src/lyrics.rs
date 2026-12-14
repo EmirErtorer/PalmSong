@@ -1,0 +1,537 @@
+//! Song words: from a `.lrc` file next to the song, or from its tags.
+//!
+//! Timed lyrics (LRC, with or without word stamps) are used as they are.
+//! Plain lyrics are lined up with the singing: each line gets a run of the
+//! sung notes from the song map, sized by its syllables, and lines prefer to
+//! start after a breath. Words inside a line follow the notes the same way.
+
+use std::path::{Path, PathBuf};
+
+use serde::Serialize;
+
+use crate::song::melody::{Melody, Note};
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Word {
+    pub start: f64,
+    pub end: f64,
+    pub text: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Line {
+    pub start: f64,
+    pub end: f64,
+    pub text: String,
+    pub words: Vec<Word>,
+}
+
+/// How the times were found.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Timing {
+    /// Every word has its own time in the file.
+    Words,
+    /// Lines have times in the file; words follow the singing.
+    Lines,
+    /// Plain lyrics, lined up with the singing here.
+    Aligned,
+    /// Plain lyrics and no song map yet: no times.
+    None,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Source {
+    /// A `.lrc` file next to the song.
+    File,
+    /// The song's own tags.
+    Tags,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Lyrics {
+    pub lines: Vec<Line>,
+    pub timing: Timing,
+    pub source: Source,
+}
+
+impl Lyrics {
+    /// When each sung syllable starts, in order: for the melody hand.
+    pub fn syllable_times(&self) -> Vec<f64> {
+        if self.timing == Timing::None {
+            return Vec::new();
+        }
+        let mut out = Vec::new();
+        for w in self.lines.iter().flat_map(|l| &l.words) {
+            let n = syllables(&w.text).max(1);
+            let len = (w.end - w.start).max(0.0);
+            out.extend((0..n).map(|k| w.start + len * k as f64 / n as f64));
+        }
+        out.sort_by(f64::total_cmp);
+        out.dedup_by(|a, b| (*a - *b).abs() < 0.06);
+        out
+    }
+}
+
+// ------------------------------------------------------------------ finding
+
+/// A `.lrc` next to the song: same name, any case of the extension.
+pub fn lrc_path(song: &Path) -> Option<PathBuf> {
+    let stem = song.file_stem()?;
+    let dir = song.parent()?;
+    std::fs::read_dir(dir).ok()?.flatten().map(|e| e.path()).find(|p| {
+        p.file_stem() == Some(stem) && p.extension().is_some_and(|e| e.eq_ignore_ascii_case("lrc"))
+    })
+}
+
+/// The song's lyrics, timed against `melody` (the vocal line of its song
+/// map) when the source has no times. `tag` is the lyrics tag, if any.
+/// `offset` is where the track starts in the file (cue sheet tracks).
+pub fn find(song: &Path, tag: Option<&str>, melody: Option<&Melody>, offset: f64) -> Option<Lyrics> {
+    let (text, source) = match lrc_path(song).and_then(|p| read_text(&p)) {
+        Some(t) => (t, Source::File),
+        None => (tag?.to_string(), Source::Tags),
+    };
+    let mut l = from_text(&text, source, melody)?;
+    if offset > 0.0 {
+        for line in &mut l.lines {
+            line.start -= offset;
+            line.end -= offset;
+            for w in &mut line.words {
+                w.start -= offset;
+                w.end -= offset;
+            }
+        }
+        l.lines.retain(|x| x.end > 0.0);
+    }
+    Some(l)
+}
+
+/// Text files in UTF-8, or Latin-1 for old ones.
+fn read_text(p: &Path) -> Option<String> {
+    let b = std::fs::read(p).ok()?;
+    let b = b.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(&b);
+    Some(match std::str::from_utf8(b) {
+        Ok(s) => s.to_string(),
+        Err(_) => b.iter().map(|&c| c as char).collect(),
+    })
+}
+
+pub fn from_text(text: &str, source: Source, melody: Option<&Melody>) -> Option<Lyrics> {
+    let notes: Vec<Note> = melody.map(|m| m.notes.clone()).unwrap_or_default();
+    if let Some(timed) = parse_lrc(text) {
+        let words_timed = timed.iter().any(|l| !l.words.is_empty());
+        let mut lines = Vec::new();
+        for (i, l) in timed.iter().enumerate() {
+            let next = timed.get(i + 1).map_or(l.start + 6.0, |n| n.start);
+            let words = if words_timed && !l.words.is_empty() {
+                let mut w: Vec<Word> = l
+                    .words
+                    .iter()
+                    .enumerate()
+                    .map(|(k, (t, s))| Word {
+                        start: *t,
+                        end: l.words.get(k + 1).map_or(next, |n| n.0),
+                        text: s.clone(),
+                    })
+                    .collect();
+                w.retain(|w| !w.text.trim().is_empty());
+                w
+            } else {
+                spread_words(&l.text, l.start, next, &notes)
+            };
+            let end = words.last().map_or(next, |w| w.end.min(next));
+            lines.push(Line {
+                start: l.start,
+                end,
+                text: l.text.clone(),
+                words,
+            });
+        }
+        lines.retain(|l| !l.text.trim().is_empty());
+        if lines.is_empty() {
+            return None;
+        }
+        let timing = if words_timed { Timing::Words } else { Timing::Lines };
+        return Some(Lyrics { lines, timing, source });
+    }
+    let plain: Vec<String> = text
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty() && !is_section_label(l))
+        .map(str::to_string)
+        .collect();
+    if plain.is_empty() {
+        return None;
+    }
+    if let Some(spans) = align(&plain, &notes) {
+        let lines = plain
+            .iter()
+            .zip(spans)
+            .map(|(text, (a, b))| {
+                let line_notes = &notes[a..b];
+                Line {
+                    start: line_notes[0].start,
+                    end: line_notes[line_notes.len() - 1].end,
+                    text: text.clone(),
+                    words: words_on_notes(text, line_notes),
+                }
+            })
+            .collect();
+        return Some(Lyrics {
+            lines,
+            timing: Timing::Aligned,
+            source,
+        });
+    }
+    Some(Lyrics {
+        lines: plain
+            .into_iter()
+            .map(|text| Line {
+                start: 0.0,
+                end: 0.0,
+                words: Vec::new(),
+                text,
+            })
+            .collect(),
+        timing: Timing::None,
+        source,
+    })
+}
+
+/// "[Chorus]", "(Verse 2)": headings in plain lyrics, not sung.
+fn is_section_label(l: &str) -> bool {
+    let wrapped = (l.starts_with('[') && l.ends_with(']')) || (l.starts_with('(') && l.ends_with(')'));
+    wrapped && l.len() < 32
+}
+
+// ---------------------------------------------------------------------- LRC
+
+struct TimedLine {
+    start: f64,
+    text: String,
+    words: Vec<(f64, String)>,
+}
+
+/// `[mm:ss.xx]`, `[mm:ss:xx]` or `[mm:ss]`.
+fn stamp(s: &str) -> Option<f64> {
+    let (m, rest) = s.split_once(':')?;
+    let m: f64 = m.trim().parse().ok()?;
+    let rest = rest.replacen(':', ".", 1);
+    let sec: f64 = rest.trim().parse().ok()?;
+    (m >= 0.0 && (0.0..60.0).contains(&sec)).then_some(m * 60.0 + sec)
+}
+
+/// Timed lines, sorted, or None if the text has no time stamps.
+fn parse_lrc(text: &str) -> Option<Vec<TimedLine>> {
+    let mut offset = 0.0;
+    let mut out = Vec::new();
+    for raw in text.lines() {
+        let mut rest = raw.trim();
+        let mut times = Vec::new();
+        while let Some(inner) = rest.strip_prefix('[') {
+            let Some(close) = inner.find(']') else { break };
+            let tag = &inner[..close];
+            if let Some(t) = stamp(tag) {
+                times.push(t);
+            } else if let Some(v) = tag.strip_prefix("offset:") {
+                // Positive shows the words sooner.
+                offset = v.trim().parse::<f64>().unwrap_or(0.0) / 1000.0;
+            }
+            rest = inner[close + 1..].trim_start();
+        }
+        if times.is_empty() {
+            continue;
+        }
+        let (plain, words) = word_stamps(rest);
+        for t in times {
+            out.push(TimedLine {
+                start: t,
+                text: plain.clone(),
+                words: words.clone(),
+            });
+        }
+    }
+    if out.is_empty() {
+        return None;
+    }
+    for l in &mut out {
+        l.start = (l.start - offset).max(0.0);
+        for w in &mut l.words {
+            w.0 = (w.0 - offset).max(0.0);
+        }
+    }
+    out.sort_by(|a, b| a.start.total_cmp(&b.start));
+    Some(out)
+}
+
+/// Enhanced LRC: `<00:12.30>Hello <00:12.80>world`. Returns the plain text
+/// and the timed words (empty if there are no word stamps).
+fn word_stamps(s: &str) -> (String, Vec<(f64, String)>) {
+    if !s.contains('<') {
+        return (s.trim().to_string(), Vec::new());
+    }
+    let mut words = Vec::new();
+    let mut plain = String::new();
+    let mut rest = s;
+    let mut at: Option<f64> = None;
+    loop {
+        let (text, next) = match rest.find('<') {
+            Some(i) => (&rest[..i], Some(i)),
+            None => (rest, None),
+        };
+        plain.push_str(text);
+        if let Some(t) = at
+            && !text.trim().is_empty()
+        {
+            words.push((t, text.trim().to_string()));
+        }
+        let Some(i) = next else { break };
+        let after = &rest[i + 1..];
+        let Some(close) = after.find('>') else {
+            plain.push_str(after);
+            break;
+        };
+        at = stamp(&after[..close]);
+        rest = &after[close + 1..];
+    }
+    let plain = plain.split_whitespace().collect::<Vec<_>>().join(" ");
+    (plain, words)
+}
+
+// ---------------------------------------------------------------- syllables
+
+const VOWELS: &str = "aeiouyáéíóúàèìòùäëïöüâêîôûåæøœıãõąęěůý";
+
+/// Roughly how many syllables a word has: groups of vowels for alphabets
+/// with vowels (English, Turkish, most European languages), one per
+/// character otherwise (Chinese, Japanese).
+pub fn syllables(word: &str) -> usize {
+    let lower = word.to_lowercase();
+    let letters: Vec<char> = lower.chars().filter(|c| c.is_alphabetic()).collect();
+    if letters.is_empty() {
+        return 0;
+    }
+    if !letters.iter().any(|c| c.is_ascii_alphabetic() || VOWELS.contains(*c)) {
+        return letters.len();
+    }
+    let mut n = 0;
+    let mut in_vowel = false;
+    for &c in &letters {
+        let v = VOWELS.contains(c);
+        if v && !in_vowel {
+            n += 1;
+        }
+        in_vowel = v;
+    }
+    // A silent e at the end of an English word ("love", "time").
+    if n > 1 && lower.ends_with('e') && !lower.ends_with("le") && !lower.ends_with("ee") {
+        n -= 1;
+    }
+    n.max(1)
+}
+
+fn line_syllables(text: &str) -> usize {
+    text.split_whitespace().map(syllables).sum::<usize>().max(1)
+}
+
+// ---------------------------------------------------------------- alignment
+
+/// Which run of `notes` each line is sung on, as [start, end) indices, or
+/// None if there's too little singing to tell.
+fn align(lines: &[String], notes: &[Note]) -> Option<Vec<(usize, usize)>> {
+    let n = notes.len();
+    let l = lines.len();
+    if n < 4 || n < l {
+        return None;
+    }
+    let syl: Vec<f64> = lines.iter().map(|t| line_syllables(t) as f64).collect();
+    let rate = n as f64 / syl.iter().sum::<f64>();
+    // Silence before note i.
+    let gap = |i: usize| if i == 0 { 2.0 } else { (notes[i].start - notes[i - 1].end).max(0.0) };
+    // Prefix sums of long pauses, to charge a line for breaths inside it.
+    let mut inner = vec![0.0; n + 1];
+    for i in 0..n {
+        inner[i + 1] = inner[i] + if i > 0 { (gap(i) - 0.8).max(0.0) } else { 0.0 };
+    }
+    const INF: f64 = f64::INFINITY;
+    let mut cost = vec![vec![INF; n + 1]; l + 1];
+    let mut from = vec![vec![0usize; n + 1]; l + 1];
+    cost[0][0] = 0.0;
+    for k in 0..l {
+        let want = rate * syl[k];
+        let lo = ((want * 0.35).floor() as usize).max(1);
+        let hi = (want * 2.8).ceil() as usize + 2;
+        for i in 0..n {
+            let base = cost[k][i];
+            if !base.is_finite() {
+                continue;
+            }
+            // Room for the lines still to come.
+            let left = l - k - 1;
+            let start_bonus = 1.6 * (1.0 - gap(i).min(1.0));
+            for len in lo..=hi {
+                let j = i + len;
+                if j + left > n {
+                    break;
+                }
+                let size = (len as f64 / want).ln();
+                let breaths = inner[j] - inner[i + 1];
+                let c = base + size * size + start_bonus + 1.5 * breaths;
+                if c < cost[k + 1][j] {
+                    cost[k + 1][j] = c;
+                    from[k + 1][j] = i;
+                }
+            }
+        }
+    }
+    if !cost[l][n].is_finite() {
+        return None;
+    }
+    let mut spans = vec![(0, 0); l];
+    let mut j = n;
+    for k in (0..l).rev() {
+        let i = from[k + 1][j];
+        spans[k] = (i, j);
+        j = i;
+    }
+    Some(spans)
+}
+
+/// The words of a line on its notes, by syllables.
+fn words_on_notes(text: &str, notes: &[Note]) -> Vec<Word> {
+    let words: Vec<&str> = text.split_whitespace().collect();
+    let syl: Vec<usize> = words.iter().map(|w| syllables(w).max(1)).collect();
+    let total: usize = syl.iter().sum::<usize>().max(1);
+    let mut out = Vec::new();
+    let mut before = 0;
+    for (k, w) in words.iter().enumerate() {
+        let a = (before * notes.len()) / total;
+        before += syl[k];
+        let b = ((before * notes.len()) / total).max(a + 1).min(notes.len());
+        let a = a.min(notes.len() - 1);
+        out.push(Word {
+            start: notes[a].start,
+            end: notes[b - 1].end,
+            text: w.to_string(),
+        });
+    }
+    out
+}
+
+/// Words for a line with a start time from the file: on the notes sung
+/// before the next line if there are enough, else evenly by syllables.
+fn spread_words(text: &str, start: f64, next: f64, notes: &[Note]) -> Vec<Word> {
+    let words: Vec<&str> = text.split_whitespace().collect();
+    if words.is_empty() {
+        return Vec::new();
+    }
+    let total = line_syllables(text);
+    let sung: Vec<Note> = notes
+        .iter()
+        .filter(|n| n.start >= start - 0.15 && n.start < next - 0.05)
+        .copied()
+        .collect();
+    if sung.len() * 2 >= total {
+        return words_on_notes(text, &sung);
+    }
+    // About a third of a second per syllable, never past the next line.
+    let end = next.min(start + total as f64 * 0.35).max(start + 0.2);
+    let per = (end - start) / total as f64;
+    let mut at = start;
+    words
+        .iter()
+        .map(|w| {
+            let s = syllables(w).max(1) as f64;
+            let word = Word {
+                start: at,
+                end: at + s * per,
+                text: w.to_string(),
+            };
+            at += s * per;
+            word
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn note(start: f64, end: f64) -> Note {
+        Note {
+            start,
+            end,
+            midi: 60.0,
+            level: 1.0,
+            attack: true,
+        }
+    }
+
+    #[test]
+    fn reads_lrc_lines_and_offset() {
+        let l = from_text("[ar:Someone]\n[offset:+500]\n[00:10.50]First line\n[00:05.00][00:20.00]Again\n\n[00:30]", Source::File, None).unwrap();
+        assert_eq!(l.timing, Timing::Lines);
+        let starts: Vec<f64> = l.lines.iter().map(|x| x.start).collect();
+        assert_eq!(starts, vec![4.5, 10.0, 19.5]);
+        assert_eq!(l.lines[1].text, "First line");
+        // The empty line at 30 s ends the one before it.
+        assert!(l.lines[2].end <= 29.5 + 1e-9);
+    }
+
+    #[test]
+    fn reads_word_stamps() {
+        let l = from_text("[00:01.00]<00:01.00>Hel <00:01.40>lo <00:02.00>world", Source::File, None).unwrap();
+        assert_eq!(l.timing, Timing::Words);
+        let w: Vec<(&str, f64)> = l.lines[0].words.iter().map(|w| (w.text.as_str(), w.start)).collect();
+        assert_eq!(w, vec![("Hel", 1.0), ("lo", 1.4), ("world", 2.0)]);
+        assert_eq!(l.lines[0].text, "Hel lo world");
+    }
+
+    #[test]
+    fn counts_syllables() {
+        for (w, n) in [("love", 1), ("music", 2), ("haptics", 2), ("beautiful", 3), ("şımarık", 3), ("kuzu", 2), ("I", 1), ("rhythm", 1), ("...", 0)] {
+            assert_eq!(syllables(w), n, "{w}");
+        }
+        assert_eq!(syllables("音楽"), 2);
+    }
+
+    #[test]
+    fn plain_lines_follow_the_breaths() {
+        // Three phrases of 4, 6 and 4 notes, with long pauses between.
+        let mut notes = Vec::new();
+        let mut t = 1.0;
+        for len in [4, 6, 4] {
+            for _ in 0..len {
+                notes.push(note(t, t + 0.25));
+                t += 0.3;
+            }
+            t += 2.0;
+        }
+        let l = from_text("[Verse]\nI feel the song\nunder my two hands tonight\nlet it move", Source::Tags, Some(&melody(notes.clone()))).unwrap();
+        assert_eq!(l.timing, Timing::Aligned);
+        let starts: Vec<f64> = l.lines.iter().map(|x| x.start).collect();
+        assert_eq!(starts, vec![notes[0].start, notes[4].start, notes[10].start]);
+        assert_eq!(l.lines[0].words.len(), 4);
+        assert!(l.syllable_times().len() >= 12);
+    }
+
+    #[test]
+    fn plain_lyrics_without_singing_have_no_times() {
+        let l = from_text("one\ntwo", Source::Tags, None).unwrap();
+        assert_eq!(l.timing, Timing::None);
+        assert!(l.syllable_times().is_empty());
+    }
+
+    fn melody(notes: Vec<Note>) -> Melody {
+        Melody {
+            midi: Vec::new(),
+            level: Vec::new(),
+            notes,
+            low: 55.0,
+            high: 70.0,
+        }
+    }
+}

@@ -65,6 +65,10 @@ pub struct SongMap {
     pub stem_loudness: [f32; 4],
     /// Seconds the build took, for the record.
     pub build_secs: f32,
+    /// When each sung syllable starts, from the song's lyrics. Not stored:
+    /// added when the map is loaded, since the lyrics can change.
+    #[serde(skip)]
+    pub syllables: Vec<f64>,
 }
 
 impl SongMap {
@@ -415,6 +419,7 @@ pub fn build(
         activity: act,
         stem_loudness,
         build_secs: t0.elapsed().as_secs_f32(),
+        syllables: Vec::new(),
     })
 }
 
@@ -474,6 +479,7 @@ mod tests {
             activity: [vec![0, 255], vec![], vec![], vec![]],
             stem_loudness: [0.0; 4],
             build_secs: 0.0,
+            syllables: Vec::new(),
         }
     }
 

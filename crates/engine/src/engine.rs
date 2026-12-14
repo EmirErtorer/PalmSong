@@ -583,7 +583,7 @@ impl Engine {
     /// song if it was held.
     fn song_arrived(&self, path: &Path, m: SongMap, cached: bool) {
         let summary = SongSummary::of(&m, cached);
-        let m = Arc::new(m);
+        let m = Arc::new(with_syllables(path, m));
         self.songs.lock().insert(path.to_path_buf(), (m.clone(), cached));
         if self.current_path().as_deref() == Some(path) {
             self.player.set_song(Some(m));
@@ -715,6 +715,13 @@ impl Engine {
         Ok(format!("{}{}", self.file_keys.key(path)?, self.key_suffix()))
     }
 
+    /// A song's lyrics, timed against its song map when they have no times
+    /// of their own. `offset`: where the track starts in the file.
+    pub fn lyrics_for(&self, path: &Path, offset: f64) -> Option<crate::lyrics::Lyrics> {
+        let map = self.song_for(path);
+        crate::lyrics::find(path, lyrics_tag(path).as_deref(), map.as_ref().map(|m| &m.melody), offset)
+    }
+
     pub fn song_for(&self, path: &Path) -> Option<Arc<SongMap>> {
         self.songs.lock().get(path).map(|(m, _)| m.clone())
     }
@@ -724,7 +731,7 @@ impl Engine {
     pub(crate) fn parts_of(&self, path: &Path, stop: &AtomicBool) -> anyhow::Result<Option<(Arc<SongMap>, Arc<Analysis>)>> {
         let key = self.song_key(path)?;
         let stored = || {
-            let m = Arc::new(self.song_cache.load(&key)?);
+            let m = Arc::new(with_syllables(path, self.song_cache.load(&key)?));
             self.songs.lock().insert(path.to_path_buf(), (m.clone(), true));
             Some(m)
         };
@@ -1266,4 +1273,18 @@ impl Engine {
             position: self.player.position(),
         }
     }
+}
+
+/// The lyrics tag of a song file.
+fn lyrics_tag(path: &Path) -> Option<String> {
+    crate::decode::FileDecoder::open(path).ok()?.tags.lyrics
+}
+
+/// The map with the times of its sung syllables, from the song's lyrics,
+/// for the melody hand.
+fn with_syllables(path: &Path, mut m: SongMap) -> SongMap {
+    if let Some(l) = crate::lyrics::find(path, lyrics_tag(path).as_deref(), Some(&m.melody), 0.0) {
+        m.syllables = l.syllable_times();
+    }
+    m
 }

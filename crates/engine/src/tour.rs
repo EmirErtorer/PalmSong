@@ -122,6 +122,7 @@ fn empty(secs: f64) -> SongMap {
         activity: Default::default(),
         stem_loudness: [0.0; 4],
         build_secs: 0.0,
+        syllables: Vec::new(),
     }
 }
 

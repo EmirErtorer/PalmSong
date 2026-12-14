@@ -15,6 +15,7 @@ pub mod game;
 pub mod library;
 pub mod lights;
 pub mod listen;
+pub mod lyrics;
 pub mod live;
 pub mod motion;
 pub mod palette;

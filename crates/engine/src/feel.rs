@@ -34,6 +34,10 @@ const CEILING: f32 = 0.92;
 /// Melody voice peak level at full voice and master, before accents: set so
 /// the melody hand sits a little above the bass hand (the voice leads).
 const VOICE_GAIN: f32 = 0.42;
+/// How much louder the melody is right at a sung syllable of the lyrics,
+/// and how fast that fades.
+const SYLLABLE_ACCENT: f32 = 0.3;
+const SYLLABLE_ACCENT_SECS: f32 = 0.04;
 /// Instrument layer peak level (a little under the voice).
 const INSTRUMENT_GAIN: f32 = 0.36;
 /// Rate of the instrument layer's optional rough texture (`instrument_texture`).
@@ -545,6 +549,9 @@ pub struct FeelEngine {
     melody: MelodyVoice,
     drum_voices: [Voice; 12],
     next_drum: usize,
+    /// Next sung syllable from the lyrics, and the accent it left.
+    next_syl: usize,
+    syl_accent: f32,
     limiter_r: Limiter,
     /// Auto-gain target for the full mix, and the bass stem's loudness.
     mix_gain: f32,
@@ -639,6 +646,8 @@ impl FeelEngine {
             melody: MelodyVoice::new(),
             drum_voices: [Voice::IDLE; 12],
             next_drum: 0,
+            next_syl: 0,
+            syl_accent: 0.0,
             limiter_r: Limiter::new(RATE, CEILING, 0.0015, 0.06),
             mix_gain: 1.0,
             song_bass: 0.0,
@@ -723,6 +732,7 @@ impl FeelEngine {
             self.instrument.set_range(s.instrument.low, s.instrument.high);
             self.instrument.last_t = -1.0;
             self.next_drum = 0;
+            self.next_syl = 0;
             self.last_time = -1.0;
         }
     }
@@ -989,6 +999,13 @@ impl FeelEngine {
         {
             self.next_drum = s.drum_index(t0);
         }
+        if let Some(s) = map
+            && jumped
+        {
+            self.next_syl = s.syllables.partition_point(|&x| x < t0);
+        }
+        // A sung syllable's accent fades in about 40 ms.
+        let syl_fade = (-(dt as f32) / SYLLABLE_ACCENT_SECS).exp();
         let mut voice_peak = 0.0f32;
         let mut inst_peak = 0.0f32;
         let mut drum_peak = 0.0f32;
@@ -1133,7 +1150,13 @@ impl FeelEngine {
             // The voice is tracked whenever either layer plays: the
             // instruments need to know when someone sings.
             if let Some(sm) = map.filter(|_| vl.max(vr).max(im).max(ib) > 1e-4) {
-                let v = self.melody.tick(t, &sm.melody, &p.song, 0.0) * VOICE_GAIN;
+                // Each sung syllable of the lyrics gives the melody a small push.
+                while sm.syllables.get(self.next_syl).is_some_and(|&x| x <= t) {
+                    self.next_syl += 1;
+                    self.syl_accent = 1.0;
+                }
+                self.syl_accent *= syl_fade;
+                let v = self.melody.tick(t, &sm.melody, &p.song, 0.0) * VOICE_GAIN * (1.0 + SYLLABLE_ACCENT * self.syl_accent);
                 l += v * vl * game_bed.min(1.0);
                 r += v * vr * game_bed.min(1.0);
                 voice_peak = voice_peak.max(self.voice_env.process(v * vl.max(vr)));
@@ -1448,6 +1471,7 @@ mod tests {
             activity: Default::default(),
             stem_loudness: [0.0; 4],
             build_secs: 0.0,
+            syllables: Vec::new(),
         }
     }
 
@@ -1475,6 +1499,25 @@ mod tests {
     fn freq_of(v: &[[f32; 2]], ch: usize) -> f32 {
         let ups = v.windows(2).filter(|w| w[0][ch] <= 0.0 && w[1][ch] > 0.0).count();
         ups as f32 / (v.len() as f32 / RATE)
+    }
+
+    #[test]
+    fn sung_syllables_push_the_melody_hand() {
+        let plain = song_map(&[(0.2, 1.8, 60.0)], 0.0, &[], 2.0);
+        let mut sung = plain.clone();
+        sung.syllables = vec![1.0];
+        let at = |song: &SongMap| {
+            let out = run_song(&song_params(), song, 2.0);
+            rms_ch(&out[(1.0 * RATE as f64) as usize..(1.03 * RATE as f64) as usize], 1)
+        };
+        let (a, b) = (at(&plain), at(&sung));
+        assert!(b > a * 1.08, "without {a} with {b}");
+        // And it's gone again shortly after.
+        let later = |song: &SongMap| {
+            let out = run_song(&song_params(), song, 2.0);
+            rms_ch(&out[(1.3 * RATE as f64) as usize..(1.4 * RATE as f64) as usize], 1)
+        };
+        assert!((later(&sung) / later(&plain) - 1.0).abs() < 0.02);
     }
 
     #[test]

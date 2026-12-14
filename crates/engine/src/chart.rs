@@ -612,6 +612,7 @@ mod tests {
             activity: [vec![0; frames], vec![0; frames], vec![0; frames], vec![0; frames]],
             stem_loudness: [0.2, 0.0, 0.0, 0.2],
             build_secs: 0.0,
+            syllables: Vec::new(),
         };
         if drums {
             m.drums = (0..120)

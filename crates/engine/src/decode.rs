@@ -65,6 +65,8 @@ pub struct TrackTags {
     pub track_number: Option<u64>,
     pub disc_number: Option<u64>,
     pub date: Option<String>,
+    /// Lyrics, plain or LRC with time stamps.
+    pub lyrics: Option<String>,
 }
 
 #[derive(Clone, Debug)]
@@ -592,6 +594,12 @@ fn apply_tag(t: &Tag, tags: &mut TrackTags, cue: &mut Option<String>) {
         }
         Some(StandardTag::RecordingDate(v)) | Some(StandardTag::ReleaseDate(v)) => {
             set(&mut tags.date, v)
+        }
+        Some(StandardTag::Lyrics(v)) => set(&mut tags.lyrics, v),
+        _ if ["LYRICS", "UNSYNCEDLYRICS", "UNSYNCED LYRICS"].iter().any(|k| t.raw.key.eq_ignore_ascii_case(k)) => {
+            if let RawValue::String(v) = &t.raw.value {
+                set(&mut tags.lyrics, v);
+            }
         }
         _ => {
             if t.raw.key.eq_ignore_ascii_case("cuesheet")

@@ -8,7 +8,7 @@ import { useStore } from "../lib/store";
 import type { Playlist } from "../lib/types";
 import { Cover } from "./Controls";
 import { IconCheck, IconX } from "./Icons";
-import { matches } from "./SongPicker";
+import { searchSongs } from "../lib/search";
 
 export function AddSongs({ list, onClose }: { list: Playlist; onClose: () => void }) {
   const library = useStore((s) => s.library);
@@ -16,8 +16,9 @@ export function AddSongs({ list, onClose }: { list: Playlist; onClose: () => voi
   const [picked, setPicked] = useState<string[]>([]);
   const input = useRef<HTMLInputElement>(null);
   const inList = useMemo(() => new Set(list.entries.map((e) => e.id)), [list]);
-  const shown = useMemo(() => library.filter((t) => !t.error && matches(t, q)).slice(0, 300), [library, q]);
-  const total = library.filter((t) => !t.error && matches(t, q)).length;
+  const found = useMemo(() => searchSongs(library.filter((t) => !t.error), q, true), [library, q]);
+  const shown = found.slice(0, 300);
+  const total = found.length;
   useEffect(() => {
     input.current?.focus();
     const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();

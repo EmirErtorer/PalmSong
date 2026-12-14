@@ -9,7 +9,7 @@ import { IconFolder, IconPlay, IconPlus, IconShuffle } from "../components/Icons
 import { PrepareButton, PrepareStrip, usePrepared } from "../components/Prepare";
 import { SongTable } from "../components/SongTable";
 import { pickFiles } from "./FeelView";
-import { matches } from "../components/SongPicker";
+import { searchSongs, textMatches } from "../lib/search";
 
 const go = (libraryAt: LibraryAt) => setState({ libraryAt });
 
@@ -138,7 +138,7 @@ export function LibraryView() {
   const ready = usePrepared(library);
   const albums = useMemo(() => albumsOf(library), [library]);
   const artists = useMemo(() => artistsOf(library), [library]);
-  const playable = useMemo(() => library.filter((t) => !t.error && matches(t, q)), [library, q]);
+  const playable = useMemo(() => searchSongs(library.filter((t) => !t.error), q), [library, q]);
 
   if (at.tab === "album") {
     const a = albums.find((x) => x.key === at.key);
@@ -147,8 +147,8 @@ export function LibraryView() {
   if (at.tab === "artist") return <ArtistPage name={at.name} library={library} />;
 
   const tab = at.tab === "album" ? "albums" : at.tab;
-  const shownAlbums = albums.filter((a) => !q || matches({ title: a.title, artist: a.artist, album: a.title } as Track, q));
-  const shownArtists = artists.filter((a) => !q || a.name.toLowerCase().includes(q.toLowerCase()));
+  const shownAlbums = albums.filter((a) => textMatches(`${a.title} ${a.artist}`, q));
+  const shownArtists = artists.filter((a) => textMatches(a.name, q));
 
   return (
     <div className="col" style={{ minWidth: 0, gap: 16 }}>

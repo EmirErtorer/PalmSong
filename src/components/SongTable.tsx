@@ -12,7 +12,7 @@ import type { Playlist, Track } from "../lib/types";
 import { Cover } from "./Controls";
 import { IconHeart, IconMore, IconPlay } from "./Icons";
 import { PrepareMark } from "./Prepare";
-import { matches } from "./SongPicker";
+import { searchBy } from "../lib/search";
 import { openSongMenu, type SongPlace } from "./SongMenu";
 import { yourComputer } from "../lib/os";
 
@@ -70,7 +70,10 @@ export function SongTable({
   const player = useStore((s) => s.player);
   const progress = useStore((s) => s.analysisProgress);
   const [sort, setSort] = useState<Sort>({ key: "added", desc: false });
-  const rows = useMemo(() => sortSongs(songs.map((t, i) => ({ t, i })).filter(({ t }) => matches(t, query)), sort), [songs, query, sort]);
+  // With no column sort, the library shows the best matches first; a
+  // playlist keeps its own order.
+  const rank = where !== "playlist" && sort.key === "added" && !sort.desc;
+  const rows = useMemo(() => sortSongs(searchBy(songs.map((t, i) => ({ t, i })), query, (r) => r.t, rank), sort), [songs, query, sort, rank]);
   const playable = useMemo(() => rows.map((r) => r.t).filter((t) => !t.error), [rows]);
   const [sel, setSel] = useState<Set<number>>(new Set());
   const anchor = useRef<number | null>(null);

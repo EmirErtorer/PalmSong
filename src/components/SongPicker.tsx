@@ -1,5 +1,6 @@
 // The song picker: a sheet over any page (⌘K, or click the song in the
 // now-playing bar) to find and play a song without leaving where you are.
+import { searchSongs } from "../lib/search";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api, fmtTime } from "../lib/api";
@@ -10,15 +11,6 @@ import { pickFiles } from "../views/FeelView";
 import { Cover, clickable } from "./Controls";
 import { IconFolder, IconListen, IconPlay, IconPlus, IconX } from "./Icons";
 import { thisComputer, yourComputer } from "../lib/os";
-
-export function matches(t: Track, q: string) {
-  if (!q) return true;
-  const s = `${t.title} ${t.artist ?? ""} ${t.album ?? ""}`.toLowerCase();
-  return q
-    .toLowerCase()
-    .split(/\s+/)
-    .every((w) => s.includes(w));
-}
 
 /** One playable song row: click plays, + adds to Up Next. */
 export function SongRow(props: {
@@ -93,7 +85,7 @@ export function SongPicker() {
   const [sel, setSel] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const canListen = useStore((s) => s.canListen);
-  const list = useMemo(() => library.filter((t) => matches(t, q)), [library, q]);
+  const list = useMemo(() => searchSongs(library, q, true), [library, q]);
   const upNext = queueIndex != null ? queue.slice(queueIndex + 1, queueIndex + 6) : [];
   const currentId = player?.track?.id;
   const playing = songPlaying(player);

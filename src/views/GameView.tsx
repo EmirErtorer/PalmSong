@@ -10,7 +10,7 @@ import type { Pad, Track } from "../lib/types";
 import { Cover, Key, clickable, listKeys } from "../components/Controls";
 import { IconCheck, IconGame } from "../components/Icons";
 import { onBluetooth } from "../components/LinkStatus";
-import { matches } from "../components/SongPicker";
+import { searchSongs } from "../lib/search";
 import { BUTTONS, ButtonCap } from "../components/game/buttons";
 import type { Highway } from "../components/game/highway";
 import { ResultsPage } from "../components/game/Results";
@@ -45,7 +45,7 @@ function Picker({ choice, setChoice, onStart }: { choice: Choice | null; setChoi
   const remote = useStore((s) => !!s.settings?.controllerRemote);
   const [q, setQ] = useState("");
   const [bests, setBests] = useState<Partial<Record<Difficulty, Best>>>({});
-  const list = useMemo(() => library.filter((t) => !t.error && matches(t, q)), [library, q]);
+  const list = useMemo(() => searchSongs(library.filter((t) => !t.error), q, true), [library, q]);
   const { track, difficulty } = choice ?? { track: null, difficulty: "easy" as Difficulty };
   const ready = !!track && !!model?.installed && connected;
 

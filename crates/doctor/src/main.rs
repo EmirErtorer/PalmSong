@@ -155,6 +155,15 @@ enum Cmd {
         #[arg(long)]
         text: Option<std::path::PathBuf>,
     },
+    /// What a haptic photo is drawn from, as JSON: the melody notes, the
+    /// bass swell, drum hits, stem activity and drops.
+    PhotoData {
+        path: std::path::PathBuf,
+        #[arg(long)]
+        out: std::path::PathBuf,
+        #[arg(long, default_value = "cpu")]
+        backend: String,
+    },
     /// Build (or load) the song map: melody, drum hits, bass stem, activity.
     Song {
         path: std::path::PathBuf,
@@ -297,6 +306,7 @@ fn main() -> Result<()> {
             secs,
             backend,
         } => song_cmds::stems_cmd(&path, &out, start, secs, &backend),
+        Cmd::PhotoData { path, out, backend } => song_cmds::photo_data_cmd(&path, &out, &backend),
         Cmd::Lyrics { path, backend, text } => song_cmds::lyrics_cmd(&path, &backend, text.as_deref()),
         Cmd::Song {
             path,

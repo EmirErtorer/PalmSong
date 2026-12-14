@@ -218,6 +218,49 @@ pub fn lyrics_cmd(path: &Path, backend_name: &str, text: Option<&Path>) -> Resul
     Ok(())
 }
 
+pub fn photo_data_cmd(path: &Path, out: &Path, backend_name: &str) -> Result<()> {
+    use engine::song::{ACTIVITY_RATE, BASS_RATE};
+    let map = song_map(path, backend_name, false)?;
+    let a = engine::analysis::analyze_file(path, |_| {})?;
+    let tags = engine::decode::FileDecoder::open(path)?.tags;
+    const RATE: f64 = 20.0;
+    let frames = (map.duration * RATE) as usize;
+    // Bass swell: RMS of the bass stem per frame.
+    let step = (BASS_RATE as f64 / RATE) as usize;
+    let bass: Vec<f32> = (0..frames)
+        .map(|i| {
+            let s = &map.bass[(i * step).min(map.bass.len())..((i + 1) * step).min(map.bass.len())];
+            let ms = s.iter().map(|&x| (x as f32 / 32767.0 * map.bass_scale).powi(2)).sum::<f32>() / s.len().max(1) as f32;
+            (ms.sqrt() / map.bass_loudness.max(1e-6)).min(2.0)
+        })
+        .collect();
+    let activity: Vec<Vec<u8>> = map
+        .activity
+        .iter()
+        .map(|v| (0..frames).map(|i| *v.get((i as f64 / RATE * ACTIVITY_RATE as f64) as usize).unwrap_or(&0)).collect())
+        .collect();
+    let r = |x: f64| (x * 1000.0).round() / 1000.0;
+    let json = serde_json::json!({
+        "title": tags.title.unwrap_or_else(|| path.file_stem().unwrap_or_default().to_string_lossy().into_owned()),
+        "artist": tags.artist,
+        "duration": r(map.duration),
+        "tempo": a.tempo,
+        "rate": RATE,
+        "low": map.melody.low,
+        "high": map.melody.high,
+        "notes": map.melody.notes.iter().map(|n| [r(n.start), r(n.end), n.midi as f64, n.level as f64]).collect::<Vec<_>>(),
+        "instrument": map.instrument.notes.iter().map(|n| [r(n.start), r(n.end), n.midi as f64, n.level as f64]).collect::<Vec<_>>(),
+        "bass": bass,
+        "drums": map.drums.iter().map(|d| serde_json::json!([r(d.time), d.kinds, d.strength])).collect::<Vec<_>>(),
+        "activity": activity,
+        "drops": a.drops,
+        "beats": a.downbeats.iter().map(|&x| r(x)).collect::<Vec<_>>(),
+    });
+    std::fs::write(out, serde_json::to_vec(&json)?)?;
+    println!("wrote {} ({} notes, {} drum hits, {} drops)", out.display(), map.melody.notes.len(), map.drums.len(), a.drops.len());
+    Ok(())
+}
+
 pub fn cache_dir() -> PathBuf {
     let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
     home.join("Library/Caches/dev.emir.palmsong/analysis")

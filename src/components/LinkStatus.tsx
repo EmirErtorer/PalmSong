@@ -6,6 +6,7 @@ import { api } from "../lib/api";
 import { toast, useStore } from "../lib/store";
 import type { DeviceStatus } from "../lib/types";
 import { IconExpand } from "./Icons";
+import { isMac } from "../lib/os";
 
 export const onBluetooth = (d: DeviceStatus | null | undefined) => !!d?.connected && d.link === "Bluetooth";
 
@@ -61,8 +62,12 @@ export function BluetoothHint() {
           {!full
             ? "You're on Bluetooth: simple rumble in a window, full haptics in full screen."
             : waited
-              ? "Game Mode isn't on, so Bluetooth stays slow. Click the game controller icon in the menu bar, or plug in the cable."
-              : "Waiting for Game Mode…"}
+              ? isMac
+                ? "Game Mode isn't on, so Bluetooth stays slow. Click the game controller icon in the menu bar, or plug in the cable."
+                : "Bluetooth stays slow here. Plug in the cable for full haptics."
+              : isMac
+                ? "Waiting for Game Mode…"
+                : "Waiting for the link to speed up…"}
         </span>
       )}
       <button className={`btn small ${needs && !full ? "primary" : ""}`} onClick={() => go(!full)}>

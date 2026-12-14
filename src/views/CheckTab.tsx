@@ -8,6 +8,7 @@ import { Controller3D } from "../components/Controller3D";
 import { Segmented, Toggle } from "../components/Controls";
 import { BluetoothHint, linkName, needsFullScreen, onBluetooth } from "../components/LinkStatus";
 import { IconBolt, IconCheck, IconLight, IconPulse, IconRefresh, IconWave } from "../components/Icons";
+import { bluetoothSettings, isMac, os, yourComputer } from "../lib/os";
 
 const TESTS = [
   { id: "left-pulse", label: "Left pulse", icon: IconBolt },
@@ -45,7 +46,7 @@ function Checks() {
       {!d?.connected ? (
         <Check mark="" title="No controller">
           Plug it in with a USB-C cable. Some cables only charge, so try another one if nothing happens. Or connect it over Bluetooth: hold Create and
-          the PS button until the light blinks fast, then pick it in System Settings, under Bluetooth.
+          the PS button until the light blinks fast, then pick it in {bluetoothSettings}.
         </Check>
       ) : (
         <>
@@ -73,14 +74,14 @@ function Checks() {
         </>
       )}
       <Check mark={output ? "on" : "warn"} title={output ? "Sound output found" : "No sound output"}>
-        {!output && "Choose one in the Mac's sound settings, then open PalmSong again."}
+        {!output && `Choose one in ${isMac ? "the Mac's" : "the system's"} sound settings, then open PalmSong again.`}
       </Check>
       <Check mark={model?.installed ? "on" : "warn"} title={model?.installed ? "Song mode is ready" : "Song mode needs a one-time download"}>
         {!model?.installed && `${Math.round(model?.sizeMb ?? 166)} MB. Choose Song mode on the Feel page to start it.`}
       </Check>
       {!canListen && (
         <Check mark="warn" title="Can't feel other apps">
-          This needs macOS 14.2 or newer. Songs from your library work.
+          {isMac ? "This needs macOS 14.2 or newer." : os === "windows" ? "This needs Windows 11 or Windows 10 build 20348." : "This needs PipeWire or PulseAudio (pactl and parec)."} Songs from your library work.
         </Check>
       )}
     </div>
@@ -206,8 +207,8 @@ function Technical() {
             />
             <div className="faint" style={{ fontSize: 12, lineHeight: 1.45 }}>
               HD audio drives the voice coils with the full signal and is the default. Rumble is a fallback that sends a
-              coarse motor level over HID; use it if HD audio doesn't work on your Mac. Over Bluetooth,
-              HD needs the app in full screen; in a window you get rumble.
+              coarse motor level over HID; use it if HD audio doesn't work on {yourComputer}.{" "}
+              {isMac ? "Over Bluetooth, HD needs the app in full screen; in a window you get rumble." : "Over Bluetooth, HD needs a fast enough link; otherwise you get rumble."}
             </div>
             <div className="setting" style={{ padding: "6px 0", border: "none" }}>
               <div className="setting-text">

@@ -5,6 +5,7 @@ import { api } from "../lib/api";
 import { prepareSongs, setState, useStore } from "../lib/store";
 import type { Track } from "../lib/types";
 import { IconBolt, IconCheck } from "./Icons";
+import { yourComputer } from "../lib/os";
 
 /** How many of these songs are ready for Song mode. */
 export function usePrepared(list: Track[]) {
@@ -87,7 +88,7 @@ export function PrepareStrip() {
           </>
         }
       >
-        Song mode needs a one-time download of {Math.round(model?.sizeMb ?? 166)} MB first. It runs on your Mac; nothing is uploaded.
+        Song mode needs a one-time download of {Math.round(model?.sizeMb ?? 166)} MB first. It runs on {yourComputer}; nothing is uploaded.
       </Strip>
     );
   }
@@ -121,7 +122,7 @@ export function PrepareStrip() {
       }
     >
       <div className="count">
-        {s.paused ? "On hold until your Mac is charging" : "Preparing songs for Song mode"} · {s.done} of {s.total} done
+        {s.paused ? `On hold until ${yourComputer} is charging` : "Preparing songs for Song mode"} · {s.done} of {s.total} done
         {!s.paused && time && ` · ${time}`}
       </div>
       <div className="faint" style={{ fontSize: 12 }}>

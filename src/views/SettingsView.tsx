@@ -4,6 +4,7 @@ import { switchFlash } from "../components/Overlays";
 import { ButtonGuide } from "../components/Welcome";
 import { CheckTab } from "./CheckTab";
 import { SyncTab } from "./SyncTab";
+import { isMac, yourComputer } from "../lib/os";
 
 const SWATCHES: [number, number, number][] = [
   [120, 60, 255],
@@ -169,7 +170,7 @@ function General() {
           <div className="setting">
             <div className="setting-text">
               <div className="setting-title">Appearance</div>
-              <div className="setting-sub">System follows your Mac's light or dark mode.</div>
+              <div className="setting-sub">System follows {yourComputer}'s light or dark mode.</div>
             </div>
             <Segmented
               id="theme"
@@ -182,6 +183,7 @@ function General() {
               onChange={(theme) => updateSettings((x) => ({ ...x, theme }))}
             />
           </div>
+          {isMac && (
           <div className="setting">
             <div className="setting-text">
               <div className="setting-title">Hide Dock icon</div>
@@ -189,6 +191,7 @@ function General() {
             </div>
             <Toggle label="Hide Dock icon" on={s.hideDock} onChange={(v) => updateSettings((x) => ({ ...x, hideDock: v }))} />
           </div>
+          )}
           <div className="setting">
             <div className="setting-text">
               <div className="setting-title">Menu-bar icon pulses with the beat</div>

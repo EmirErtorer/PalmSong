@@ -3,6 +3,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { App } from "./App";
 import { connect, toast } from "./lib/store";
+import "./lib/os";
 import { followTheme } from "./lib/theme";
 import "./styles.css";
 

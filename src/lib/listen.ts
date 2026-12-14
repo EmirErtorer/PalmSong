@@ -2,6 +2,7 @@
 import { api } from "./api";
 import { getState, setState, toast, type AppState } from "./store";
 import type { FeelMode, ListenSettings, ListenStatus, OtherSong } from "./types";
+import { thisComputer } from "./os";
 
 /** Start listening, or change what's listened to. Without a choice, the one
  * from last time. */
@@ -13,7 +14,7 @@ export function startListening(patch: Partial<ListenSettings> = {}) {
   api.listenStart(listen).catch((e) => toast(`Couldn't listen: ${e}`, "error"));
 }
 
-export const listenTitle = (l: ListenStatus, o: OtherSong | null) => o?.title ?? l.app ?? "Any sound on this Mac";
+export const listenTitle = (l: ListenStatus, o: OtherSong | null) => o?.title ?? l.app ?? `Any sound on ${thisComputer}`;
 
 /** Under the title: who it's by, unless there's something to say. */
 export const listenLine = (l: ListenStatus, o: OtherSong | null) =>

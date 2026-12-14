@@ -9,6 +9,7 @@ import type { Track } from "../lib/types";
 import { pickFiles } from "../views/FeelView";
 import { Cover, clickable } from "./Controls";
 import { IconFolder, IconListen, IconPlay, IconPlus, IconX } from "./Icons";
+import { thisComputer, yourComputer } from "../lib/os";
 
 export function matches(t: Track, q: string) {
   if (!q) return true;
@@ -166,7 +167,7 @@ export function SongPicker() {
               >
                 <IconListen />
                 <span>
-                  <b>Any sound on this Mac</b>
+                  <b>Any sound on {thisComputer}</b>
                   <span className="faint">Feel Spotify, YouTube, a film: whatever is playing</span>
                 </span>
               </button>
@@ -174,7 +175,7 @@ export function SongPicker() {
             {library.length === 0 ? (
               <div className="picker-empty">
                 <h2>No songs yet</h2>
-                <div className="muted">Add music files or a folder. They stay where they are on your Mac.</div>
+                <div className="muted">Add music files or a folder. They stay where they are on {yourComputer}.</div>
                 <div className="row" style={{ justifyContent: "center", marginTop: 14 }}>
                   <button className="btn primary" onClick={() => pickFiles(false)}>
                     <IconPlus /> Add files

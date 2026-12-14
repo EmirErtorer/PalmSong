@@ -14,6 +14,7 @@ import { ListenCard } from "../components/Listen";
 import { BluetoothHint, linkDot, linkName, linkText } from "../components/LinkStatus";
 import { Visualizer } from "../components/Visualizer";
 import { SongControls } from "./SongControls";
+import { thisComputer } from "../lib/os";
 
 export async function pickFiles(folder = false) {
   const res = await open(
@@ -351,7 +352,7 @@ export function FeelView() {
                 </button>
                 {canListen && (
                   <button className="btn small" onClick={() => startListening({ app: null })}>
-                    <IconListen /> Any sound on this Mac
+                    <IconListen /> Any sound on {thisComputer}
                   </button>
                 )}
               </motion.div>
@@ -364,7 +365,7 @@ export function FeelView() {
                 </button>
                 {canListen && (
                   <button className="btn small" onClick={() => startListening({ app: null })}>
-                    <IconListen /> Any sound on this Mac
+                    <IconListen /> Any sound on {thisComputer}
                   </button>
                 )}
               </motion.div>

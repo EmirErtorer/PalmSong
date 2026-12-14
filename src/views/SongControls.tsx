@@ -5,6 +5,7 @@ import { api } from "../lib/api";
 import { openPicker, setState, updateParams, updateSettings, useStore } from "../lib/store";
 import type { SeparationModel, SongFocus, SongParams } from "../lib/types";
 import { Segmented, Slider, Toggle } from "../components/Controls";
+import { yourComputer } from "../lib/os";
 
 /** Song mode settings as the engine fills them in when missing. */
 export const SONG_DEFAULTS: SongParams = {
@@ -54,7 +55,7 @@ export function ModelSetup({ children }: { children: ReactNode }) {
         <h3>One-time setup</h3>
       </div>
       <div className="muted" style={{ fontSize: 13 }}>
-        {children} a {size} MB model to split each song into voice, instruments, bass and drums. It runs on your Mac; nothing is uploaded.
+        {children} a {size} MB model to split each song into voice, instruments, bass and drums. It runs on {yourComputer}; nothing is uploaded.
       </div>
       {model?.downloading ? (
         <div className="col" style={{ gap: 6, marginTop: 12 }}>

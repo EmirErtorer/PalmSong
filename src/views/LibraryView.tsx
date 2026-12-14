@@ -9,6 +9,7 @@ import { IconFolder, IconPlay, IconPlus, IconX } from "../components/Icons";
 import { PrepareButton, PrepareMark, PrepareStrip, usePrepared } from "../components/Prepare";
 import { SongRow, matches } from "../components/SongPicker";
 import { pickFiles } from "./FeelView";
+import { yourComputer } from "../lib/os";
 
 type SortKey = "added" | "title" | "artist" | "album" | "time";
 
@@ -137,7 +138,7 @@ export function LibraryView() {
                     )}
                     <button
                       className="icon-btn song-action"
-                      title="Remove from library (the file stays on your Mac)"
+                      title={`Remove from library (the file stays on ${yourComputer})`}
                       onClick={(e) => {
                         e.stopPropagation();
                         api.libraryRemove([t.id]);

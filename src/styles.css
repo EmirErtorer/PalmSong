@@ -3206,3 +3206,13 @@ kbd {
     transition: none !important;
   }
 }
+
+/* Windows and Linux draw their own title bar above the page, so the space
+   kept for the Mac's window buttons isn't needed there. */
+:root:not([data-os="mac"]) .nav {
+  padding-top: 20px;
+}
+
+:root:not([data-os="mac"]) .topbar {
+  height: 16px;
+}

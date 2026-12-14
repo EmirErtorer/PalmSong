@@ -12,6 +12,7 @@ import { Controller3D } from "./Controller3D";
 import { Key, Slider, useFrame } from "./Controls";
 import { IconBluetooth, IconFolder, IconLibrary, IconListen, IconPlay, IconPlus, IconUsb } from "./Icons";
 import { BluetoothHint, linkDot, linkName } from "./LinkStatus";
+import { bluetoothSettings, isMac, thisComputer, yourComputer } from "../lib/os";
 
 const STEPS = ["Connect", "How it feels", "Four ways to feel", "Start"];
 
@@ -139,7 +140,7 @@ function Connect({ head }: Head) {
               <IconUsb /> Cable
             </h3>
             <div>
-              Plug it in with a USB-C cable that carries data. This feels best. If macOS asks, click <b>Allow</b>.
+              Plug it in with a USB-C cable that carries data. This feels best. If {isMac ? "macOS" : "the system"} asks, click <b>Allow</b>.
             </div>
           </div>
           <div className="card">
@@ -147,7 +148,7 @@ function Connect({ head }: Head) {
               <IconBluetooth /> Bluetooth
             </h3>
             <div>
-              Hold <b>Create</b> and the <b>PS button</b> until the light blinks fast. Then pick the controller in System Settings, under Bluetooth.
+              Hold <b>Create</b> and the <b>PS button</b> until the light blinks fast. Then pick the controller in {bluetoothSettings}.
             </div>
           </div>
         </div>
@@ -327,7 +328,7 @@ function Start({ head, finish }: Head & { finish: (then?: () => void) => void })
         </button>
         {canListen && (
           <button className="btn" onClick={() => finish(() => startListening({ app: null }))}>
-            <IconListen /> Any sound on this Mac
+            <IconListen /> Any sound on {thisComputer}
           </button>
         )}
       </div>
@@ -353,7 +354,7 @@ function Start({ head, finish }: Head & { finish: (then?: () => void) => void })
             </dt>
             <dd>Feel, Library, Play, Settings</dd>
           </dl>
-          <div className="faint">The play keys of your Mac work too, also when PalmSong is in the back.</div>
+          <div className="faint">The play keys of {yourComputer} work too, also when PalmSong is in the back.</div>
         </div>
       </div>
     </>

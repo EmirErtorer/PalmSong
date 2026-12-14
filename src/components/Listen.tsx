@@ -7,6 +7,7 @@ import type { SoundApp } from "../lib/types";
 import { Toggle } from "./Controls";
 import { IconStop } from "./Icons";
 import { onBluetooth } from "./LinkStatus";
+import { isMac, thisComputer } from "../lib/os";
 
 /** Apps with sound, looked up again while this is on screen. */
 function useSoundApps(): SoundApp[] {
@@ -39,12 +40,18 @@ function Trouble() {
   if (l?.state === "deaf")
     return (
       <div className="listen-trouble">
-        <div>
-          Something is playing, but PalmSong only gets silence. macOS may not let it listen yet: turn on PalmSong under <b>System Audio Recording</b>.
-        </div>
-        <button className="btn small primary" onClick={() => api.openListenPermission()}>
-          Open System Settings
-        </button>
+        {isMac ? (
+          <>
+            <div>
+              Something is playing, but PalmSong only gets silence. macOS may not let it listen yet: turn on PalmSong under <b>System Audio Recording</b>.
+            </div>
+            <button className="btn small primary" onClick={() => api.openListenPermission()}>
+              Open System Settings
+            </button>
+          </>
+        ) : (
+          <div>Something is playing, but PalmSong only gets silence. Is it paused, or playing on another output?</div>
+        )}
       </div>
     );
   if (l?.state === "failed") return <div className="listen-trouble">Can't listen: {l.message ?? "unknown problem"}. Trying again…</div>;
@@ -70,7 +77,7 @@ export function ListenCard() {
         </button>
       </div>
       <div className="listen-choices" role="radiogroup" aria-label="What to listen to">
-        <Choice name="Any sound on this Mac" on={!app} onPick={() => startListening({ app: null })} />
+        <Choice name={`Any sound on ${thisComputer}`} on={!app} onPick={() => startListening({ app: null })} />
         {gone && <Choice name={l.app ?? app} note="not open" on onPick={() => {}} />}
         {apps.map((a) => (
           <Choice key={a.path} name={a.name} note={a.playing ? "playing" : undefined} on={a.path === app} onPick={() => startListening({ app: a.path })} />
@@ -79,7 +86,8 @@ export function ListenCard() {
       {l.state !== "deaf" && l.state !== "failed" && <div className="listen-state faint">{listenText(l, other)}</div>}
       <Trouble />
       {songMode && <div className="listen-state faint">Song mode needs a song from your library, so this feels like Hybrid.</div>}
-      {(bluetooth || l.hold) && (
+      {/* Holding the sound back needs muting apps, which only the Mac does so far. */}
+      {isMac && (bluetooth || l.hold) && (
         <div className="listen-hold">
           <div className="row" style={{ justifyContent: "space-between" }}>
             <span className="slider-label">Hold the sound back</span>

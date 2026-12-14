@@ -11,6 +11,10 @@
 
 PalmSong turns music into vibration on a DualSense controller, on your Mac. It's made first for Deaf and hard-of-hearing people: you feel the singer's melody in one hand, the bass in the other, and the drums in both. Everything runs on your Mac, and nothing is uploaded.
 
+https://github.com/user-attachments/assets/eadd19ff-2769-4caf-9cca-ec4698d6fd3c
+
+The 79-second teaser, with sound and captions.
+
 ## What you feel
 
 <table>
@@ -125,7 +129,7 @@ Rust, Node and pnpm, then `pnpm install` and `pnpm tauri build`. [docs/DEVELOPIN
 
 - Song mode uses [Spleeter](https://github.com/deezer/spleeter) by Deezer (MIT), in the ONNX form made by [Best-Practice](https://huggingface.co/Best-Practice/spleeter-4stems-onnx) (Apache-2.0). It's downloaded on first use, not bundled.
 - The 3D controller is based on "[Playstation 5 Dualsense](https://sketchfab.com/3d-models/playstation-5-dualsense-878c1f882808477ab81c2fe86d5a3936)" by [AHarmlessPotato](https://sketchfab.com/AHarmlessPotato) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). [The changes made](public/models/CREDITS.md).
-- The top clip and the clips under **And more** move to music written for PalmSong.
+- The top clip, the teaser and the clips under **And more** move to music written for PalmSong.
 - The music in the mode clips is from [The Beautiful Machine](https://freemusicarchive.org/music/Josh_Woodward/The_Beautiful_Machine) by [Josh Woodward](https://joshwoodward.com) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
 - The title is set in [Fraunces](https://fonts.google.com/specimen/Fraunces) (SIL OFL 1.1).
 

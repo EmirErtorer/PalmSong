@@ -19,6 +19,7 @@ pub mod lyrics;
 pub mod live;
 pub mod motion;
 pub mod palette;
+pub mod picture;
 pub mod player;
 #[cfg(feature = "translate")]
 pub mod translate;

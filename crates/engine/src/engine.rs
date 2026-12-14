@@ -1018,6 +1018,16 @@ impl Engine {
         Some(l)
     }
 
+    /// What the UI needs to draw a song (see `picture`). `offset`: where
+    /// the track starts in the file.
+    pub fn picture_for(&self, path: &Path, offset: f64) -> Option<crate::picture::Picture> {
+        let map = self
+            .song_for(path)
+            .or_else(|| self.known_key(path).and_then(|k| self.song_cache.load(&k)).map(Arc::new));
+        let analysis = self.analysis_for(path);
+        crate::picture::build(map.as_deref(), analysis.as_deref(), offset)
+    }
+
     pub fn song_for(&self, path: &Path) -> Option<Arc<SongMap>> {
         self.songs.lock().get(path).map(|(m, _)| m.clone())
     }

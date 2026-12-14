@@ -575,6 +575,19 @@ fn lyrics(st: State<'_, AppState>, id: String) -> Option<engine::lyrics::Lyrics>
     st.engine.lyrics_for(&track.path, track.start)
 }
 
+/// What's needed to draw a song: notes, drum hits, beats, bass.
+#[tauri::command(async)]
+fn picture(st: State<'_, AppState>, id: String) -> Option<engine::picture::Picture> {
+    let ids = [id];
+    let track = st
+        .library
+        .lock()
+        .by_ids(&ids)
+        .pop()
+        .or_else(|| st.engine.queue().0.into_iter().find(|t| t.id == ids[0]))?;
+    st.engine.picture_for(&track.path, track.start)
+}
+
 #[tauri::command]
 fn seek(st: State<'_, AppState>, secs: f64) {
     st.seek(secs);
@@ -1395,6 +1408,7 @@ pub fn run() {
             lyrics_model_download,
             lyrics_model_delete,
             lyrics_state,
+            picture,
             translation_catalog,
             translation_remove,
             translation_download,

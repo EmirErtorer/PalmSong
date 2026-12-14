@@ -398,6 +398,38 @@ export function installMock() {
         case "playlist_export":
         case "playlist_import":
           return null;
+        case "picture": {
+          const spb = 60 / 129;
+          const beats = Array.from({ length: Math.floor(235 / spb) }, (_, i) => i * spb);
+          const drums: [number, number][] = [];
+          beats.forEach((b, i) => {
+            drums.push([b, i % 2 ? 2 : 1 | 8]);
+            drums.push([b + spb / 2, 4]);
+          });
+          const tune = [64, 67, 69, 67, 64, 62, 60, 62, 64, 64, 67, 72, 71, 69, 67];
+          const voice: [number, number, number, number][] = [];
+          const instrument: [number, number, number, number][] = [];
+          for (let t = 8; t < 230; t += spb * 16) {
+            tune.forEach((m, k) => {
+              const s = t + k * spb * 0.75;
+              voice.push([s, s + spb * 0.65, m + (k % 3) * 0.1, 0.5 + 0.4 * Math.sin(k)]);
+            });
+            for (let k = 0; k < 8; k++) instrument.push([t + k * spb * 2, t + k * spb * 2 + spb * 1.8, 72 + ((k * 5) % 7), 0.5]);
+          }
+          return {
+            duration: 235,
+            voice,
+            instrument,
+            voice_range: [60, 72],
+            instrument_range: [72, 79],
+            drums,
+            beats,
+            downbeats: beats.filter((_, i) => i % 4 === 0),
+            bass: Array.from({ length: 235 * 20 }, (_, i) => Math.round(255 * (0.4 + 0.35 * Math.sin(i / 37) ** 2))),
+            sections: [[0, 60, 0.4], [60, 120, 0.9], [120, 235, 0.6]],
+            has_notes: true,
+          };
+        }
         case "lyrics": {
           // Placeholder words, one line every 4 s, timed word by word.
           const lines = Array.from({ length: 58 }, (_, i) => {

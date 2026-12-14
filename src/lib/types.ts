@@ -141,6 +141,21 @@ export interface TranslationDownload {
 export type LyricsModelName = "turbo" | "small";
 
 /** Where a song's lyrics stand. */
+/** What's needed to draw a song, in track seconds (see picture.rs). */
+export interface Picture {
+  duration: number;
+  voice: [number, number, number, number][];
+  instrument: [number, number, number, number][];
+  voice_range: [number, number];
+  instrument_range: [number, number];
+  drums: [number, number][];
+  beats: number[];
+  downbeats: number[];
+  bass: number[];
+  sections: [number, number, number][];
+  has_notes: boolean;
+}
+
 export type LyricsState = "own" | "written" | "noneFound" | "waiting" | "off";
 
 /** The model that writes lyrics: is it there, and is a download running. */

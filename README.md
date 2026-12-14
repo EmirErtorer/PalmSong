@@ -5,7 +5,7 @@
 
 ![macOS 13.4+](https://img.shields.io/badge/macOS-13.4%2B-ff3d7f?style=for-the-badge&logo=apple&logoColor=white)
 ![Apple silicon](https://img.shields.io/badge/Apple%20silicon-ff3d7f?style=for-the-badge)
-![DualSense](https://img.shields.io/badge/DualSense-USB%20%26%20Bluetooth-ff3d7f?style=for-the-badge&logo=playstation&logoColor=white)
+![DualSense](https://img.shields.io/badge/DualSense-USB%20%26%20Bluetooth-ff3d7f?style=for-the-badge)
 
 <img src="assets/readme/hero.gif" width="100%" alt="A 3D controller feeling a song: the left grip lights up with the bass, the right grip with the melody, and both pulse with the drums.">
 
@@ -24,7 +24,20 @@ PalmSong turns music into vibration on a DualSense controller, on your Mac. It's
 </tr>
 </table>
 
-Also: trigger resistance on the downbeats, a lightbar that follows the music's energy, the controller as a remote, and a menu-bar panel.
+## And more
+
+<table>
+<tr>
+<td width="50%"><img src="assets/readme/triggers.gif" width="100%" alt="The controller from the side, its L2 and R2 triggers lit and pulsing on each kick"><br><b>Triggers that push back</b><br>L2 and R2 push on each downbeat, or build up before a drop and let go on it.</td>
+<td width="50%"><img src="assets/readme/gyro.gif" width="100%" alt="A drawing of hands tilting a controller, and the 3D controller tilting the same way"><br><b>It moves when you move</b><br>The controller on screen turns and tilts with the one in your hands. <b>Hold still</b> keeps it face-on.</td>
+</tr>
+<tr>
+<td><img src="assets/readme/lightbar.gif" width="100%" alt="The lightbar around the touchpad glowing brighter on each drum hit"><br><b>A lightbar that follows the music</b><br>Its colour and brightness follow the song's energy.</td>
+<td><img src="assets/readme/themes.gif" width="100%" alt="The PalmSong window switching from dark to light and back"><br><b>Light and dark</b><br>Follows your Mac, or pick one under <b>Appearance</b> in Settings.</td>
+</tr>
+</table>
+
+The controller is also a remote (see **Controls** below), and there's a menu-bar panel.
 
 ## Install
 
@@ -112,7 +125,7 @@ Rust, Node and pnpm, then `pnpm install` and `pnpm tauri build`. [docs/DEVELOPIN
 
 - Song mode uses [Spleeter](https://github.com/deezer/spleeter) by Deezer (MIT), in the ONNX form made by [Best-Practice](https://huggingface.co/Best-Practice/spleeter-4stems-onnx) (Apache-2.0). It's downloaded on first use, not bundled.
 - The 3D controller is based on "[Playstation 5 Dualsense](https://sketchfab.com/3d-models/playstation-5-dualsense-878c1f882808477ab81c2fe86d5a3936)" by [AHarmlessPotato](https://sketchfab.com/AHarmlessPotato) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). [The changes made](public/models/CREDITS.md).
-- The top clip moves to music written for PalmSong.
+- The top clip and the clips under **And more** move to music written for PalmSong.
 - The music in the mode clips is from [The Beautiful Machine](https://freemusicarchive.org/music/Josh_Woodward/The_Beautiful_Machine) by [Josh Woodward](https://joshwoodward.com) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
 - The title is set in [Fraunces](https://fonts.google.com/specimen/Fraunces) (SIL OFL 1.1).
 

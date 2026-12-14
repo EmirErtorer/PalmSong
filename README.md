@@ -123,6 +123,10 @@ PalmSong works offline. The only download is the Song mode model, once. Your mus
 
 Rust, Node and pnpm, then `pnpm install` and `pnpm tauri build`. [docs/DEVELOPING.md](docs/DEVELOPING.md) has the details, the `doctor` hardware tool and the tests. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how it works inside.
 
+## Support
+
+If PalmSong means something to you, you can [buy me a coffee](https://buymeacoffee.com/emirertorer). The **Support** button at the bottom of the app's sidebar opens the same page.
+
 ## Credits
 
 - Song mode uses [Spleeter](https://github.com/deezer/spleeter) by Deezer (MIT), in the ONNX form made by [Best-Practice](https://huggingface.co/Best-Practice/spleeter-4stems-onnx) (Apache-2.0). It's downloaded on first use, not bundled.

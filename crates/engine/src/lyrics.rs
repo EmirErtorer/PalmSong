@@ -160,7 +160,7 @@ pub fn from_text(text: &str, source: Source, melody: Option<&Melody>) -> Option<
     let plain: Vec<String> = text
         .lines()
         .map(str::trim)
-        .filter(|l| !l.is_empty() && !is_section_label(l))
+        .filter(|l| !l.is_empty() && !is_section_label(l) && l.split_whitespace().map(syllables).sum::<usize>() > 0)
         .map(str::to_string)
         .collect();
     if plain.is_empty() {
@@ -339,50 +339,112 @@ fn line_syllables(text: &str) -> usize {
 
 // ---------------------------------------------------------------- alignment
 
-/// Which run of `notes` each line is sung on, as [start, end) indices, or
-/// None if there's too little singing to tell.
+/// Silence that ends a sung phrase.
+const PHRASE_GAP: f64 = 0.25;
+/// Quieter notes (relative to the loud singing) are left out: breaths,
+/// bleed from other instruments.
+const QUIET: f32 = 0.12;
+
+/// A run of sung notes without a pause, as [start, end) note indices.
+#[derive(Clone, Copy, Debug)]
+struct Phrase {
+    a: usize,
+    b: usize,
+    start: f64,
+    end: f64,
+    /// New syllables in it: notes the voice attacked.
+    attacks: f64,
+}
+
+fn phrases(notes: &[Note]) -> Vec<Phrase> {
+    let mut out: Vec<Phrase> = Vec::new();
+    for (i, n) in notes.iter().enumerate() {
+        let new_syllable = if n.attack { 1.0 } else { 0.0 };
+        match out.last_mut() {
+            Some(p) if n.start - p.end <= PHRASE_GAP => {
+                p.b = i + 1;
+                p.end = p.end.max(n.end);
+                p.attacks += new_syllable;
+            }
+            _ => out.push(Phrase {
+                a: i,
+                b: i + 1,
+                start: n.start,
+                end: n.end,
+                attacks: new_syllable.max(1.0),
+            }),
+        }
+    }
+    out
+}
+
+/// Which notes each line is sung on, as [start, end) indices into `notes`,
+/// or None if there's too little singing to tell. Lines take whole phrases;
+/// phrases the text doesn't have (a repeated chorus, humming) are skipped.
 fn align(lines: &[String], notes: &[Note]) -> Option<Vec<(usize, usize)>> {
-    let n = notes.len();
+    let loud: Vec<usize> = (0..notes.len()).filter(|&i| notes[i].level >= QUIET).collect();
+    let kept: Vec<Note> = loud.iter().map(|&i| notes[i]).collect();
+    let ph = phrases(&kept);
     let l = lines.len();
-    if n < 4 || n < l {
+    if ph.len() < l || kept.len() < 4 {
         return None;
     }
     let syl: Vec<f64> = lines.iter().map(|t| line_syllables(t) as f64).collect();
-    let rate = n as f64 / syl.iter().sum::<f64>();
-    // Silence before note i.
-    let gap = |i: usize| if i == 0 { 2.0 } else { (notes[i].start - notes[i - 1].end).max(0.0) };
-    // Prefix sums of long pauses, to charge a line for breaths inside it.
-    let mut inner = vec![0.0; n + 1];
-    for i in 0..n {
-        inner[i + 1] = inner[i] + if i > 0 { (gap(i) - 0.8).max(0.0) } else { 0.0 };
+    // How many attacked notes a syllable takes isn't known: ornamented
+    // singing has more. Try a few and keep the best fit.
+    let mut best: Option<(f64, Vec<(usize, usize)>)> = None;
+    for rate in [0.8, 1.0, 1.3, 1.7, 2.2, 3.0, 4.0] {
+        if let Some((cost, spans)) = align_phrases(&syl, &ph, rate)
+            && best.as_ref().is_none_or(|(c, _)| cost < *c)
+        {
+            best = Some((cost, spans));
+        }
     }
-    const INF: f64 = f64::INFINITY;
-    let mut cost = vec![vec![INF; n + 1]; l + 1];
-    let mut from = vec![vec![0usize; n + 1]; l + 1];
+    let (_, spans) = best?;
+    // Back to indices into all the notes.
+    Some(
+        spans
+            .into_iter()
+            .map(|(p, q)| (loud[ph[p].a], loud[ph[q - 1].b - 1] + 1))
+            .collect(),
+    )
+}
+
+/// Lines onto runs of phrases for one guess of attacks per syllable.
+/// Returns the cost and each line's [first, last + 1) phrase.
+fn align_phrases(syl: &[f64], ph: &[Phrase], rate: f64) -> Option<(f64, Vec<(usize, usize)>)> {
+    const MAX_RUN: usize = 6;
+    let (l, n) = (syl.len(), ph.len());
+    let mut cost = vec![vec![f64::INFINITY; n + 1]; l + 1];
+    let mut from = vec![vec![(0usize, false); n + 1]; l + 1];
     cost[0][0] = 0.0;
-    for k in 0..l {
-        let want = rate * syl[k];
-        let lo = ((want * 0.35).floor() as usize).max(1);
-        let hi = (want * 2.8).ceil() as usize + 2;
-        for i in 0..n {
-            let base = cost[k][i];
+    for k in 0..=l {
+        for p in 0..n {
+            let base = cost[k][p];
             if !base.is_finite() {
                 continue;
             }
-            // Room for the lines still to come.
-            let left = l - k - 1;
-            let start_bonus = 1.6 * (1.0 - gap(i).min(1.0));
-            for len in lo..=hi {
-                let j = i + len;
-                if j + left > n {
-                    break;
-                }
-                let size = (len as f64 / want).ln();
-                let breaths = inner[j] - inner[i + 1];
-                let c = base + size * size + start_bonus + 1.5 * breaths;
-                if c < cost[k + 1][j] {
-                    cost[k + 1][j] = c;
-                    from[k + 1][j] = i;
+            // Skip this phrase: it isn't in the text.
+            let skip = base + 0.9 + 0.15 * ph[p].attacks.min(8.0);
+            if skip < cost[k][p + 1] {
+                cost[k][p + 1] = skip;
+                from[k][p + 1] = (p, false);
+            }
+            if k == l {
+                continue;
+            }
+            let want = rate * syl[k];
+            let mut attacks = 0.0;
+            for q in p + 1..=(p + MAX_RUN).min(n) {
+                attacks += ph[q - 1].attacks;
+                let size = (attacks / want).ln();
+                // A syllable lasts roughly 0.15 to 1 s.
+                let per = (ph[q - 1].end - ph[p].start) / syl[k];
+                let pace = (per / 0.4).ln();
+                let c = base + size * size + 0.4 * pace * pace + 0.3 * (q - p - 1) as f64;
+                if c < cost[k + 1][q] {
+                    cost[k + 1][q] = c;
+                    from[k + 1][q] = (p, true);
                 }
             }
         }
@@ -390,19 +452,29 @@ fn align(lines: &[String], notes: &[Note]) -> Option<Vec<(usize, usize)>> {
     if !cost[l][n].is_finite() {
         return None;
     }
+    let total = cost[l][n] / l as f64;
     let mut spans = vec![(0, 0); l];
-    let mut j = n;
-    for k in (0..l).rev() {
-        let i = from[k + 1][j];
-        spans[k] = (i, j);
-        j = i;
+    let (mut k, mut q) = (l, n);
+    while q > 0 {
+        let (p, line) = from[k][q];
+        if line {
+            k -= 1;
+            spans[k] = (p, q);
+        }
+        q = p;
     }
-    Some(spans)
+    (k == 0).then_some((total, spans))
 }
 
-/// The words of a line on its notes, by syllables.
-fn words_on_notes(text: &str, notes: &[Note]) -> Vec<Word> {
+/// The words of a line on its notes, by syllables. Only notes the voice
+/// attacked start a syllable, when there are enough of them.
+fn words_on_notes(text: &str, all: &[Note]) -> Vec<Word> {
     let words: Vec<&str> = text.split_whitespace().collect();
+    let attacked: Vec<Note> = all.iter().filter(|n| n.attack && n.level >= QUIET).copied().collect();
+    let notes: &[Note] = if attacked.len() >= words.len() { &attacked } else { all };
+    if notes.is_empty() || words.is_empty() {
+        return Vec::new();
+    }
     let syl: Vec<usize> = words.iter().map(|w| syllables(w).max(1)).collect();
     let total: usize = syl.iter().sum::<usize>().max(1);
     let mut out = Vec::new();
@@ -510,7 +582,7 @@ mod tests {
             }
             t += 2.0;
         }
-        let l = from_text("[Verse]\nI feel the song\nunder my two hands tonight\nlet it move", Source::Tags, Some(&melody(notes.clone()))).unwrap();
+        let l = from_text("[Verse]\n2.\nI feel the song\nunder my two hands tonight\nlet it move", Source::Tags, Some(&melody(notes.clone()))).unwrap();
         assert_eq!(l.timing, Timing::Aligned);
         let starts: Vec<f64> = l.lines.iter().map(|x| x.start).collect();
         assert_eq!(starts, vec![notes[0].start, notes[4].start, notes[10].start]);

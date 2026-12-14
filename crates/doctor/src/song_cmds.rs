@@ -172,6 +172,52 @@ pub fn song_map(path: &Path, backend_name: &str, rebuild: bool) -> Result<SongMa
 
 /// The app's own analysis cache, so `doctor` and the app build each
 /// song's analysis and song map only once between them.
+pub fn lyrics_cmd(path: &Path, backend_name: &str, text: Option<&Path>) -> Result<()> {
+    use engine::lyrics::{self, Source};
+    let map = song_map(path, backend_name, false)?;
+    let l = match text {
+        Some(t) => lyrics::from_text(&std::fs::read_to_string(t)?, Source::File, Some(&map.melody)),
+        None => {
+            let tag = engine::decode::FileDecoder::open(path)?.tags.lyrics;
+            lyrics::find(path, tag.as_deref(), Some(&map.melody), 0.0)
+        }
+    };
+    let Some(l) = l else {
+        println!("no lyrics: no .lrc next to it and no lyrics tag");
+        return Ok(());
+    };
+    println!("{:?} lyrics from {:?}, {} lines, {} sung notes", l.timing, l.source, l.lines.len(), map.melody.notes.len());
+    for line in &l.lines {
+        let m = |t: f64| format!("{}:{:05.2}", (t / 60.0) as u32, t % 60.0);
+        println!("{} - {}  {}", m(line.start), m(line.end), line.text);
+    }
+    println!("{} syllables for the melody hand", l.syllable_times().len());
+    if std::env::var_os("LYRICS_DEBUG").is_some() {
+        let n = &map.melody.notes;
+        let attacks = n.iter().filter(|x| x.attack).count();
+        for g in [0.2, 0.35, 0.6, 1.0] {
+            let phrases = 1 + n.windows(2).filter(|w| w[1].start - w[0].end > g).count();
+            println!("gap > {g}s: {phrases} phrases");
+        }
+        let short = n.iter().filter(|x| x.end - x.start < 0.08).count();
+        println!("{attacks} attacks, {short} notes under 80 ms");
+        // Phrases of loud notes, as the alignment sees them.
+        let loud: Vec<_> = n.iter().filter(|x| x.level >= 0.12).collect();
+        let mut start = 0;
+        for i in 1..=loud.len() {
+            if i == loud.len() || loud[i].start - loud[i - 1].end > 0.45 {
+                let p = &loud[start..i];
+                let a = p.iter().filter(|x| x.attack).count();
+                if p[0].start < 120.0 {
+                    println!("  phrase {:6.2}-{:6.2} {:3} notes {:3} attacks", p[0].start, p[p.len() - 1].end, p.len(), a);
+                }
+                start = i;
+            }
+        }
+    }
+    Ok(())
+}
+
 pub fn cache_dir() -> PathBuf {
     let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
     home.join("Library/Caches/dev.emir.palmsong/analysis")

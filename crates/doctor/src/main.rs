@@ -145,6 +145,16 @@ enum Cmd {
         #[arg(long, default_value = "cpu")]
         backend: String,
     },
+    /// A song's lyrics with the times PalmSong gives them (plain lyrics are
+    /// lined up with the singing, so the song map is built or loaded).
+    Lyrics {
+        path: std::path::PathBuf,
+        #[arg(long, default_value = "cpu")]
+        backend: String,
+        /// Use this text or .lrc file instead of the song's own lyrics.
+        #[arg(long)]
+        text: Option<std::path::PathBuf>,
+    },
     /// Build (or load) the song map: melody, drum hits, bass stem, activity.
     Song {
         path: std::path::PathBuf,
@@ -287,6 +297,7 @@ fn main() -> Result<()> {
             secs,
             backend,
         } => song_cmds::stems_cmd(&path, &out, start, secs, &backend),
+        Cmd::Lyrics { path, backend, text } => song_cmds::lyrics_cmd(&path, &backend, text.as_deref()),
         Cmd::Song {
             path,
             backend,

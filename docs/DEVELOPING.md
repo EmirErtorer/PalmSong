@@ -4,7 +4,7 @@ How to build, test and look inside PalmSong. For using the app, see the [README]
 
 ## Requirements
 
-- macOS 13.4 or newer on Apple silicon.
+- macOS 13.4 or newer on Apple silicon. For Windows and Linux, see [Windows and Linux](#windows-and-linux).
 - Rust (stable), Node 20+ and pnpm.
 - Xcode Command Line Tools, for the Tauri bundler.
 
@@ -160,6 +160,50 @@ To rename everything (product name, window titles, package names, bundle identif
 ```bash
 tools/rename.sh "New Name" com.example.newname
 ```
+
+## Windows and Linux
+
+Branch `cross-platform` builds for Windows (x64 and Arm, Windows 11 or Windows 10 build 20348) and Linux (x64 and Arm). Nothing there has been tried on a real machine with a controller yet.
+
+What each system uses:
+
+| Part | Windows | Linux |
+| --- | --- | --- |
+| Haptics | the controller's 4-channel USB sound device (WASAPI) | the same device through ALSA |
+| Controller | HID (`hidapi` native backend) | hidraw; needs the udev rule below |
+| Timing | performance counter, high-resolution waitable timers, MMCSS "Pro Audio" | `CLOCK_MONOTONIC`, `clock_nanosleep`, `SCHED_FIFO` when allowed |
+| Any sound | process loopback (`crates/engine/src/tap/win.rs`) | `parec` and `pactl` from PipeWire or PulseAudio (`tap/linux.rs`) |
+| Other app's song | the system media sessions (`src-tauri/src/nowplaying/win.rs`) | MPRIS over D-Bus (`nowplaying/linux.rs`) |
+| Media keys | system media controls (`souvlaki`) | MPRIS (`souvlaki`) |
+| Battery, staying awake | power status and power requests | `/sys/class/power_supply`, `systemd-inhibit` |
+
+Not there yet: "Hold the sound back" (it needs the apps muted), Game Mode for Bluetooth (Windows and Linux have no such limit, but the link still has to be measured), and code signing (Windows shows a SmartScreen warning on first launch).
+
+Linux needs these packages to build (Debian and Ubuntu names):
+
+```bash
+sudo apt-get install libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libasound2-dev libudev-dev libxdo-dev libssl-dev
+```
+
+The controller needs a udev rule to be opened without root. The `.deb` installs it. With the AppImage, install it yourself:
+
+```bash
+sudo cp src-tauri/linux/70-palmsong-dualsense.rules /etc/udev/rules.d/
+```
+
+```bash
+sudo udevadm control --reload-rules && sudo udevadm trigger
+```
+
+Then unplug the controller and plug it in again.
+
+To build, on the system itself:
+
+```bash
+pnpm tauri build
+```
+
+The results are in `target/release/bundle/nsis/` (Windows installer), `target/release/bundle/appimage/` and `target/release/bundle/deb/`. The **Build Windows and Linux** workflow (`.github/workflows/build.yml`) builds all four on GitHub when started by hand from the Actions tab; its Arm runners are free for public repositories only.
 
 ## Intel Macs
 

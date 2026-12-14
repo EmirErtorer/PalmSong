@@ -62,7 +62,7 @@ pub enum Backend {
 
 /// ONNX Runtime allows one environment per process, so it's made once and
 /// shared by every separator (one per song map build).
-fn environment() -> Result<ort::environment::Environment> {
+pub(crate) fn environment() -> Result<ort::environment::Environment> {
     static ENV: std::sync::Mutex<Option<ort::environment::Environment>> = std::sync::Mutex::new(None);
     let mut env = ENV.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(e) = env.as_ref() {

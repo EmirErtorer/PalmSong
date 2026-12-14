@@ -4,9 +4,12 @@ import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { livePosition, toast, useStore } from "../lib/store";
 import type { Lyrics as LyricsData } from "../lib/types";
-import { useFrame } from "./Controls";
+import { Segmented, useFrame } from "./Controls";
 
 const HIDE_KEY = "palmsong.lyricsHidden";
+const ORIGINAL_KEY = "palmsong.lyricsOriginalFirst";
+
+type Editing = { what: "words" | "translation"; lines: string[] };
 
 /** Which line is on at `t`: the last one started, held until the next. */
 function lineAt(l: LyricsData, t: number): number {
@@ -25,7 +28,8 @@ export function Lyrics() {
   const path = useStore((s) => s.player?.track?.path ?? "");
   const ready = useStore((s) => !!s.prepared[path]);
   const written = useStore((s) => s.lyricsAt[path] ?? 0);
-  const [editing, setEditing] = useState<string[] | null>(null);
+  const [editing, setEditing] = useState<Editing | null>(null);
+  const [originalFirst, setOriginalFirst] = useState(() => localStorage.getItem(ORIGINAL_KEY) === "1");
   const [saved, setSaved] = useState(0);
   const [lyrics, setLyrics] = useState<LyricsData | null>(null);
   const [hidden, setHidden] = useState(() => localStorage.getItem(HIDE_KEY) === "1");
@@ -80,12 +84,20 @@ export function Lyrics() {
       </div>
     );
   }
+  const tr = lyrics.translation && lyrics.translation.lines.some((x) => x) ? lyrics.translation : null;
+  const edit = (what: Editing["what"]) =>
+    setEditing({ what, lines: what === "translation" && tr ? [...tr.lines] : lyrics.lines.map((l) => l.text) });
   const save = async () => {
     if (!editing || !id) return;
-    const lines = lyrics.lines.map((l, k) => ({ ...l, text: editing[k].trim() })).filter((l) => l.text);
     try {
-      await api.lyricsSave(id, lines);
-      toast("Saved the lyrics next to the song");
+      if (editing.what === "translation" && tr) {
+        await api.translationSave(id, tr.lang, editing.lines);
+        toast("Saved the translation next to the song");
+      } else {
+        const lines = lyrics.lines.map((l, k) => ({ ...l, text: editing.lines[k].trim() })).filter((l) => l.text);
+        await api.lyricsSave(id, lines);
+        toast("Saved the lyrics next to the song");
+      }
       setSaved(Date.now());
     } catch (e) {
       toast(String(e), "error");
@@ -109,13 +121,30 @@ export function Lyrics() {
               <span className="faint tabular">
                 {Math.floor(l.start / 60)}:{String(Math.floor(l.start % 60)).padStart(2, "0")}
               </span>
-              <input value={editing[k]} onChange={(e) => setEditing(editing.map((x, j) => (j === k ? e.target.value : x)))} />
+              <span className="lyrics-edit-field">
+                <input
+                  value={editing.lines[k]}
+                  onChange={(e) => setEditing({ ...editing, lines: editing.lines.map((x, j) => (j === k ? e.target.value : x)) })}
+                />
+                {editing.what === "translation" && <span className="lyrics-edit-orig faint">{l.text}</span>}
+              </span>
             </label>
           ))}
         </div>
         <div className="row lyrics-edit-foot">
+          {tr && (
+            <Segmented<Editing["what"]>
+              id="lyrics-edit-what"
+              value={editing.what}
+              options={[
+                { value: "words", label: "Words" },
+                { value: "translation", label: "Translation" },
+              ]}
+              onChange={edit}
+            />
+          )}
           <span className="faint" style={{ marginRight: "auto", fontSize: 12 }}>
-            Saved as an .lrc file next to the song. Empty a line to remove it.
+            Saved as an .lrc file next to the song.{editing.what === "words" ? " Empty a line to remove it." : ""}
           </span>
           <button className="btn small" onClick={() => setEditing(null)}>
             Cancel
@@ -129,23 +158,55 @@ export function Lyrics() {
   }
   const cur = at.line >= 0 ? lyrics.lines[at.line] : null;
   const next = lyrics.lines[at.line + 1] ?? null;
+  const curTr = tr && at.line >= 0 ? tr.lines[at.line] : "";
+  const nextTr = tr ? tr.lines[at.line + 1] : "";
+  // Line by line: a translation lights up whole, as word order changes.
+  const original = cur ? (
+    cur.words.length ? (
+      cur.words.map((w, k) => (
+        <span key={k} className={k < at.word ? "sung" : k === at.word ? "singing" : ""}>
+          {w.text}{" "}
+        </span>
+      ))
+    ) : (
+      <span className="sung">{cur.text}</span>
+    )
+  ) : null;
+  const translated = curTr ? <span className="sung">{curTr}</span> : null;
+  const big = tr && !originalFirst && translated ? translated : original;
+  const small = tr ? (big === translated ? original : translated) : null;
+  const bigNext = tr && !originalFirst && nextTr ? nextTr : next?.text;
+  const marks = [
+    lyrics.source === "written" ? "Written by PalmSong" : null,
+    tr ? (tr.edited ? "Your translation" : "Machine translated") : null,
+  ].filter(Boolean);
+  const swap = () => {
+    localStorage.setItem(ORIGINAL_KEY, originalFirst ? "0" : "1");
+    setOriginalFirst(!originalFirst);
+  };
   return (
-    <div className="lyrics">
+    <div className={tr ? "lyrics translated" : "lyrics"}>
       <div className="lyrics-now" key={at.line}>
-        {cur
-          ? cur.words.length
-            ? cur.words.map((w, k) => (
-                <span key={k} className={k < at.word ? "sung" : k === at.word ? "singing" : ""}>
-                  {w.text}{" "}
-                </span>
-              ))
-            : <span className="sung">{cur.text}</span>
-          : <span className="lyrics-rest">·  ·  ·</span>}
+        {big ?? (cur ? null : <span className="lyrics-rest">·  ·  ·</span>)}
       </div>
-      <div className="lyrics-next">{next?.text ?? " "}</div>
-      {lyrics.source === "written" && <span className="lyrics-by" title="PalmSong wrote these from the singing; some words may be wrong">Written by PalmSong</span>}
+      {small && (
+        <div className="lyrics-sub" key={`s${at.line}`}>
+          {small}
+        </div>
+      )}
+      <div className="lyrics-next">{bigNext ?? " "}</div>
+      {marks.length > 0 && (
+        <span className="lyrics-by" title="Made by PalmSong on this computer; some words may be wrong">
+          {marks.join(" · ")}
+        </span>
+      )}
       <div className="lyrics-tools">
-        <button className="lyrics-toggle" onClick={() => setEditing(lyrics.lines.map((l) => l.text))} title="Fix the words">
+        {tr && (
+          <button className="lyrics-toggle" onClick={swap} title={originalFirst ? "Show the translation large" : "Show the original words large"}>
+            {originalFirst ? "Translation" : "Original"}
+          </button>
+        )}
+        <button className="lyrics-toggle" onClick={() => edit("words")} title="Fix the words">
           Edit
         </button>
         <button className="lyrics-toggle" onClick={toggle} title={lyrics.timing === "aligned" ? "Timed from the singing. Hide the words" : "Hide the words"}>

@@ -219,6 +219,9 @@ impl AppState {
         if changed!(separation) && cfg!(debug_assertions) {
             e.set_separation(s.separation);
         }
+        if changed!(translate_to) {
+            e.set_translate_to(s.translate_to.clone());
+        }
         if changed!(write_lyrics) || changed!(lyrics_model) {
             e.set_lyrics_model(s.write_lyrics.then_some(s.lyrics_model));
         }
@@ -743,6 +746,9 @@ fn lyrics_model_download(app: AppHandle, st: State<'_, AppState>, model: LyricsM
         // playing gets its lyrics now.
         if res.is_ok() {
             engine.prepare_song();
+            if let Some(cur) = engine.current_path() {
+                engine.catch_up_lyrics(&cur);
+            }
         }
     });
 }
@@ -763,7 +769,109 @@ fn lyrics_save(st: State<'_, AppState>, id: String, lines: Vec<engine::lyrics::L
     std::fs::write(&file, engine::lyrics::to_lrc(&lines, track.start))
         .map_err(|e| format!("Couldn't save the lyrics next to the song ({}): {e}", file.display()))?;
     st.engine.lyrics_changed(&track.path);
+    // New words need a new translation.
+    if st.settings.lock().translate_to.is_some() {
+        st.engine.catch_up_lyrics(&track.path);
+    }
     Ok(())
+}
+
+/// The track with this id, from the library or the queue.
+fn track_by_id(st: &AppState, id: String) -> Result<engine::library::Track, String> {
+    let ids = [id];
+    st.library
+        .lock()
+        .by_ids(&ids)
+        .pop()
+        .or_else(|| st.engine.queue().0.into_iter().find(|t| t.id == ids[0]))
+        .ok_or_else(|| "That song isn't in the library any more.".to_string())
+}
+
+/// Save a corrected translation as `Song.<lang>.lrc` next to the song; it
+/// then comes before the machine one. `lines`: one per lyrics line.
+#[tauri::command(async)]
+fn translation_save(st: State<'_, AppState>, id: String, lang: String, lines: Vec<String>) -> CmdResult<()> {
+    let track = track_by_id(&st, id)?;
+    let lyrics = st.engine.lyrics_for(&track.path, track.start).ok_or("That song has no lyrics.")?;
+    let out: Vec<engine::lyrics::Line> = lyrics
+        .lines
+        .iter()
+        .zip(&lines)
+        .filter(|(_, t)| !t.trim().is_empty())
+        .map(|(l, t)| engine::lyrics::Line { text: t.trim().to_string(), words: Vec::new(), ..l.clone() })
+        .collect();
+    let file = engine::lyrics::translation_lrc(&track.path, &lang).ok_or("That song's file name can't be used.")?;
+    std::fs::write(&file, engine::lyrics::to_lrc(&out, track.start))
+        .map_err(|e| format!("Couldn't save the translation next to the song ({}): {e}", file.display()))?;
+    Ok(())
+}
+
+/// Languages lyrics can be translated to, and whether each is downloaded.
+#[tauri::command(async)]
+fn translation_languages(st: State<'_, AppState>) -> Vec<engine::translate::Language> {
+    engine::translate::languages(&st.engine.models_dir)
+}
+
+/// A translation download: which language, and how far.
+#[derive(Serialize, Clone, Default)]
+#[serde(rename_all = "camelCase")]
+struct TranslationDownload {
+    lang: String,
+    downloading: bool,
+    progress: f32,
+    error: Option<String>,
+    installed: bool,
+}
+
+static TRANSLATION_DL: Mutex<Option<TranslationDownload>> = Mutex::new(None);
+
+/// Download (and verify) what translating into `lang` needs, emitting
+/// `translation-progress`. The song playing gets its translation after.
+#[tauri::command]
+fn translation_download(app: AppHandle, st: State<'_, AppState>, lang: String) {
+    {
+        let mut g = TRANSLATION_DL.lock();
+        if g.as_ref().is_some_and(|d| d.downloading) {
+            return;
+        }
+        *g = Some(TranslationDownload { lang: lang.clone(), downloading: true, ..Default::default() });
+    }
+    let engine = st.engine.clone();
+    std::thread::spawn(move || {
+        let emit = |app: &AppHandle| {
+            if let Some(d) = TRANSLATION_DL.lock().clone() {
+                let _ = app.emit("translation-progress", d);
+            }
+        };
+        emit(&app);
+        let mut last = 0.0f32;
+        let res = engine::translate::ensure(&engine.models_dir, &lang, |got, total| {
+            let p = got as f32 / total.max(1) as f32;
+            if p - last > 0.01 || got == total {
+                last = p;
+                if let Some(d) = TRANSLATION_DL.lock().as_mut() {
+                    d.progress = p;
+                }
+                emit(&app);
+            }
+        });
+        if let Some(d) = TRANSLATION_DL.lock().as_mut() {
+            d.downloading = false;
+            match &res {
+                Ok(()) => {
+                    d.installed = true;
+                    d.progress = 1.0;
+                }
+                Err(e) => d.error = Some(e.to_string()),
+            }
+        }
+        emit(&app);
+        if res.is_ok() {
+            if let Some(cur) = engine.current_path() {
+                engine.catch_up_lyrics(&cur);
+            }
+        }
+    });
 }
 
 /// Try building the current song's map again (after a failure).
@@ -1242,6 +1350,9 @@ pub fn run() {
             lyrics,
             lyrics_model_status,
             lyrics_model_download,
+            translation_languages,
+            translation_download,
+            translation_save,
             lyrics_save,
             playlists_get,
             playlist_put,

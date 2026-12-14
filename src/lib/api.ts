@@ -7,6 +7,8 @@ import type {
   LyricsLine,
   LyricsModelName,
   LyricsModelStatus,
+  TranslationDownload,
+  TranslationLanguage,
   Playlist,
   PlaylistEntry,
   Bootstrap,
@@ -52,6 +54,9 @@ export const api = {
   lyricsSave: (id: string, lines: LyricsLine[]) => invoke<void>("lyrics_save", { id, lines }),
   lyricsModelStatus: (model: LyricsModelName) => invoke<LyricsModelStatus>("lyrics_model_status", { model }),
   lyricsModelDownload: (model: LyricsModelName) => invoke<void>("lyrics_model_download", { model }),
+  translationLanguages: () => invoke<TranslationLanguage[]>("translation_languages"),
+  translationDownload: (lang: string) => invoke<void>("translation_download", { lang }),
+  translationSave: (id: string, lang: string, lines: string[]) => invoke<void>("translation_save", { id, lang, lines }),
   playlists: () => invoke<Playlist[]>("playlists_get"),
   playlistPut: (playlist: Playlist) => invoke<void>("playlist_put", { playlist }),
   playlistDelete: (id: string) => invoke<void>("playlist_delete", { id }),
@@ -98,6 +103,8 @@ export const on = {
   game: (f: (e: GameEvent) => void) => listen<GameEvent>("game", (e) => f(e.payload)),
   gameOver: (f: (o: Over) => void) => listen<Over>("game-over", (e) => f(e.payload)),
   model: (f: (m: ModelStatus) => void) => listen<ModelStatus>("model-progress", (e) => f(e.payload)),
+  translation: (f: (d: TranslationDownload) => void) =>
+    listen<TranslationDownload>("translation-progress", (e) => f(e.payload)),
   lyricsModel: (f: (m: LyricsModelStatus) => void) => listen<LyricsModelStatus>("lyrics-model-progress", (e) => f(e.payload)),
   scan: (f: (p: { done: number; total: number; finished: boolean }) => void) =>
     listen<{ done: number; total: number; finished: boolean }>("scan-progress", (e) => f(e.payload)),

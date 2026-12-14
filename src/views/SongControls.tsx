@@ -44,6 +44,7 @@ export const STAGE: Record<string, string> = {
   melody: "Following the voice",
   instrument: "Following the instruments",
   lyrics: "Writing the lyrics",
+  translate: "Translating the lyrics",
 };
 
 /** Asks for the download that splits songs into their parts. */

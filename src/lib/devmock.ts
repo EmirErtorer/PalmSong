@@ -336,7 +336,15 @@ export function installMock() {
             hidError: null,
           };
         case "lyrics_save":
+        case "translation_save":
+        case "translation_download":
           return null;
+        case "translation_languages":
+          return [
+            { code: "en", name: "English", ownName: "English", size: 118e6, installed: false },
+            { code: "es", name: "Spanish", ownName: "Español", size: 236e6, installed: false },
+            { code: "tr", name: "Turkish", ownName: "Türkçe", size: 655e6, installed: true },
+          ];
         case "lyrics_model_status":
         case "lyrics_model_download": {
           const model = (args as { model: "turbo" | "small" }).model;
@@ -365,7 +373,12 @@ export function installMock() {
             const words = text.split(" ").map((w, k, all) => ({ start: start + (k * 3) / all.length, end: start + ((k + 1) * 3) / all.length, text: w }));
             return { start, end: start + 3, text, words };
           });
-          return { lines, timing: "words", source: "written" };
+          return {
+            lines,
+            timing: "words",
+            source: "written",
+            translation: { lang: "tr", lines: lines.map((_, k) => `Sözlerin ${k + 1}. satırı, tam burada söylendi`), edited: false },
+          };
         }
         case "open_support":
           console.log("open_support");

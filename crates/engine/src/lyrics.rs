@@ -57,6 +57,31 @@ pub struct Lyrics {
     pub lines: Vec<Line>,
     pub timing: Timing,
     pub source: Source,
+    /// The language they're sung in, when known (Whisper says).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lang: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub translation: Option<Translation>,
+}
+
+/// A machine translation as stored in the song cache: `from` is the
+/// text_key of the lines it was made from; no lines means the song needs
+/// none (it's in that language already).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct StoredTranslation {
+    pub from: String,
+    pub lines: Vec<String>,
+}
+
+/// The lines in another language, one per line of the lyrics ("" where a
+/// line has none).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Translation {
+    pub lang: String,
+    pub lines: Vec<String>,
+    /// From an .lrc the person saved, not the model.
+    pub edited: bool,
 }
 
 impl Lyrics {
@@ -102,6 +127,12 @@ pub fn find(song: &Path, tag: Option<&str>, melody: Option<&Melody>, written: Op
         Some((text, source)) => from_text(&text, source, melody)?,
         None => written.filter(|w| !w.lines.is_empty())?,
     };
+    shift(&mut l, offset);
+    Some(l)
+}
+
+/// Move lyrics so a track starting `offset` into its file starts at 0.
+pub fn shift(l: &mut Lyrics, offset: f64) {
     if offset > 0.0 {
         for line in &mut l.lines {
             line.start -= offset;
@@ -111,9 +142,49 @@ pub fn find(song: &Path, tag: Option<&str>, melody: Option<&Melody>, written: Op
                 w.end -= offset;
             }
         }
-        l.lines.retain(|x| x.end > 0.0);
+        let keep: Vec<bool> = l.lines.iter().map(|x| x.end > 0.0).collect();
+        if let Some(t) = &mut l.translation {
+            let mut k = keep.iter();
+            t.lines.retain(|_| *k.next().unwrap_or(&true));
+        }
+        let mut k = keep.iter();
+        l.lines.retain(|_| *k.next().unwrap_or(&true));
     }
-    Some(l)
+}
+
+/// An edited translation next to the song: `Song.tr.lrc` for Turkish.
+pub fn translation_lrc(song: &Path, lang: &str) -> Option<PathBuf> {
+    let stem = song.file_stem()?.to_str()?;
+    Some(song.with_file_name(format!("{stem}.{lang}.lrc")))
+}
+
+/// Fingerprint of the lines a translation was made from.
+pub fn text_key(lines: &[Line]) -> String {
+    let joined: Vec<&str> = lines.iter().map(|l| l.text.as_str()).collect();
+    blake3::hash(joined.join("\n").as_bytes()).to_hex()[..16].to_string()
+}
+
+/// Put an edited translation's lines (read from its .lrc) against the
+/// lyrics' lines: by time when both have times, else in order.
+pub fn match_translation(lines: &[Line], edited: &str) -> Vec<String> {
+    let timed_lines = lines.iter().any(|l| l.end > 0.0);
+    match parse_lrc(edited) {
+        Some(t) if timed_lines => lines
+            .iter()
+            .map(|l| {
+                t.iter()
+                    .filter(|x| (x.start - l.start).abs() < 0.75)
+                    .min_by(|a, b| (a.start - l.start).abs().total_cmp(&(b.start - l.start).abs()))
+                    .map(|x| x.text.trim().to_string())
+                    .unwrap_or_default()
+            })
+            .collect(),
+        Some(t) => (0..lines.len()).map(|k| t.get(k).map(|x| x.text.trim().to_string()).unwrap_or_default()).collect(),
+        None => {
+            let plain: Vec<&str> = edited.lines().map(str::trim).filter(|x| !x.is_empty()).collect();
+            (0..lines.len()).map(|k| plain.get(k).map(|x| x.to_string()).unwrap_or_default()).collect()
+        }
+    }
 }
 
 /// Whether the song has lyrics of its own (an .lrc or a lyrics tag).
@@ -196,7 +267,7 @@ pub fn from_text(text: &str, source: Source, melody: Option<&Melody>) -> Option<
             return None;
         }
         let timing = if words_timed { Timing::Words } else { Timing::Lines };
-        return Some(Lyrics { lines, timing, source });
+        return Some(Lyrics { lines, timing, source, lang: None, translation: None });
     }
     let plain: Vec<String> = text
         .lines()
@@ -225,6 +296,8 @@ pub fn from_text(text: &str, source: Source, melody: Option<&Melody>) -> Option<
             lines,
             timing: Timing::Aligned,
             source,
+            lang: None,
+            translation: None,
         });
     }
     Some(Lyrics {
@@ -238,6 +311,8 @@ pub fn from_text(text: &str, source: Source, melody: Option<&Melody>) -> Option<
             })
             .collect(),
         timing: Timing::None,
+        lang: None,
+        translation: None,
         source,
     })
 }
@@ -646,6 +721,15 @@ mod tests {
             low: 55.0,
             high: 70.0,
         }
+    }
+
+    #[test]
+    fn edited_translation_matches_lines_by_time() {
+        let line = |start: f64, text: &str| Line { start, end: start + 2.0, text: text.into(), words: Vec::new() };
+        let lines = [line(1.0, "hello"), line(4.0, "world"), line(9.0, "again")];
+        let lrc = "[00:01.10]merhaba\n[00:04.00]dünya\n";
+        assert_eq!(match_translation(&lines, lrc), ["merhaba", "dünya", ""]);
+        assert_eq!(translation_lrc(Path::new("/m/Song.flac"), "tr").unwrap(), Path::new("/m/Song.tr.lrc"));
     }
 
     #[test]

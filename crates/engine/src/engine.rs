@@ -271,6 +271,8 @@ pub struct Engine {
     /// The model that writes lyrics for songs without any; None: off.
     #[cfg(feature = "whisper")]
     lyrics_model: Mutex<Option<crate::song::whisper::LyricsModel>>,
+    /// The language to translate lyrics to, if any.
+    translate_to: Mutex<Option<String>>,
 }
 
 impl Engine {
@@ -312,6 +314,7 @@ impl Engine {
             separation: Mutex::new(Default::default()),
             #[cfg(feature = "whisper")]
             lyrics_model: Mutex::new(None),
+            translate_to: Mutex::new(None),
         });
         Engine::spawn_analysis_worker(&engine);
         Engine::spawn_song_loader(&engine);
@@ -559,6 +562,16 @@ impl Engine {
         let write: Option<()> = None;
         let stored = self.song_cache.has(&key) && (job.background || self.song_cache.load(&key).is_some());
         if stored && write.is_none() {
+            #[cfg(feature = "translate")]
+            if let Some(to) = self.translation_wanted(path, &key) {
+                self.translate_song(job, &key, &to, |p| {
+                    let _ = self.events.send(EngineEvent::SongProgress {
+                        path: path.clone(),
+                        stage: "translate".into(),
+                        progress: p,
+                    });
+                })?;
+            }
             return Ok(None);
         }
         #[cfg(feature = "stems")]
@@ -574,8 +587,12 @@ impl Engine {
                 Separator::load(&self.models_dir, model, Backend::Cpu)?
             };
             sep.cancel = Some(job.cancel.clone());
-            // Writing lyrics takes the last part of the bar.
-            let share = if write.is_some() { 0.85 } else { 1.0 };
+            // Writing lyrics and translating them take the last part of the bar.
+            #[cfg(feature = "translate")]
+            let end = if self.translation_target().is_some() { 0.95 } else { 1.0 };
+            #[cfg(not(feature = "translate"))]
+            let end = 1.0;
+            let share = if write.is_some() { 0.85 * end } else { end };
             let mut last = -1.0f32;
             let mut send = |p: f32, stage: &str| {
                 if p - last >= 0.01 || p >= 1.0 {
@@ -591,9 +608,15 @@ impl Engine {
                 send(share * crate::prepare::overall(stage, p, model.split_share()), stage)
             })?;
             drop(sep);
+            #[cfg(not(feature = "whisper"))]
+            let _ = voice;
             #[cfg(feature = "whisper")]
             if let (Some(lm), Some(voice)) = (write, voice) {
-                self.write_lyrics(job, &key, lm, &m, &voice, |p| send(share + (1.0 - share) * p, "lyrics"))?;
+                self.write_lyrics(job, &key, lm, &m, &voice, |p| send(share + (end - share) * p, "lyrics"))?;
+            }
+            #[cfg(feature = "translate")]
+            if let Some(to) = self.translation_wanted(path, &key) {
+                self.translate_song(job, &key, &to, |p| send(end + (1.0 - end) * p, "translate"))?;
             }
             if stored {
                 return Ok(None);
@@ -648,6 +671,8 @@ impl Engine {
             lines,
             timing: crate::lyrics::Timing::Words,
             source: crate::lyrics::Source::Written,
+            lang,
+            translation: None,
         };
         self.song_cache.store_lyrics(key, &l)?;
         let _ = self.events.send(EngineEvent::LyricsReady { path: job.path.clone() });
@@ -658,6 +683,89 @@ impl Engine {
     #[cfg(feature = "whisper")]
     pub fn set_lyrics_model(&self, m: Option<crate::song::whisper::LyricsModel>) {
         *self.lyrics_model.lock() = m;
+    }
+
+    /// The language to translate lyrics to, when its models are here.
+    #[cfg(feature = "translate")]
+    fn translation_target(&self) -> Option<String> {
+        let to = self.translate_to.lock().clone()?;
+        crate::translate::installed(&self.models_dir, &to).then_some(to)
+    }
+
+    /// A prepared song gets the lyrics work it's missing (written lyrics, a
+    /// translation) in the background. Songs not prepared yet get it when
+    /// they are.
+    pub fn catch_up_lyrics(&self, path: &Path) {
+        let p = vec![path.to_path_buf()];
+        if !self.prepared(&p).is_empty() {
+            self.prepare_all(p);
+        }
+    }
+
+    /// Translate lyrics into this language from now on (None: stop).
+    pub fn set_translate_to(&self, lang: Option<String>) {
+        *self.translate_to.lock() = lang;
+    }
+
+    /// The lyrics a translation is made from: the song's own, else written.
+    #[cfg(feature = "translate")]
+    fn lyrics_to_translate(&self, path: &Path, key: &str) -> Option<crate::lyrics::Lyrics> {
+        crate::lyrics::find(path, lyrics_tag(path).as_deref(), None, self.song_cache.load_lyrics(key), 0.0)
+    }
+
+    /// The language to translate this song's lyrics to, if they need it:
+    /// translating is on, its models are here, the song has lyrics, no
+    /// edited translation is saved, and none was made from these lines.
+    #[cfg(feature = "translate")]
+    fn translation_wanted(&self, path: &Path, key: &str) -> Option<String> {
+        let to = self.translation_target()?;
+        if crate::lyrics::translation_lrc(path, &to).is_some_and(|p| p.is_file()) {
+            return None;
+        }
+        let l = self.lyrics_to_translate(path, key)?;
+        let from = crate::lyrics::text_key(&l.lines);
+        let done = self.song_cache.load_translation(key, &to).is_some_and(|t| t.from == from);
+        (!done).then_some(to)
+    }
+
+    #[cfg(feature = "translate")]
+    fn translate_song(&self, job: &Job, key: &str, to: &str, progress: impl FnMut(f32)) -> anyhow::Result<()> {
+        let Some(l) = self.lyrics_to_translate(&job.path, key) else { return Ok(()) };
+        let t0 = std::time::Instant::now();
+        let texts: Vec<String> = l.lines.iter().map(|x| x.text.clone()).collect();
+        let cancel = job.cancel.clone();
+        let stop = move || cancel.load(Ordering::Relaxed);
+        let lines = crate::translate::translate(&self.models_dir, to, l.lang.as_deref(), &texts, &stop, progress)?;
+        log::info!(
+            "translated lyrics of {} into {to}: {} lines in {:.1} s",
+            job.path.display(),
+            lines.len(),
+            t0.elapsed().as_secs_f32()
+        );
+        let t = crate::lyrics::StoredTranslation { from: crate::lyrics::text_key(&l.lines), lines };
+        self.song_cache.store_translation(key, to, &t)?;
+        let _ = self.events.send(EngineEvent::LyricsReady { path: job.path.clone() });
+        Ok(())
+    }
+
+    /// The translation to show with these lyrics (lines as found, before any
+    /// cue-track shift): an edited one next to the song wins.
+    fn translation_of(&self, path: &Path, l: &crate::lyrics::Lyrics) -> Option<crate::lyrics::Translation> {
+        let to = self.translate_to.lock().clone()?;
+        if let Some(text) = crate::lyrics::translation_lrc(path, &to).and_then(|p| std::fs::read_to_string(p).ok()) {
+            return Some(crate::lyrics::Translation {
+                lines: crate::lyrics::match_translation(&l.lines, &text),
+                lang: to,
+                edited: true,
+            });
+        }
+        let key = self.song_key(path).ok()?;
+        let t = self.song_cache.load_translation(&key, &to)?;
+        (t.from == crate::lyrics::text_key(&l.lines) && t.lines.len() == l.lines.len()).then_some(crate::lyrics::Translation {
+            lines: t.lines,
+            lang: to,
+            edited: false,
+        })
     }
 
     /// Lyrics PalmSong wrote for a song, if any.
@@ -699,12 +807,20 @@ impl Engine {
     pub fn prepare_all(&self, paths: Vec<PathBuf>) {
         #[allow(unused_mut)]
         let mut ready: std::collections::HashSet<PathBuf> = self.prepared(&paths).into_iter().collect();
-        // Prepared songs still go through when they're waiting for lyrics.
+        // Prepared songs still go through when they're waiting for lyrics
+        // or their translation.
         #[cfg(feature = "whisper")]
         if self.lyrics_model.lock().is_some() {
             ready.retain(|p| {
                 let key = self.file_keys.known(p).map(|k| format!("{k}{}", self.key_suffix()));
                 key.is_none_or(|k| self.lyrics_wanted(p, &k).is_none())
+            });
+        }
+        #[cfg(feature = "translate")]
+        if self.translation_target().is_some() {
+            ready.retain(|p| {
+                let key = self.file_keys.known(p).map(|k| format!("{k}{}", self.key_suffix()));
+                key.is_none_or(|k| self.translation_wanted(p, &k).is_none())
             });
         }
         self.song_jobs
@@ -825,7 +941,10 @@ impl Engine {
     /// of their own. `offset`: where the track starts in the file.
     pub fn lyrics_for(&self, path: &Path, offset: f64) -> Option<crate::lyrics::Lyrics> {
         let map = self.song_for(path);
-        crate::lyrics::find(path, lyrics_tag(path).as_deref(), map.as_ref().map(|m| &m.melody), self.written_lyrics(path), offset)
+        let mut l = crate::lyrics::find(path, lyrics_tag(path).as_deref(), map.as_ref().map(|m| &m.melody), self.written_lyrics(path), 0.0)?;
+        l.translation = self.translation_of(path, &l);
+        crate::lyrics::shift(&mut l, offset);
+        Some(l)
     }
 
     pub fn song_for(&self, path: &Path) -> Option<Arc<SongMap>> {
@@ -956,7 +1075,7 @@ impl Engine {
         self.jobs.cv.notify_one();
     }
 
-    fn current_path(&self) -> Option<PathBuf> {
+    pub fn current_path(&self) -> Option<PathBuf> {
         let q = self.queue.lock();
         q.index
             .and_then(|i| q.tracks.get(i))

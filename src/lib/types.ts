@@ -102,6 +102,26 @@ export interface Settings {
   /** Write lyrics for songs without any. */
   writeLyrics?: boolean;
   lyricsModel?: LyricsModelName;
+  /** Translate lyrics into this language (a code like "es"); null: off. */
+  translateTo?: string | null;
+}
+
+/** A language lyrics can be translated to. */
+export interface TranslationLanguage {
+  code: string;
+  name: string;
+  ownName: string;
+  /** The whole download, in bytes. */
+  size: number;
+  installed: boolean;
+}
+
+export interface TranslationDownload {
+  lang: string;
+  downloading: boolean;
+  progress: number;
+  error: string | null;
+  installed: boolean;
 }
 
 export type LyricsModelName = "turbo" | "small";
@@ -401,6 +421,9 @@ export interface Lyrics {
   /** words/lines: from the file; aligned: from the singing; none: no times yet. */
   timing: "words" | "lines" | "aligned" | "none";
   source: "file" | "tags" | "written";
+  lang?: string;
+  /** One line per lyrics line ("" where there's none). */
+  translation?: { lang: string; lines: string[]; edited: boolean };
 }
 
 /** A song in a playlist, kept by id and file so a missing one still shows. */

@@ -254,6 +254,41 @@ pub fn write_lyrics_cmd(path: &Path, model: &str, backend_name: &str) -> Result<
     Ok(())
 }
 
+pub fn translate_cmd(path: &Path, to: &str) -> Result<()> {
+    use engine::lyrics::{Source, find, from_text};
+    let dir = model_dir()?;
+    if !engine::translate::installed(&dir, to) {
+        eprintln!("downloading the models for {to}");
+        engine::translate::ensure(&dir, to, |got, total| eprint!("\r  {:3.0}%", got as f64 / total as f64 * 100.0))?;
+        eprintln!();
+    }
+    let text_file = path.extension().is_some_and(|e| e.eq_ignore_ascii_case("lrc") || e.eq_ignore_ascii_case("txt"));
+    let lyrics = if text_file {
+        from_text(&std::fs::read_to_string(path)?, Source::File, None)
+    } else {
+        let tag = engine::decode::FileDecoder::open(path)?.tags.lyrics;
+        find(path, tag.as_deref(), None, None, 0.0)
+    }
+    .context("no lyrics found")?;
+    let lines: Vec<String> = lyrics.lines.iter().map(|l| l.text.clone()).collect();
+    let english = engine::translate::looks_english(&lines);
+    let t0 = std::time::Instant::now();
+    let out = engine::translate::translate(&dir, to, None, &lines, &|| false, |_| {})?;
+    let secs = t0.elapsed().as_secs_f32();
+    if out.is_empty() {
+        println!("Nothing to translate: the lyrics are in that language already.");
+    }
+    for (a, b) in lines.iter().zip(&out) {
+        println!("{a}\n    {b}");
+    }
+    println!(
+        "{} lines, read as {}. Translating (models loaded) took {secs:.1} s",
+        lines.len(),
+        if english { "English" } else { "not English (through English)" }
+    );
+    Ok(())
+}
+
 pub fn photo_data_cmd(path: &Path, out: &Path, backend_name: &str) -> Result<()> {
     use engine::song::{ACTIVITY_RATE, BASS_RATE};
     let map = song_map(path, backend_name, false)?;

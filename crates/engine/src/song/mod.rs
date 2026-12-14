@@ -489,6 +489,21 @@ impl SongCache {
         fs::rename(tmp, self.lyrics_path(key))
     }
 
+    fn translation_path(&self, key: &str, lang: &str) -> PathBuf {
+        self.dir.join(format!("{key}.tr-{lang}.json"))
+    }
+
+    pub fn load_translation(&self, key: &str, lang: &str) -> Option<crate::lyrics::StoredTranslation> {
+        serde_json::from_slice(&fs::read(self.translation_path(key, lang)).ok()?).ok()
+    }
+
+    pub fn store_translation(&self, key: &str, lang: &str, t: &crate::lyrics::StoredTranslation) -> io::Result<()> {
+        fs::create_dir_all(&self.dir)?;
+        let tmp = self.dir.join(format!("{key}.tr-{lang}.tmp"));
+        fs::write(&tmp, serde_json::to_vec(t).map_err(io::Error::other)?)?;
+        fs::rename(tmp, self.translation_path(key, lang))
+    }
+
     pub fn store(&self, key: &str, m: &SongMap) -> io::Result<()> {
         fs::create_dir_all(&self.dir)?;
         let bytes = postcard::to_stdvec(m).map_err(io::Error::other)?;

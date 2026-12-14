@@ -3,7 +3,7 @@
 // canvas/rAF loops read directly, so 120 Hz updates never re-render React.
 import { useSyncExternalStore } from "react";
 import { api, on } from "./api";
-import type { DeviceStatus, EngineEvent, Hud, MeterFrame, ModelStatus, OtherSong, LyricsModelStatus, PlayerStatus, Playlist, PrepareStatus, Settings, Track } from "./types";
+import type { DeviceStatus, EngineEvent, Hud, MeterFrame, ModelStatus, OtherSong, LyricsModelStatus, PlayerStatus, TranslationDownload, Playlist, PrepareStatus, Settings, Track } from "./types";
 
 export interface Toast {
   id: number;
@@ -36,6 +36,7 @@ export interface AppState {
   /** When PalmSong last wrote lyrics for a file (to fetch them again). */
   lyricsAt: Record<string, number>;
   lyricsModel: LyricsModelStatus | null;
+  translationDl: TranslationDownload | null;
   prepare: PrepareStatus | null;
   /** Songs to prepare once the model is there: asking first, then downloading. */
   prepareLater: { ids: string[]; agreed: boolean } | null;
@@ -75,6 +76,7 @@ let state: AppState = {
   prepared: {},
   lyricsAt: {},
   lyricsModel: null,
+  translationDl: null,
   prepare: null,
   prepareLater: null,
   model: null,
@@ -204,6 +206,7 @@ export async function connect() {
   api.playlists().then((playlists) => setState({ playlists }));
   await on.playlists((playlists) => setState({ playlists }));
   await on.lyricsModel((lyricsModel) => setState({ lyricsModel }));
+  await on.translation((translationDl) => setState({ translationDl }));
   await on.library((library) => {
     setState({ library });
     loadPrepared();

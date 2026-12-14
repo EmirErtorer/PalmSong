@@ -166,6 +166,15 @@ enum Cmd {
         #[arg(long, default_value = "cpu")]
         backend: String,
     },
+    /// Translate a song's lyrics (or a text / .lrc file) and time it.
+    /// Downloads the models first if they aren't there (asks nothing: only
+    /// run it when that's fine).
+    Translate {
+        path: std::path::PathBuf,
+        /// Language code, for example es, tr, en
+        #[arg(long)]
+        to: String,
+    },
     /// What a haptic photo is drawn from, as JSON: the melody notes, the
     /// bass swell, drum hits, stem activity and drops.
     PhotoData {
@@ -318,6 +327,7 @@ fn main() -> Result<()> {
             backend,
         } => song_cmds::stems_cmd(&path, &out, start, secs, &backend),
         Cmd::WriteLyrics { path, model, backend } => song_cmds::write_lyrics_cmd(&path, &model, &backend),
+        Cmd::Translate { path, to } => song_cmds::translate_cmd(&path, &to),
         Cmd::PhotoData { path, out, backend } => song_cmds::photo_data_cmd(&path, &out, &backend),
         Cmd::Lyrics { path, backend, text } => song_cmds::lyrics_cmd(&path, &backend, text.as_deref()),
         Cmd::Song {

@@ -20,6 +20,8 @@ pub mod live;
 pub mod motion;
 pub mod palette;
 pub mod player;
+#[cfg(feature = "translate")]
+pub mod translate;
 pub mod power;
 pub mod prepare;
 pub mod queue;

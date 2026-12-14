@@ -61,6 +61,8 @@ pub struct Settings {
     /// Write lyrics for songs without any (needs a model download).
     pub write_lyrics: bool,
     pub lyrics_model: engine::song::whisper::LyricsModel,
+    /// Translate lyrics into this language (a code like "es"); None: off.
+    pub translate_to: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
@@ -145,6 +147,7 @@ impl Default for Settings {
             separation: Default::default(),
             write_lyrics: false,
             lyrics_model: Default::default(),
+            translate_to: None,
         }
     }
 }

@@ -2024,13 +2024,41 @@ kbd {
 
 .controller-3d-tools {
   position: absolute;
-  /* The corner, above the hand labels: the moving controller rarely
-     reaches it. */
+  top: 16px;
+  left: 18px;
   right: 18px;
-  bottom: 60px;
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
   z-index: 2;
+  pointer-events: none;
+}
+
+.controller-3d-tools > * {
+  pointer-events: auto;
+}
+
+/* The controller's link, first in the top row. */
+.stage-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-right: 6px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.stage-link-name {
+  font-weight: 600;
+}
+
+.stage-link-sub {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-3);
 }
 
 .controller-3d-tools button {
@@ -4304,7 +4332,6 @@ kbd {
   align-items: flex-start;
   gap: 2px;
   padding: 6px 8px;
-  margin: -6px -8px;
   border: none;
   border-radius: 8px;
   background: transparent;
@@ -4326,8 +4353,12 @@ kbd {
   color: var(--accent);
 }
 
+/* The highlight fills each cell; the grid moves out by the cell padding so
+   the numbers still line up with the card's edge. Cells never overlap, so a
+   click always lands on the number it's over. */
 .song-facts {
-  row-gap: 14px;
+  gap: 4px;
+  margin: 0 -8px;
 }
 
 .fact-about {

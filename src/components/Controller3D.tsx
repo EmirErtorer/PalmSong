@@ -5,7 +5,7 @@
 // small shake. It takes the real controller's body colour when the
 // controller reports one, and every button, stick and trigger moves (and
 // glows) as you press it. "Hold still" freezes it face-on.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { feltMode } from "../lib/listen";
@@ -326,7 +326,7 @@ export function recentre(s: Scene | null) {
   s.yaw.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -yawOf(q));
 }
 
-export function Controller3D({ live = false, bodyColour = null }: { live?: boolean; bodyColour?: string | null }) {
+export function Controller3D({ live = false, bodyColour = null, head = null }: { live?: boolean; bodyColour?: string | null; head?: ReactNode }) {
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<Scene | null>(null);
   useEffect(() => {
@@ -363,7 +363,10 @@ export function Controller3D({ live = false, bodyColour = null }: { live?: boole
   const connected = useStore((st) => !!st.device?.connected) || live;
   return (
     <div ref={host} className="controller-3d" onDoubleClick={() => recentre(scene.current)}>
+      {/* One row, top left: the link status (head) then the view tools, so
+          the space around the controller stays free. */}
       <div className="controller-3d-tools">
+        {head}
         <button
           className={still ? "on" : ""}
           aria-pressed={still}

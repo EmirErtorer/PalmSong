@@ -42,16 +42,12 @@ const MODE_TITLE: Record<FeelMode, string> = { subwoofer: "Subwoofer", beat: "Be
 function Readouts() {
   const device = useStore((s) => s.device);
   return (
-    <div className="stage-readouts">
-      <div className="readout" style={{ alignItems: "flex-end" }}>
-        <div className="row" style={{ gap: 6 }}>
-          <span className={linkDot(device)} />
-          <span style={{ fontWeight: 600 }}>{linkText(device)}</span>
-        </div>
-        <div className="readout-label">
-          {device?.connected ? `${linkName(device)} · ${device.battery ?? "–"}%` : "Connect it with a USB-C cable or Bluetooth"}
-        </div>
-      </div>
+    <div className="stage-link" title={device?.connected ? undefined : "Connect it with a USB-C cable or Bluetooth"}>
+      <span className={linkDot(device)} />
+      <span className="stage-link-name">{linkText(device)}</span>
+      <span className="stage-link-sub">
+        {device?.connected ? `${linkName(device)} · ${device.battery ?? "–"}%` : "USB-C or Bluetooth"}
+      </span>
     </div>
   );
 }
@@ -305,8 +301,7 @@ export function FeelView() {
         <BluetoothHint />
         <div className="stage">
           <div className="stage-controller">
-            <Readouts />
-            <Controller3D />
+            <Controller3D head={<Readouts />} />
             {mode === "song" && hasTrack && <SongNotice />}
             {(hasTrack || live) && <HandLabels mode={mode} params={settings.params} />}
             {!live && !hasTrack && libraryEmpty && (

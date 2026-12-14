@@ -4017,3 +4017,8 @@ kbd {
     grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
   }
 }
+
+.lyrics-progress {
+  width: min(320px, 70%);
+  margin: 8px auto 0;
+}

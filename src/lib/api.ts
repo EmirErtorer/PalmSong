@@ -7,6 +7,7 @@ import type {
   LyricsLine,
   LyricsModelName,
   LyricsModelStatus,
+  LyricsState,
   TranslationDownload,
   TranslationCatalog,
   TranslationKind,
@@ -59,6 +60,7 @@ export const api = {
   translationDownload: (kind: TranslationKind, lang: string) => invoke<void>("translation_download", { kind, lang }),
   /** Delete one language's models, or all of them with no arguments. */
   translationRemove: (kind?: TranslationKind, code?: string) => invoke<void>("translation_remove", { kind, code }),
+  lyricsState: (id: string) => invoke<LyricsState>("lyrics_state", { id }),
   lyricsModelDelete: (model: LyricsModelName) => invoke<void>("lyrics_model_delete", { model }),
   translationSave: (id: string, lang: string, lines: string[]) => invoke<void>("translation_save", { id, lang, lines }),
   playlists: () => invoke<Playlist[]>("playlists_get"),

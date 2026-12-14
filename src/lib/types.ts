@@ -140,6 +140,9 @@ export interface TranslationDownload {
 
 export type LyricsModelName = "turbo" | "small";
 
+/** Where a song's lyrics stand. */
+export type LyricsState = "own" | "written" | "noneFound" | "waiting" | "off";
+
 /** The model that writes lyrics: is it there, and is a download running. */
 export interface LyricsModelStatus {
   model: LyricsModelName;

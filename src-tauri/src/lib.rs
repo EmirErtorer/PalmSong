@@ -754,6 +754,13 @@ fn lyrics_model_download(app: AppHandle, st: State<'_, AppState>, model: LyricsM
     });
 }
 
+/// Where a song's lyrics stand: its own, written, none found, waiting, off.
+#[tauri::command(async)]
+fn lyrics_state(st: State<'_, AppState>, id: String) -> CmdResult<engine::engine::LyricsState> {
+    let track = track_by_id(&st, id)?;
+    Ok(st.engine.lyrics_state(&track.path))
+}
+
 /// Delete a lyrics model (writing lyrics stops until it's downloaded again).
 #[tauri::command(async)]
 fn lyrics_model_delete(st: State<'_, AppState>, model: LyricsModel) -> CmdResult<()> {
@@ -1381,6 +1388,7 @@ pub fn run() {
             lyrics_model_status,
             lyrics_model_download,
             lyrics_model_delete,
+            lyrics_state,
             translation_catalog,
             translation_remove,
             translation_download,

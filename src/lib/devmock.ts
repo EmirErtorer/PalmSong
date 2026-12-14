@@ -339,6 +339,8 @@ export function installMock() {
         case "translation_save":
         case "translation_download":
           return null;
+        case "lyrics_state":
+          return "written";
         case "translation_remove":
         case "lyrics_model_delete":
           return null;

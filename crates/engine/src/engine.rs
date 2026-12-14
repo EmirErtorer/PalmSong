@@ -564,13 +564,14 @@ impl Engine {
         if stored && write.is_none() {
             #[cfg(feature = "translate")]
             if let Some(to) = self.translation_wanted(path, &key) {
-                self.translate_song(job, &key, &to, |p| {
+                let r = self.translate_song(job, &key, &to, |p| {
                     let _ = self.events.send(EngineEvent::SongProgress {
                         path: path.clone(),
                         stage: "translate".into(),
                         progress: p,
                     });
-                })?;
+                });
+                lyrics_step(r, path, "translating lyrics")?;
             }
             return Ok(None);
         }
@@ -612,11 +613,13 @@ impl Engine {
             let _ = voice;
             #[cfg(feature = "whisper")]
             if let (Some(lm), Some(voice)) = (write, voice) {
-                self.write_lyrics(job, &key, lm, &m, &voice, |p| send(share + (end - share) * p, "lyrics"))?;
+                let r = self.write_lyrics(job, &key, lm, &m, &voice, |p| send(share + (end - share) * p, "lyrics"));
+                lyrics_step(r, path, "writing lyrics")?;
             }
             #[cfg(feature = "translate")]
             if let Some(to) = self.translation_wanted(path, &key) {
-                self.translate_song(job, &key, &to, |p| send(end + (1.0 - end) * p, "translate"))?;
+                let r = self.translate_song(job, &key, &to, |p| send(end + (1.0 - end) * p, "translate"));
+                lyrics_step(r, path, "translating lyrics")?;
             }
             if stored {
                 return Ok(None);
@@ -683,6 +686,7 @@ impl Engine {
     #[cfg(feature = "whisper")]
     pub fn set_lyrics_model(&self, m: Option<crate::song::whisper::LyricsModel>) {
         *self.lyrics_model.lock() = m;
+        self.catch_up_current();
     }
 
     /// The language to translate lyrics to, when its models are here.
@@ -690,6 +694,53 @@ impl Engine {
     fn translation_target(&self) -> Option<String> {
         let to = self.translate_to.lock().clone()?;
         crate::translate::installed(&self.models_dir, crate::translate::Kind::To, &to).then_some(to)
+    }
+
+    /// Where a song's lyrics stand, for the Feel stage.
+    pub fn lyrics_state(&self, path: &Path) -> LyricsState {
+        if crate::lyrics::has_own(path, lyrics_tag(path).as_deref()) {
+            return LyricsState::Own;
+        }
+        if let Some(key) = self.known_key(path) {
+            if let Some(l) = self.song_cache.load_lyrics(&key) {
+                return if l.lines.is_empty() { LyricsState::NoneFound } else { LyricsState::Written };
+            }
+        }
+        #[cfg(feature = "whisper")]
+        if self.lyrics_model.lock().is_some_and(|m| m.installed(&self.models_dir)) {
+            return LyricsState::Waiting;
+        }
+        LyricsState::Off
+    }
+
+    /// A song's cache key, if its file was read before (no hashing here).
+    fn known_key(&self, path: &Path) -> Option<String> {
+        self.file_keys.known(path).map(|k| format!("{k}{}", self.key_suffix()))
+    }
+
+    /// Whether a prepared song is missing written lyrics or a translation.
+    fn lyrics_work_wanted(&self, path: &Path) -> bool {
+        let Some(key) = self.known_key(path) else { return false };
+        #[cfg(feature = "whisper")]
+        if self.lyrics_wanted(path, &key).is_some() {
+            return true;
+        }
+        #[cfg(feature = "translate")]
+        if self.translation_wanted(path, &key).is_some() {
+            return true;
+        }
+        let _ = key;
+        false
+    }
+
+    /// The song playing gets what it's missing now (after a lyrics setting
+    /// changed, or when it starts).
+    fn catch_up_current(&self) {
+        if let Some(cur) = self.current_path() {
+            if self.lyrics_work_wanted(&cur) {
+                self.catch_up_lyrics(&cur);
+            }
+        }
     }
 
     /// A prepared song gets the lyrics work it's missing (written lyrics, a
@@ -705,6 +756,7 @@ impl Engine {
     /// Translate lyrics into this language from now on (None: stop).
     pub fn set_translate_to(&self, lang: Option<String>) {
         *self.translate_to.lock() = lang;
+        self.catch_up_current();
     }
 
     /// The lyrics a translation is made from: the song's own, else written.
@@ -1027,6 +1079,9 @@ impl Engine {
         let Some(cur) = cur else { return };
         if let Some(m) = self.song_for(&cur) {
             self.player.set_song(Some(m));
+        }
+        if self.lyrics_work_wanted(&cur) {
+            self.catch_up_lyrics(&cur);
         }
         if self.player.params().mode != crate::feel::FeelMode::Song {
             // A song that isn't playing any more needn't be built.
@@ -1512,6 +1567,36 @@ impl Engine {
 }
 
 /// The lyrics tag of a song file.
+/// Where a song's lyrics stand.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum LyricsState {
+    /// An .lrc or the song's tags.
+    Own,
+    /// PalmSong wrote them.
+    Written,
+    /// PalmSong listened and found no words.
+    NoneFound,
+    /// Writing is on: they come when the song is (re)prepared.
+    Waiting,
+    /// No lyrics, and writing is off.
+    Off,
+}
+
+/// Lyrics are extra: a failure to write or translate them is logged and
+/// the song stays ready. Only a stop request goes on up.
+#[cfg(any(feature = "whisper", feature = "translate"))]
+fn lyrics_step(r: anyhow::Result<()>, path: &Path, what: &str) -> anyhow::Result<()> {
+    match r {
+        Err(e) if e.is::<crate::song::stems::Cancelled>() => Err(e),
+        Err(e) => {
+            log::warn!("{what} for {} failed: {e:#}", path.display());
+            Ok(())
+        }
+        Ok(()) => Ok(()),
+    }
+}
+
 fn lyrics_tag(path: &Path) -> Option<String> {
     crate::decode::FileDecoder::open(path).ok()?.tags.lyrics
 }

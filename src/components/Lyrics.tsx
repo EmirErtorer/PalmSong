@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { livePosition, toast, useStore } from "../lib/store";
-import type { Lyrics as LyricsData } from "../lib/types";
+import type { Lyrics as LyricsData, LyricsState } from "../lib/types";
 import { Segmented, useFrame } from "./Controls";
 
 const HIDE_KEY = "palmsong.lyricsHidden";
@@ -32,6 +32,9 @@ export function Lyrics() {
   const [originalFirst, setOriginalFirst] = useState(() => localStorage.getItem(ORIGINAL_KEY) === "1");
   const [saved, setSaved] = useState(0);
   const [lyrics, setLyrics] = useState<LyricsData | null>(null);
+  const [state, setLyricsState] = useState<LyricsState | null>(null);
+  const work = useStore((s) => s.songProgress[path]);
+  const stage = work?.stage ?? null;
   const [hidden, setHidden] = useState(() => localStorage.getItem(HIDE_KEY) === "1");
   const [at, setAt] = useState<{ line: number; word: number }>({ line: -1, word: -1 });
 
@@ -50,6 +53,20 @@ export function Lyrics() {
     };
   }, [id, ready, written, saved]);
 
+  // What's happening when there are none yet.
+  useEffect(() => {
+    setLyricsState(null);
+    if (!id) return;
+    let live = true;
+    api
+      .lyricsState(id)
+      .then((x) => live && setLyricsState(x))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [id, ready, written, saved, stage]);
+
   useFrame(() => {
     if (!lyrics || hidden || editing || lyrics.timing === "none") return;
     const t = livePosition();
@@ -60,7 +77,30 @@ export function Lyrics() {
     if (line !== at.line || word !== at.word) setAt({ line, word });
   });
 
-  if (!lyrics) return null;
+  if (!lyrics) {
+    if (state !== "waiting" && state !== "noneFound") return null;
+    const pct = Math.round((work?.progress ?? 0) * 100);
+    const text =
+      state === "noneFound"
+        ? "PalmSong listened to this song and heard no words to write down."
+        : stage === "lyrics"
+          ? `Writing the lyrics from the singing… ${pct}%`
+          : stage
+            ? `Getting the voice out of the song to write its lyrics… ${pct}%`
+            : ready
+              ? "Lyrics for this song are waiting their turn."
+              : "Lyrics will be written when this song is prepared for Song mode.";
+    return (
+      <div className="lyrics">
+        <div className="lyrics-wait muted">{text}</div>
+        {stage && state === "waiting" && (
+          <div className="progress lyrics-progress">
+            <div className="progress-fill" style={{ width: `${pct}%` }} />
+          </div>
+        )}
+      </div>
+    );
+  }
   const toggle = () => {
     localStorage.setItem(HIDE_KEY, hidden ? "0" : "1");
     setHidden(!hidden);
@@ -177,6 +217,7 @@ export function Lyrics() {
   const small = tr ? (big === translated ? original : translated) : null;
   const bigNext = tr && !originalFirst && nextTr ? nextTr : next?.text;
   const marks = [
+    stage === "translate" ? `Translating ${Math.round((work?.progress ?? 0) * 100)}%` : null,
     lyrics.source === "written" ? "Written by PalmSong" : null,
     tr ? (tr.edited ? "Your translation" : "Machine translated") : null,
   ].filter(Boolean);

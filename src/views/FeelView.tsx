@@ -7,6 +7,7 @@ import { feltMode, startListening } from "../lib/listen";
 import { meters, openPicker, updateParams, updateSettings, useStore } from "../lib/store";
 import { PRESETS, matchPreset, type FeelMode, type FeelParams, type Hand, type Preset } from "../lib/types";
 import { Controller3D } from "../components/Controller3D";
+import { Lyrics } from "../components/Lyrics";
 import { Segmented, Slider, Toggle, useFrame } from "../components/Controls";
 import { IconFolder, IconLibrary, IconListen, IconPlus } from "../components/Icons";
 import { switchFlash } from "../components/Overlays";
@@ -371,6 +372,7 @@ export function FeelView() {
               </motion.div>
             )}
           </div>
+          {hasTrack && !live && <Lyrics />}
           <Visualizer />
         </div>
       </div>

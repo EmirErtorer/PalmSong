@@ -318,6 +318,16 @@ export function installMock() {
             player: player(),
             hidError: null,
           };
+        case "lyrics": {
+          // Placeholder words, one line every 4 s, timed word by word.
+          const lines = Array.from({ length: 58 }, (_, i) => {
+            const start = 2 + i * 4;
+            const text = `Line ${i + 1} of the words, sung right here`;
+            const words = text.split(" ").map((w, k, all) => ({ start: start + (k * 3) / all.length, end: start + ((k + 1) * 3) / all.length, text: w }));
+            return { start, end: start + 3, text, words };
+          });
+          return { lines, timing: "aligned", source: "tags" };
+        }
         case "open_support":
           console.log("open_support");
           return null;

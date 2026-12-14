@@ -3,6 +3,7 @@ import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type { Best, Difficulty, GameEvent, Over } from "./game";
 import type {
+  Lyrics,
   Bootstrap,
   Diagnostics,
   DeviceStatus,
@@ -42,6 +43,7 @@ export const api = {
   listenStop: () => invoke<void>("listen_stop"),
   openListenPermission: () => invoke<void>("open_listen_permission"),
   openSupport: () => invoke<void>("open_support"),
+  lyrics: (id: string) => invoke<Lyrics | null>("lyrics", { id }),
   seek: (secs: number) => invoke<void>("seek", { secs }),
   setParams: (params: FeelParams) => invoke<void>("set_params", { params }),
   setSettings: (settings: Settings) => invoke<void>("set_settings", { settings }),

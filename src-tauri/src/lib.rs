@@ -463,6 +463,19 @@ fn open_support() -> CmdResult<()> {
     open_link("https://buymeacoffee.com/emirertorer")
 }
 
+/// The words of a song in the library or the queue, with their times.
+#[tauri::command(async)]
+fn lyrics(st: State<'_, AppState>, id: String) -> Option<engine::lyrics::Lyrics> {
+    let ids = [id];
+    let track = st
+        .library
+        .lock()
+        .by_ids(&ids)
+        .pop()
+        .or_else(|| st.engine.queue().0.into_iter().find(|t| t.id == ids[0]))?;
+    st.engine.lyrics_for(&track.path, track.start)
+}
+
 #[tauri::command]
 fn seek(st: State<'_, AppState>, secs: f64) {
     st.seek(secs);
@@ -1031,6 +1044,7 @@ pub fn run() {
             listen_stop,
             open_listen_permission,
             open_support,
+            lyrics,
             set_params,
             set_settings,
             device_test,

@@ -367,3 +367,22 @@ export function matchPreset(p: SubwooferParams): Preset | null {
   }
   return null;
 }
+
+/** A song's words with their times (seconds into the track). */
+export interface LyricsWord {
+  start: number;
+  end: number;
+  text: string;
+}
+export interface LyricsLine {
+  start: number;
+  end: number;
+  text: string;
+  words: LyricsWord[];
+}
+export interface Lyrics {
+  lines: LyricsLine[];
+  /** words/lines: from the file; aligned: from the singing; none: no times yet. */
+  timing: "words" | "lines" | "aligned" | "none";
+  source: "file" | "tags";
+}

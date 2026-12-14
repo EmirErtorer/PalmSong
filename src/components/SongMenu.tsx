@@ -158,7 +158,7 @@ export function SongMenuHost() {
       {one?.artist && <button onClick={act(() => setState({ view: "library", libraryAt: { tab: "artist", name: one.artist! } }))}>Go to the artist</button>}
       {one && (
         <button onClick={act(() => api.revealFile(one.path).catch((e) => toast(String(e), "error")))}>
-          Show in {isMac ? "Finder" : os === "windows" ? "Explorer" : "the file manager"}
+          Show in {isMac ? "Finder" : os === "windows" ? "File Explorer" : "the file manager"}
         </button>
       )}
       {place.kind !== "other" && <i className="menu-sep" />}

@@ -1,9 +1,9 @@
 // The song's words on the Feel stage: the line being sung, lit word by word
 // on the music clock, with the next line below it.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { api, coverUrl } from "../lib/api";
-import { livePosition, toast, useStore } from "../lib/store";
+import { livePosition, openPicker, setState, toast, useStore } from "../lib/store";
+import { LyricsSettings } from "./LyricsSettings";
 import type { Lyrics as LyricsData, LyricsState } from "../lib/types";
 import { Segmented, useFrame } from "./Controls";
 
@@ -143,7 +143,9 @@ function lineAt(l: LyricsData, t: number): number {
   return i;
 }
 
-export function Lyrics() {
+/** The song's words. `page`: the Lyrics page (full size, with its own
+ * settings); otherwise the band under the controller on Feel. */
+export function Lyrics({ page = false }: { page?: boolean }) {
   const id = useStore((s) => (s.player?.listening ? null : (s.player?.track?.id ?? null)));
   const path = useStore((s) => s.player?.track?.path ?? "");
   const ready = useStore((s) => !!s.prepared[path]);
@@ -156,18 +158,14 @@ export function Lyrics() {
   const work = useStore((s) => s.songProgress[path]);
   const stage = work?.stage ?? null;
   const [hidden, setHidden] = useState(() => localStorage.getItem(HIDE_KEY) === "1");
+  // Hide is for the band on Feel; the Lyrics page always shows the words.
+  const hide = hidden && !page;
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [at, setAt] = useState<{ line: number; word: number }>({ line: -1, word: -1 });
-  const [full, setFull] = useState(false);
   const track = useStore((s) => s.player?.track);
   const cover = coverUrl(track?.cover);
   const title = track?.title ?? "";
   const artist = track?.artist ?? "";
-  useEffect(() => {
-    if (!full) return;
-    const key = (e: KeyboardEvent) => e.key === "Escape" && setFull(false);
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
-  }, [full]);
   const [delay, setDelayState] = useState(0);
   useEffect(() => setDelayState(readDelays()[path] ?? 0), [path]);
   const setDelay = (d: number) => {
@@ -216,7 +214,7 @@ export function Lyrics() {
   }, [id, ready, written, saved, stage]);
 
   useFrame(() => {
-    if (!lyrics || hidden || editing || lyrics.timing === "none") return;
+    if (!lyrics || hide || editing || lyrics.timing === "none") return;
     const t = livePosition() - delay;
     const line = lineAt(lyrics, t);
     const words = line >= 0 ? lyrics.lines[line].words : [];
@@ -225,8 +223,73 @@ export function Lyrics() {
     if (line !== at.line || word !== at.word) setAt({ line, word });
   });
 
+  const settingsButton = (
+    <button className={`lyrics-toggle ${settingsOpen ? "on" : ""}`} onClick={() => setSettingsOpen(!settingsOpen)} title="Writing, timing and translating lyrics">
+      Settings
+    </button>
+  );
+  // On the page, everything sits on the song's blurred cover, with the
+  // settings a button away; the band on Feel shows the content alone.
+  const shell = (content: React.ReactNode, bar?: React.ReactNode) =>
+    page ? (
+      <div className="lyrics-page">
+        {cover && <div className="lyrics-full-art" style={{ backgroundImage: `url("${cover}")` }} />}
+        {track && (
+          <div className="lyrics-full-head">
+            {cover && <img src={cover} alt="" />}
+            <div>
+              <div className="lyrics-full-title">{title}</div>
+              <div className="lyrics-full-artist">{artist}</div>
+            </div>
+          </div>
+        )}
+        {content}
+        {bar ?? (
+          <div className="lyrics-bar">
+            <span />
+            <div className="lyrics-tools">{settingsButton}</div>
+          </div>
+        )}
+        {settingsOpen && (
+          <div className="lyrics-page-settings">
+            <LyricsSettings />
+          </div>
+        )}
+      </div>
+    ) : (
+      content
+    );
+
   if (!lyrics) {
-    if (state !== "waiting" && state !== "noneFound") return null;
+    if (page && !id) {
+      return shell(
+        <div className="lyrics-page-msg">
+          <h2>Play a song to see its words</h2>
+          <p>They light up as they're sung, with a translation under each line if you want one.</p>
+          <button className="btn primary" onClick={() => openPicker(true)}>
+            Choose a song
+          </button>
+        </div>,
+      );
+    }
+    if (state !== "waiting" && state !== "noneFound") {
+      if (!page) return null;
+      return shell(
+        state === "off" ? (
+          <div className="lyrics-page-msg">
+            <h2>This song has no lyrics</h2>
+            <p>Turn on “Listen to the singing” and PalmSong writes them down while the song is prepared, on this computer.</p>
+            <button className="btn primary" onClick={() => setSettingsOpen(true)}>
+              Lyrics settings
+            </button>
+          </div>
+        ) : (
+          <div className="lyrics-page-msg">
+            <p>Getting the words…</p>
+          </div>
+        ),
+      );
+    }
     const pct = Math.round((work?.progress ?? 0) * 100);
     const text =
       state === "noneFound"
@@ -238,22 +301,22 @@ export function Lyrics() {
             : ready
               ? "Lyrics for this song are waiting their turn."
               : "Lyrics will be written when this song is prepared for Song mode.";
-    return (
-      <div className="lyrics">
+    return shell(
+      <div className={page ? "lyrics-page-msg" : "lyrics"}>
         <div className="lyrics-wait muted">{text}</div>
         {stage && state === "waiting" && (
           <div className="progress lyrics-progress">
             <div className="progress-fill" style={{ width: `${pct}%` }} />
           </div>
         )}
-      </div>
+      </div>,
     );
   }
   const toggle = () => {
     localStorage.setItem(HIDE_KEY, hidden ? "0" : "1");
     setHidden(!hidden);
   };
-  if (hidden) {
+  if (hide) {
     return (
       <div className="lyrics hidden">
         <button className="lyrics-toggle" onClick={toggle} title="Show the song's words">
@@ -263,13 +326,15 @@ export function Lyrics() {
     );
   }
   if (lyrics.timing === "none") {
-    return (
-      <div className="lyrics">
-        <div className="lyrics-wait muted">The words will follow the singing once this song is ready for Song mode.</div>
-        <button className="lyrics-toggle" onClick={toggle} title="Hide the words">
-          Hide
-        </button>
-      </div>
+    return shell(
+      <div className={page ? "lyrics-page-msg" : "lyrics"}>
+        <div className="lyrics-wait muted">The words will follow the singing once this song is prepared.</div>
+        {!page && (
+          <button className="lyrics-toggle" onClick={toggle} title="Hide the words">
+            Hide
+          </button>
+        )}
+      </div>,
     );
   }
   const tr = lyrics.translation && lyrics.translation.lines.some((x) => x) ? lyrics.translation : null;
@@ -292,8 +357,8 @@ export function Lyrics() {
     }
   };
   if (editing) {
-    return (
-      <div className="lyrics editing">
+    return shell(
+      <div className={page ? "lyrics editing lyrics-page-edit" : "lyrics editing"}>
         <div
           className="lyrics-edit-list"
           ref={(el) => {
@@ -380,14 +445,18 @@ export function Lyrics() {
       <button className="lyrics-toggle" onClick={() => edit("words")} title="Fix the words">
         Edit
       </button>
-      {!full && (
-        <button className="lyrics-toggle" onClick={toggle} title={lyrics.timing === "aligned" ? "Timed from the singing. Hide the words" : "Hide the words"}>
-          Hide
-        </button>
+      {page ? (
+        settingsButton
+      ) : (
+        <>
+          <button className="lyrics-toggle" onClick={toggle} title={lyrics.timing === "aligned" ? "Timed from the singing. Hide the words" : "Hide the words"}>
+            Hide
+          </button>
+          <button className="lyrics-toggle" onClick={() => setState({ view: "lyrics" })} title="Open the Lyrics page">
+            Expand
+          </button>
+        </>
       )}
-      <button className="lyrics-toggle" onClick={() => setFull(!full)} title={full ? "Back to the stage" : "Lyrics on the whole window"}>
-        {full ? "Close" : "Expand"}
-      </button>
     </div>
   );
   const bar = (
@@ -398,28 +467,11 @@ export function Lyrics() {
       {tools}
     </div>
   );
+  if (page) return shell(roll(true), bar);
   return (
-    <>
-      <div className={`lyrics ${tr ? "translated" : ""} ${delay !== 0 ? "nudged" : ""}`}>
-        {roll(false)}
-        {bar}
-      </div>
-      {full &&
-        createPortal(
-        <div className="lyrics-full" onClick={(e) => e.target === e.currentTarget && setFull(false)}>
-          {cover && <div className="lyrics-full-art" style={{ backgroundImage: `url("${cover}")` }} />}
-          <div className="lyrics-full-head">
-            {cover && <img src={cover} alt="" />}
-            <div>
-              <div className="lyrics-full-title">{title}</div>
-              <div className="lyrics-full-artist">{artist}</div>
-            </div>
-          </div>
-          {roll(true)}
-          {bar}
-        </div>,
-          document.body,
-        )}
-    </>
+    <div className={`lyrics ${tr ? "translated" : ""} ${delay !== 0 ? "nudged" : ""}`}>
+      {roll(false)}
+      {bar}
+    </div>
   );
 }

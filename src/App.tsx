@@ -10,7 +10,8 @@ import { linkDot, linkName, linkText } from "./components/LinkStatus";
 import { FlashWarning, Hud } from "./components/Overlays";
 import { SongPicker } from "./components/SongPicker";
 import { Welcome } from "./components/Welcome";
-import { IconBattery, IconCup, IconGame, IconLibrary, IconSliders, IconWave } from "./components/Icons";
+import { IconBattery, IconCup, IconGame, IconLibrary, IconLyrics, IconSliders, IconWave } from "./components/Icons";
+import { LyricsView } from "./views/LyricsView";
 import { FeelView } from "./views/FeelView";
 import { GameView } from "./views/GameView";
 import { LibraryView } from "./views/LibraryView";
@@ -18,6 +19,7 @@ import { SettingsView } from "./views/SettingsView";
 
 const VIEWS: { id: ViewId; label: string; icon: ComponentType; view: ComponentType }[] = [
   { id: "feel", label: "Feel", icon: IconWave, view: FeelView },
+  { id: "lyrics", label: "Lyrics", icon: IconLyrics, view: LyricsView },
   { id: "library", label: "Library", icon: IconLibrary, view: LibraryView },
   { id: "game", label: "Play", icon: IconGame, view: GameView },
   { id: "settings", label: "Settings", icon: IconSliders, view: SettingsView },
@@ -66,7 +68,7 @@ export function App() {
         e.preventDefault();
         api.transport("toggle");
       }
-      if (e.metaKey && e.key >= "1" && e.key <= "4") setView(VIEWS[Number(e.key) - 1].id);
+      if (e.metaKey && e.key >= "1" && e.key <= "5") setView(VIEWS[Number(e.key) - 1].id);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

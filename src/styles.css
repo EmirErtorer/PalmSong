@@ -4188,7 +4188,7 @@ kbd {
 
 .lyrics:hover .lyrics-bar,
 .lyrics:focus-within .lyrics-bar,
-.lyrics-full .lyrics-bar {
+.lyrics-page .lyrics-bar {
   opacity: 1;
   transform: none;
   pointer-events: auto;
@@ -4202,14 +4202,107 @@ kbd {
 
 /* ---------- lyrics on the whole window ---------- */
 
-/* The player bar stays below it, so the song can still be driven. */
-.lyrics-full {
-  position: fixed;
-  inset: 0 0 84px 0;
-  z-index: 70;
+/* The Lyrics page: the words on the song's blurred cover, filling the
+   view under its heading. */
+.lyrics-page {
+  position: relative;
+  height: calc(100vh - 250px);
+  min-height: 460px;
+  margin-top: 18px;
+  border-radius: var(--radius);
   background: #0b0708;
   overflow: hidden;
+  isolation: isolate;
   animation: lyrics-full-in 0.35s ease-out;
+}
+
+.lyrics-view-sub {
+  margin-top: 4px;
+}
+
+.lyrics-page .lyrics-full-head {
+  top: 26px;
+  left: 30px;
+}
+
+.lyrics-page .lyrics-roll.big {
+  top: 96px;
+  bottom: 64px;
+}
+
+/* Messages in place of the words: no song, no lyrics, still being written. */
+.lyrics-page-msg {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 0 15%;
+  text-align: center;
+  color: #f4ecea;
+}
+
+.lyrics-page-msg h2 {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 500;
+}
+
+.lyrics-page-msg p,
+.lyrics-page-msg .lyrics-wait {
+  color: rgba(244, 236, 234, 0.65);
+  font-size: 14px;
+  max-width: 460px;
+}
+
+.lyrics-page-msg .lyrics-progress {
+  width: 320px;
+}
+
+/* The editor on the page: a sheet over the cover. */
+.lyrics-page .lyrics-page-edit {
+  position: absolute;
+  z-index: 3;
+  inset: 90px 30px 60px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-solid);
+  border: 1px solid var(--line);
+}
+
+.lyrics-page-edit .lyrics-edit-list {
+  max-height: none;
+  flex: 1;
+  min-height: 0;
+}
+
+/* Lyrics settings, sliding over the right of the page. */
+.lyrics-page-settings {
+  position: absolute;
+  z-index: 4;
+  top: 14px;
+  right: 14px;
+  bottom: 60px;
+  width: min(420px, 60%);
+  overflow-y: auto;
+  border-radius: var(--radius-sm);
+  background: var(--bg-solid);
+  border: 1px solid var(--line);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  animation: lyrics-in 0.2s ease-out;
+}
+
+.lyrics-page-settings > .card {
+  border: none;
+  box-shadow: none;
+  background: transparent;
+}
+
+.lyrics-page .lyrics-toggle.on {
+  color: var(--text);
+  border-color: var(--accent);
 }
 
 .lyrics-full-art {
@@ -4222,7 +4315,7 @@ kbd {
   animation: lyrics-drift 40s ease-in-out infinite alternate;
 }
 
-.lyrics-full::after {
+.lyrics-page::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -4297,16 +4390,16 @@ kbd {
   color: color-mix(in srgb, var(--accent) 60%, #fff);
 }
 
-.lyrics-full .lyrics-bar {
+.lyrics-page .lyrics-bar {
   z-index: 2;
-  left: 48px;
-  right: 40px;
-  bottom: 24px;
+  left: 30px;
+  right: 18px;
+  bottom: 16px;
 }
 
-.lyrics-full .lyrics-by,
-.lyrics-full .lyrics-toggle,
-.lyrics-full .lyrics-delay-value {
+.lyrics-page .lyrics-by,
+.lyrics-page .lyrics-toggle,
+.lyrics-page .lyrics-delay-value {
   color: rgba(244, 236, 234, 0.7);
   border-color: rgba(244, 236, 234, 0.2);
 }

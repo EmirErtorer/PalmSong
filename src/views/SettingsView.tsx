@@ -1,7 +1,6 @@
 import { setState, updateSettings, useStore } from "../lib/store";
 import { Segmented, Slider, Toggle } from "../components/Controls";
 import { switchFlash } from "../components/Overlays";
-import { LyricsSettings } from "../components/LyricsSettings";
 import { ButtonGuide } from "../components/Welcome";
 import { CheckTab } from "./CheckTab";
 import { SyncTab } from "./SyncTab";
@@ -144,7 +143,20 @@ function General() {
           </div>
         </div>
 
-        <LyricsSettings />
+        <div className="card">
+          <div className="card-head">
+            <h3>Lyrics</h3>
+          </div>
+          <div className="setting">
+            <div>
+              <div className="setting-title">Lyrics have their own page now</div>
+              <div className="setting-sub">Writing lyrics, timing them, translating them and the models for it are all on the Lyrics page, under Settings.</div>
+            </div>
+            <button className="btn small" onClick={() => setState({ view: "lyrics" })}>
+              Open Lyrics
+            </button>
+          </div>
+        </div>
       </div>
       <div className="col">
         <div className="card">

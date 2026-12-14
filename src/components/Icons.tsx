@@ -17,6 +17,13 @@ export const IconWave = (p: P) => (
     <path d="M2 12c2 0 2.5-6 5-6s3 12 5 12 3-12 5-12 2.5 6 5 6" />
   </svg>
 );
+export const IconLyrics = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M4 7h11M4 12h8M4 17h6" />
+    <path d="M18 18V8l3-1" />
+    <circle cx="16.5" cy="18" r="1.6" />
+  </svg>
+);
 export const IconLibrary = (p: P) => (
   <svg {...base(p)}>
     <rect x="3" y="4" width="4" height="16" rx="1" />

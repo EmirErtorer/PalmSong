@@ -58,7 +58,7 @@ export interface AppState {
   settingsTab: SettingsTab;
 }
 
-export type ViewId = "feel" | "library" | "game" | "settings";
+export type ViewId = "feel" | "lyrics" | "library" | "game" | "settings";
 export type SettingsTab = "general" | "sync" | "check";
 
 let state: AppState = {

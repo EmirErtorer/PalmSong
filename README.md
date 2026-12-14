@@ -130,6 +130,7 @@ If PalmSong means something to you, you can [buy me a coffee](https://buymeacoff
 ## Credits
 
 - Song mode uses [Spleeter](https://github.com/deezer/spleeter) by Deezer (MIT), in the ONNX form made by [Best-Practice](https://huggingface.co/Best-Practice/spleeter-4stems-onnx) (Apache-2.0). It's downloaded on first use, not bundled.
+- Lyrics for songs without any are written with [whisper.cpp](https://github.com/ggml-org/whisper.cpp) and OpenAI's [Whisper](https://github.com/openai/whisper) models (both MIT), through [whisper-rs](https://github.com/tazz4843/whisper-rs). The model is downloaded only if you turn this on.
 - The 3D controller is based on "[Playstation 5 Dualsense](https://sketchfab.com/3d-models/playstation-5-dualsense-878c1f882808477ab81c2fe86d5a3936)" by [AHarmlessPotato](https://sketchfab.com/AHarmlessPotato) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). [The changes made](public/models/CREDITS.md).
 - The top clip, the teaser and the clips under **And more** move to music written for PalmSong.
 - The music in the mode clips is from [The Beautiful Machine](https://freemusicarchive.org/music/Josh_Woodward/The_Beautiful_Machine) by [Josh Woodward](https://joshwoodward.com) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).

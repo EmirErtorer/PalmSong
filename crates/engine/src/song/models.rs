@@ -149,10 +149,23 @@ impl Model {
     }
 }
 
-/// Where models live: the app's data folder, shared by the app and `doctor`.
+/// Where models live: the app's data folder (the one Tauri gives the app),
+/// shared by the app and `doctor`.
 pub fn default_dir() -> PathBuf {
-    let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
-    home.join("Library/Application Support/dev.emir.palmsong/models")
+    data_dir().join("dev.emir.palmsong/models")
+}
+
+/// The system's folder for app data.
+fn data_dir() -> PathBuf {
+    let var = |k: &str| std::env::var_os(k).filter(|v| !v.is_empty()).map(PathBuf::from);
+    let home = var("HOME").or_else(|| var("USERPROFILE")).unwrap_or_else(std::env::temp_dir);
+    if cfg!(target_os = "macos") {
+        home.join("Library/Application Support")
+    } else if cfg!(windows) {
+        var("APPDATA").unwrap_or_else(|| home.join("AppData/Roaming"))
+    } else {
+        var("XDG_DATA_HOME").unwrap_or_else(|| home.join(".local/share"))
+    }
 }
 
 /// Path of a model if it's present with the right size (the hash is checked

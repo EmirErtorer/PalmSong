@@ -174,6 +174,10 @@ enum Cmd {
         /// Language code, for example es, tr, en
         #[arg(long)]
         to: String,
+        /// Also download the model for songs sung in this language (direct
+        /// to English), for example tr
+        #[arg(long)]
+        from: Option<String>,
     },
     /// What a haptic photo is drawn from, as JSON: the melody notes, the
     /// bass swell, drum hits, stem activity and drops.
@@ -327,7 +331,7 @@ fn main() -> Result<()> {
             backend,
         } => song_cmds::stems_cmd(&path, &out, start, secs, &backend),
         Cmd::WriteLyrics { path, whisper, backend } => song_cmds::write_lyrics_cmd(&path, &whisper, &backend),
-        Cmd::Translate { path, to } => song_cmds::translate_cmd(&path, &to),
+        Cmd::Translate { path, to, from } => song_cmds::translate_cmd(&path, &to, from.as_deref()),
         Cmd::PhotoData { path, out, backend } => song_cmds::photo_data_cmd(&path, &out, &backend),
         Cmd::Lyrics { path, backend, text } => song_cmds::lyrics_cmd(&path, &backend, text.as_deref()),
         Cmd::Song {

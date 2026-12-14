@@ -106,17 +106,31 @@ export interface Settings {
   translateTo?: string | null;
 }
 
-/** A language lyrics can be translated to. */
+/** What a translation model is for: showing lyrics in a language ("to"), or songs sung in one ("from"). */
+export type TranslationKind = "to" | "from";
+
+/** One downloadable translation language. */
 export interface TranslationLanguage {
+  kind: TranslationKind;
   code: string;
   name: string;
   ownName: string;
-  /** The whole download, in bytes. */
+  /** Left to download, in bytes (0 when it's here). */
   size: number;
+  /** The whole download, in bytes. */
+  fullSize: number;
   installed: boolean;
 }
 
+export interface TranslationCatalog {
+  to: TranslationLanguage[];
+  from: TranslationLanguage[];
+  /** Bytes of translation models on this computer. */
+  onDisk: number;
+}
+
 export interface TranslationDownload {
+  kind: TranslationKind | null;
   lang: string;
   downloading: boolean;
   progress: number;

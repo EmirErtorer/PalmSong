@@ -37,6 +37,10 @@ export interface AppState {
   lyricsAt: Record<string, number>;
   lyricsModel: LyricsModelStatus | null;
   translationDl: TranslationDownload | null;
+  /** The translation window is open. */
+  translationOpen: boolean;
+  /** A question waiting for yes or no (see askConfirm). */
+  confirm: Confirm | null;
   prepare: PrepareStatus | null;
   /** Songs to prepare once the model is there: asking first, then downloading. */
   prepareLater: { ids: string[]; agreed: boolean } | null;
@@ -77,6 +81,8 @@ let state: AppState = {
   lyricsAt: {},
   lyricsModel: null,
   translationDl: null,
+  translationOpen: false,
+  confirm: null,
   prepare: null,
   prepareLater: null,
   model: null,
@@ -140,6 +146,30 @@ export function stepMeters(dt: number) {
 }
 
 let toastId = 0;
+export interface Confirm {
+  title: string;
+  text: string;
+  yes: string;
+  /** The yes button deletes or destroys something. */
+  danger?: boolean;
+  answer: (yes: boolean) => void;
+}
+
+/** Ask a yes-or-no question in a box; resolves true on yes. */
+export function askConfirm(q: Omit<Confirm, "answer">): Promise<boolean> {
+  return new Promise((resolve) =>
+    setState({
+      confirm: {
+        ...q,
+        answer: (yes) => {
+          setState({ confirm: null });
+          resolve(yes);
+        },
+      },
+    }),
+  );
+}
+
 export function toast(text: string, kind: Toast["kind"] = "info") {
   const id = ++toastId;
   setState((s) => ({ toasts: [...s.toasts, { id, text, kind }] }));

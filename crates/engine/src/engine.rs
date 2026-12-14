@@ -689,7 +689,7 @@ impl Engine {
     #[cfg(feature = "translate")]
     fn translation_target(&self) -> Option<String> {
         let to = self.translate_to.lock().clone()?;
-        crate::translate::installed(&self.models_dir, &to).then_some(to)
+        crate::translate::installed(&self.models_dir, crate::translate::Kind::To, &to).then_some(to)
     }
 
     /// A prepared song gets the lyrics work it's missing (written lyrics, a
@@ -724,8 +724,12 @@ impl Engine {
         }
         let l = self.lyrics_to_translate(path, key)?;
         let from = crate::lyrics::text_key(&l.lines);
-        let done = self.song_cache.load_translation(key, &to).is_some_and(|t| t.from == from);
-        (!done).then_some(to)
+        let Some(t) = self.song_cache.load_translation(key, &to) else { return Some(to) };
+        // Made with the general model, and the song's own language model
+        // has arrived since: again, better.
+        let better = t.via.as_deref() == Some("mul")
+            && t.source.as_deref().is_some_and(|s| crate::translate::installed(&self.models_dir, crate::translate::Kind::From, s));
+        (t.from != from || better).then_some(to)
     }
 
     #[cfg(feature = "translate")]
@@ -735,14 +739,21 @@ impl Engine {
         let texts: Vec<String> = l.lines.iter().map(|x| x.text.clone()).collect();
         let cancel = job.cancel.clone();
         let stop = move || cancel.load(Ordering::Relaxed);
-        let lines = crate::translate::translate(&self.models_dir, to, l.lang.as_deref(), &texts, &stop, progress)?;
+        let done = crate::translate::translate(&self.models_dir, to, l.lang.as_deref(), &texts, &stop, progress)?;
         log::info!(
-            "translated lyrics of {} into {to}: {} lines in {:.1} s",
+            "translated lyrics of {} from {:?} into {to} via {:?}: {} lines in {:.1} s",
             job.path.display(),
-            lines.len(),
+            done.source,
+            done.via,
+            done.lines.len(),
             t0.elapsed().as_secs_f32()
         );
-        let t = crate::lyrics::StoredTranslation { from: crate::lyrics::text_key(&l.lines), lines };
+        let t = crate::lyrics::StoredTranslation {
+            from: crate::lyrics::text_key(&l.lines),
+            lines: done.lines,
+            source: done.source,
+            via: done.via,
+        };
         self.song_cache.store_translation(key, to, &t)?;
         let _ = self.events.send(EngineEvent::LyricsReady { path: job.path.clone() });
         Ok(())

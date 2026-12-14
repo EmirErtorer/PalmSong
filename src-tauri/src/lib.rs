@@ -37,6 +37,7 @@ use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
 
 use library::Library;
 use engine::song::whisper::LyricsModel;
+use engine::translate::Kind as TranslateKind;
 use playlists::{Entry, Playlist, Playlists};
 use nowplaying::{NowPlaying, OtherSong};
 use remote::Press;
@@ -753,6 +754,22 @@ fn lyrics_model_download(app: AppHandle, st: State<'_, AppState>, model: LyricsM
     });
 }
 
+/// Delete a lyrics model (writing lyrics stops until it's downloaded again).
+#[tauri::command(async)]
+fn lyrics_model_delete(st: State<'_, AppState>, model: LyricsModel) -> CmdResult<()> {
+    let p = st.engine.models_dir.join(model.spec().file);
+    if p.exists() {
+        std::fs::remove_file(&p).map_err(|e| format!("Couldn't delete the model: {e}"))?;
+    }
+    if let Some(m) = LYRICS_MODEL.lock().as_mut() {
+        if m.model == model {
+            m.installed = false;
+            m.progress = 0.0;
+        }
+    }
+    Ok(())
+}
+
 /// Save edited lyrics as an .lrc next to the song, which then comes first.
 #[tauri::command(async)]
 fn lyrics_save(st: State<'_, AppState>, id: String, lines: Vec<engine::lyrics::Line>) -> CmdResult<()> {
@@ -806,16 +823,29 @@ fn translation_save(st: State<'_, AppState>, id: String, lang: String, lines: Ve
     Ok(())
 }
 
-/// Languages lyrics can be translated to, and whether each is downloaded.
+/// Every translation language, what each is for, and what's downloaded.
 #[tauri::command(async)]
-fn translation_languages(st: State<'_, AppState>) -> Vec<engine::translate::Language> {
-    engine::translate::languages(&st.engine.models_dir)
+fn translation_catalog(st: State<'_, AppState>) -> engine::translate::Catalog {
+    engine::translate::catalog(&st.engine.models_dir)
+}
+
+/// Delete a language's translation models (all of them with no `code`).
+#[tauri::command(async)]
+fn translation_remove(st: State<'_, AppState>, kind: Option<TranslateKind>, code: Option<String>) -> CmdResult<()> {
+    let dir = &st.engine.models_dir;
+    let res = match (kind, code) {
+        (Some(kind), Some(code)) => engine::translate::remove(dir, kind, &code),
+        _ => engine::translate::remove_all(dir),
+    };
+    res.map_err(|e| format!("Couldn't delete the models: {e}"))?;
+    Ok(())
 }
 
 /// A translation download: which language, and how far.
 #[derive(Serialize, Clone, Default)]
 #[serde(rename_all = "camelCase")]
 struct TranslationDownload {
+    kind: Option<TranslateKind>,
     lang: String,
     downloading: bool,
     progress: f32,
@@ -828,13 +858,13 @@ static TRANSLATION_DL: Mutex<Option<TranslationDownload>> = Mutex::new(None);
 /// Download (and verify) what translating into `lang` needs, emitting
 /// `translation-progress`. The song playing gets its translation after.
 #[tauri::command]
-fn translation_download(app: AppHandle, st: State<'_, AppState>, lang: String) {
+fn translation_download(app: AppHandle, st: State<'_, AppState>, kind: TranslateKind, lang: String) {
     {
         let mut g = TRANSLATION_DL.lock();
         if g.as_ref().is_some_and(|d| d.downloading) {
             return;
         }
-        *g = Some(TranslationDownload { lang: lang.clone(), downloading: true, ..Default::default() });
+        *g = Some(TranslationDownload { kind: Some(kind), lang: lang.clone(), downloading: true, ..Default::default() });
     }
     let engine = st.engine.clone();
     std::thread::spawn(move || {
@@ -845,7 +875,7 @@ fn translation_download(app: AppHandle, st: State<'_, AppState>, lang: String) {
         };
         emit(&app);
         let mut last = 0.0f32;
-        let res = engine::translate::ensure(&engine.models_dir, &lang, |got, total| {
+        let res = engine::translate::ensure(&engine.models_dir, kind, &lang, |got, total| {
             let p = got as f32 / total.max(1) as f32;
             if p - last > 0.01 || got == total {
                 last = p;
@@ -1350,7 +1380,9 @@ pub fn run() {
             lyrics,
             lyrics_model_status,
             lyrics_model_download,
-            translation_languages,
+            lyrics_model_delete,
+            translation_catalog,
+            translation_remove,
             translation_download,
             translation_save,
             lyrics_save,

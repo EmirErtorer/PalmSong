@@ -32,6 +32,8 @@ sha2 = { version = "0.11", optional = true }
 whisper-rs = { version = "0.16", optional = true }
 # Translating lyrics (Opus-MT through ONNX Runtime): reads the models' tokenizers.
 tokenizers = { version = "0.22", default-features = false, features = ["fancy-regex"], optional = true }
+# Which language a song's lyrics are in (offline, no model).
+whatlang = { version = "0.18", optional = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 mach2 = "0.7"
@@ -53,7 +55,7 @@ windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Media_Audio
 default = ["stems", "whisper", "translate"]
 stems = ["dep:ort", "dep:ureq", "dep:sha2"]
 whisper = ["stems", "dep:whisper-rs"]
-translate = ["stems", "dep:tokenizers"]
+translate = ["stems", "dep:tokenizers", "dep:whatlang"]
 
 [dev-dependencies]
 serde_json.workspace = true

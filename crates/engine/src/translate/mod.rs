@@ -11,13 +11,13 @@ use anyhow::{Context, Result, bail};
 use ort::session::Session;
 use ort::session::builder::GraphOptimizationLevel;
 use ort::value::Tensor;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::str::FromStr;
 use tokenizers::Tokenizer;
 
 use crate::song::models::{self, ModelSpec};
 
-pub use catalog::{TARGETS, TO_ENGLISH};
+pub use catalog::{SOURCES, TARGETS, TO_ENGLISH};
 
 /// One Opus-MT model: English into `code`, or (TO_ENGLISH) anything into English.
 pub struct Pair {
@@ -34,62 +34,172 @@ pub struct Pair {
     pub files: [ModelSpec; 4],
 }
 
-/// A language lyrics can be translated to, for the settings list.
+/// What a model is for: showing lyrics in a language (`To`, English into it,
+/// with the general model that brings any language to English), or songs
+/// sung in a language (`From`, it into English, better than the general one).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Kind {
+    To,
+    From,
+}
+
+/// One downloadable language, for the translation window.
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Language {
+    pub kind: Kind,
     pub code: String,
     pub name: String,
     pub own_name: String,
-    /// The whole download for this language, in bytes.
+    /// What's left to download for it, in bytes (0 when it's here).
     pub size: u64,
+    /// The whole download, in bytes.
+    pub full_size: u64,
     pub installed: bool,
 }
 
-/// The models a target language needs: its own, and the one that brings
-/// other languages to English (English needs only that one).
-pub fn models_for(code: &str) -> Option<Vec<&'static Pair>> {
-    if code == "en" {
-        return Some(vec![&TO_ENGLISH]);
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Catalog {
+    pub to: Vec<Language>,
+    pub from: Vec<Language>,
+    /// Bytes of translation models on disk.
+    pub on_disk: u64,
+}
+
+/// The models a language needs, by what it's for.
+pub fn models_for(kind: Kind, code: &str) -> Option<Vec<&'static Pair>> {
+    match kind {
+        Kind::To if code == "en" => Some(vec![&TO_ENGLISH]),
+        Kind::To => Some(vec![TARGETS.iter().find(|p| p.code == code)?, &TO_ENGLISH]),
+        Kind::From => Some(vec![SOURCES.iter().find(|p| p.code == code)?]),
     }
-    let p = TARGETS.iter().find(|p| p.code == code)?;
-    Some(vec![p, &TO_ENGLISH])
 }
 
-pub fn languages(dir: &Path) -> Vec<Language> {
-    let en = std::iter::once(("en", "English", "English"));
-    en.chain(TARGETS.iter().map(|p| (p.code, p.name, p.own_name)))
-        .map(|(code, name, own)| {
-            let pairs = models_for(code).unwrap_or_default();
-            Language {
-                code: code.into(),
-                name: name.into(),
-                own_name: own.into(),
-                size: pairs.iter().flat_map(|p| &p.files).map(|f| f.size).sum(),
-                installed: installed(dir, code),
-            }
-        })
-        .collect()
+fn files(kind: Kind, code: &str) -> Vec<&'static ModelSpec> {
+    models_for(kind, code).unwrap_or_default().into_iter().flat_map(|p| &p.files).collect()
 }
 
-pub fn installed(dir: &Path, code: &str) -> bool {
-    models_for(code).is_some_and(|ps| ps.iter().flat_map(|p| &p.files).all(|f| models::installed(dir, f).is_some()))
+/// Every model file there is, once (Portuguese and Romanian share one).
+fn all_files() -> Vec<&'static ModelSpec> {
+    let mut out: Vec<&'static ModelSpec> = Vec::new();
+    for f in TARGETS.iter().chain(SOURCES.iter()).chain([&TO_ENGLISH]).flat_map(|p| &p.files) {
+        if !out.iter().any(|g| g.file == f.file) {
+            out.push(f);
+        }
+    }
+    out
 }
 
-/// Download what `code` needs. `progress` gets (bytes so far, total).
-pub fn ensure(dir: &Path, code: &str, mut progress: impl FnMut(u64, u64)) -> Result<()> {
-    let files: Vec<&ModelSpec> = models_for(code)
-        .with_context(|| format!("no translation into {code}"))?
-        .into_iter()
-        .flat_map(|p| &p.files)
+pub fn catalog(dir: &Path) -> Catalog {
+    let here = |f: &ModelSpec| models::installed(dir, f).is_some();
+    let lang = |kind: Kind, code: &str, name: &str, own: &str| {
+        let fs = files(kind, code);
+        Language {
+            kind,
+            code: code.into(),
+            name: name.into(),
+            own_name: own.into(),
+            size: fs.iter().filter(|f| !here(f)).map(|f| f.size).sum(),
+            full_size: fs.iter().map(|f| f.size).sum(),
+            installed: fs.iter().all(|f| here(f)),
+        }
+    };
+    let to = std::iter::once(lang(Kind::To, "en", "English", "English"))
+        .chain(TARGETS.iter().map(|p| lang(Kind::To, p.code, p.name, p.own_name)))
         .collect();
-    let total: u64 = files.iter().map(|f| f.size).sum();
+    let from = SOURCES.iter().map(|p| lang(Kind::From, p.code, p.name, p.own_name)).collect();
+    let on_disk = all_files().into_iter().filter(|f| here(f)).map(|f| f.size).sum();
+    Catalog { to, from, on_disk }
+}
+
+pub fn installed(dir: &Path, kind: Kind, code: &str) -> bool {
+    let fs = files(kind, code);
+    !fs.is_empty() && fs.iter().all(|f| models::installed(dir, f).is_some())
+}
+
+/// Download what a language needs. `progress` gets (bytes so far, total).
+pub fn ensure(dir: &Path, kind: Kind, code: &str, mut progress: impl FnMut(u64, u64)) -> Result<()> {
+    let fs = files(kind, code);
+    if fs.is_empty() {
+        bail!("no translation model for {code}");
+    }
+    let total: u64 = fs.iter().map(|f| f.size).sum();
     let mut done = 0;
-    for f in files {
+    for f in fs {
         models::ensure(dir, f, |got, _| progress(done + got, total))?;
         done += f.size;
     }
     Ok(())
+}
+
+/// Delete a language's models, keeping files another downloaded language
+/// still uses (and the general model, which every `To` language shares).
+pub fn remove(dir: &Path, kind: Kind, code: &str) -> Result<()> {
+    let mut keep: Vec<&str> = vec![];
+    let others = catalog(dir);
+    for l in others.to.iter().chain(&others.from) {
+        if l.installed && !(l.kind == kind && l.code == code) {
+            keep.extend(files(l.kind, &l.code).iter().map(|f| f.file));
+        }
+    }
+    for f in files(kind, code) {
+        if !keep.contains(&f.file) && !(kind == Kind::To && code != "en" && TO_ENGLISH.files.iter().any(|g| g.file == f.file)) {
+            let p = dir.join(f.file);
+            if p.exists() {
+                std::fs::remove_file(&p)?;
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Delete every translation model.
+pub fn remove_all(dir: &Path) -> Result<()> {
+    for f in all_files() {
+        let p = dir.join(f.file);
+        if p.exists() {
+            std::fs::remove_file(&p)?;
+        }
+    }
+    Ok(())
+}
+
+/// The language lyrics are in, as a two-letter code where PalmSong has
+/// models for it (else whatlang's three-letter one), or None if unsure.
+pub fn detect(lines: &[String]) -> Option<String> {
+    let text = lines.join("\n");
+    if text.trim().is_empty() {
+        return None;
+    }
+    if looks_english(lines) {
+        return Some("en".into());
+    }
+    let info = whatlang::detect(&text)?;
+    if info.confidence() < 0.5 {
+        return None;
+    }
+    let three = info.lang().code();
+    const CODES: [(&str, &str); 27] = [
+        ("eng", "en"), ("tur", "tr"), ("spa", "es"), ("fra", "fr"), ("deu", "de"), ("ita", "it"), ("por", "pt"),
+        ("ron", "ro"), ("nld", "nl"), ("rus", "ru"), ("ukr", "uk"), ("pol", "pl"), ("swe", "sv"), ("dan", "da"),
+        ("fin", "fi"), ("est", "et"), ("ces", "cs"), ("hun", "hu"), ("ara", "ar"), ("hin", "hi"), ("ind", "id"),
+        ("vie", "vi"), ("tha", "th"), ("cmn", "zh"), ("jpn", "ja"), ("kor", "ko"), ("afr", "af"),
+    ];
+    Some(CODES.iter().find(|(t, _)| *t == three).map_or(three, |(_, two)| two).to_string())
+}
+
+/// What a translation was made from and with.
+#[derive(Clone, Debug, Default)]
+pub struct Done {
+    /// One per line; empty when the song needs none (it's in that language).
+    pub lines: Vec<String>,
+    /// The language the lyrics were taken to be in, if known.
+    pub source: Option<String>,
+    /// The model that took them to English: a language code, or "mul" for
+    /// the general one; None when they were English already.
+    pub via: Option<String>,
 }
 
 /// A model's tokenizer. The ONNX exports write a text normaliser with an
@@ -230,8 +340,8 @@ fn overlap(a: &str, b: &str) -> f32 {
 }
 
 /// Translate lyric lines into `target`. `source`: the language the lyrics
-/// are in, when known (Whisper says). Empty result: nothing to translate
-/// (the song is in that language already). `progress` goes 0..1.
+/// are in, when known (Whisper says); else it's detected. `progress` goes
+/// 0..1.
 pub fn translate(
     dir: &Path,
     target: &str,
@@ -239,17 +349,19 @@ pub fn translate(
     lines: &[String],
     stop: &dyn Fn() -> bool,
     mut progress: impl FnMut(f32),
-) -> Result<Vec<String>> {
-    let english = match source {
-        Some(s) => s == "en",
-        None => looks_english(lines),
-    };
-    if source == Some(target) || (english && target == "en") {
-        return Ok(Vec::new());
+) -> Result<Done> {
+    let known = source.map(str::to_string).or_else(|| detect(lines));
+    let src = known.as_deref();
+    if src == Some(target) {
+        return Ok(Done { source: known, ..Default::default() });
     }
+    let english = src == Some("en");
     let mut steps: Vec<&'static Pair> = Vec::new();
+    let mut via = None;
     if !english {
-        steps.push(&TO_ENGLISH);
+        let direct = src.filter(|s| installed(dir, Kind::From, s)).and_then(|s| SOURCES.iter().find(|p| p.code == s));
+        via = Some(direct.map_or("mul", |p| p.code).to_string());
+        steps.push(direct.unwrap_or(&TO_ENGLISH));
     }
     if target != "en" {
         steps.push(TARGETS.iter().find(|p| p.code == target).with_context(|| format!("no translation into {target}"))?);
@@ -279,18 +391,29 @@ pub fn translate(
     }
     // Lyrics of unknown language that came back mostly the same were in
     // the target language already.
-    if source.is_none() && !english {
+    if src.is_none() {
         let same = lines.iter().zip(&text).filter(|(a, b)| overlap(a, b) >= 0.5).count();
         if same * 10 >= lines.len() * 6 {
-            return Ok(Vec::new());
+            return Ok(Done { via, ..Default::default() });
         }
     }
-    Ok(text)
+    Ok(Done { lines: text, source: known, via })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn languages_are_detected() {
+        let tr: Vec<String> = ["Takmış koluna elin adamını beni", "Orta yerimden çatlatıyor", "Belki de bu yüzden vuruldum", "Değişti mi bu dünya"]
+            .map(String::from)
+            .to_vec();
+        let es: Vec<String> = ["No sé lo que quieres de mí", "La noche es larga y tú no estás", "Quiero volver a verte otra vez"].map(String::from).to_vec();
+        assert_eq!(detect(&tr).as_deref(), Some("tr"));
+        assert_eq!(detect(&es).as_deref(), Some("es"));
+        assert_eq!(detect(&["I don't know what you want from me".into()]).as_deref(), Some("en"));
+    }
 
     #[test]
     fn english_is_recognised() {
@@ -302,14 +425,15 @@ mod tests {
 
     #[test]
     fn every_language_has_complete_pinned_files() {
-        for p in TARGETS.iter().chain(std::iter::once(&TO_ENGLISH)) {
+        for p in TARGETS.iter().chain(SOURCES.iter()).chain(std::iter::once(&TO_ENGLISH)) {
             for f in &p.files {
                 assert_eq!(f.sha256.len(), 64, "{}", f.file);
                 assert!(f.url.contains("/resolve/") && f.size > 0, "{}", f.file);
             }
         }
-        assert_eq!(models_for("en").unwrap().len(), 1);
-        assert_eq!(models_for("tr").unwrap().len(), 2);
-        assert!(models_for("xx").is_none());
+        assert_eq!(models_for(Kind::To, "en").unwrap().len(), 1);
+        assert_eq!(models_for(Kind::To, "tr").unwrap().len(), 2);
+        assert_eq!(models_for(Kind::From, "tr").unwrap().len(), 1);
+        assert!(models_for(Kind::To, "xx").is_none());
     }
 }

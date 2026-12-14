@@ -71,6 +71,12 @@ pub struct Lyrics {
 pub struct StoredTranslation {
     pub from: String,
     pub lines: Vec<String>,
+    /// The language the lyrics were taken to be in.
+    #[serde(default)]
+    pub source: Option<String>,
+    /// The model that took them to English ("mul": the general one).
+    #[serde(default)]
+    pub via: Option<String>,
 }
 
 /// The lines in another language, one per line of the lyrics ("" where a

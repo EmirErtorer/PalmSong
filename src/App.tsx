@@ -1,4 +1,6 @@
 import { listen } from "@tauri-apps/api/event";
+import { TranslationWindow } from "./components/TranslationWindow";
+import { ConfirmBox } from "./components/ConfirmBox";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, type ComponentType } from "react";
 import { api } from "./lib/api";
@@ -131,6 +133,8 @@ export function App() {
       <Hud />
       <Welcome />
       <FlashWarning />
+      <TranslationWindow />
+      <ConfirmBox />
       <Toasts />
     </div>
   );

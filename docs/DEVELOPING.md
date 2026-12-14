@@ -43,7 +43,7 @@ cargo run -p doctor --release -- report
 | Command | What it does |
 | --- | --- |
 | `haptics all` | plays the test signals on the voice coils (`--path rumble` uses the fallback) |
-| `bt check`, `bt feel <path>` | tries HD haptics over Bluetooth: measures delay and gaps, then plays a piece of a song. Steps are in [TESTING.md](../TESTING.md#measuring-the-link) |
+| `bt check`, `bt feel <path>` | tries HD haptics over Bluetooth: measures delay and gaps, then plays a piece of a song. Steps are in [Measuring the Bluetooth link](#measuring-the-bluetooth-link) |
 | `bt limits` | how many Bluetooth messages get through, with and without Game Mode |
 | `bt plan <path>` | without a controller: how many Bluetooth messages a song needs |
 | `blink` | cycles the lightbar colours |
@@ -60,8 +60,33 @@ cargo run -p doctor --release -- report
 | `stems <path>` | splits a file into drums, bass, other and vocals WAVs (`--start`, `--secs`, `--out`) |
 | `song <path>` | builds the song map, prints the melody as text, and with `--export <folder>` writes haptic renders and a chart |
 | `melody <path>` | tracks the melody of a file (for example a vocal stem) and writes it as CSV |
-| `palette list` | lists the tactile palette; `palette play`, `palette render` and `palette test` are in [PALETTE.md](PALETTE.md) |
+| `palette list` | lists the tactile palette; `palette play all` plays each sensation with its name, `palette render <folder>` writes them as WAV files, and `palette test name`, `same` or `pitch` runs a short test whose answers are saved in the app's data folder |
 | `play <path> --mode song` | plays a file in Song mode (`--focus voice`, `--melody-hand left`, `--rich`) |
+
+## Measuring the Bluetooth link
+
+Only needed if something feels wrong over Bluetooth. This takes about 10 minutes and compares HD haptics over Bluetooth with the cable. The Bluetooth steps open a black full-screen window, which turns on Game Mode. Leave it in front; it closes by itself, and Esc closes it early.
+
+1. Quit PalmSong and unplug the controller.
+2. Hold **Create** (the small button left of the touchpad) and **PS** together until the light blinks fast.
+3. On the Mac, open **System Settings → Bluetooth** and click **Connect** next to **DualSense Wireless Controller**.
+4. Put the controller on a table and don't touch it. Run:
+
+   ```bash
+   cargo run --release -p doctor -- bt check
+   ```
+
+   The light turns blue. It buzzes on its own for about a minute and a half while its motion sensors measure the delay and any gaps. At the end it prints **Best: …** and saves those settings for the next step.
+5. Hold the controller and run this, with the path of any song that's ready for Song mode:
+
+   ```bash
+   cargo run --release -p doctor -- bt feel "/path/to/song.flac"
+   ```
+
+   You feel three pulses in the left hand, three in the right, and a tone that rises for 4 seconds while the light turns green. Then 25 seconds of the song play with the music.
+6. Plug in the cable and run the command that step 5 printed at the end. It's the same 25 seconds over USB, to compare how clear it feels and whether it's on the beat.
+
+If the controller stops reacting, press the button in the tiny hole on its back with a paperclip for 5 seconds, then pair it again.
 
 ## Tests
 
@@ -93,7 +118,7 @@ cargo run -p doctor --release -- model fetch
 
 It ends with `model ready:` and the path (`~/Library/Application Support/dev.emir.palmsong/models/`).
 
-**HT-Demucs** (Meta's Demucs v4) is also built in, for comparisons only: its weights may not be shared, so release builds always use Spleeter. In debug builds, **Splitting songs** at the bottom of the Song panel switches between the two, and each keeps its own prepared songs. [SPLEETER-VS-DEMUCS.md](SPLEETER-VS-DEMUCS.md) compares them.
+**HT-Demucs** (Meta's Demucs v4) is also built in, for comparisons only: its weights may not be shared, so release builds always use Spleeter. In debug builds, **Splitting songs** at the bottom of the Song panel switches between the two, and each keeps its own prepared songs.
 
 To check a song without a controller:
 
@@ -126,12 +151,11 @@ It's how the UI is tested end to end against the real engine without clicking by
 | `crates/doctor` | Hardware check CLI |
 | `src-tauri` | The app shell: commands, menu-bar panel, settings, library, scores |
 | `src` | The UI (React, Motion) |
-| `docs/` | [Deaf-first plan](DEAF-FIRST-PLAN.md), [tactile palette](PALETTE.md), [architecture](ARCHITECTURE.md), [decisions](DECISIONS.md), [hardware notes](NOTES.md), [protocol](PROTOCOL.md) |
-| `TESTING.md` | Manual test plan |
+| `docs/` | [Architecture](ARCHITECTURE.md) and [protocol notes](PROTOCOL.md) |
 
 ## Renaming
 
-`PalmSong` is a placeholder name. To rename everything (product name, window titles, package names, bundle identifier):
+To rename everything (product name, window titles, package names, bundle identifier):
 
 ```bash
 tools/rename.sh "New Name" com.example.newname

@@ -7,7 +7,9 @@ node_modules/
 /testdata/out/
 .DS_Store
 *.log
-.claude/
+
+# Working notes and plans, kept local
+/notes/
 
 # Secrets and keys
 .env

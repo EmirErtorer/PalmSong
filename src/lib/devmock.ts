@@ -29,10 +29,10 @@ const track = (i: number, title: string, artist: string, album: string, dur: num
 
 // ?empty shows the app with no songs.
 const library: Track[] = params.has("empty") ? [] : [
-  track(1, "Şımarık", "Tarkan", "Ölürüm Sana", 235),
-  track(2, "Hüp (Ozinga Disco Mix)", "Tarkan", "Best Of", 269, "mp3", null),
-  track(3, "Kuzu Kuzu", "Tarkan", "Karma", 233, "mp3", null),
-  track(4, "Vapour", "Aleah", "2020", 469, "flac", 24),
+  track(1, "Bags of Water", "Josh Woodward", "The Beautiful Machine", 235),
+  track(2, "Follow the Road", "Josh Woodward", "The Beautiful Machine", 269, "mp3", null),
+  track(3, "Evolution", "Josh Woodward", "The Beautiful Machine", 233, "mp3", null),
+  track(4, "Tick Tock", "Josh Woodward", "Ashes", 469, "flac", 24),
   { ...track(5, "broken file", "", "", 0), artist: null, album: null, error: "file is damaged: file ends before the audio starts" },
 ];
 
@@ -171,7 +171,7 @@ function simulateGame(difficulty: Difficulty) {
   notes.sort((x, y) => x.time - y.time);
   const beats = Array.from({ length: Math.floor(duration / beat) }, (_, i) => 0.5 + i * beat);
   const windows: Chart["windows"] = [75, 135, 200];
-  emit("game", { type: "chart", notes, difficulty, tempo: 129, duration, title: "Şımarık", start: 0, beats, downbeats: beats.filter((_, i) => i % 4 === 0), windows });
+  emit("game", { type: "chart", notes, difficulty, tempo: 129, duration, title: "Bags of Water", start: 0, beats, downbeats: beats.filter((_, i) => i % 4 === 0), windows });
   const score = { score: 0, combo: 0, max_combo: 0, perfect: 0, great: 0, good: 0, miss: 0, multiplier: 1, accuracy: 1 };
   const luck = Number(params.get("grade") ?? 1);
   let next = 0;
@@ -201,7 +201,7 @@ function simulateGame(difficulty: Difficulty) {
     if (game.time < duration) return;
     clearInterval(game.timer);
     const grade = score.accuracy >= 0.95 ? "S" : score.accuracy >= 0.87 ? "A" : score.accuracy >= 0.75 ? "B" : score.accuracy >= 0.6 ? "C" : "D";
-    emit("game-over", { results: { score, grade, difficulty, title: "Şımarık", trackId: "t1", notes: notes.length }, best: null, newBest: luck === 1 });
+    emit("game-over", { results: { score, grade, difficulty, title: "Bags of Water", trackId: "t1", notes: notes.length }, best: null, newBest: luck === 1 });
   }, 33);
 }
 

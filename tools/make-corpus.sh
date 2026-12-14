@@ -94,8 +94,8 @@ mp3 mp3_id3v1_and_v2 44100 -b 128 --add-id3v2 --tt "Both Title" --ta "Both Artis
 entry mp3_id3v1_and_v2.mp3 44100 2 $((44100 * DUR)) 0 440 660 '"title":"Both Title"'
 # Unicode tag (Turkish characters).
 # Unicode tags (Turkish characters): ID3v2.4 UTF-8 and ID3v2.3 UTF-16, written by ffmpeg.
-$FF -i "$OUT/mp3_mpeg1_cbr128_44k.mp3" -c copy -id3v2_version 4 -metadata title="Şımarık Çiçek Ğüİö" -metadata artist="Tarkan" "$OUT/mp3_unicode_id3v24.mp3"
-entry mp3_unicode_id3v24.mp3 44100 2 $((44100 * DUR)) 2500 440 660 '"title":"Şımarık Çiçek Ğüİö","artist":"Tarkan"'
+$FF -i "$OUT/mp3_mpeg1_cbr128_44k.mp3" -c copy -id3v2_version 4 -metadata title="Şarkı Çiçek Ğüİö" -metadata artist="Sanatçı" "$OUT/mp3_unicode_id3v24.mp3"
+entry mp3_unicode_id3v24.mp3 44100 2 $((44100 * DUR)) 2500 440 660 '"title":"Şarkı Çiçek Ğüİö","artist":"Sanatçı"'
 $FF -i "$OUT/mp3_mpeg1_cbr128_44k.mp3" -c copy -id3v2_version 3 -metadata title="Gülümse Kaderine ✨" "$OUT/mp3_unicode_id3v23.mp3"
 entry mp3_unicode_id3v23.mp3 44100 2 $((44100 * DUR)) 2500 440 660 '"title":"Gülümse Kaderine ✨"'
 

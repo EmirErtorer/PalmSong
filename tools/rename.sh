@@ -44,7 +44,7 @@ replace src-tauri/tauri.conf.json "\"productName\": \"$OLD_NAME\"" "\"productNam
 replace src-tauri/tauri.conf.json "\"title\": \"$OLD_NAME\"" "\"title\": \"$NEW_NAME\""
 replace src-tauri/src/tray.rs ".tooltip(\"$OLD_NAME\")" ".tooltip(\"$NEW_NAME\")"
 replace index.html "<title>$OLD_NAME</title>" "<title>$NEW_NAME</title>"
-for f in README.md TESTING.md docs/ARCHITECTURE.md; do
+for f in README.md docs/ARCHITECTURE.md docs/DEVELOPING.md; do
   replace "$f" "$OLD_NAME" "$NEW_NAME"
   replace "$f" "$OLD_ID" "$NEW_ID"
 done
@@ -54,5 +54,5 @@ replace src-tauri/Cargo.toml "name = \"$OLD_SLUG\"" "name = \"$SLUG\""
 
 echo "Renamed to \"$NEW_NAME\" ($SLUG, $NEW_ID)."
 echo "Remaining mentions of the old name:"
-grep -rn --exclude-dir={node_modules,target,dist,.git,testdata} -e "$OLD_NAME" -e "$OLD_ID" . | grep -v -e "tools/rename.sh" -e "docs/PROGRESS.md" -e "docs/DECISIONS.md" || echo "  none"
+grep -rn --exclude-dir={node_modules,target,dist,.git,testdata,notes} -e "$OLD_NAME" -e "$OLD_ID" . | grep -v -e "tools/rename.sh" || echo "  none"
 echo "Next: cargo build -p $SLUG, then pnpm tauri build."

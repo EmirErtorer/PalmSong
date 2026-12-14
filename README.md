@@ -111,8 +111,6 @@ On the keyboard: **Space** plays or pauses, **⌘K** finds a song, **⌘1** to *
 - **Focus** lets you feel one part alone, in both hands.
 - **Simple** or **Rich** sets how much detail you feel.
 - You choose which hand gets the melody.
-
-[docs/DEAF-FIRST-PLAN.md](docs/DEAF-FIRST-PLAN.md) explains the thinking behind it.
 </details>
 
 <details>

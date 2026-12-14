@@ -6,7 +6,7 @@
 //! (amplitude modulation), rhythm pattern, attack, position, or melody
 //! movement. All are rendered at 48 kHz stereo (left coil, right coil) at a
 //! comparable strength, so differences come from the quality, not loudness.
-//! See docs/PALETTE.md for what each one is for and how to test them.
+//! `doctor palette` plays them, renders them to WAV and runs the tests.
 
 use crate::feel::RATE;
 

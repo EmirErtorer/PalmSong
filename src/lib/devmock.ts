@@ -318,6 +318,9 @@ export function installMock() {
             player: player(),
             hidError: null,
           };
+        case "open_support":
+          console.log("open_support");
+          return null;
         default:
           return null;
       }

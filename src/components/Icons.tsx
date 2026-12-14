@@ -32,6 +32,13 @@ export const IconGame = (p: P) => (
     <circle cx="17.8" cy="12.6" r=".6" fill="currentColor" />
   </svg>
 );
+export const IconCup = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M4.5 9.5h11v4.5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5Z" />
+    <path d="M15.5 11h1.8a2.6 2.6 0 0 1 0 5.2h-2.1" />
+    <path d="M8.5 3.5c-.7.9-.7 2 0 3M12 3.5c-.7.9-.7 2 0 3" />
+  </svg>
+);
 export const IconPulse = (p: P) => (
   <svg {...base(p)}>
     <path d="M3 12h4l2.5-6 4 13 2.5-7H21" />

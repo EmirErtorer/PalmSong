@@ -445,6 +445,16 @@ fn open_listen_permission() -> CmdResult<()> {
         .map_err(|e| e.to_string())
 }
 
+/// The developer's Buy Me a Coffee page, opened in the default browser.
+#[tauri::command]
+fn open_support() -> CmdResult<()> {
+    std::process::Command::new("open")
+        .arg("https://buymeacoffee.com/emirertorer")
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 fn seek(st: State<'_, AppState>, secs: f64) {
     st.seek(secs);
@@ -1002,6 +1012,7 @@ pub fn run() {
             listen_start,
             listen_stop,
             open_listen_permission,
+            open_support,
             set_params,
             set_settings,
             device_test,

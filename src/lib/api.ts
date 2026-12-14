@@ -41,6 +41,7 @@ export const api = {
   listenStart: (listen: ListenSettings) => invoke<void>("listen_start", { listen }),
   listenStop: () => invoke<void>("listen_stop"),
   openListenPermission: () => invoke<void>("open_listen_permission"),
+  openSupport: () => invoke<void>("open_support"),
   seek: (secs: number) => invoke<void>("seek", { secs }),
   setParams: (params: FeelParams) => invoke<void>("set_params", { params }),
   setSettings: (settings: Settings) => invoke<void>("set_settings", { settings }),

@@ -8,7 +8,7 @@ import { linkDot, linkName, linkText } from "./components/LinkStatus";
 import { FlashWarning, Hud } from "./components/Overlays";
 import { SongPicker } from "./components/SongPicker";
 import { Welcome } from "./components/Welcome";
-import { IconBattery, IconGame, IconLibrary, IconSliders, IconWave } from "./components/Icons";
+import { IconBattery, IconCup, IconGame, IconLibrary, IconSliders, IconWave } from "./components/Icons";
 import { FeelView } from "./views/FeelView";
 import { GameView } from "./views/GameView";
 import { LibraryView } from "./views/LibraryView";
@@ -97,6 +97,10 @@ export function App() {
           </button>
         ))}
         <div className="nav-spacer" />
+        <button className="nav-item nav-support" title="Support PalmSong on Buy Me a Coffee (opens your browser)" onClick={() => api.openSupport()} style={{ WebkitAppRegion: "no-drag" } as never}>
+          <IconCup />
+          <span>Support</span>
+        </button>
         <NavDevice />
       </nav>
       <main className="main" inert={covered}>

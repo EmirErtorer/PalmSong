@@ -1,0 +1,120 @@
+// Playlists: lists you make and smart lists that fill themselves. The app
+// keeps them on disk; this file turns them into songs and changes them.
+import { save, open } from "@tauri-apps/plugin-dialog";
+import { api } from "./api";
+import { getState, toast } from "./store";
+import type { Playlist, PlaylistEntry, SmartRule, Track } from "./types";
+
+/** Lists that are always there and can't be changed. */
+export const BUILT_IN: Playlist[] = [
+  { id: "built:ready", name: "Ready for Song mode", entries: [], smart: { text: "", field: "any", ready: true } },
+  { id: "built:recent", name: "Recently added", entries: [], smart: { text: "", field: "any", ready: false, recent: 25 } },
+];
+export const isBuiltIn = (p: Playlist) => p.id.startsWith("built:");
+
+export const entryOf = (t: Track): PlaylistEntry => ({ id: t.id, path: t.path, title: t.title, artist: t.artist ?? null });
+
+function ruleMatches(t: Track, r: SmartRule, prepared: Record<string, true>) {
+  if (t.error) return false;
+  if (r.ready && !prepared[t.path]) return false;
+  const q = r.text.trim().toLowerCase();
+  if (!q) return true;
+  const hay = r.field === "title" ? t.title : r.field === "artist" ? (t.artist ?? "") : r.field === "album" ? (t.album ?? "") : `${t.title} ${t.artist ?? ""} ${t.album ?? ""}`;
+  return hay.toLowerCase().includes(q);
+}
+
+/** The songs of a list as library tracks. A song that's gone comes back as
+ *  a stand-in with an error, so it shows greyed out and can't be played. */
+export function songsOf(p: Playlist, library: Track[], prepared: Record<string, true>): Track[] {
+  if (p.smart) {
+    const r = p.smart;
+    let pool = library;
+    if (r.recent) pool = library.slice(-r.recent).reverse();
+    return pool.filter((t) => ruleMatches(t, r, prepared));
+  }
+  const byId = new Map(library.map((t) => [t.id, t]));
+  return p.entries.map((e) => {
+    const t = byId.get(e.id);
+    if (t) return t;
+    return {
+      id: e.id,
+      path: e.path,
+      title: e.title,
+      artist: e.artist ?? null,
+      album: null,
+      start: 0,
+      duration: null,
+      cover: null,
+      error: "file not found",
+    } as unknown as Track;
+  });
+}
+
+// The app saves it and sends every list back.
+function put(p: Playlist) {
+  api.playlistPut(p).catch((e) => toast(String(e), "error"));
+}
+
+const newId = () => `pl${Date.now().toString(16)}${Math.random().toString(16).slice(2, 6)}`;
+
+function freeName(base: string) {
+  const names = new Set(getState().playlists.map((p) => p.name));
+  if (!names.has(base)) return base;
+  for (let n = 2; ; n++) if (!names.has(`${base} ${n}`)) return `${base} ${n}`;
+}
+
+export function createPlaylist(tracks: Track[] = [], name = "New playlist"): Playlist {
+  const p: Playlist = { id: newId(), name: freeName(name), entries: tracks.filter((t) => !t.error).map(entryOf), smart: null };
+  put(p);
+  return p;
+}
+
+export function createSmart(): Playlist {
+  const p: Playlist = { id: newId(), name: freeName("New smart playlist"), entries: [], smart: { text: "", field: "artist", ready: false, recent: null } };
+  put(p);
+  return p;
+}
+
+export const renamePlaylist = (p: Playlist, name: string) => name.trim() && name.trim() !== p.name && put({ ...p, name: name.trim() });
+export const setRule = (p: Playlist, smart: SmartRule) => put({ ...p, smart });
+export const deletePlaylist = (p: Playlist) => api.playlistDelete(p.id);
+
+export function addToPlaylist(p: Playlist, tracks: Track[]) {
+  const add = tracks.filter((t) => !t.error).map(entryOf);
+  if (!add.length) return;
+  put({ ...p, entries: [...p.entries, ...add] });
+  toast(add.length === 1 ? `Added ${add[0].title} to ${p.name}` : `Added ${add.length} songs to ${p.name}`);
+}
+
+export const removeAt = (p: Playlist, index: number) => put({ ...p, entries: p.entries.filter((_, i) => i !== index) });
+
+export function moveEntry(p: Playlist, from: number, to: number) {
+  if (from === to) return;
+  const entries = [...p.entries];
+  const [e] = entries.splice(from, 1);
+  entries.splice(to > from ? to - 1 : to, 0, e);
+  put({ ...p, entries });
+}
+
+export async function importM3u(): Promise<string | null> {
+  const res = await open({ multiple: false, filters: [{ name: "Playlist", extensions: ["m3u", "m3u8"] }] });
+  if (!res || Array.isArray(res)) return null;
+  try {
+    return await api.playlistImport(res);
+  } catch (e) {
+    toast(String(e), "error");
+    return null;
+  }
+}
+
+export async function exportM3u(p: Playlist, songs: Track[]) {
+  const path = await save({ defaultPath: `${p.name.replace(/[/\\:*?"<>|]/g, "-")}.m3u8`, filters: [{ name: "Playlist", extensions: ["m3u8", "m3u"] }] });
+  if (!path) return;
+  const entries = p.smart ? songs.map(entryOf) : p.entries;
+  try {
+    await api.playlistExport(path, entries);
+    toast(`Saved ${p.name}`);
+  } catch (e) {
+    toast(String(e), "error");
+  }
+}

@@ -386,3 +386,24 @@ export interface Lyrics {
   timing: "words" | "lines" | "aligned" | "none";
   source: "file" | "tags";
 }
+
+/** A song in a playlist, kept by id and file so a missing one still shows. */
+export interface PlaylistEntry {
+  id: string;
+  path: string;
+  title: string;
+  artist?: string | null;
+}
+/** Which songs a smart playlist holds. */
+export interface SmartRule {
+  text: string;
+  field: "any" | "title" | "artist" | "album";
+  ready: boolean;
+  recent?: number | null;
+}
+export interface Playlist {
+  id: string;
+  name: string;
+  entries: PlaylistEntry[];
+  smart?: SmartRule | null;
+}

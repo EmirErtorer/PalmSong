@@ -3,7 +3,7 @@
 // canvas/rAF loops read directly, so 120 Hz updates never re-render React.
 import { useSyncExternalStore } from "react";
 import { api, on } from "./api";
-import type { DeviceStatus, EngineEvent, Hud, MeterFrame, ModelStatus, OtherSong, PlayerStatus, PrepareStatus, Settings, Track } from "./types";
+import type { DeviceStatus, EngineEvent, Hud, MeterFrame, ModelStatus, OtherSong, PlayerStatus, Playlist, PrepareStatus, Settings, Track } from "./types";
 
 export interface Toast {
   id: number;
@@ -19,6 +19,7 @@ export interface AppState {
   other: OtherSong | null;
   settings: Settings | null;
   library: Track[];
+  playlists: Playlist[];
   queue: Track[];
   queueIndex: number | null;
   player: PlayerStatus | null;
@@ -58,6 +59,7 @@ let state: AppState = {
   other: null,
   settings: null,
   library: [],
+  playlists: [],
   queue: [],
   queueIndex: null,
   player: null,
@@ -194,6 +196,8 @@ export async function connect() {
     watchBattery(device);
   });
   await on.hud(showHud);
+  api.playlists().then((playlists) => setState({ playlists }));
+  await on.playlists((playlists) => setState({ playlists }));
   await on.library((library) => {
     setState({ library });
     loadPrepared();

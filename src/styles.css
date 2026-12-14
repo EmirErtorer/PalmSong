@@ -890,7 +890,7 @@ h3 {
 
 .lib-row {
   display: grid;
-  grid-template-columns: 40px minmax(0, 2.2fr) minmax(0, 1.2fr) minmax(0, 1.2fr) 106px 78px 96px;
+  grid-template-columns: 40px minmax(0, 2.2fr) minmax(0, 1.2fr) minmax(0, 1.2fr) 106px 78px 128px;
   gap: 12px;
   align-items: center;
   padding: 6px 10px;
@@ -3316,4 +3316,220 @@ kbd {
     opacity: 0;
     transform: translateY(6px);
   }
+}
+
+/* ---------- playlists ---------- */
+
+.pl-shelf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.pl-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 220px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.pl-chip svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+}
+
+.pl-chip:hover {
+  color: var(--text);
+  background: var(--surface);
+}
+
+.pl-chip.on {
+  color: var(--text);
+  background: var(--surface-2);
+  border-color: var(--accent);
+}
+
+.pl-new {
+  border-style: dashed;
+}
+
+.pl-sep {
+  width: 1px;
+  height: 18px;
+  background: var(--line);
+  margin: 0 4px;
+}
+
+.pl-name {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 500;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 0 6px;
+  margin-left: -7px;
+  width: min(100%, 560px);
+}
+
+.pl-name:hover {
+  border-color: var(--line);
+}
+
+.pl-name:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: var(--surface);
+}
+
+.pl-rule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.pl-rule select {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 3px 6px;
+}
+
+.pl-rule .search {
+  width: 180px;
+  height: 28px;
+}
+
+.pl-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-2);
+}
+
+.pl-check input[type="checkbox"] {
+  accent-color: var(--accent);
+}
+
+.pl-num {
+  width: 52px;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 2px 4px;
+}
+
+.menu-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  z-index: 30;
+  min-width: 190px;
+  max-width: 260px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 5px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+}
+
+.menu.left {
+  left: 0;
+}
+
+.menu.right {
+  right: 0;
+}
+
+.menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  padding: 7px 9px;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.menu button svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.menu button:hover {
+  background: var(--surface-hover);
+}
+
+.menu-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  padding: 6px 9px 4px;
+}
+
+.lib-row.dragging {
+  opacity: 0.4;
+}
+
+.lib-row.drop-above {
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+
+.lib-row.drop-below {
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+.lib-row.broken > * {
+  opacity: 0.45;
+}
+
+.lib-row.broken .song-action {
+  opacity: 0;
+}
+
+.lib-row.broken:hover .song-action {
+  opacity: 1;
+}
+
+.btn.danger {
+  color: var(--accent);
+  border-color: var(--accent);
 }

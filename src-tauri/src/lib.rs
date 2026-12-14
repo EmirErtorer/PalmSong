@@ -5,6 +5,7 @@
 mod devbridge;
 mod game;
 mod library;
+mod playlists;
 mod media;
 mod nowplaying;
 mod remote;
@@ -35,6 +36,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
 
 use library::Library;
+use playlists::{Entry, Playlist, Playlists};
 use nowplaying::{NowPlaying, OtherSong};
 use remote::Press;
 use resume::Resume;
@@ -43,6 +45,7 @@ use settings::{Settings, SettingsStore};
 pub struct AppState {
     pub engine: Arc<Engine>,
     pub library: Arc<Mutex<Library>>,
+    pub playlists: Mutex<Playlists>,
     pub settings: Mutex<Settings>,
     store: SettingsStore,
     now: NowPlaying,
@@ -338,7 +341,89 @@ fn library_add(app: AppHandle, st: State<'_, AppState>, paths: Vec<String>, play
         let _ = app.emit("library", lib.lock().tracks.clone());
         let (q, i) = engine.queue();
         let _ = app.emit("queue", (q, i));
+        relink_playlists(&app);
     });
+}
+
+/// After songs were added, lists that knew them by file find them again.
+fn relink_playlists(app: &AppHandle) {
+    let st = app.state::<AppState>();
+    let tracks = st.library.lock().tracks.clone();
+    let mut pl = st.playlists.lock();
+    if pl.relink(&tracks) {
+        pl.save();
+        let _ = app.emit("playlists", pl.lists.clone());
+    }
+}
+
+#[tauri::command]
+fn playlists_get(st: State<'_, AppState>) -> Vec<Playlist> {
+    st.playlists.lock().lists.clone()
+}
+
+/// Make a list or change one: the whole list is sent each time.
+#[tauri::command]
+fn playlist_put(app: AppHandle, st: State<'_, AppState>, playlist: Playlist) {
+    let mut pl = st.playlists.lock();
+    pl.put(playlist);
+    pl.save();
+    let _ = app.emit("playlists", pl.lists.clone());
+}
+
+#[tauri::command]
+fn playlist_delete(app: AppHandle, st: State<'_, AppState>, id: String) {
+    let mut pl = st.playlists.lock();
+    pl.delete(&id);
+    pl.save();
+    let _ = app.emit("playlists", pl.lists.clone());
+}
+
+/// Read an .m3u: songs that exist join the library, the rest stay in the
+/// list greyed out. Returns the new list's id.
+#[tauri::command(async)]
+fn playlist_import(app: AppHandle, st: State<'_, AppState>, path: String) -> CmdResult<String> {
+    let path = PathBuf::from(path);
+    let bytes = std::fs::read(&path).map_err(|e| format!("Couldn't read {}: {e}", path.display()))?;
+    let text = String::from_utf8(bytes.clone()).unwrap_or_else(|_| bytes.iter().map(|&b| b as char).collect());
+    let dir = path.parent().unwrap_or(std::path::Path::new("/"));
+    let items = playlists::read_m3u(&text, dir);
+    if items.is_empty() {
+        return Err("That playlist has no songs in it.".into());
+    }
+    let found: Vec<PathBuf> = items.iter().map(|i| i.path.clone()).filter(|p| p.is_file()).collect();
+    if !found.is_empty() {
+        library::scan_into(&st.library, found, |_, _, _| {});
+        let _ = app.emit("library", st.library.lock().tracks.clone());
+    }
+    let tracks = st.library.lock().tracks.clone();
+    let mut entries = Vec::new();
+    for it in items {
+        let mut matched: Vec<Entry> = tracks.iter().filter(|t| t.path == it.path).map(Entry::of).collect();
+        if matched.is_empty() {
+            let stem = it.path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+            matched.push(Entry {
+                id: format!("missing:{}", it.path.display()),
+                path: it.path,
+                title: it.title.unwrap_or(stem),
+                artist: None,
+            });
+        }
+        entries.append(&mut matched);
+    }
+    let id = playlists::new_id();
+    let name = path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "Imported".into());
+    let mut pl = st.playlists.lock();
+    pl.put(Playlist { id: id.clone(), name, entries, smart: None });
+    pl.save();
+    let _ = app.emit("playlists", pl.lists.clone());
+    Ok(id)
+}
+
+/// Write these songs as an .m3u8.
+#[tauri::command(async)]
+fn playlist_export(st: State<'_, AppState>, path: String, entries: Vec<Entry>) -> CmdResult<()> {
+    let text = playlists::write_m3u(&entries, &st.library.lock().tracks);
+    std::fs::write(&path, text).map_err(|e| format!("Couldn't save the playlist: {e}"))
 }
 
 #[tauri::command]
@@ -952,6 +1037,7 @@ pub fn run() {
             let state = AppState {
                 engine,
                 library: Arc::new(Mutex::new(Library::load(&data, &cache))),
+                playlists: Mutex::new(Playlists::load(&data)),
                 settings: Mutex::new(settings.clone()),
                 store,
                 now: NowPlaying::new(cache.join("now"), {
@@ -1045,6 +1131,11 @@ pub fn run() {
             open_listen_permission,
             open_support,
             lyrics,
+            playlists_get,
+            playlist_put,
+            playlist_delete,
+            playlist_import,
+            playlist_export,
             set_params,
             set_settings,
             device_test,

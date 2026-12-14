@@ -178,3 +178,13 @@ export const IconTrigger = (p: P) => (
     <path d="M7 20c0-6 2-12 7-15h3c1.5 0 2.5 1.6 1.8 3L15 15c-.8 1.6-1 3.3-1 5" />
   </svg>
 );
+export const IconList = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M4 6h11M4 11h11M4 16h7M17 14v6M14 17h6" />
+  </svg>
+);
+export const IconSpark = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6" />
+  </svg>
+);

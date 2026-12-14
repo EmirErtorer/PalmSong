@@ -36,6 +36,23 @@ const library: Track[] = params.has("empty") ? [] : [
   { ...track(5, "broken file", "", "", 0), artist: null, album: null, error: "file is damaged: file ends before the audio starts" },
 ];
 
+// Playlists, kept for the page's life: one of yours with a song that's gone.
+let playlists: { id: string; name: string; entries: { id: string; path: string; title: string; artist?: string | null }[]; smart?: unknown }[] = params.has("empty")
+  ? []
+  : [
+      {
+        id: "pl1",
+        name: "Late night",
+        entries: [
+          { id: library[3].id, path: library[3].path, title: library[3].title, artist: library[3].artist },
+          { id: "missing:/Music/old/Gone Song.mp3", path: "/Music/old/Gone Song.mp3", title: "Gone Song", artist: "Somebody" },
+          { id: library[0].id, path: library[0].path, title: library[0].title, artist: library[0].artist },
+        ],
+        smart: null,
+      },
+      { id: "pl2", name: "Josh", entries: [], smart: { text: "josh", field: "artist", ready: false, recent: null } },
+    ];
+
 let settings: Settings = {
   params: { mode: "subwoofer", master: 0.8, sub: { ...PRESETS.punchy }, beat: { kick: 1, snare: 0.7, hat: 0.35, intensity: 0.85 }, hybrid_bed: 0.4 },
   lights: { mode: "energy", flash_on_beats: false, color: [120, 60, 255], brightness: 0.9, led_meter: true },
@@ -318,6 +335,21 @@ export function installMock() {
             player: player(),
             hidError: null,
           };
+        case "playlists_get":
+          return playlists;
+        case "playlist_put": {
+          const p = (args as { playlist: (typeof playlists)[number] }).playlist;
+          playlists = playlists.some((x) => x.id === p.id) ? playlists.map((x) => (x.id === p.id ? p : x)) : [...playlists, p];
+          emit("playlists", playlists);
+          return null;
+        }
+        case "playlist_delete":
+          playlists = playlists.filter((x) => x.id !== (args as { id: string }).id);
+          emit("playlists", playlists);
+          return null;
+        case "playlist_export":
+        case "playlist_import":
+          return null;
         case "lyrics": {
           // Placeholder words, one line every 4 s, timed word by word.
           const lines = Array.from({ length: 58 }, (_, i) => {

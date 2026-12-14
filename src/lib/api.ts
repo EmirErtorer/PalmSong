@@ -4,6 +4,8 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type { Best, Difficulty, GameEvent, Over } from "./game";
 import type {
   Lyrics,
+  Playlist,
+  PlaylistEntry,
   Bootstrap,
   Diagnostics,
   DeviceStatus,
@@ -44,6 +46,11 @@ export const api = {
   openListenPermission: () => invoke<void>("open_listen_permission"),
   openSupport: () => invoke<void>("open_support"),
   lyrics: (id: string) => invoke<Lyrics | null>("lyrics", { id }),
+  playlists: () => invoke<Playlist[]>("playlists_get"),
+  playlistPut: (playlist: Playlist) => invoke<void>("playlist_put", { playlist }),
+  playlistDelete: (id: string) => invoke<void>("playlist_delete", { id }),
+  playlistImport: (path: string) => invoke<string>("playlist_import", { path }),
+  playlistExport: (path: string, entries: PlaylistEntry[]) => invoke<void>("playlist_export", { path, entries }),
   seek: (secs: number) => invoke<void>("seek", { secs }),
   setParams: (params: FeelParams) => invoke<void>("set_params", { params }),
   setSettings: (settings: Settings) => invoke<void>("set_settings", { settings }),
@@ -76,6 +83,7 @@ export const on = {
   status: (f: (s: Status) => void) =>
     listen<Status>("status", (e) => f(e.payload)),
   library: (f: (t: Track[]) => void) => listen<Track[]>("library", (e) => f(e.payload)),
+  playlists: (f: (p: Playlist[]) => void) => listen<Playlist[]>("playlists", (e) => f(e.payload)),
   queue: (f: (q: [Track[], number | null]) => void) => listen<[Track[], number | null]>("queue", (e) => f(e.payload)),
   settings: (f: (s: Settings) => void) => listen<Settings>("settings", (e) => f(e.payload)),
   engine: (f: (e: EngineEvent) => void) => listen<EngineEvent>("engine-event", (e) => f(e.payload)),

@@ -1,5 +1,5 @@
-// The library: every song you've added. Click a song to play it; the list
-// you see (search included) becomes what plays next.
+// The library: every song you've added, and your playlists. Click a song to
+// play it; the list you see (search included) becomes what plays next.
 import { useMemo, useState } from "react";
 import { api, fmtTime, formatBadge } from "../lib/api";
 import { playAll, playTrack, songPlaying, toast, useStore } from "../lib/store";
@@ -8,14 +8,18 @@ import { Cover, clickable, listKeys } from "../components/Controls";
 import { IconFolder, IconPlay, IconPlus, IconX } from "../components/Icons";
 import { PrepareButton, PrepareMark, PrepareStrip, usePrepared } from "../components/Prepare";
 import { SongRow, matches } from "../components/SongPicker";
+import { AddToPlaylist, PlaylistHead, PlaylistShelf } from "../components/Playlists";
+import { BUILT_IN, moveEntry, removeAt, songsOf } from "../lib/playlists";
 import { pickFiles } from "./FeelView";
 import { yourComputer } from "../lib/os";
 
 type SortKey = "added" | "title" | "artist" | "album" | "time";
 
-function sorted(list: Track[], key: SortKey): Track[] {
+type Row = { t: Track; i: number };
+
+function sorted(list: Row[], key: SortKey): Row[] {
   if (key === "added") return list;
-  const v = (t: Track) =>
+  const v = ({ t }: Row) =>
     key === "title" ? t.title : key === "artist" ? (t.artist ?? "") : key === "album" ? (t.album ?? "") : (t.duration ?? 0);
   return [...list].sort((a, b) => {
     const x = v(a);
@@ -24,16 +28,32 @@ function sorted(list: Track[], key: SortKey): Track[] {
   });
 }
 
+// The open list stays open when you come back to the library.
+let lastList: string | null = null;
+
 export function LibraryView() {
   const library = useStore((s) => s.library);
+  const playlists = useStore((s) => s.playlists);
+  const prepared = useStore((s) => s.prepared);
+  const [listId, setListId] = useState<string | null>(lastList);
+  const pick = (id: string | null) => {
+    lastList = id;
+    setListId(id);
+  };
+  const open = listId ? (BUILT_IN.find((p) => p.id === listId) ?? playlists.find((p) => p.id === listId) ?? null) : null;
+  const own = open && !open.smart ? open : null;
+  const songs = useMemo(() => (open ? songsOf(open, library, prepared) : library), [open, library, prepared]);
+  const [drag, setDrag] = useState<{ from: number; over: number } | null>(null);
   const queue = useStore((s) => s.queue);
   const queueIndex = useStore((s) => s.queueIndex);
   const player = useStore((s) => s.player);
   const progress = useStore((s) => s.analysisProgress);
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<SortKey>("added");
-  const list = useMemo(() => sorted(library.filter((t) => matches(t, q)), sort), [library, q, sort]);
+  const rows = useMemo(() => sorted(songs.map((t, i) => ({ t, i })).filter(({ t }) => matches(t, q)), sort), [songs, q, sort]);
+  const list = rows.map((r) => r.t);
   const playable = list.filter((t) => !t.error);
+  const canDrag = !!own && !q && sort === "added";
   const ready = usePrepared(library);
   const currentId = player?.track?.id;
   const playing = songPlaying(player);
@@ -51,6 +71,10 @@ export function LibraryView() {
     <div className="lib">
       <div className="col" style={{ minWidth: 0, gap: 16 }}>
         <div className="col" style={{ gap: 12 }}>
+          <PlaylistShelf selected={open?.id ?? null} onSelect={pick} />
+          {open ? (
+            <PlaylistHead p={open} songs={songs} onGone={() => pick(null)} />
+          ) : (
           <div>
             <h1>Library</h1>
             <div className="muted" style={{ marginTop: 4 }}>
@@ -58,14 +82,19 @@ export function LibraryView() {
               {library.some((t) => t.error) && ` · ${library.filter((t) => t.error).length} can't be played`}
             </div>
           </div>
+          )}
           <div className="row">
             <input className="search" style={{ marginRight: "auto" }} placeholder="Search title, artist, album" value={q} onChange={(e) => setQ(e.target.value)} />
-            <button className="btn" onClick={() => pickFiles(false)}>
-              <IconPlus /> Files
-            </button>
-            <button className="btn" onClick={() => pickFiles(true)}>
-              <IconFolder /> Folder
-            </button>
+            {!open && (
+              <>
+                <button className="btn" onClick={() => pickFiles(false)}>
+                  <IconPlus /> Files
+                </button>
+                <button className="btn" onClick={() => pickFiles(true)}>
+                  <IconFolder /> Folder
+                </button>
+              </>
+            )}
             <PrepareButton list={playable} filtered={!!q} />
             <button className="btn primary" disabled={!playable.length} onClick={() => playAll(playable)}>
               <IconPlay /> Play all
@@ -73,7 +102,14 @@ export function LibraryView() {
           </div>
         </div>
         <PrepareStrip />
-        {library.length === 0 ? (
+        {open && songs.length === 0 ? (
+          <div className="card" style={{ padding: 40, textAlign: "center" }}>
+            <h2>{own ? "Nothing in this playlist yet" : "No songs match"}</h2>
+            <div className="muted" style={{ marginTop: 6 }}>
+              {own ? "In All songs, use the list button on a song to add it here." : open.smart && open.id.startsWith("built:ready") ? "Songs show up here once they're ready for Song mode." : "Change the rule above, or add more songs to the library."}
+            </div>
+          </div>
+        ) : library.length === 0 ? (
           <div className="card" style={{ padding: 40, textAlign: "center" }}>
             <h2>Your library is empty</h2>
             <div className="muted" style={{ marginTop: 6 }}>
@@ -91,15 +127,39 @@ export function LibraryView() {
               <span title="Ready for Song mode without a wait">Song mode</span>
               {head("time", "Time", true)}
             </div>
-            {list.map((t) => {
+            {rows.map(({ t, i }) => {
               const p = progress[t.path];
               const current = t.id === currentId;
+              const dragProps = canDrag
+                ? {
+                    draggable: true,
+                    onDragStart: (e: React.DragEvent) => {
+                      e.dataTransfer.effectAllowed = "move";
+                      setDrag({ from: i, over: i });
+                    },
+                    onDragOver: (e: React.DragEvent) => {
+                      if (!drag) return;
+                      e.preventDefault();
+                      const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                      const over = e.clientY > r.top + r.height / 2 ? i + 1 : i;
+                      if (over !== drag.over) setDrag({ ...drag, over });
+                    },
+                    onDrop: (e: React.DragEvent) => {
+                      e.preventDefault();
+                      if (drag && own) moveEntry(own, drag.from, drag.over);
+                      setDrag(null);
+                    },
+                    onDragEnd: () => setDrag(null),
+                  }
+                : {};
+              const mark = drag && drag.from !== i && drag.from + 1 !== drag.over ? (drag.over === i ? "drop-above" : drag.over === i + 1 && i === songs.length - 1 ? "drop-below" : "") : "";
               return (
                 <div
-                  key={t.id}
-                  className={`lib-row ${current ? "current" : ""} ${t.error ? "broken" : ""}`}
+                  key={own ? `${t.id}-${i}` : t.id}
+                  {...dragProps}
+                  className={`lib-row ${current ? "current" : ""} ${t.error ? "broken" : ""} ${drag?.from === i ? "dragging" : ""} ${mark}`}
                   {...clickable(() => (t.error ? toast(`Can't play ${t.title}: ${t.error}`, "error") : playTrack(t, playable)))}
-                  title={t.error ? `Can't play: ${t.error}` : `Play ${t.title}`}
+                  title={t.error ? (t.error === "file not found" ? `${t.title}: the file isn't there any more (${t.path})` : `Can't play: ${t.error}`) : `Play ${t.title}`}
                   data-id={t.id}
                 >
                   <div className="song-cover" style={{ width: 36, height: 36 }}>
@@ -123,6 +183,7 @@ export function LibraryView() {
                   <div>{!t.error && <span className="badge">{formatBadge(t)}</span>}</div>
                   {t.error ? <span /> : <PrepareMark path={t.path} />}
                   <div className="tabular muted row" style={{ justifyContent: "flex-end", gap: 2 }}>
+                    {!t.error && <AddToPlaylist tracks={[t]} onPick={pick} />}
                     {!t.error && (
                       <button
                         className="icon-btn song-action"
@@ -136,17 +197,30 @@ export function LibraryView() {
                         <IconPlus />
                       </button>
                     )}
-                    <button
-                      className="icon-btn song-action"
-                      title={`Remove from library (the file stays on ${yourComputer})`}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        api.libraryRemove([t.id]);
-                        toast(`Removed ${t.title} from the library`);
-                      }}
-                    >
-                      <IconX />
-                    </button>
+                    {own ? (
+                      <button
+                        className="icon-btn song-action"
+                        title="Remove from this playlist"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          removeAt(own, i);
+                        }}
+                      >
+                        <IconX />
+                      </button>
+                    ) : !open ? (
+                      <button
+                        className="icon-btn song-action"
+                        title={`Remove from library (the file stays on ${yourComputer})`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          api.libraryRemove([t.id]);
+                          toast(`Removed ${t.title} from the library`);
+                        }}
+                      >
+                        <IconX />
+                      </button>
+                    ) : null}
                     <span style={{ width: 34, textAlign: "right" }}>{fmtTime(t.duration)}</span>
                   </div>
                 </div>

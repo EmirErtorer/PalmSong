@@ -18,22 +18,31 @@ postcard = { version = "1", features = ["use-std"] }
 log.workspace = true
 rtrb = "0.4"
 arc-swap = "1"
-mach2 = "0.7"
 libc = "0.2"
 cpal.workspace = true
 crossbeam-channel.workspace = true
+parking_lot.workspace = true
+anyhow.workspace = true
+serde_json.workspace = true
+# Stem separation (HT-Demucs through ONNX Runtime) and its model download.
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "download-binaries", "tls-native", "copy-dylibs", "api-22", "coreml"], optional = true }
+ureq = { version = "3.4", optional = true }
+sha2 = { version = "0.11", optional = true }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+mach2 = "0.7"
 # Listening to other apps' sound (Core Audio process taps).
 objc2 = "0.6"
 objc2-core-audio = { version = "0.3", default-features = false, features = ["std", "AudioHardware", "objc2", "objc2-foundation"] }
 objc2-core-audio-types = { version = "0.3", default-features = false, features = ["std", "CoreAudioBaseTypes"] }
 objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFDictionary"] }
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSBundle", "NSDictionary", "NSObject", "NSString", "NSValue", "NSUUID"] }
-parking_lot.workspace = true
-anyhow.workspace = true
-# Stem separation (HT-Demucs through ONNX Runtime) and its model download.
-ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "download-binaries", "tls-native", "copy-dylibs", "api-22", "coreml"], optional = true }
-ureq = { version = "3.4", optional = true }
-sha2 = { version = "0.11", optional = true }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_Performance", "Win32_System_Threading", "Win32_System_Power"] }
+# Listening to other apps' sound (process loopback).
+windows-core = "0.62"
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Media_Audio", "Win32_Media_Multimedia", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Variant", "Win32_System_Diagnostics_ToolHelp", "Win32_System_Threading", "Win32_Security"] }
 
 [features]
 default = ["stems"]

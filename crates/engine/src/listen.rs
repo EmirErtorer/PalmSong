@@ -332,7 +332,7 @@ fn run(player: Arc<Player>, rx: Receiver<Cmd>, status: Arc<Mutex<ListenStatus>>)
         let was_deaf = status.lock().state == ListenState::Deaf;
         let stale = running
             .as_ref()
-            .is_none_or(|r| r.target != target || Output::current() != Some(r.tap.output))
+            .is_none_or(|r| r.target != target || Output::current().as_ref() != Some(&r.tap.output))
             // A tap from before the permission was given stays silent.
             || (was_deaf && since.elapsed() > 2 * DEAF);
         if stale && Instant::now() >= retry_at {

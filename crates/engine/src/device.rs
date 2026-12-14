@@ -561,7 +561,7 @@ impl Worker {
         let built = dev.build_output_stream::<f32, _, _>(
             cfg,
             move |data: &mut [f32], info: &cpal::OutputCallbackInfo| {
-                let ns = info.timestamp().playback.as_nanos() as u64;
+                let ns = crate::clock::heard_at_ns(info);
                 if let Some(mut t) = test.try_lock()
                     && let Some(tp) = t.as_mut()
                     && tp.route != TestRoute::Rumble

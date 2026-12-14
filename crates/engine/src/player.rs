@@ -413,7 +413,7 @@ fn start_music(shared: Arc<Shared>, cons: Consumer<f32>, rate: u32) -> anyhow::R
     let stream = dev.build_output_stream::<f32, _, _>(
         cfg,
         move |data: &mut [f32], info: &cpal::OutputCallbackInfo| {
-            cb.render(data, info.timestamp().playback.as_nanos() as u64);
+            cb.render(data, crate::clock::heard_at_ns(info));
         },
         |e| log::error!("music stream error: {e}"),
         None,

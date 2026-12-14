@@ -4,6 +4,7 @@
 
 mod catalog;
 
+use std::collections::HashMap;
 use std::path::Path;
 
 use anyhow::{Context, Result, bail};
@@ -11,6 +12,7 @@ use ort::session::Session;
 use ort::session::builder::GraphOptimizationLevel;
 use ort::value::Tensor;
 use serde::Serialize;
+use std::str::FromStr;
 use tokenizers::Tokenizer;
 
 use crate::song::models::{self, ModelSpec};
@@ -28,8 +30,8 @@ pub struct Pair {
     pub start_token: i64,
     pub eos_token: i64,
     pub pad_token: i64,
-    /// Encoder, decoder, tokenizer.
-    pub files: [ModelSpec; 3],
+    /// Encoder, decoder, tokenizer, vocabulary.
+    pub files: [ModelSpec; 4],
 }
 
 /// A language lyrics can be translated to, for the settings list.
@@ -90,12 +92,29 @@ pub fn ensure(dir: &Path, code: &str, mut progress: impl FnMut(u64, u64)) -> Res
     Ok(())
 }
 
+/// A model's tokenizer. The ONNX exports write a text normaliser with an
+/// empty table as `"precompiled_charsmap": null`, which means no
+/// normalising but doesn't load as is.
+fn read_tokenizer(path: &Path) -> Result<Tokenizer> {
+    let mut json: serde_json::Value = serde_json::from_slice(&std::fs::read(path)?)?;
+    let n = &json["normalizer"];
+    if n["type"] == "Precompiled" && n["precompiled_charsmap"].is_null() {
+        json["normalizer"] = serde_json::Value::Null;
+    }
+    Tokenizer::from_str(&json.to_string()).map_err(|e| anyhow::anyhow!("{e}"))
+}
+
 /// One loaded model.
 pub struct Translator {
     pair: &'static Pair,
     encoder: Session,
     decoder: Session,
     tokenizer: Tokenizer,
+    /// Word pieces to the model's numbers, and back. The tokenizer only
+    /// splits text: its own numbers aren't the model's.
+    ids: HashMap<String, i64>,
+    pieces: HashMap<i64, String>,
+    unk: i64,
 }
 
 impl Translator {
@@ -114,17 +133,20 @@ impl Translator {
                 .commit_from_file(p)
                 .with_context(|| format!("loading {}", p.display()))
         };
-        let tokenizer = Tokenizer::from_file(path(2)?).map_err(|e| anyhow::anyhow!("{e}"))?;
-        Ok(Self { pair, encoder: session(&path(0)?)?, decoder: session(&path(1)?)?, tokenizer })
+        let tokenizer = read_tokenizer(&path(2)?)?;
+        let ids: HashMap<String, i64> = serde_json::from_slice(&std::fs::read(path(3)?)?)?;
+        let pieces = ids.iter().map(|(p, &i)| (i, p.clone())).collect();
+        let unk = *ids.get("<unk>").context("vocabulary has no <unk>")?;
+        Ok(Self { pair, encoder: session(&path(0)?)?, decoder: session(&path(1)?)?, tokenizer, ids, pieces, unk })
     }
 
     /// Translate one line (greedy: the likeliest word each step).
     pub fn line(&mut self, text: &str) -> Result<String> {
         let enc = self.tokenizer.encode(text, true).map_err(|e| anyhow::anyhow!("{e}"))?;
-        let mut ids: Vec<i64> = enc.get_ids().iter().map(|&i| i as i64).collect();
+        let mut ids: Vec<i64> = enc.get_tokens().iter().map(|t| *self.ids.get(t).unwrap_or(&self.unk)).collect();
         if !self.pair.tag.is_empty() {
-            let tag = self.tokenizer.token_to_id(self.pair.tag).with_context(|| format!("no {} token", self.pair.tag))?;
-            ids.insert(0, tag as i64);
+            let tag = *self.ids.get(self.pair.tag).with_context(|| format!("no {} token", self.pair.tag))?;
+            ids.insert(0, tag);
         }
         let n = ids.len();
         let mask = vec![1i64; n];
@@ -165,9 +187,13 @@ impl Translator {
             }
             said.push(next);
         }
-        let ids: Vec<u32> = said[1..].iter().map(|&i| i as u32).collect();
-        let text = self.tokenizer.decode(&ids, true).map_err(|e| anyhow::anyhow!("{e}"))?;
-        Ok(text.trim().to_string())
+        let text: String = said[1..]
+            .iter()
+            .filter(|&&i| i != self.unk)
+            .filter_map(|i| self.pieces.get(i))
+            .map(|p| p.as_str())
+            .collect();
+        Ok(text.replace('\u{2581}', " ").split_whitespace().collect::<Vec<_>>().join(" "))
     }
 }
 
@@ -233,12 +259,19 @@ pub fn translate(
     let mut done = 0.0;
     for pair in steps {
         let mut t = Translator::load(dir, pair)?;
+        // Choruses come back: each line once.
+        let mut seen: HashMap<String, String> = HashMap::new();
         for line in &mut text {
             if stop() {
                 bail!(crate::song::stems::Cancelled);
             }
             if !line.trim().is_empty() {
-                *line = t.line(line)?;
+                let out = match seen.get(line.as_str()) {
+                    Some(o) => o.clone(),
+                    None => t.line(line)?,
+                };
+                seen.insert(line.clone(), out.clone());
+                *line = out;
             }
             done += 1.0;
             progress(done / total);

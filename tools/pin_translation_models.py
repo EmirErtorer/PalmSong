@@ -33,7 +33,7 @@ TARGETS = [
 # Songs in other languages go to English first with this one.
 TO_ENGLISH = ("mul", "Any language", "", "Xenova/opus-mt-mul-en", "")
 
-FILES = ["onnx/encoder_model_quantized.onnx", "onnx/decoder_model_quantized.onnx", "tokenizer.json"]
+FILES = ["onnx/encoder_model_quantized.onnx", "onnx/decoder_model_quantized.onnx", "tokenizer.json", "vocab.json"]
 
 
 def get(url):

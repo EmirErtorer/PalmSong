@@ -21,6 +21,7 @@ pub const TO_ENGLISH: Pair = Pair {
             f("opus-mt-mul-en-encoder_model_quantized.onnx", "https://huggingface.co/Xenova/opus-mt-mul-en/resolve/72a05e47cee89c718a9db4dc70d02fef3bc39de8/onnx/encoder_model_quantized.onnx", 52475294, "5ce609a524375dbdd9c66b62b82b41abc667799022667ce424f20c245bd56925"),
             f("opus-mt-mul-en-decoder_model_quantized.onnx", "https://huggingface.co/Xenova/opus-mt-mul-en/resolve/72a05e47cee89c718a9db4dc70d02fef3bc39de8/onnx/decoder_model_quantized.onnx", 59414338, "8ac053f1ef3db2dd9013fe66bfc9e30c0a762457ec11610f1e6b0a5cab9ac8d7"),
             f("opus-mt-mul-en-tokenizer.json", "https://huggingface.co/Xenova/opus-mt-mul-en/resolve/72a05e47cee89c718a9db4dc70d02fef3bc39de8/tokenizer.json", 6089424, "7ae61d18c438de0cf069a5cd25edc0d9d899353d710bf0e774819f97201049b9"),
+            f("opus-mt-mul-en-vocab.json", "https://huggingface.co/Xenova/opus-mt-mul-en/resolve/72a05e47cee89c718a9db4dc70d02fef3bc39de8/vocab.json", 1552293, "b1a8216e6f605e72eff0ebfbfc4956e3a906f965c18943843650595e7639bafb"),
         ],
     };
 
@@ -37,6 +38,7 @@ pub const TARGETS: [Pair; 21] = [
             f("opus-mt-en-es-encoder_model_quantized.onnx", "https://huggingface.co/Xenova/opus-mt-en-es/resolve/4b002a4c7edd54a7ced58877258b87f7efd3f892/onnx/encoder_model_quantized.onnx", 52899742, "03434edd1147e6c49e22066e9dc5888235e99cc35a6711d1c4ea5b06455d5da9"),
             f("opus-mt-en-es-decoder_model_quantized.onnx", "https://huggingface.co/Xenova/opus-mt-en-es/resolve/4b002a4c7edd54a7ced58877258b87f7efd3f892/onnx/decoder_model_quantized.onnx", 59842102, "2b45074cc819f1d901e40510d7bc0781d99327d16c7eca04518c4ee0c3d6ba10"),
             f("opus-mt-en-es-tokenizer.json", "https://huggingface.co/Xenova/opus-mt-en-es/resolve/4b002a4c7edd54a7ced58877258b87f7efd3f892/tokenizer.json", 6262682, "285eb29e7155ee48851a77960797813f86a125f70d2c1a124f613f1fbd2b19c3"),
+            f("opus-mt-en-es-vocab.json", "https://huggingface.co/Xenova/opus-mt-en-es/resolve/4b002a4c7edd54a7ced58877258b87f7efd3f892/vocab.json", 1720044, "b074b4cca0036ade5a39ea97faabd534e1015482c480fc2cb02c6481983eb163"),
         ],
     },
     Pair {
@@ -51,6 +53,7 @@ pub const TARGETS: [Pair; 21] = [
             f("opus-mt-en-fr-encoder_model_quantized.onnx", "https://huggingface.co/Xenova/opus-mt-en-fr/resolve/28726206f80896b90035bd99cccd5cc1e151f916/onnx/encoder_model_quantized.onnx", 50090398, "0a81bdba62f53223740a8c6c6f58e716eba8ea1f92dfa569caf27ed5e3b6a0f7"),
             f("opus-mt-en-fr-decoder_model_quantized.onnx", "https://huggingface.co/Xenova/opus-mt-en-fr/resolve/28726206f80896b90035bd99cccd5cc1e151f916/onnx/decoder_model_quantized.onnx", 57010810, "bdacc5f38e4d2b805a2fc9f38cf43844cdea56666e735137dbacf2a54a785257"),
             f("opus-mt-en-fr-tokenizer.json", "https://huggingface.co/Xenova/opus-mt-en-fr/resolve/28726206f80896b90035bd99cccd5cc1e151f916/tokenizer.json", 5637839, "8391785c1a2139e7af4678571ccd8dc654ecbb72e4be186940f65d7c604f0246"),
+            f("opus-mt-en-fr-vocab.json", "https://huggingface.co/Xenova/opus-mt-en-fr/resolve/28726206f80896b90035bd99cccd5cc1e151f916/vocab.json", 1458196, "f2ba9c69ae20f96b8bd821239a9152be422394f980350b77907cffc183db5f2d"),
         ],
     },
     Pair {
@@ -65,6 +68,7 @@ pub const TARGETS: [Pair; 21] = [
             f("opus-mt-en-de-encoder_model_quantized.onnx", "https://huggingface.co/Xenova/opus-mt-en-de/resolve/1ca130c44c4c5441ef16d48aae521a424ab644f7/onnx/encoder_model_quantized.onnx", 49366942, "15834b45fabd2dfb8c6c029b3ca3e7289aeefd90ece798ce42bcf548d1bd3b8d"),
             f("opus-mt-en-de-decoder_model_quantized.onnx", "https://huggingface.co/Xenova/opus-mt-en-de/resolve/1ca130c44c4c5441ef16d48aae521a424ab644f7/onnx/decoder_model_quantized.onnx", 56281702, "75ef79aa9bde9e3dce9ca584c29507be5f464973f6c600c89ff419bc8de29ebc"),
             f("opus-mt-en-de-tokenizer.json", "https://huggingface.co/Xenova/opus-mt-en-de/resolve/1ca130c44c4c5441ef16d48aae521a424ab644f7/tokenizer.json", 5498450, "8e0fcf45621ea87fa680c7f9969c37a7f819c1f4c7658a2e6e0879b866a14b17"),
+            f("opus-mt-en-de-vocab.json", "https://huggingface.co/Xenova/opus-mt-en-de/resolve/1ca130c44c4c5441ef16d48aae521a424ab644f7/vocab.json", 1389436, "d5acea957b265a78554999144459c5e391e0df525864edc8287bc090290baa44"),
         ],
     },
     Pair {
@@ -79,6 +83,7 @@ pub const TARGETS: [Pair; 21] = [
             f("opus-mt-en-it-encoder_model_quantized.onnx", "https://huggingface.co/Xenova/opus-mt-en-it/resolve/075406e3c8c2c30634d4a1bd8f00c21d9e162011/onnx/encoder_model_quantized.onnx", 60597150, "b51c5110c7ba356ef01ee400d427afe162e657de1d7a2e9a40deedd811b49e6f"),
             f("opus-mt-en-it-decoder_model_quantized.onnx", "https://huggingface.co/Xenova/opus-mt-en-it/resolve/075406e3c8c2c30634d4a1bd8f00c21d9e162011/onnx/decoder_model_quantized.onnx", 67599646, "d5c77fd7f60eebdf81d3f6f6fecd8e6804529cbcbecc2bb742fd60f225e2cf3e"),
             f("opus-mt-en-it-tokenizer.json", "https://huggingface.co/Xenova/opus-mt-en-it/resolve/075406e3c8c2c30634d4a1bd8f00c21d9e162011/tokenizer.json", 7904597, "fb93411d5198eb85753bbd68e9ac24ccb42071003214851b2f37c81f2ea50416"),
+            f("opus-mt-en-it-vocab.json", "https://huggingface.co/Xenova/opus-mt-en-it/resolve/075406e3c8c2c30634d4a1bd8f00c21d9e162011/vocab.json", 2511647, "40c98ffc0013f2f09ed9127418131738ad9c2de4d8f7f52d52532332bb2bf78c"),
         ],
     },
     Pair {
@@ -93,6 +98,7 @@ pub const TARGETS: [Pair; 21] = [
             f("opus-mt-en-ROMANCE-encoder_model_quantized.onnx", "https://huggingface.co/Xenova/opus-mt-en-ROMANCE/resolve/9d2ba69ac80c8e8453c3d9a1e2323a0e7b8ca3cd/onnx/encoder_model_quantized.onnx", 52899742, "b4ddfd9338ba3d7c6b9c2d1410ed94fb7e06741226918cef6148031101bbd019"),
             f("opus-mt-en-ROMANCE-decoder_model_quantized.onnx", "https://huggingface.co/Xenova/opus-mt-en-ROMANCE/resolve/9d2ba69ac80c8e8453c3d9a1e2323a0e7b8ca3cd/onnx/decoder_model_quantized.onnx", 59842102, "ec98bfea479f392987bc0eb5696dbf9b042556144c9da249688b54b462a068bc"),
             f("opus-mt-en-ROMANCE-tokenizer.json", "https://huggingface.co/Xenova/opus-mt-en-ROMANCE/resolve/9d2ba69ac80c8e8453c3d9a1e2323a0e7b8ca3cd/tokenizer.json", 6117691, "31cabbd7e3857f21bcde266b0e84585ef3282133acce42d3765e8f31cb5f4040"),
+            f("opus-mt-en-ROMANCE-vocab.json", "https://huggingface.co/Xenova/opus-mt-en-ROMANCE/resolve/9d2ba69ac80c8e8453c3d9a1e2323a0e7b8ca3cd/vocab.json", 1587364, "d9c3b6b01d3a9c9403befa60fd17e4a50dc4929698e3d6b9c2e7f066a9d1f041"),
         ],
     },
     Pair {
@@ -107,6 +113,7 @@ pub const TARGETS: [Pair; 21] = [
             f("opus-mt-tc-big-en-tr-encoder_model_quantized.onnx", "https://huggingface.co/onnx-community/opus-mt-tc-big-en-tr/resolve/ce128ea834a090aca240e4e113e7756e06cc78e0/onnx/encoder_model_quantized.onnx", 135730164, "58bfc076347346049a52a8d53b1f6e4664af74e9737aded374d7d1f78805f46e"),
             f("opus-mt-tc-big-en-tr-decoder_model_quantized.onnx", "https://huggingface.co/onnx-community/opus-mt-tc-big-en-tr/resolve/ce128ea834a090aca240e4e113e7756e06cc78e0/onnx/decoder_model_quantized.onnx", 395310868, "44264bac42bc67e6ef5a9f37b9ef364e1b93277026399ca6d90eb5752ee5164b"),
             f("opus-mt-tc-big-en-tr-tokenizer.json", "https://huggingface.co/onnx-community/opus-mt-tc-big-en-tr/resolve/ce128ea834a090aca240e4e113e7756e06cc78e0/tokenizer.json", 5606923, "32061d3dd6183010d1317ecdbfce02d747560703cc1fc6a2b2263af79ae9e7df"),
+            f("opus-mt-tc-big-en-tr-vocab.json", "https://huggingface.co/onnx-community/opus-mt-tc-big-en-tr/resolve/ce128ea834a090aca240e4e113e7756e06cc78e0/vocab.json", 1501287, "01ef522455d2bf22b0716416ee34688cc2b3f5fa257f742665d21b6acc450ac1"),
         ],
     },
     Pair {
@@ -121,6 +128,7 @@ pub const TARGETS: [Pair; 21] = [
             f("opus-mt-en-nl-encoder_model_quantized.onnx", "https://huggingface.co/Xenova/opus-mt-en-nl/resolve/c3a0541231a7329b4492809fc2bd7ab7d2ceb0bc/onnx/encoder_model_quantized.onnx", 53937565, "0febb990f8ca8ed9fd3e0017dfcb55ec5293999f20ead81d2bb4370e9e3120ff"),
             f("opus-mt-en-nl-decoder_model_quantized.onnx", "https://huggingface.co/Xenova/opus-mt-en-nl/resolve/c3a0541231a7329b4492809fc2bd7ab7d2ceb0bc/onnx/decoder_model_quantized.onnx", 60888033, "e9d1474106c1bdf8aaf236eb7ace8a29edf6fee655c583132f521e5b63ccbf97"),
             f("opus-mt-en-nl-tokenizer.json", "https://huggingface.co/Xenova/opus-mt-en-nl/resolve/c3a0541231a7329b4492809fc2bd7ab7d2ceb0bc/tokenizer.json", 6433167, "c6b55d9ac70b2a566f0307c6f80d3136fb839ed8e70bb16186324747df58668b"),
+            f("opus-mt-en-nl-vocab.json", "https://huggingface.co/Xenova/opus-mt-en-nl/resolve/c3a0541231a7329b4492809fc2bd7ab7d2ceb0bc/vocab.json", 1794274, "b1fba91c620564d90848c5f77b03f13d17949790f8e7c7741e4a8ea13b8b0d91"),
         ],
     },
     Pair {
@@ -135,6 +143,7 @@ pub const TARGETS: [Pair; 21] = [
             f("opus-mt-en-ru-encoder_model_quantized.onnx", "https://huggingface.co/Xenova/opus-mt-en-ru/resolve/e050376e960175e8ddc5cff85025dc8436cddd68/onnx/encoder_model_quantized.onnx", 51628446, "97f28d8295d231b7da721ded06fa8c034787df2122cd8f85b904abdc4d15bd53"),
             f("opus-mt-en-ru-decoder_model_quantized.onnx", "https://huggingface.co/Xenova/opus-mt-en-ru/resolve/e050376e960175e8ddc5cff85025dc8436cddd68/onnx/decoder_model_quantized.onnx", 58560874, "7e4e602c31130176b086cd4bf31d6d08d44a6a367617e910870e0ea3e5408574"),
             f("opus-mt-en-ru-tokenizer.json", "https://huggingface.co/Xenova/opus-mt-en-ru/resolve/e050376e960175e8ddc5cff85025dc8436cddd68/tokenizer.json", 7205388, "981cd3d9fef6bb4dda8082afda716b65deb6717cb3ef35ac0b57002c09dec2bb"),
+            f("opus-mt-en-ru-vocab.json", "https://huggingface.co/Xenova/opus-mt-en-ru/resolve/e050376e960175e8ddc5cff85025dc8436cddd68/vocab.json", 2726796, "5cf0d95d930d8d3e783c9e2f46a72f08b43a18060dab4ddefbcb66a733efedcb"),
         ],
     },
     Pair {
@@ -149,6 +158,7 @@ pub const TARGETS: [Pair; 21] = [
             f("opus-mt-en-uk-encoder_model_quantized.onnx", "https://huggingface.co/Xenova/opus-mt-en-uk/resolve/e6ca587292984b343fd829b6430ed55858496525/onnx/encoder_model_quantized.onnx", 51151774, "234c3738c258b3b7c913452a4ab6203b1a24f459355af8ef563dd4d94792d087"),
             f("opus-mt-en-uk-decoder_model_quantized.onnx", "https://huggingface.co/Xenova/opus-mt-en-uk/resolve/e6ca587292984b343fd829b6430ed55858496525/onnx/decoder_model_quantized.onnx", 58080478, "60881867e00ee1c5ef5fb79cde3a52e5d76437199731cd6896b1cd948bb3ea29"),
             f("opus-mt-en-uk-tokenizer.json", "https://huggingface.co/Xenova/opus-mt-en-uk/resolve/e6ca587292984b343fd829b6430ed55858496525/tokenizer.json", 6922026, "48957126b17d9c51d0331a64da2761a83f359d5b1365d629bb1599ae64269530"),
+            f("opus-mt-en-uk-vocab.json", "https://huggingface.co/Xenova/opus-mt-en-uk/resolve/e6ca587292984b343fd829b6430ed55858496525/vocab.json", 2490886, "e8b45188b1db6a4e0f960813e1bd493948ab0bc4d57b069ea03e77a78b7567d4"),
         ],
     },
     Pair {
@@ -163,6 +173,7 @@ pub const TARGETS: [Pair; 21] = [
             f("opus-mt-en-sv-encoder_model_quantized.onnx", "https://huggingface.co/Xenova/opus-mt-en-sv/resolve/33d522d806c041cdebecd549c558d22a2b9b4ea4/onnx/encoder_model_quantized.onnx", 48513438, "2477c172f2001ee486f2d21e452c4d74838af973dfb58d00cf53632c2e3f3dba"),
             f("opus-mt-en-sv-decoder_model_quantized.onnx", "https://huggingface.co/Xenova/opus-mt-en-sv/resolve/33d522d806c041cdebecd549c558d22a2b9b4ea4/onnx/decoder_model_quantized.onnx", 55421530, "953946225fb335da55b2d0568ae55cc30bacaf598920055c3cacf199e785cb6c"),
             f("opus-mt-en-sv-tokenizer.json", "https://huggingface.co/Xenova/opus-mt-en-sv/resolve/33d522d806c041cdebecd549c558d22a2b9b4ea4/tokenizer.json", 5450794, "63498964420ffe2b50435706b4bf7873ea7083103a82dff908b21a6d50a6ebf0"),
+            f("opus-mt-en-sv-vocab.json", "https://huggingface.co/Xenova/opus-mt-en-sv/resolve/33d522d806c041cdebecd549c558d22a2b9b4ea4/vocab.json", 1404356, "460d831ec477916c208f144b0d2368385d78626b946dca077a3e86ae33f0f644"),
         ],
     },
     Pair {
@@ -177,6 +188,7 @@ pub const TARGETS: [Pair; 21] = [
             f("opus-mt-en-da-encoder_model_quantized.onnx", "https://huggingface.co/Xenova/opus-mt-en-da/resolve/33862dc071a5cc43e821e60742553c501c587e77/onnx/encoder_model_quantized.onnx", 49791390, "0b607addd3d4eb4ab6560cbcdac6f0018bf90b52eee2069412ba9f4a2e00f2f6"),
             f("opus-mt-en-da-decoder_model_quantized.onnx", "https://huggingface.co/Xenova/opus-mt-en-da/resolve/33862dc071a5cc43e821e60742553c501c587e77/onnx/decoder_model_quantized.onnx", 56709466, "1a6f5af760f33efd9038bcb805165bf18945cc5eaa547cc69f80d94e627ff282"),
             f("opus-mt-en-da-tokenizer.json", "https://huggingface.co/Xenova/opus-mt-en-da/resolve/33862dc071a5cc43e821e60742553c501c587e77/tokenizer.json", 5685484, "3976d53decc408b6b6dfc41a1e9378eda3a5965045b82bfcf30a6df75003a41a"),
+            f("opus-mt-en-da-vocab.json", "https://huggingface.co/Xenova/opus-mt-en-da/resolve/33862dc071a5cc43e821e60742553c501c587e77/vocab.json", 1499868, "c329aacdc29f1f83df0a4d32ded5858405cccb3ff45558fb2dd0f07d04ad558b"),
         ],
     },
     Pair {
@@ -191,6 +203,7 @@ pub const TARGETS: [Pair; 21] = [
             f("opus-mt-en-fi-encoder_model_quantized.onnx", "https://huggingface.co/Xenova/opus-mt-en-fi/resolve/4e5799273dbd7cce94c1e99cc9d3acb9f191b8eb/onnx/encoder_model_quantized.onnx", 52899742, "874d962be7b3d5dadae3e98a156b2df0344febaa17809f6f0411ce23a59ff4c3"),
             f("opus-mt-en-fi-decoder_model_quantized.onnx", "https://huggingface.co/Xenova/opus-mt-en-fi/resolve/4e5799273dbd7cce94c1e99cc9d3acb9f191b8eb/onnx/decoder_model_quantized.onnx", 59842102, "4c8c3a0502f385dce8dd2a6b4546aaa69423c7097b5f0b0c77c3f097ce68ddde"),
             f("opus-mt-en-fi-tokenizer.json", "https://huggingface.co/Xenova/opus-mt-en-fi/resolve/4e5799273dbd7cce94c1e99cc9d3acb9f191b8eb/tokenizer.json", 6315513, "de8ac950e41165f4592c7ee3b2f5a42e34d948090b806f5d74b9a8e0e5822bf6"),
+            f("opus-mt-en-fi-vocab.json", "https://huggingface.co/Xenova/opus-mt-en-fi/resolve/4e5799273dbd7cce94c1e99cc9d3acb9f191b8eb/vocab.json", 1722260, "5b96eb2965f1f9e0d52408bf83bfa113b3ae32cefd1f6d4f8529966db5938ad1"),
         ],
     },
     Pair {
@@ -205,6 +218,7 @@ pub const TARGETS: [Pair; 21] = [
             f("opus-mt-en-cs-encoder_model_quantized.onnx", "https://huggingface.co/Xenova/opus-mt-en-cs/resolve/ed163ca109a93297e2f055eb3397bd33230141ad/onnx/encoder_model_quantized.onnx", 51623838, "5ca546c92abb310fc14e5dcfc421252a83b1595ca91d117cac9afda7ab7d7c38"),
             f("opus-mt-en-cs-decoder_model_quantized.onnx", "https://huggingface.co/Xenova/opus-mt-en-cs/resolve/ed163ca109a93297e2f055eb3397bd33230141ad/onnx/decoder_model_quantized.onnx", 58556230, "d6b2a757e26d10cc8f1a290174ab6655c623eeb11bdf71bdf44429f30a1cc164"),
             f("opus-mt-en-cs-tokenizer.json", "https://huggingface.co/Xenova/opus-mt-en-cs/resolve/ed163ca109a93297e2f055eb3397bd33230141ad/tokenizer.json", 6142807, "9bf5510af67da10124ffbcc6b37216a763d1ca98f3bb59a45eebc0a60ee98c28"),
+            f("opus-mt-en-cs-vocab.json", "https://huggingface.co/Xenova/opus-mt-en-cs/resolve/ed163ca109a93297e2f055eb3397bd33230141ad/vocab.json", 1721470, "47ef94974271468a6d5dfddd40db2c5251ff5bfccb8b9fe4eee17ed28ed3e663"),
         ],
     },
     Pair {
@@ -219,6 +233,7 @@ pub const TARGETS: [Pair; 21] = [
             f("opus-mt-en-hu-encoder_model_quantized.onnx", "https://huggingface.co/Xenova/opus-mt-en-hu/resolve/1b7df958c1bd8f094eff1ce76d536468923ed7e3/onnx/encoder_model_quantized.onnx", 51630494, "f78d4af0a91fc534b0d0267e85fc7164d326a7b8fb18f46472e2f70d443230af"),
             f("opus-mt-en-hu-decoder_model_quantized.onnx", "https://huggingface.co/Xenova/opus-mt-en-hu/resolve/1b7df958c1bd8f094eff1ce76d536468923ed7e3/onnx/decoder_model_quantized.onnx", 58562938, "e3ca003d6491c71a1b4d3682d642723e23debb5611e4ab194156e9fd05e8a7c0"),
             f("opus-mt-en-hu-tokenizer.json", "https://huggingface.co/Xenova/opus-mt-en-hu/resolve/1b7df958c1bd8f094eff1ce76d536468923ed7e3/tokenizer.json", 6133233, "05467c7d69c3755d66e02b34d58d9643d0b2e7c28d3e761ba6036d7c855326c5"),
+            f("opus-mt-en-hu-vocab.json", "https://huggingface.co/Xenova/opus-mt-en-hu/resolve/1b7df958c1bd8f094eff1ce76d536468923ed7e3/vocab.json", 1690844, "a298c9bcefb63d18f091ef18d674a6b78a424b910aa6c0df1698dfbb3fb79252"),
         ],
     },
     Pair {
@@ -233,6 +248,7 @@ pub const TARGETS: [Pair; 21] = [
             f("opus-mt-en-ro-encoder_model_quantized.onnx", "https://huggingface.co/Xenova/opus-mt-en-ro/resolve/3d816891778276930df2a45cbfb70689b3fe8981/onnx/encoder_model_quantized.onnx", 50105246, "843d42689aeba847c71e88863d9d6fbba43cac21d115f375e90afc9922ceadc6"),
             f("opus-mt-en-ro-decoder_model_quantized.onnx", "https://huggingface.co/Xenova/opus-mt-en-ro/resolve/3d816891778276930df2a45cbfb70689b3fe8981/onnx/decoder_model_quantized.onnx", 57025774, "750ae52709f955bc95aec9cf7a4ea3d9e5525fc164e58b36a3a6424bfafd921f"),
             f("opus-mt-en-ro-tokenizer.json", "https://huggingface.co/Xenova/opus-mt-en-ro/resolve/3d816891778276930df2a45cbfb70689b3fe8981/tokenizer.json", 5743335, "40f4a1c571c5870c5c0499a18ca4e4f8b40bb949e1107c89d61fbb5198e21143"),
+            f("opus-mt-en-ro-vocab.json", "https://huggingface.co/Xenova/opus-mt-en-ro/resolve/3d816891778276930df2a45cbfb70689b3fe8981/vocab.json", 1511210, "f24171dbbd2c2564271dbe811971ee3482bc6431a74817811dbb4783bb67e331"),
         ],
     },
     Pair {
@@ -247,6 +263,7 @@ pub const TARGETS: [Pair; 21] = [
             f("opus-mt-en-id-encoder_model_quantized.onnx", "https://huggingface.co/Xenova/opus-mt-en-id/resolve/b3b41f654c2fb3286d007dee1da7b0f47fd27d82/onnx/encoder_model_quantized.onnx", 47674781, "9bfc9cf0f400f86ec11da24b2f56380fcfabab17fb2dbcf7bb4c1754b7076e24"),
             f("opus-mt-en-id-decoder_model_quantized.onnx", "https://huggingface.co/Xenova/opus-mt-en-id/resolve/b3b41f654c2fb3286d007dee1da7b0f47fd27d82/onnx/decoder_model_quantized.onnx", 54576321, "d46dea5d13bec5ed7552baa5c0917e0d3dfa32e14fb7f09eae534c50d0cfb42f"),
             f("opus-mt-en-id-tokenizer.json", "https://huggingface.co/Xenova/opus-mt-en-id/resolve/b3b41f654c2fb3286d007dee1da7b0f47fd27d82/tokenizer.json", 5291338, "a14ba2391d9a1a4be8d6515590d1dcdf548a7701caf2eb431070784f23e06861"),
+            f("opus-mt-en-id-vocab.json", "https://huggingface.co/Xenova/opus-mt-en-id/resolve/b3b41f654c2fb3286d007dee1da7b0f47fd27d82/vocab.json", 1366984, "cda834905a5d478c54a73abc98cc9155dc58217baa130cdf165411265b760d6b"),
         ],
     },
     Pair {
@@ -261,6 +278,7 @@ pub const TARGETS: [Pair; 21] = [
             f("opus-mt-en-vi-encoder_model_quantized.onnx", "https://huggingface.co/Xenova/opus-mt-en-vi/resolve/30bcd461c0d7338ad106b36314d3eedc2d4e998c/onnx/encoder_model_quantized.onnx", 47105950, "dfcd7a32be3fdd21cbcf5d354520d626f1768fd6e205ca62a6a11a4641d31f36"),
             f("opus-mt-en-vi-decoder_model_quantized.onnx", "https://huggingface.co/Xenova/opus-mt-en-vi/resolve/30bcd461c0d7338ad106b36314d3eedc2d4e998c/onnx/decoder_model_quantized.onnx", 54003046, "cde3e02aaca72cfaf2267f6c31c4dcc1b323d769bf90c273f2a1c1d56198ddba"),
             f("opus-mt-en-vi-tokenizer.json", "https://huggingface.co/Xenova/opus-mt-en-vi/resolve/30bcd461c0d7338ad106b36314d3eedc2d4e998c/tokenizer.json", 5163544, "0e8bf67ccde0948009d8fe4254beb6e0df7df2950b627c9e53324a9857789a80"),
+            f("opus-mt-en-vi-vocab.json", "https://huggingface.co/Xenova/opus-mt-en-vi/resolve/30bcd461c0d7338ad106b36314d3eedc2d4e998c/vocab.json", 1299764, "bcc8bbafeb0b6b58fecf244f8da996da9aa45dbea7871164f9c8ce480507f9fe"),
         ],
     },
     Pair {
@@ -275,6 +293,7 @@ pub const TARGETS: [Pair; 21] = [
             f("opus-mt-en-ar-encoder_model_quantized.onnx", "https://huggingface.co/Xenova/opus-mt-en-ar/resolve/034a684356c19021a187cda4d7f823298b913921/onnx/encoder_model_quantized.onnx", 51773854, "53c354d87ced44b39085fe8a46a25f09ea4578d442dbce9663f3977228f8a04e"),
             f("opus-mt-en-ar-decoder_model_quantized.onnx", "https://huggingface.co/Xenova/opus-mt-en-ar/resolve/034a684356c19021a187cda4d7f823298b913921/onnx/decoder_model_quantized.onnx", 58707418, "94e6bdf90866151787d014b7b77be0adb0f036418ee04d235ec01238aa8426b9"),
             f("opus-mt-en-ar-tokenizer.json", "https://huggingface.co/Xenova/opus-mt-en-ar/resolve/034a684356c19021a187cda4d7f823298b913921/tokenizer.json", 6748848, "109bb62e1c598287f5960616c869e15be54785a3c2906903dafe044241d50b61"),
+            f("opus-mt-en-ar-vocab.json", "https://huggingface.co/Xenova/opus-mt-en-ar/resolve/034a684356c19021a187cda4d7f823298b913921/vocab.json", 2243581, "8b74af9e4c1ec122b8d06362db6c38795e10ca2b0156b2110cf08d4716744b76"),
         ],
     },
     Pair {
@@ -289,6 +308,7 @@ pub const TARGETS: [Pair; 21] = [
             f("opus-mt-en-hi-encoder_model_quantized.onnx", "https://huggingface.co/Xenova/opus-mt-en-hi/resolve/7aad72006a1588a9c3485ed6203aed99eebbc872/onnx/encoder_model_quantized.onnx", 51337630, "3045cd6eaf06db96cff853204d6f0ffeb0c5af238a4f5a87a19fcaa94f7493c4"),
             f("opus-mt-en-hi-decoder_model_quantized.onnx", "https://huggingface.co/Xenova/opus-mt-en-hi/resolve/7aad72006a1588a9c3485ed6203aed99eebbc872/onnx/decoder_model_quantized.onnx", 58267786, "f563f658721046b17aa3f3ec33d12efdb1497c962876ff7d7a5ca513f6b49f4e"),
             f("opus-mt-en-hi-tokenizer.json", "https://huggingface.co/Xenova/opus-mt-en-hi/resolve/7aad72006a1588a9c3485ed6203aed99eebbc872/tokenizer.json", 6679560, "f493d2d245a353cf9cb3d7f92ef60fd8d65f88efc91d73a1e22ee0f714a68928"),
+            f("opus-mt-en-hi-vocab.json", "https://huggingface.co/Xenova/opus-mt-en-hi/resolve/7aad72006a1588a9c3485ed6203aed99eebbc872/vocab.json", 2221738, "be02f5dfb85054d4f25089f6b347b69d32e98ed4c3d181ed0c789904eb1e3d3b"),
         ],
     },
     Pair {
@@ -303,6 +323,7 @@ pub const TARGETS: [Pair; 21] = [
             f("opus-mt-en-zh-encoder_model_quantized.onnx", "https://huggingface.co/Xenova/opus-mt-en-zh/resolve/046f55aec303cdee3e0318604406d4df20f1e8ea/onnx/encoder_model_quantized.onnx", 52899742, "d3b7912bf6a9bd27e4c074c2df91d4ff3d5b4bc5f7f6c8d7cc9c805c98fbafee"),
             f("opus-mt-en-zh-decoder_model_quantized.onnx", "https://huggingface.co/Xenova/opus-mt-en-zh/resolve/046f55aec303cdee3e0318604406d4df20f1e8ea/onnx/decoder_model_quantized.onnx", 59842102, "2c66a3981099b40edbb3a0d65e015d05964d42fecb9780f8422776eff5939112"),
             f("opus-mt-en-zh-tokenizer.json", "https://huggingface.co/Xenova/opus-mt-en-zh/resolve/046f55aec303cdee3e0318604406d4df20f1e8ea/tokenizer.json", 6380952, "d0c7da27056e8f42adce9e76d8e792e5daa64e15f5acd2e7aabf0121877dd4c1"),
+            f("opus-mt-en-zh-vocab.json", "https://huggingface.co/Xenova/opus-mt-en-zh/resolve/046f55aec303cdee3e0318604406d4df20f1e8ea/vocab.json", 1747795, "22c957348eed495ee925afc40a36da3e387c8a34a734c8486967c2dca271613e"),
         ],
     },
     Pair {
@@ -317,6 +338,7 @@ pub const TARGETS: [Pair; 21] = [
             f("opus-mt-en-af-encoder_model_quantized.onnx", "https://huggingface.co/Xenova/opus-mt-en-af/resolve/3d48312617d092d77cb5aef9f9e9636ad639dd8d/onnx/encoder_model_quantized.onnx", 49031070, "c29f3691405596f3dc2862ddfff435305e0be5ff5c2d027abdf41b0e1384fdd5"),
             f("opus-mt-en-af-decoder_model_quantized.onnx", "https://huggingface.co/Xenova/opus-mt-en-af/resolve/3d48312617d092d77cb5aef9f9e9636ad639dd8d/onnx/decoder_model_quantized.onnx", 55943206, "82613afb12c2a00c59350c4d9ca4c05b33b31a2e3fd695197615386fd1163efb"),
             f("opus-mt-en-af-tokenizer.json", "https://huggingface.co/Xenova/opus-mt-en-af/resolve/3d48312617d092d77cb5aef9f9e9636ad639dd8d/tokenizer.json", 5569368, "34e4c728976e483489b9552ffc2b2a3b4663da17f7e1e853f89aca631e66e05f"),
+            f("opus-mt-en-af-vocab.json", "https://huggingface.co/Xenova/opus-mt-en-af/resolve/3d48312617d092d77cb5aef9f9e9636ad639dd8d/vocab.json", 1435344, "775116db1e1b3b684a4e40986e8bdbe77708d43c82a111f5aa8791c86fcafbbf"),
         ],
     },
 ];

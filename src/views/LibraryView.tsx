@@ -1,6 +1,6 @@
 // The library: every song you've added, and your playlists. Click a song to
 // play it; the list you see (search included) becomes what plays next.
-import { useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api, fmtTime, formatBadge } from "../lib/api";
 import { playAll, playTrack, songPlaying, toast, useStore } from "../lib/store";
 import type { Track } from "../lib/types";
@@ -31,6 +31,38 @@ function sorted(list: Row[], key: SortKey): Row[] {
 // The open list stays open when you come back to the library.
 let lastList: string | null = null;
 
+/** Height of a song row (fixed, so only the rows on screen are drawn). */
+const ROW_H = 48;
+
+/** The rows of a long list that are on screen, plus some either side:
+ * [first, end). Follows the nearest scrolling parent. */
+function useVisibleRows(body: React.RefObject<HTMLDivElement | null>, count: number): [number, number] {
+  const [win, setWin] = useState<[number, number]>([0, Math.min(count, 60)]);
+  useLayoutEffect(() => {
+    const el = body.current;
+    if (!el) return;
+    let scroller: HTMLElement | null = el.parentElement;
+    while (scroller && !/(auto|scroll)/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement;
+    const target: HTMLElement | Window = scroller ?? window;
+    const update = () => {
+      const r = el.getBoundingClientRect();
+      const view = scroller ? scroller.getBoundingClientRect() : { top: 0, height: window.innerHeight };
+      const from = view.top - r.top;
+      const first = Math.max(0, Math.floor(from / ROW_H) - 12);
+      const end = Math.min(count, Math.ceil((from + view.height) / ROW_H) + 12);
+      setWin((w) => (w[0] === first && w[1] === end ? w : [first, Math.max(first, end)]));
+    };
+    update();
+    target.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      target.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, [body, count]);
+  return win;
+}
+
 export function LibraryView() {
   const library = useStore((s) => s.library);
   const playlists = useStore((s) => s.playlists);
@@ -59,6 +91,8 @@ export function LibraryView() {
   const playing = songPlaying(player);
   const upNext = queueIndex != null ? queue.slice(queueIndex + 1) : queue;
   const now = queueIndex != null ? queue[queueIndex] : undefined;
+  const body = useRef<HTMLDivElement>(null);
+  const win = useVisibleRows(body, rows.length);
 
   const head = (key: SortKey, label: string, right = false) => (
     <button className={`lib-sort ${sort === key ? "on" : ""}`} style={right ? { justifyContent: "flex-end" } : undefined} onClick={() => setSort(sort === key ? "added" : key)} title={`Sort by ${label.toLowerCase()}`}>
@@ -127,7 +161,8 @@ export function LibraryView() {
               <span title="Ready for Song mode without a wait">Song mode</span>
               {head("time", "Time", true)}
             </div>
-            {rows.map(({ t, i }) => {
+            <div ref={body} style={{ paddingTop: win[0] * ROW_H, paddingBottom: Math.max(0, rows.length - win[1]) * ROW_H }}>
+            {rows.slice(win[0], win[1]).map(({ t, i }) => {
               const p = progress[t.path];
               const current = t.id === currentId;
               const dragProps = canDrag
@@ -226,6 +261,7 @@ export function LibraryView() {
                 </div>
               );
             })}
+            </div>
             {q && list.length === 0 && <div className="faint" style={{ padding: 16 }}>Nothing matches “{q}”.</div>}
           </div>
         )}

@@ -319,6 +319,9 @@ fn library_add(app: AppHandle, st: State<'_, AppState>, paths: Vec<String>, play
     let paths: Vec<PathBuf> = paths.into_iter().map(PathBuf::from).collect();
     std::thread::spawn(move || {
         let mut started = !play;
+        // The whole list goes to the window at most once a second: a big
+        // folder would otherwise resend thousands of songs every few files.
+        let mut sent = std::time::Instant::now();
         let added = library::scan_into(&lib, paths, |done, total, batch| {
             let _ = app.emit(
                 "scan-progress",
@@ -328,7 +331,10 @@ fn library_add(app: AppHandle, st: State<'_, AppState>, paths: Vec<String>, play
                     finished: done >= total,
                 },
             );
-            let _ = app.emit("library", lib.lock().tracks.clone());
+            if sent.elapsed() >= std::time::Duration::from_secs(1) {
+                sent = std::time::Instant::now();
+                let _ = app.emit("library", lib.lock().tracks.clone());
+            }
             if !started && let Some(first) = batch.iter().find(|t| t.error.is_none()) {
                 started = true;
                 app.state::<AppState>().hush();

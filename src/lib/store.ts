@@ -239,7 +239,7 @@ export async function connect() {
   await on.translation((translationDl) => setState({ translationDl }));
   await on.library((library) => {
     setState({ library });
-    loadPrepared();
+    loadPreparedSoon();
   });
   await on.queue(([queue, queueIndex]) => setState({ queue, queueIndex }));
   await on.settings((settings) => {
@@ -312,6 +312,16 @@ export async function connect() {
         break;
     }
   });
+}
+
+let preparedTimer: ReturnType<typeof setTimeout> | null = null;
+/** loadPrepared, once things settle (library updates come in bursts). */
+function loadPreparedSoon() {
+  if (preparedTimer) clearTimeout(preparedTimer);
+  preparedTimer = setTimeout(() => {
+    preparedTimer = null;
+    loadPrepared();
+  }, 400);
 }
 
 async function loadPrepared() {

@@ -888,6 +888,12 @@ h3 {
   flex-direction: column;
 }
 
+/* Fixed height: the list only draws the rows on screen (ROW_H). */
+.lib-list .lib-row:not(.lib-head) {
+  height: 48px;
+  box-sizing: border-box;
+}
+
 .lib-row {
   display: grid;
   grid-template-columns: 40px minmax(0, 2.2fr) minmax(0, 1.2fr) minmax(0, 1.2fr) 106px 78px 128px;

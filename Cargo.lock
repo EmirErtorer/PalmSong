@@ -3555,6 +3555,8 @@ dependencies = [
  "tauri-build",
  "tauri-plugin-dialog",
  "tauri-plugin-positioner",
+ "windows 0.62.2",
+ "zbus",
 ]
 
 [[package]]

@@ -1,19 +1,37 @@
 //! The song another app plays: its title, artist and cover, and the buttons.
 //!
-//! macOS knows them from the media keys and Control Center, but tells only
-//! programs that come with macOS. So this runs `native/nowplaying.m` inside
-//! Apple's perl and talks to it over its input and output. It only runs while
-//! PalmSong listens to other apps. Without it, everything else still works.
+//! A helper follows the system's media sessions and talks in lines: it gets
+//! `app <id>`, `play`, `pause`, `next`, `prev` or `seek <seconds>`, and
+//! answers with one JSON [`Line`] per change (`{}` if nothing plays).
+//!
+//! macOS knows the song from the media keys and Control Center, but tells
+//! only programs that come with macOS. So there the helper is
+//! `native/nowplaying.m`, run inside Apple's perl. On Windows (the system
+//! media controls) and Linux (MPRIS) it's a thread in the app. It only runs
+//! while PalmSong listens to other apps. Without it, everything else works.
 
-use std::io::{BufRead, BufReader, Write};
-use std::path::{Path, PathBuf};
-use std::process::{Child, ChildStdin, Command, Stdio};
+use std::io::Write;
+#[cfg(target_os = "macos")]
+use std::io::{BufRead, BufReader};
+#[cfg(target_os = "macos")]
+use std::path::Path;
+use std::path::PathBuf;
+use std::process::Child;
+#[cfg(target_os = "macos")]
+use std::process::{Command, Stdio};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 
+#[cfg(target_os = "linux")]
+mod linux;
+#[cfg(windows)]
+mod win;
+
+#[cfg(target_os = "macos")]
 const PERL: &str = r#"use DynaLoader;
 my $lib = DynaLoader::dl_load_file($ARGV[0], 0) or die DynaLoader::dl_error();
 my $go = DynaLoader::dl_find_symbol($lib, "palmsong_now_playing") or die "no function";
@@ -106,8 +124,41 @@ impl Line {
 }
 
 struct Helper {
-    child: Child,
-    tell: ChildStdin,
+    /// The perl process on the Mac; `None` for a thread in the app.
+    child: Option<Child>,
+    tell: Box<dyn Write + Send>,
+    /// For a thread: it still runs.
+    running: Arc<AtomicBool>,
+}
+
+impl Helper {
+    fn alive(&mut self) -> bool {
+        match &mut self.child {
+            Some(c) => matches!(c.try_wait(), Ok(None)),
+            None => self.running.load(Ordering::Acquire),
+        }
+    }
+}
+
+/// The helper's input when it's a thread: each line it's told, as a message.
+#[cfg(not(target_os = "macos"))]
+struct Tell(crossbeam_channel::Sender<String>, Vec<u8>);
+
+#[cfg(not(target_os = "macos"))]
+impl Write for Tell {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        self.1.extend_from_slice(buf);
+        while let Some(i) = self.1.iter().position(|b| *b == b'\n') {
+            let line: Vec<u8> = self.1.drain(..=i).collect();
+            let text = String::from_utf8_lossy(&line[..i]).into_owned();
+            self.0.send(text).map_err(|_| std::io::Error::from(std::io::ErrorKind::BrokenPipe))?;
+        }
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
 }
 
 #[derive(Default)]
@@ -128,6 +179,7 @@ impl Now {
 }
 
 pub struct NowPlaying {
+    #[cfg(target_os = "macos")]
     library: Option<PathBuf>,
     covers: PathBuf,
     helper: Mutex<Option<Helper>>,
@@ -139,6 +191,7 @@ impl NowPlaying {
     /// `covers`: a folder of its own; `changed` is called from another thread.
     pub fn new(covers: PathBuf, changed: impl Fn() + Send + Sync + 'static) -> NowPlaying {
         NowPlaying {
+            #[cfg(target_os = "macos")]
             library: library(),
             covers,
             helper: Mutex::new(None),
@@ -153,7 +206,7 @@ impl NowPlaying {
             return;
         }
         let mut h = self.helper.lock();
-        if h.as_mut().is_none_or(|h| !matches!(h.child.try_wait(), Ok(None))) {
+        if h.as_mut().is_none_or(|h| !h.alive()) {
             *h = self.start();
         }
         // The last app's song isn't this one's.
@@ -169,7 +222,7 @@ impl NowPlaying {
         };
         // It ends when its input does, and takes the cover with it.
         drop(h.tell);
-        let mut child = h.child;
+        let Some(mut child) = h.child else { return self.now.lock().set(None) };
         std::thread::spawn(move || {
             std::thread::sleep(Duration::from_millis(500));
             let _ = child.kill();
@@ -207,6 +260,7 @@ impl NowPlaying {
         }
     }
 
+    #[cfg(target_os = "macos")]
     fn start(&self) -> Option<Helper> {
         let library = self.library.as_ref()?;
         // Left over if the app was killed.
@@ -223,7 +277,7 @@ impl NowPlaying {
             .spawn()
             .inspect_err(|e| log::warn!("can't see what other apps play: {e}"))
             .ok()?;
-        let tell = child.stdin.take()?;
+        let tell = Box::new(child.stdin.take()?);
         let lines = BufReader::new(child.stdout.take()?).lines();
         let (now, changed) = (self.now.clone(), self.changed.clone());
         std::thread::Builder::new()
@@ -237,8 +291,67 @@ impl NowPlaying {
                 now.lock().set(None);
             })
             .ok()?;
-        Some(Helper { child, tell })
+        Some(Helper {
+            child: Some(child),
+            tell,
+            running: Arc::default(),
+        })
     }
+
+    /// A thread that follows the system's media sessions.
+    #[cfg(not(target_os = "macos"))]
+    fn start(&self) -> Option<Helper> {
+        let _ = std::fs::remove_dir_all(&self.covers);
+        std::fs::create_dir_all(&self.covers).ok()?;
+        let (tx, rx) = crossbeam_channel::unbounded();
+        let running = Arc::new(AtomicBool::new(true));
+        let (now, changed, covers, on) = (self.now.clone(), self.changed.clone(), self.covers.clone(), running.clone());
+        std::thread::Builder::new()
+            .name("now-playing".into())
+            .spawn(move || {
+                let mut emit = |line: Option<Line>| {
+                    now.lock().set(line);
+                    changed();
+                };
+                #[cfg(windows)]
+                win::run(&rx, &covers, &mut emit);
+                #[cfg(target_os = "linux")]
+                linux::run(&rx, &covers, &mut emit);
+                now.lock().set(None);
+                on.store(false, Ordering::Release);
+            })
+            .ok()?;
+        Some(Helper {
+            child: None,
+            tell: Box::new(Tell(tx, Vec::new())),
+            running,
+        })
+    }
+}
+
+/// For helpers that ask again and again: is `b` worth telling after `a`?
+/// Not when only the clock moved on as expected.
+#[cfg(not(target_os = "macos"))]
+fn news(a: &Option<Line>, b: &Option<Line>) -> bool {
+    match (a, b) {
+        (Some(a), Some(b)) => {
+            let expected = a.song(b.at).position;
+            let mut same = a.clone();
+            (same.elapsed, same.at) = (b.elapsed, b.at);
+            same != *b || (expected - b.elapsed).abs() > 1.0
+        }
+        (None, None) => false,
+        _ => true,
+    }
+}
+
+/// Where a helper keeps a song's cover: one file per title and artist.
+#[cfg(windows)]
+fn cover_file(covers: &std::path::Path, title: &str, artist: &str) -> PathBuf {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    (title, artist).hash(&mut h);
+    covers.join(format!("{:016x}.img", h.finish()))
 }
 
 /// For recording the README clips (debug builds): the made-up "Music" app
@@ -279,6 +392,7 @@ fn unix() -> f64 {
 }
 
 /// In the app's Frameworks folder, or where the build put it.
+#[cfg(target_os = "macos")]
 fn library() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
     let bundled = exe
@@ -328,6 +442,21 @@ mod tests {
         assert_eq!(l.song(1201.0).position, 21.5);
     }
 
+    #[cfg(not(target_os = "macos"))]
+    #[test]
+    fn only_real_changes_are_news() {
+        let a: Line = serde_json::from_str(LINE).unwrap();
+        let mut b = a.clone();
+        (b.at, b.elapsed) = (1010.0, 60.2);
+        assert!(!news(&Some(a.clone()), &Some(b.clone())));
+        b.elapsed = 90.0;
+        assert!(news(&Some(a.clone()), &Some(b.clone())));
+        b.elapsed = 60.0;
+        b.playing = false;
+        assert!(news(&Some(a.clone()), &Some(b)));
+        assert!(news(&Some(a), &None));
+    }
+
     #[test]
     fn nothing_playing_is_no_song() {
         assert!(serde_json::from_str::<Line>("{}").is_err());
@@ -335,6 +464,7 @@ mod tests {
 
     /// Starts the real library: it must load into Apple's perl, answer, and
     /// end with its input.
+    #[cfg(target_os = "macos")]
     #[test]
     fn the_library_runs_and_ends() {
         let dir = std::env::temp_dir().join(format!("palmsong-now-{}", std::process::id()));
@@ -345,10 +475,11 @@ mod tests {
         n.follow(Some("no.such.app"));
         rx.recv_timeout(Duration::from_secs(10)).expect("an answer");
         assert_eq!(n.song(false), None);
-        let mut h = n.helper.lock().take().unwrap();
+        let h = n.helper.lock().take().unwrap();
         drop(h.tell);
+        let mut child = h.child.unwrap();
         let t = Instant::now();
-        while h.child.try_wait().unwrap().is_none() {
+        while child.try_wait().unwrap().is_none() {
             assert!(t.elapsed() < Duration::from_secs(5), "still running");
             std::thread::sleep(Duration::from_millis(20));
         }

@@ -1,0 +1,47 @@
+{
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "PalmSong",
+        "width": 1280,
+        "height": 840,
+        "minWidth": 1000,
+        "minHeight": 700,
+        "transparent": false,
+        "dragDropEnabled": true
+      },
+      {
+        "label": "panel",
+        "url": "panel.html",
+        "title": "Panel",
+        "width": 340,
+        "height": 470,
+        "decorations": false,
+        "transparent": false,
+        "visible": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "resizable": false,
+        "shadow": true,
+        "dragDropEnabled": false
+      }
+    ]
+  },
+  "bundle": {
+    "targets": [
+      "appimage",
+      "deb"
+    ],
+    "linux": {
+      "deb": {
+        "files": {
+          "/usr/lib/udev/rules.d/70-palmsong-dualsense.rules": "linux/70-palmsong-dualsense.rules"
+        }
+      },
+      "appimage": {
+        "bundleMediaFramework": false
+      }
+    }
+  }
+}

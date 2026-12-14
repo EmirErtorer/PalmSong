@@ -1,7 +1,8 @@
 // The song's words on the Feel stage: the line being sung, lit word by word
 // on the music clock, with the next line below it.
-import { useEffect, useState } from "react";
-import { api } from "../lib/api";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { api, coverUrl } from "../lib/api";
 import { livePosition, toast, useStore } from "../lib/store";
 import type { Lyrics as LyricsData, LyricsState } from "../lib/types";
 import { Segmented, useFrame } from "./Controls";
@@ -19,6 +20,78 @@ function readDelays(): Record<string, number> {
   }
 }
 const STEP = 0.25;
+
+/** All the lines in a column that rolls so the one being sung sits in the
+ * middle. A translation hangs under its own line, so the pair reads as one;
+ * click a line to go there. */
+function Roll({
+  lyrics,
+  tr,
+  at,
+  translationFirst,
+  delay,
+  big,
+}: {
+  lyrics: LyricsData;
+  tr: LyricsData["translation"] | null;
+  at: { line: number; word: number };
+  translationFirst: boolean;
+  delay: number;
+  big: boolean;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const track = useRef<HTMLDivElement>(null);
+  const [y, setY] = useState(0);
+  // In a pause between lines stay on the last one, not back to the top.
+  const last = useRef(0);
+  if (at.line >= 0) last.current = at.line;
+  const focus = last.current;
+  useLayoutEffect(() => {
+    const place = () => {
+      const el = track.current?.children[focus] as HTMLElement | undefined;
+      const h = box.current?.clientHeight ?? 0;
+      if (el) setY(h * (big ? 0.42 : 0.5) - (el.offsetTop + el.offsetHeight / 2));
+    };
+    place();
+    const ro = new ResizeObserver(place);
+    if (box.current) ro.observe(box.current);
+    return () => ro.disconnect();
+  }, [focus, big, translationFirst, lyrics, tr]);
+  const other = (k: number) => (translationFirst ? lyrics.lines[k].text : tr?.lines[k]);
+  return (
+    <div className={`lyrics-roll ${big ? "big" : ""}`} ref={box}>
+      <div className="lyrics-track" ref={track} style={{ transform: `translateY(${y}px)` }}>
+        {lyrics.lines.map((l, k) => {
+          const on = k === at.line;
+          const dist = Math.min(3, Math.abs(k - focus));
+          const main = translationFirst ? (
+            <span className={on ? "sung" : ""}>{tr?.lines[k] || l.text}</span>
+          ) : on && l.words.length ? (
+            l.words.map((w, j) => (
+              <span key={j} className={j < at.word ? "sung" : j === at.word ? "singing" : ""}>
+                {w.text}{" "}
+              </span>
+            ))
+          ) : (
+            <span className={on ? "sung" : ""}>{l.text}</span>
+          );
+          const sub = other(k);
+          return (
+            <div
+              key={k}
+              className={`ly-line d${dist} ${on ? "on" : k < at.line ? "past" : ""}`}
+              onClick={() => api.seek(Math.max(0, l.start + delay - 0.2)).catch(() => {})}
+              title="Go to this line"
+            >
+              <div className="ly-main">{main}</div>
+              {sub && sub !== l.text && <div className="ly-sub">{sub}</div>}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 type Editing = { what: "words" | "translation"; lines: string[] };
 
@@ -48,6 +121,17 @@ export function Lyrics() {
   const stage = work?.stage ?? null;
   const [hidden, setHidden] = useState(() => localStorage.getItem(HIDE_KEY) === "1");
   const [at, setAt] = useState<{ line: number; word: number }>({ line: -1, word: -1 });
+  const [full, setFull] = useState(false);
+  const track = useStore((s) => s.player?.track);
+  const cover = coverUrl(track?.cover);
+  const title = track?.title ?? "";
+  const artist = track?.artist ?? "";
+  useEffect(() => {
+    if (!full) return;
+    const key = (e: KeyboardEvent) => e.key === "Escape" && setFull(false);
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [full]);
   const [delay, setDelayState] = useState(0);
   useEffect(() => setDelayState(readDelays()[path] ?? 0), [path]);
   const setDelay = (d: number) => {
@@ -217,26 +301,6 @@ export function Lyrics() {
       </div>
     );
   }
-  const cur = at.line >= 0 ? lyrics.lines[at.line] : null;
-  const next = lyrics.lines[at.line + 1] ?? null;
-  const curTr = tr && at.line >= 0 ? tr.lines[at.line] : "";
-  const nextTr = tr ? tr.lines[at.line + 1] : "";
-  // Line by line: a translation lights up whole, as word order changes.
-  const original = cur ? (
-    cur.words.length ? (
-      cur.words.map((w, k) => (
-        <span key={k} className={k < at.word ? "sung" : k === at.word ? "singing" : ""}>
-          {w.text}{" "}
-        </span>
-      ))
-    ) : (
-      <span className="sung">{cur.text}</span>
-    )
-  ) : null;
-  const translated = curTr ? <span className="sung">{curTr}</span> : null;
-  const big = tr && !originalFirst && translated ? translated : original;
-  const small = tr ? (big === translated ? original : translated) : null;
-  const bigNext = tr && !originalFirst && nextTr ? nextTr : next?.text;
   const marks = [
     stage === "translate" ? `Translating ${Math.round((work?.progress ?? 0) * 100)}%` : null,
     lyrics.source === "written" ? "Written by PalmSong" : null,
@@ -246,46 +310,70 @@ export function Lyrics() {
     localStorage.setItem(ORIGINAL_KEY, originalFirst ? "0" : "1");
     setOriginalFirst(!originalFirst);
   };
-  return (
-    <div className={tr ? "lyrics translated" : "lyrics"}>
-      <div className="lyrics-now" key={at.line}>
-        {big ?? (cur ? null : <span className="lyrics-rest">·  ·  ·</span>)}
-      </div>
-      {small && (
-        <div className="lyrics-sub" key={`s${at.line}`}>
-          {small}
-        </div>
-      )}
-      <div className="lyrics-next">{bigNext ?? " "}</div>
-      {marks.length > 0 && (
-        <span className="lyrics-by" title="Made by PalmSong on this computer; some words may be wrong">
-          {marks.join(" · ")}
-        </span>
-      )}
-      <div className="lyrics-tools">
-        {tr && (
-          <button className="lyrics-toggle" onClick={swap} title={originalFirst ? "Show the translation large" : "Show the original words large"}>
-            {originalFirst ? "Translation" : "Original"}
-          </button>
-        )}
-        <div className="lyrics-delay" title="If the words come too early or too late for this song, move them. Remembered for this song.">
-          <button className="lyrics-toggle" onClick={() => setDelay(delay - STEP)} aria-label="Show the words sooner">
-            −
-          </button>
-          <button className="lyrics-delay-value" onClick={() => setDelay(0)} disabled={delay === 0} title={delay === 0 ? "Words on time" : "Back to no change"}>
-            {delay === 0 ? "Timing" : `${delay > 0 ? "+" : "−"}${Math.abs(delay).toFixed(2)} s`}
-          </button>
-          <button className="lyrics-toggle" onClick={() => setDelay(delay + STEP)} aria-label="Show the words later">
-            +
-          </button>
-        </div>
-        <button className="lyrics-toggle" onClick={() => edit("words")} title="Fix the words">
-          Edit
+  const roll = (big: boolean) => (
+    <Roll lyrics={lyrics} tr={tr} at={at} translationFirst={!!tr && !originalFirst} delay={delay} big={big} />
+  );
+  const tools = (
+    <div className="lyrics-tools">
+      {tr && (
+        <button className="lyrics-toggle" onClick={swap} title={originalFirst ? "Show the translation large" : "Show the original words large"}>
+          {originalFirst ? "Translation first" : "Original first"}
         </button>
+      )}
+      <div className="lyrics-delay" title="If the words come too early or too late for this song, move them. Remembered for this song.">
+        <button className="lyrics-toggle" onClick={() => setDelay(delay - STEP)} aria-label="Show the words sooner">
+          −
+        </button>
+        <button className="lyrics-delay-value" onClick={() => setDelay(0)} disabled={delay === 0} title={delay === 0 ? "Words on time" : "Back to no change"}>
+          {delay === 0 ? "Timing" : `${delay > 0 ? "+" : "−"}${Math.abs(delay).toFixed(2)} s`}
+        </button>
+        <button className="lyrics-toggle" onClick={() => setDelay(delay + STEP)} aria-label="Show the words later">
+          +
+        </button>
+      </div>
+      <button className="lyrics-toggle" onClick={() => edit("words")} title="Fix the words">
+        Edit
+      </button>
+      {!full && (
         <button className="lyrics-toggle" onClick={toggle} title={lyrics.timing === "aligned" ? "Timed from the singing. Hide the words" : "Hide the words"}>
           Hide
         </button>
-      </div>
+      )}
+      <button className="lyrics-toggle" onClick={() => setFull(!full)} title={full ? "Back to the stage" : "Lyrics on the whole window"}>
+        {full ? "Close" : "Expand"}
+      </button>
     </div>
+  );
+  const bar = (
+    <div className="lyrics-bar">
+      <span className="lyrics-by" title="Made by PalmSong on this computer; some words may be wrong">
+        {marks.join(" · ")}
+      </span>
+      {tools}
+    </div>
+  );
+  return (
+    <>
+      <div className={`lyrics ${tr ? "translated" : ""} ${delay !== 0 ? "nudged" : ""}`}>
+        {roll(false)}
+        {bar}
+      </div>
+      {full &&
+        createPortal(
+        <div className="lyrics-full" onClick={(e) => e.target === e.currentTarget && setFull(false)}>
+          {cover && <div className="lyrics-full-art" style={{ backgroundImage: `url("${cover}")` }} />}
+          <div className="lyrics-full-head">
+            {cover && <img src={cover} alt="" />}
+            <div>
+              <div className="lyrics-full-title">{title}</div>
+              <div className="lyrics-full-artist">{artist}</div>
+            </div>
+          </div>
+          {roll(true)}
+          {bar}
+        </div>,
+          document.body,
+        )}
+    </>
   );
 }

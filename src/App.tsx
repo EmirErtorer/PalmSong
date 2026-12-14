@@ -4,13 +4,17 @@ import { ConfirmBox } from "./components/ConfirmBox";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, type ComponentType } from "react";
 import { api } from "./lib/api";
-import { getState, openPicker, setState, useStore, type ViewId } from "./lib/store";
+import { getState, openPicker, setState, updateSettings, useStore, type ViewId } from "./lib/store";
 import { DropTarget, NowPlayingBar, Toasts } from "./components/Chrome";
 import { linkDot, linkName, linkText } from "./components/LinkStatus";
 import { FlashWarning, Hud } from "./components/Overlays";
 import { SongPicker } from "./components/SongPicker";
 import { Welcome } from "./components/Welcome";
-import { IconBattery, IconCup, IconGame, IconLibrary, IconLyrics, IconSliders, IconWave } from "./components/Icons";
+import { IconBattery, IconCup, IconGame, IconLibrary, IconList, IconLyrics, IconSliders, IconWave } from "./components/Icons";
+import { PlaylistsView } from "./views/PlaylistsView";
+import { SongMenuHost } from "./components/SongMenu";
+import { QueuePanel } from "./components/QueuePanel";
+import { startPlayCounting } from "./lib/music";
 import { LyricsView } from "./views/LyricsView";
 import { FeelView } from "./views/FeelView";
 import { GameView } from "./views/GameView";
@@ -21,6 +25,7 @@ const VIEWS: { id: ViewId; label: string; icon: ComponentType; view: ComponentTy
   { id: "feel", label: "Feel", icon: IconWave, view: FeelView },
   { id: "lyrics", label: "Lyrics", icon: IconLyrics, view: LyricsView },
   { id: "library", label: "Library", icon: IconLibrary, view: LibraryView },
+  { id: "playlists", label: "Playlists", icon: IconList, view: PlaylistsView },
   { id: "game", label: "Play", icon: IconGame, view: GameView },
   { id: "settings", label: "Settings", icon: IconSliders, view: SettingsView },
 ];
@@ -62,17 +67,38 @@ export function App() {
         openPicker(!getState().picker);
         return;
       }
+      const mod = e.metaKey || e.ctrlKey;
+      // ⌘F: the library's search.
+      if (mod && e.key.toLowerCase() === "f") {
+        e.preventDefault();
+        if (getState().view !== "library") setState({ view: "library", libraryAt: { tab: "songs" } });
+        setTimeout(() => (document.getElementById("library-search") as HTMLInputElement | null)?.focus(), 60);
+        return;
+      }
       const tag = (e.target as HTMLElement)?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA") return;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       if (e.code === "Space" && view !== "game" && !onControl(e)) {
         e.preventDefault();
         api.transport("toggle");
       }
-      if (e.metaKey && e.key >= "1" && e.key <= "5") setView(VIEWS[Number(e.key) - 1].id);
+      // ⌘← ⌘→: previous and next song. ⌘↑ ⌘↓: volume.
+      if (mod && e.key === "ArrowRight") (e.preventDefault(), api.transport("next"));
+      if (mod && e.key === "ArrowLeft") (e.preventDefault(), api.transport("prev"));
+      if (mod && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+        e.preventDefault();
+        const by = e.key === "ArrowUp" ? 0.1 : -0.1;
+        updateSettings((s) => ({ ...s, volume: Math.round(Math.max(0, Math.min(1, s.volume + by)) * 100) / 100 }));
+      }
+      // ⌘L: the queue.
+      if (mod && e.key.toLowerCase() === "l") (e.preventDefault(), setState({ queueOpen: !getState().queueOpen }));
+      if (e.metaKey && e.key >= "1" && e.key <= String(VIEWS.length)) setView(VIEWS[Number(e.key) - 1].id);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [view]);
+
+  // Plays are counted for Recently played and Most played.
+  useEffect(() => startPlayCounting(), []);
 
   // The menu-bar panel's "Choose a song" opens the picker here.
   useEffect(() => {
@@ -131,6 +157,8 @@ export function App() {
       </main>
       <NowPlayingBar inert={covered} />
       <SongPicker />
+      <QueuePanel />
+      <SongMenuHost />
       <DropTarget />
       <Hud />
       <Welcome />

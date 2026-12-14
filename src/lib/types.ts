@@ -104,6 +104,10 @@ export interface Settings {
   lyricsModel?: LyricsModelName;
   /** Translate lyrics into this language (a code like "es"); null: off. */
   translateTo?: string | null;
+  /** Turn loud songs down to match quieter ones. */
+  levelVolume?: boolean;
+  /** Folders added to the library, watched for new files. */
+  folders?: string[];
 }
 
 /** What a translation model is for: showing lyrics in a language ("to"), or songs sung in one ("from"). */
@@ -206,6 +210,10 @@ export interface Track {
   codec: string | null;
   cover: string | null;
   error: string | null;
+  year?: number | null;
+  genre?: string | null;
+  album_artist?: string | null;
+  disc_number?: number | null;
 }
 
 /** The stem separation model Song mode needs. */
@@ -303,6 +311,8 @@ export interface PlayerStatus {
   index: number | null;
   track: Track | null;
   volume: number;
+  /** Gain from loudness levelling for this song (1 = none). */
+  level?: number;
   offset_ms: number;
   analysis: AnalysisSummary | null;
   analyzing: boolean;

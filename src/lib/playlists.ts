@@ -3,13 +3,26 @@
 import { save, open } from "@tauri-apps/plugin-dialog";
 import { api } from "./api";
 import { getState, toast } from "./store";
+import { favourites, mostPlayed, recentlyPlayed } from "./music";
 import type { Playlist, PlaylistEntry, SmartRule, Track } from "./types";
 
 /** Lists that are always there and can't be changed. */
 export const BUILT_IN: Playlist[] = [
-  { id: "built:ready", name: "Ready for Song mode", entries: [], smart: { text: "", field: "any", ready: true } },
+  { id: "built:fav", name: "Favourites", entries: [], smart: { text: "", field: "any", ready: false } },
+  { id: "built:played", name: "Recently played", entries: [], smart: { text: "", field: "any", ready: false } },
+  { id: "built:most", name: "Most played", entries: [], smart: { text: "", field: "any", ready: false } },
   { id: "built:recent", name: "Recently added", entries: [], smart: { text: "", field: "any", ready: false, recent: 25 } },
+  { id: "built:ready", name: "Ready for Song mode", entries: [], smart: { text: "", field: "any", ready: true } },
 ];
+
+/** What a built-in list is, in a line. */
+export const BUILT_IN_ABOUT: Record<string, string> = {
+  "built:fav": "Songs you marked with a heart.",
+  "built:played": "What you played lately, the latest first.",
+  "built:most": "The songs you play most.",
+  "built:recent": "The last 25 songs added to the library.",
+  "built:ready": "Songs prepared for Song mode, lyrics and the Score.",
+};
 export const isBuiltIn = (p: Playlist) => p.id.startsWith("built:");
 
 export const entryOf = (t: Track): PlaylistEntry => ({ id: t.id, path: t.path, title: t.title, artist: t.artist ?? null });
@@ -26,6 +39,9 @@ function ruleMatches(t: Track, r: SmartRule, prepared: Record<string, true>) {
 /** The songs of a list as library tracks. A song that's gone comes back as
  *  a stand-in with an error, so it shows greyed out and can't be played. */
 export function songsOf(p: Playlist, library: Track[], prepared: Record<string, true>): Track[] {
+  if (p.id === "built:fav") return favourites(library);
+  if (p.id === "built:played") return recentlyPlayed(library);
+  if (p.id === "built:most") return mostPlayed(library);
   if (p.smart) {
     const r = p.smart;
     let pool = library;
@@ -87,6 +103,11 @@ export function addToPlaylist(p: Playlist, tracks: Track[]) {
 }
 
 export const removeAt = (p: Playlist, index: number) => put({ ...p, entries: p.entries.filter((_, i) => i !== index) });
+
+export function removeIndexes(p: Playlist, indexes: number[]) {
+  const drop = new Set(indexes);
+  put({ ...p, entries: p.entries.filter((_, i) => !drop.has(i)) });
+}
 
 export function moveEntry(p: Playlist, from: number, to: number) {
   if (from === to) return;

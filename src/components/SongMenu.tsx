@@ -1,0 +1,169 @@
+// The menu for songs: right-click a song (or a selection of songs) anywhere,
+// or use its "…" button. One place for every song action.
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { api } from "../lib/api";
+import { albumKey, isFav, setFav } from "../lib/music";
+import { addToPlaylist, createPlaylist, removeIndexes } from "../lib/playlists";
+import { askConfirm, playTrack, setState, toast, useStore } from "../lib/store";
+import type { Playlist, Track } from "../lib/types";
+import { isMac, os, yourComputer } from "../lib/os";
+
+/** Where the songs came from, for the "remove" item. */
+export type SongPlace =
+  | { kind: "library" }
+  | { kind: "playlist"; list: Playlist; indexes: number[] }
+  | { kind: "queue"; index: number }
+  | { kind: "other" };
+
+type Open = { x: number; y: number; songs: Track[]; place: SongPlace };
+
+let show: (o: Open | null) => void = () => {};
+
+/** Open the song menu at the pointer (or under a button). */
+export function openSongMenu(e: { clientX: number; clientY: number; preventDefault?: () => void; stopPropagation?: () => void }, songs: Track[], place: SongPlace) {
+  e.preventDefault?.();
+  e.stopPropagation?.();
+  const usable = songs.filter((t) => !t.error);
+  if (!songs.length) return;
+  show({ x: e.clientX, y: e.clientY, songs: usable.length ? usable : songs, place });
+}
+
+/** Mounted once, in the app. */
+export function SongMenuHost() {
+  const [open, setOpen] = useState<Open | null>(null);
+  show = setOpen;
+  const ref = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  const [sub, setSub] = useState(false);
+  const lists = useStore((s) => s.playlists).filter((p) => !p.smart);
+
+  useEffect(() => {
+    if (!open) return;
+    setSub(false);
+    const away = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(null);
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(null);
+    const gone = () => setOpen(null);
+    document.addEventListener("mousedown", away, true);
+    document.addEventListener("keydown", esc);
+    window.addEventListener("blur", gone);
+    window.addEventListener("resize", gone);
+    return () => {
+      document.removeEventListener("mousedown", away, true);
+      document.removeEventListener("keydown", esc);
+      window.removeEventListener("blur", gone);
+      window.removeEventListener("resize", gone);
+    };
+  }, [open]);
+
+  // Keep the menu on screen.
+  useLayoutEffect(() => {
+    if (!open || !ref.current) return setPos(null);
+    const r = ref.current.getBoundingClientRect();
+    const left = Math.min(open.x, window.innerWidth - r.width - 8);
+    const top = open.y + r.height > window.innerHeight - 8 ? Math.max(8, open.y - r.height) : open.y;
+    setPos({ left, top });
+  }, [open]);
+
+  if (!open) return null;
+  const { songs, place } = open;
+  const one = songs.length === 1 ? songs[0] : null;
+  const ok = songs.filter((t) => !t.error);
+  const ids = ok.map((t) => t.id);
+  const name = one ? `“${one.title}”` : `${songs.length} songs`;
+  const allFav = ok.length > 0 && ok.every((t) => isFav(t.id));
+  const close = () => setOpen(null);
+  const act = (f: () => void) => () => {
+    close();
+    f();
+  };
+
+  const removeItem = () => {
+    if (place.kind === "playlist")
+      return (
+        <button onClick={act(() => removeIndexes(place.list, place.indexes))}>
+          Remove from {place.list.name}
+        </button>
+      );
+    if (place.kind === "queue") return <button onClick={act(() => api.queueRemove(place.index))}>Remove from the queue</button>;
+    if (place.kind === "library")
+      return (
+        <button
+          className="danger"
+          onClick={act(async () => {
+            const sure =
+              songs.length === 1 ||
+              (await askConfirm({
+                title: `Remove ${songs.length} songs from the library?`,
+                text: `The files stay on ${yourComputer}. Playlists keep them as missing songs.`,
+                yes: "Remove",
+                danger: true,
+              }));
+            if (!sure) return;
+            await api.libraryRemove(songs.map((t) => t.id));
+            toast(one ? `Removed ${one.title} from the library` : `Removed ${songs.length} songs from the library`);
+          })}
+        >
+          Remove from the library…
+        </button>
+      );
+    return null;
+  };
+
+  return createPortal(
+    <div
+      ref={ref}
+      className="menu song-menu"
+      role="menu"
+      style={{ left: pos?.left ?? open.x, top: pos?.top ?? open.y, visibility: pos ? "visible" : "hidden" }}
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      <div className="menu-label ellipsis">{name}</div>
+      {ok.length > 0 && (
+        <>
+          <button onClick={act(() => playTrack(ok[0], ok))}>Play</button>
+          <button onClick={act(() => (api.queueAdd(ids), toast(one ? `${one.title} plays next` : `${ok.length} songs play next`)))}>Play next</button>
+          <button onClick={act(() => (api.queueAddEnd(ids), toast(one ? `Added ${one.title} to the queue` : `Added ${ok.length} songs to the queue`)))}>
+            Add to the queue
+          </button>
+          <i className="menu-sep" />
+          <div className="song-menu-sub" onMouseEnter={() => setSub(true)} onMouseLeave={() => setSub(false)}>
+            <button onClick={() => setSub(!sub)} aria-expanded={sub}>
+              Add to a playlist <span className="menu-more">›</span>
+            </button>
+            {sub && (
+              <div className="menu song-menu-list">
+                {lists.map((p) => (
+                  <button key={p.id} onClick={act(() => addToPlaylist(p, ok))}>
+                    <span className="ellipsis">{p.name}</span>
+                  </button>
+                ))}
+                {lists.length > 0 && <i className="menu-sep" />}
+                <button
+                  onClick={act(() => {
+                    const p = createPlaylist(ok);
+                    setState({ view: "playlists", playlistOpen: p.id });
+                  })}
+                >
+                  New playlist…
+                </button>
+              </div>
+            )}
+          </div>
+          <button onClick={act(() => setFav(ids, !allFav))}>{allFav ? "Remove from Favourites" : "Add to Favourites"}</button>
+        </>
+      )}
+      {one && (one.album || one.artist) && <i className="menu-sep" />}
+      {one?.album && <button onClick={act(() => setState({ view: "library", libraryAt: { tab: "album", key: albumKey(one) } }))}>Go to the album</button>}
+      {one?.artist && <button onClick={act(() => setState({ view: "library", libraryAt: { tab: "artist", name: one.artist! } }))}>Go to the artist</button>}
+      {one && (
+        <button onClick={act(() => api.revealFile(one.path).catch((e) => toast(String(e), "error")))}>
+          Show in {isMac ? "Finder" : os === "windows" ? "Explorer" : "the file manager"}
+        </button>
+      )}
+      {place.kind !== "other" && <i className="menu-sep" />}
+      {removeItem()}
+    </div>,
+    document.body,
+  );
+}

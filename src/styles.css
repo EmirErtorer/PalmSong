@@ -896,7 +896,7 @@ h3 {
 
 .lib-row {
   display: grid;
-  grid-template-columns: 40px minmax(0, 2.2fr) minmax(0, 1.2fr) minmax(0, 1.2fr) 106px 78px 128px;
+  grid-template-columns: 40px minmax(0, 2.2fr) minmax(0, 1.2fr) minmax(0, 1.2fr) 44px 96px 78px 92px;
   gap: 12px;
   align-items: center;
   padding: 6px 10px;
@@ -4693,4 +4693,622 @@ button.lyrics-delay-value:hover {
 .stage-view-switch button.on {
   background: var(--accent);
   color: var(--on-accent);
+}
+
+/* ---------- music player: lists, menus, playlists, queue ---------- */
+
+/* The song list takes keys; its focus ring is the selected rows. */
+.lib-list:focus {
+  outline: none;
+}
+
+.lib-row.selected,
+.lib-row.selected:hover {
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+}
+
+.lib-row .song-cover-play,
+.q-row .song-cover-play {
+  border: none;
+  cursor: pointer;
+}
+
+.lib-row:hover .song-cover-play,
+.q-row:hover .song-cover-play {
+  opacity: 1;
+}
+
+.lib-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.lib-title > div {
+  flex: 1;
+}
+
+.album-no {
+  text-align: center;
+  color: var(--text-3);
+  font-size: 12.5px;
+}
+
+.lib-empty {
+  padding: 24px 8px;
+}
+
+/* The heart: shows on hover, stays once it's on. */
+.icon-btn.heart {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  opacity: 0;
+  color: var(--text-3);
+}
+
+.icon-btn.heart svg {
+  width: 14px;
+  height: 14px;
+}
+
+.lib-row:hover .icon-btn.heart,
+.icon-btn.heart.on,
+.np-right .icon-btn.heart {
+  opacity: 1;
+}
+
+.icon-btn.heart.on {
+  color: var(--accent);
+}
+
+/* Several songs picked: what to do with them, at the bottom. */
+.sel-bar {
+  position: sticky;
+  bottom: 10px;
+  z-index: 5;
+  align-self: center;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 6px 6px 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg-solid);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  font-size: 12.5px;
+}
+
+.sel-bar > span {
+  margin-right: 6px;
+}
+
+.btn.ghost {
+  background: transparent;
+  border-color: transparent;
+}
+
+/* The song menu, at the pointer. */
+.menu.song-menu {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 90;
+  max-height: none;
+  overflow: visible;
+  min-width: 210px;
+}
+
+.menu-sep {
+  display: block;
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--line);
+}
+
+.menu-more {
+  margin-left: auto;
+  color: var(--text-3);
+}
+
+.menu button.danger {
+  color: var(--bad);
+}
+
+.song-menu-sub {
+  position: relative;
+}
+
+.song-menu-sub > button {
+  width: 100%;
+}
+
+.menu.song-menu-list {
+  position: absolute;
+  top: -6px;
+  left: calc(100% + 2px);
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+/* Opens above its button (the player bar is at the bottom). */
+.menu.up {
+  top: auto;
+  bottom: calc(100% + 8px);
+}
+
+/* Library tabs (also the queue's). */
+.lib-tabs {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+.lib-tab {
+  height: 28px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-2);
+  font: 500 12.5px var(--font);
+  cursor: pointer;
+}
+
+.lib-tab:hover {
+  color: var(--text);
+}
+
+.lib-tab.on {
+  background: var(--surface-2);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+/* Cards: playlists and albums. */
+.pl-section {
+  margin-top: 4px;
+}
+
+.pl-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 22px 18px;
+}
+
+.pl-card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  cursor: pointer;
+  border-radius: 12px;
+  outline-offset: 4px;
+}
+
+.pl-card-art {
+  position: relative;
+  margin-bottom: 8px;
+  width: 100%;
+  aspect-ratio: 1;
+}
+
+.pl-card-art > .cover,
+.pl-card-art > .mosaic {
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  transition: transform 0.18s ease;
+}
+
+.pl-card:hover .pl-card-art > .cover,
+.pl-card:hover .pl-card-art > .mosaic {
+  transform: translateY(-2px);
+}
+
+.pl-card-art > .cover svg {
+  width: 34%;
+  height: 34%;
+  opacity: 0.6;
+}
+
+.pl-card-play {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease;
+  cursor: pointer;
+}
+
+.pl-card-play svg {
+  width: 16px;
+  height: 16px;
+}
+
+.pl-card:hover .pl-card-play,
+.pl-card:focus-visible .pl-card-play {
+  opacity: 1;
+  transform: none;
+}
+
+.pl-card-name {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+  font-size: 13.5px;
+}
+
+.pl-card-name svg {
+  width: 13px;
+  height: 13px;
+  color: var(--accent);
+  flex: none;
+}
+
+.pl-card .faint {
+  font-size: 12px;
+}
+
+.mosaic {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  overflow: hidden;
+  border-radius: 10px;
+}
+
+.mosaic .cover {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+
+.pl-new-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  padding: 14px 18px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text-2);
+  font: 500 13px var(--font);
+  cursor: pointer;
+}
+
+.pl-new-card:hover {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.pl-new-card svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* The open playlist or album: cover beside name and actions. */
+.pl-head {
+  display: flex;
+  gap: 22px;
+  align-items: flex-end;
+}
+
+.pl-head > .cover,
+.pl-head > .mosaic {
+  flex: none;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+
+.kicker-sm {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.crumb {
+  align-self: flex-start;
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--text-2);
+  font: 500 13px var(--font);
+  cursor: pointer;
+}
+
+.crumb:hover {
+  color: var(--text);
+}
+
+.link {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+/* Artists. */
+.artist-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 4px 14px;
+}
+
+.artist-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text);
+  font: 13.5px var(--font);
+  text-align: left;
+  cursor: pointer;
+}
+
+.artist-row:hover {
+  background: var(--surface);
+}
+
+.artist-row .muted {
+  font-size: 12px;
+}
+
+/* Add songs to a playlist. */
+.sheet.add-songs {
+  width: min(620px, calc(100vw - 48px));
+  height: 72vh;
+  padding: 18px;
+  gap: 12px;
+}
+
+.add-songs-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0 -6px;
+}
+
+.add-song {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto 22px;
+  align-items: center;
+  gap: 12px;
+  padding: 6px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font: 13px var(--font);
+  text-align: left;
+  cursor: pointer;
+}
+
+.add-song:hover {
+  background: var(--surface);
+}
+
+.add-song.on {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.add-song-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.add-song-text .muted {
+  font-size: 12px;
+}
+
+.add-tick {
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 50%;
+}
+
+.add-tick.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.add-tick svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* The queue panel, over the right of the page. */
+.queue-panel {
+  position: fixed;
+  top: 52px;
+  right: 14px;
+  bottom: 96px;
+  z-index: 40;
+  width: 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--bg-solid);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+.q-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  margin-top: 4px;
+}
+
+.q-link {
+  border: none;
+  background: none;
+  padding: 0;
+  font: 500 11.5px var(--font);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.q-link:hover {
+  color: var(--text);
+}
+
+.q-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0 -6px;
+  display: flex;
+  flex-direction: column;
+}
+
+.q-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px;
+  border-radius: 10px;
+  cursor: default;
+}
+
+.q-row:hover {
+  background: var(--surface);
+}
+
+.q-row.current {
+  background: var(--surface-2);
+}
+
+.q-row .song-cover {
+  width: 36px;
+  height: 36px;
+}
+
+.q-row .song-cover-play {
+  border-radius: 7px;
+}
+
+.q-remove {
+  width: 24px;
+  height: 24px;
+  opacity: 0;
+}
+
+.q-remove svg {
+  width: 12px;
+  height: 12px;
+}
+
+.q-row:hover .q-remove {
+  opacity: 1;
+}
+
+.q-row.drop-above,
+.q-row[class*="drop-above"] {
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+
+/* Player bar extras. */
+.icon-btn.on-soft {
+  color: var(--accent);
+}
+
+.sleep-btn {
+  position: relative;
+}
+
+.np-right .icon-btn.sleep-btn.on-soft {
+  width: auto;
+  gap: 4px;
+  padding: 0 9px 0 7px;
+  display: inline-flex;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.sleep-left {
+  font: 600 11px var(--font);
+  font-variant-numeric: tabular-nums;
+}
+
+.np-right .icon-btn {
+  width: 30px;
+  height: 30px;
+}
+
+.np-right .icon-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Watched folders in Settings. */
+.folder-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+
+.folder-row > svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.folder-row .icon-btn {
+  width: 22px;
+  height: 22px;
+}
+
+.folder-row .icon-btn svg {
+  width: 11px;
+  height: 11px;
 }

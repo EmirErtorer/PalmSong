@@ -25,6 +25,10 @@ const track = (i: number, title: string, artist: string, album: string, dur: num
   codec,
   cover: null,
   error: null,
+  year: album === "Ashes" ? 2011 : album === "Dirty Wings" ? 2008 : 2014,
+  genre: "Indie",
+  album_artist: null,
+  disc_number: 1,
 });
 
 // ?empty shows the app with no songs.
@@ -33,8 +37,19 @@ const library: Track[] = params.has("empty") ? [] : [
   track(2, "Follow the Road", "Josh Woodward", "The Beautiful Machine", 269, "mp3", null),
   track(3, "Evolution", "Josh Woodward", "The Beautiful Machine", 233, "mp3", null),
   track(4, "Tick Tock", "Josh Woodward", "Ashes", 469, "flac", 24),
+  track(6, "Swansong", "Josh Woodward", "Ashes", 212),
+  track(7, "Lafayette", "Josh Woodward", "Ashes", 248, "mp3", null),
+  track(8, "Afterglow", "Josh Woodward", "Dirty Wings", 201),
+  track(9, "Insomnia", "Josh Woodward", "Dirty Wings", 266),
+  track(10, "Morning Light", "Lena Hart", "Paper Boats", 194),
+  track(11, "Harbour Lights", "Lena Hart", "Paper Boats", 227),
+  track(12, "Low Tide", "Lena Hart", "Paper Boats", 251, "mp3", null),
   { ...track(5, "broken file", "", "", 0), artist: null, album: null, error: "file is damaged: file ends before the audio starts" },
 ];
+
+// The queue, kept for the page's life.
+const mockQueue: Track[] = library.slice(0, 7).filter((t) => !t.error);
+const mockQi = 0;
 
 // Playlists, kept for the page's life: one of yours with a song that's gone.
 let playlists: { id: string; name: string; entries: { id: string; path: string; title: string; artist?: string | null }[]; smart?: unknown }[] = params.has("empty")
@@ -255,7 +270,7 @@ export function installMock() {
       const a = (args ?? {}) as Record<string, unknown>;
       switch (cmd) {
         case "bootstrap":
-          return { settings, library, queue: library.slice(0, 4), queueIndex: 0, player: player(), other: other(), device, canListen: true };
+          return { settings, library, queue: mockQueue, queueIndex: 0, player: player(), other: other(), device, canListen: true };
         case "get_status":
           return { player: player(), other: other(), device };
         case "set_settings":
@@ -385,6 +400,30 @@ export function installMock() {
         }
         case "playlists_get":
           return playlists;
+        case "queue_add":
+        case "queue_add_end": {
+          const ids = (args as { ids: string[] }).ids;
+          const add = library.filter((t) => ids.includes(t.id));
+          if (cmd === "queue_add") mockQueue.splice(mockQi + 1, 0, ...add);
+          else mockQueue.push(...add);
+          emit("queue", [mockQueue, mockQi]);
+          return null;
+        }
+        case "queue_move": {
+          const { from, to } = args as { from: number; to: number };
+          const [t] = mockQueue.splice(from, 1);
+          mockQueue.splice(to > from ? to - 1 : to, 0, t);
+          emit("queue", [mockQueue, mockQi]);
+          return null;
+        }
+        case "queue_clear":
+          mockQueue.splice(mockQi + 1);
+          emit("queue", [mockQueue, mockQi]);
+          return null;
+        case "queue_remove":
+          mockQueue.splice((args as { index: number }).index, 1);
+          emit("queue", [mockQueue, mockQi]);
+          return null;
         case "playlist_put": {
           const p = (args as { playlist: (typeof playlists)[number] }).playlist;
           playlists = playlists.some((x) => x.id === p.id) ? playlists.map((x) => (x.id === p.id ? p : x)) : [...playlists, p];

@@ -56,9 +56,20 @@ export interface AppState {
   playing: boolean;
   view: ViewId;
   settingsTab: SettingsTab;
+  /** Where the Library page is: a tab, or one album or artist. */
+  libraryAt: LibraryAt;
+  /** The playlist open on the Playlists page (null: all of them). */
+  playlistOpen: string | null;
+  /** The queue panel is open. */
+  queueOpen: boolean;
 }
 
-export type ViewId = "feel" | "lyrics" | "library" | "game" | "settings";
+export type LibraryAt =
+  | { tab: "songs" | "albums" | "artists" }
+  | { tab: "album"; key: string }
+  | { tab: "artist"; name: string };
+
+export type ViewId = "feel" | "lyrics" | "library" | "playlists" | "game" | "settings";
 export type SettingsTab = "general" | "sync" | "check";
 
 let state: AppState = {
@@ -93,6 +104,9 @@ let state: AppState = {
   playing: false,
   view: "feel",
   settingsTab: "general",
+  libraryAt: { tab: "songs" },
+  playlistOpen: null,
+  queueOpen: false,
 };
 
 const listeners = new Set<() => void>();

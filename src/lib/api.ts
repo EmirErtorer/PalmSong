@@ -45,6 +45,11 @@ export const api = {
   queueSet: (ids: string[], start: number | null) => invoke<void>("queue_set", { ids, start }),
   queueAdd: (ids: string[]) => invoke<void>("queue_add", { ids }),
   queueRemove: (index: number) => invoke<void>("queue_remove", { index }),
+  queueAddEnd: (ids: string[]) => invoke<void>("queue_add_end", { ids }),
+  queueMove: (from: number, to: number) => invoke<void>("queue_move", { from, to }),
+  queueClear: () => invoke<void>("queue_clear"),
+  revealFile: (path: string) => invoke<void>("reveal_file", { path }),
+  libraryRescan: () => invoke<void>("library_rescan"),
   playIndex: (index: number) => invoke<void>("play_index", { index }),
   transport: (action: "toggle" | "play" | "pause" | "next" | "prev" | "stop") =>
     invoke<void>("transport", { action }),

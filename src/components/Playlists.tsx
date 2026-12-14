@@ -1,72 +1,12 @@
-// Playlists in the library: the shelf of lists, the open list's header,
-// and the menu that adds songs to a list.
-import { useEffect, useRef, useState, type ReactNode } from "react";
+// The open playlist's header (cover, name, actions) and the smart rule.
+import { useEffect, useState } from "react";
 import type { Playlist, SmartRule, Track } from "../lib/types";
-import { useStore } from "../lib/store";
-import { BUILT_IN, addToPlaylist, createPlaylist, createSmart, deletePlaylist, exportM3u, importM3u, isBuiltIn, renamePlaylist, setRule } from "../lib/playlists";
-import { IconList, IconPlus, IconSpark } from "./Icons";
-
-/** A small menu under a button; closes on a click elsewhere or Escape. */
-function Menu({ button, children, align = "left" }: { button: (open: () => void) => ReactNode; children: (close: () => void) => ReactNode; align?: "left" | "right" }) {
-  const [on, setOn] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!on) return;
-    const away = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOn(false);
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOn(false);
-    document.addEventListener("mousedown", away);
-    document.addEventListener("keydown", esc);
-    return () => {
-      document.removeEventListener("mousedown", away);
-      document.removeEventListener("keydown", esc);
-    };
-  }, [on]);
-  return (
-    <div className="menu-wrap" ref={ref} onClick={(e) => e.stopPropagation()}>
-      {button(() => setOn(!on))}
-      {on && <div className={`menu ${align}`}>{children(() => setOn(false))}</div>}
-    </div>
-  );
-}
-
-export function PlaylistShelf({ selected, onSelect }: { selected: string | null; onSelect: (id: string | null) => void }) {
-  const lists = useStore((s) => s.playlists);
-  const chip = (id: string | null, name: string, smart: boolean) => (
-    <button key={id ?? "all"} className={`pl-chip ${selected === id ? "on" : ""}`} onClick={() => onSelect(id)} title={name}>
-      {smart && <IconSpark />}
-      <span className="ellipsis">{name}</span>
-    </button>
-  );
-  return (
-    <div className="pl-shelf">
-      {chip(null, "All songs", false)}
-      {BUILT_IN.map((p) => chip(p.id, p.name, true))}
-      {lists.length > 0 && <span className="pl-sep" />}
-      {lists.map((p) => chip(p.id, p.name, !!p.smart))}
-      <Menu
-        button={(open) => (
-          <button className="pl-chip pl-new" onClick={open} title="New playlist">
-            <IconPlus /> New
-          </button>
-        )}
-      >
-        {(close) => (
-          <>
-            <button onClick={() => (close(), onSelect(createPlaylist().id))}>
-              <IconList /> Playlist
-            </button>
-            <button onClick={() => (close(), onSelect(createSmart().id))}>
-              <IconSpark /> Smart playlist
-            </button>
-            <button onClick={async () => (close(), onSelect((await importM3u()) ?? selected))}>
-              <IconPlus /> Import .m3u
-            </button>
-          </>
-        )}
-      </Menu>
-    </div>
-  );
-}
+import { playAll, playTrack } from "../lib/store";
+import { deletePlaylist, exportM3u, isBuiltIn, renamePlaylist, setRule } from "../lib/playlists";
+import { totalTime } from "../lib/music";
+import { IconPlay, IconPlus, IconShuffle } from "./Icons";
+import { AddSongs } from "./AddSongs";
+import { Mosaic } from "../views/PlaylistsView";
 
 function RuleEditor({ p }: { p: Playlist }) {
   const r = p.smart!;
@@ -106,17 +46,25 @@ function RuleEditor({ p }: { p: Playlist }) {
   );
 }
 
-/** Name, actions and (for smart lists) the rule of the open list. */
-export function PlaylistHead({ p, songs, onGone }: { p: Playlist; songs: Track[]; onGone: () => void }) {
+/** Cover, name, actions and (for smart lists) the rule of the open list. */
+export function PlaylistHead({ p, songs, onGone, about }: { p: Playlist; songs: Track[]; onGone: () => void; about?: string }) {
   const fixed = isBuiltIn(p);
   const [name, setName] = useState(p.name);
   useEffect(() => setName(p.name), [p.name]);
   const missing = songs.filter((t) => t.error).length;
   const [sure, setSure] = useState(false);
+  const [adding, setAdding] = useState(false);
   useEffect(() => setSure(false), [p.id]);
+  const playable = songs.filter((t) => !t.error);
+  const shuffle = () => {
+    const mixed = [...playable].sort(() => Math.random() - 0.5);
+    if (mixed.length) playTrack(mixed[0], mixed);
+  };
   return (
-    <div className="col" style={{ gap: 10 }}>
-      <div className="row" style={{ gap: 10, alignItems: "baseline" }}>
+    <div className="pl-head">
+      <Mosaic songs={songs} size={150} />
+      <div className="col" style={{ gap: 10, minWidth: 0, flex: 1 }}>
+        <div className="kicker-sm">{fixed ? "Kept for you" : p.smart ? "Smart playlist" : "Playlist"}</div>
         {fixed ? (
           <h1>{p.name}</h1>
         ) : (
@@ -124,62 +72,48 @@ export function PlaylistHead({ p, songs, onGone }: { p: Playlist; songs: Track[]
             className="pl-name"
             value={name}
             aria-label="Playlist name"
+            title="Click to rename"
             onChange={(e) => setName(e.target.value)}
             onBlur={() => (name.trim() ? renamePlaylist(p, name) : setName(p.name))}
             onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
           />
         )}
-      </div>
-      <div className="row" style={{ gap: 8 }}>
-        <span className="muted" style={{ marginRight: "auto" }}>
+        <span className="muted">
+          {about ? `${about} ` : ""}
           {songs.length} {songs.length === 1 ? "song" : "songs"}
+          {songs.length > 0 && ` · ${totalTime(songs)}`}
           {missing > 0 && ` · ${missing} not found`}
-          {p.smart ? " · fills itself" : songs.length > 1 ? " · drag to reorder" : ""}
+          {p.smart && !fixed ? " · fills itself" : !p.smart && songs.length > 1 ? " · drag to reorder" : ""}
         </span>
-        <button className="btn small" disabled={!songs.length} onClick={() => exportM3u(p, songs)} title="Save as an .m3u8 file other players can open">
-          Export
-        </button>
-        {!fixed &&
-          (sure ? (
-            <button className="btn small danger" onClick={() => (deletePlaylist(p), onGone())}>
-              Delete {p.name}?
-            </button>
-          ) : (
-            <button className="btn small" onClick={() => setSure(true)} title="Delete this playlist (the songs stay in the library)">
-              Delete
-            </button>
-          ))}
-      </div>
-      {p.smart && !fixed && <RuleEditor p={p} />}
-    </div>
-  );
-}
-
-/** The row button that adds a song (or several) to a list. */
-export function AddToPlaylist({ tracks, onPick }: { tracks: Track[]; onPick?: (id: string) => void }) {
-  const lists = useStore((s) => s.playlists).filter((p) => !p.smart);
-  return (
-    <Menu
-      align="right"
-      button={(open) => (
-        <button className="icon-btn song-action" title="Add to a playlist" onClick={open}>
-          <IconList />
-        </button>
-      )}
-    >
-      {(close) => (
-        <>
-          <div className="menu-label">Add to</div>
-          {lists.map((p) => (
-            <button key={p.id} onClick={() => (close(), addToPlaylist(p, tracks))}>
-              <span className="ellipsis">{p.name}</span>
-            </button>
-          ))}
-          <button onClick={() => (close(), onPick?.(createPlaylist(tracks).id))}>
-            <IconPlus /> New playlist
+        <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+          <button className="btn primary" disabled={!playable.length} onClick={() => playAll(playable)}>
+            <IconPlay /> Play
           </button>
-        </>
-      )}
-    </Menu>
+          <button className="btn" disabled={playable.length < 2} onClick={shuffle}>
+            <IconShuffle /> Shuffle
+          </button>
+          {!p.smart && (
+            <button className="btn" onClick={() => setAdding(true)}>
+              <IconPlus /> Add songs
+            </button>
+          )}
+          <button className="btn" disabled={!songs.length} onClick={() => exportM3u(p, songs)} title="Save as an .m3u8 file other players can open">
+            Export
+          </button>
+          {!fixed &&
+            (sure ? (
+              <button className="btn danger" onClick={() => (deletePlaylist(p), onGone())}>
+                Delete {p.name}?
+              </button>
+            ) : (
+              <button className="btn ghost" onClick={() => setSure(true)} title="Delete this playlist (the songs stay in the library)">
+                Delete
+              </button>
+            ))}
+        </div>
+        {p.smart && !fixed && <RuleEditor p={p} />}
+      </div>
+      {adding && <AddSongs list={p} onClose={() => setAdding(false)} />}
+    </div>
   );
 }

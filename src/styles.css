@@ -3328,20 +3328,34 @@ kbd {
   font-size: 13px;
 }
 
+/* A lyrics button on its own (Lyrics, Hide): a small quiet pill. Inside
+   the toolbar the pill is the toolbar and the buttons sit flat in it. */
 .lyrics-toggle {
   position: absolute;
   right: 14px;
   bottom: 10px;
-  font-family: var(--mono);
-  font-size: 9.5px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--text-3);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 11px;
+  font: 500 12px var(--font);
+  color: var(--text-2);
   border: 1px solid var(--line);
-  border-radius: 4px;
-  padding: 3px 8px;
-  background: transparent;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg-solid) 88%, transparent);
   cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.lyrics-toggle svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  opacity: 0.85;
 }
 
 .lyrics.hidden .lyrics-toggle {
@@ -3351,14 +3365,32 @@ kbd {
 .lyrics-tools {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg-solid) 90%, transparent);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
 }
 
 .lyrics-tools .lyrics-toggle {
   position: static;
+  border-color: transparent;
+  background: transparent;
+}
+
+.lyrics-tools-sep {
+  width: 1px;
+  height: 14px;
+  margin: 0 3px;
+  background: var(--line);
 }
 
 .lyrics-by {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-family: var(--mono);
   font-size: 9.5px;
   letter-spacing: 0.12em;
@@ -3438,7 +3470,16 @@ kbd {
 
 .lyrics-toggle:hover {
   color: var(--text);
-  border-color: var(--text-3);
+  background: var(--surface-hover);
+}
+
+.lyrics-tools .lyrics-toggle:hover {
+  background: var(--surface-hover);
+}
+
+.lyrics-toggle.on {
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
 }
 
 @keyframes lyrics-in {
@@ -4059,24 +4100,51 @@ kbd {
 .lyrics-delay {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: 0;
+}
+
+/* − and +: round, icon only. */
+.lyrics-tools .lyrics-step {
+  width: 28px;
+  padding: 0;
+  justify-content: center;
 }
 
 .lyrics-delay-value {
-  min-width: 64px;
-  font-family: var(--mono);
-  font-size: 9.5px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--text-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 78px;
+  height: 28px;
+  padding: 0 6px;
+  font: 500 12px var(--font);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-3);
   background: none;
   border: none;
-  cursor: pointer;
-  font-variant-numeric: tabular-nums;
+  border-radius: 999px;
 }
 
-.lyrics-delay-value:disabled {
-  cursor: default;
+.lyrics-delay-value svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* Moved: the amount in the accent, and a click puts it back. */
+button.lyrics-delay-value {
+  color: var(--accent);
+  cursor: pointer;
+}
+
+button.lyrics-delay-value:hover {
+  background: var(--surface-hover);
+}
+
+.lyrics-delay-x {
+  width: 11px !important;
+  height: 11px !important;
+  opacity: 0.7;
 }
 
 /* ---------- rolling lyrics ---------- */
@@ -4194,11 +4262,6 @@ kbd {
   pointer-events: auto;
 }
 
-.lyrics-bar .lyrics-toggle,
-.lyrics-bar .lyrics-delay-value {
-  background: color-mix(in srgb, var(--bg-solid) 80%, transparent);
-  backdrop-filter: blur(8px);
-}
 
 /* ---------- lyrics on the whole window ---------- */
 
@@ -4300,10 +4363,6 @@ kbd {
   background: transparent;
 }
 
-.lyrics-page .lyrics-toggle.on {
-  color: var(--text);
-  border-color: var(--accent);
-}
 
 .lyrics-full-art {
   position: absolute;
@@ -4397,11 +4456,34 @@ kbd {
   bottom: 16px;
 }
 
-.lyrics-page .lyrics-by,
+/* On the dark cover the toolbar is a darker glass-free pill. */
+.lyrics-page .lyrics-by {
+  color: rgba(244, 236, 234, 0.55);
+}
+
+.lyrics-page .lyrics-tools {
+  border-color: rgba(244, 236, 234, 0.12);
+  background: rgba(18, 11, 13, 0.72);
+}
+
 .lyrics-page .lyrics-toggle,
-.lyrics-page .lyrics-delay-value {
-  color: rgba(244, 236, 234, 0.7);
-  border-color: rgba(244, 236, 234, 0.2);
+.lyrics-page span.lyrics-delay-value {
+  color: rgba(244, 236, 234, 0.72);
+}
+
+.lyrics-page .lyrics-toggle:hover,
+.lyrics-page button.lyrics-delay-value:hover {
+  color: #f4ecea;
+  background: rgba(244, 236, 234, 0.1);
+}
+
+.lyrics-page .lyrics-toggle.on {
+  color: #f4ecea;
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.lyrics-page .lyrics-tools-sep {
+  background: rgba(244, 236, 234, 0.14);
 }
 
 @keyframes lyrics-full-in {

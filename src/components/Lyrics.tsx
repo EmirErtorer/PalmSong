@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api, coverUrl } from "../lib/api";
 import { livePosition, openPicker, setState, toast, useStore } from "../lib/store";
 import { LyricsSettings } from "./LyricsSettings";
+import { IconClock, IconExpand, IconEyeOff, IconMinus, IconPencil, IconPlus, IconSliders, IconSwap, IconX } from "./Icons";
 import type { Lyrics as LyricsData, LyricsState } from "../lib/types";
 import { Segmented, useFrame } from "./Controls";
 
@@ -106,7 +107,7 @@ function StepButton({ label, onStep, children }: { label: string; onStep: (big: 
   useEffect(() => stop, []);
   return (
     <button
-      className="lyrics-toggle"
+      className="lyrics-toggle lyrics-step"
       aria-label={label}
       title={label}
       onPointerDown={(e) => {
@@ -224,8 +225,9 @@ export function Lyrics({ page = false }: { page?: boolean }) {
   });
 
   const settingsButton = (
-    <button className={`lyrics-toggle ${settingsOpen ? "on" : ""}`} onClick={() => setSettingsOpen(!settingsOpen)} title="Writing, timing and translating lyrics">
-      Settings
+    <button className={`lyrics-toggle ${settingsOpen ? "on" : ""}`} aria-pressed={settingsOpen} onClick={() => setSettingsOpen(!settingsOpen)} title="Writing, timing and translating lyrics">
+      <IconSliders />
+      <span>Settings</span>
     </button>
   );
   // On the page, everything sits on the song's blurred cover, with the
@@ -424,36 +426,49 @@ export function Lyrics({ page = false }: { page?: boolean }) {
   const tools = (
     <div className="lyrics-tools">
       {tr && (
-        <button className="lyrics-toggle" onClick={swap} title={originalFirst ? "Show the translation large" : "Show the original words large"}>
-          {originalFirst ? "Translation first" : "Original first"}
-        </button>
+        <>
+          <button className="lyrics-toggle" onClick={swap} title={originalFirst ? "Show the translation large" : "Show the original words large"}>
+            <IconSwap />
+            <span>{originalFirst ? "Translation first" : "Original first"}</span>
+          </button>
+          <i className="lyrics-tools-sep" />
+        </>
       )}
-      <div className="lyrics-delay" title="If the words come too early or too late for this song, move them. Remembered for this song.">
+      <div className={`lyrics-delay ${delay !== 0 ? "moved" : ""}`} title="If the words come too early or too late for this song, move them. Remembered for this song. Shift: a whole second.">
         <StepButton label="Show the words sooner (Shift: a whole second)" onStep={(big) => nudge(big ? -1 : -STEP)}>
-          −
+          <IconMinus />
         </StepButton>
-        <span className="lyrics-delay-value">{delay === 0 ? "Timing" : `${delay > 0 ? "+" : "−"}${Math.abs(delay).toFixed(2)} s`}</span>
-        <StepButton label="Show the words later (Shift: a whole second)" onStep={(big) => nudge(big ? 1 : STEP)}>
-          +
-        </StepButton>
-        {delay !== 0 && (
-          <button className="lyrics-toggle" onClick={() => setDelay(0)} title="Back to no change">
-            ×
+        {delay === 0 ? (
+          <span className="lyrics-delay-value">
+            <IconClock />
+            Timing
+          </span>
+        ) : (
+          <button className="lyrics-delay-value" onClick={() => setDelay(0)} title="Back to no change">
+            {`${delay > 0 ? "+" : "−"}${Math.abs(delay).toFixed(2)} s`}
+            <IconX className="lyrics-delay-x" />
           </button>
         )}
+        <StepButton label="Show the words later (Shift: a whole second)" onStep={(big) => nudge(big ? 1 : STEP)}>
+          <IconPlus />
+        </StepButton>
       </div>
+      <i className="lyrics-tools-sep" />
       <button className="lyrics-toggle" onClick={() => edit("words")} title="Fix the words">
-        Edit
+        <IconPencil />
+        <span>Edit</span>
       </button>
       {page ? (
         settingsButton
       ) : (
         <>
           <button className="lyrics-toggle" onClick={toggle} title={lyrics.timing === "aligned" ? "Timed from the singing. Hide the words" : "Hide the words"}>
-            Hide
+            <IconEyeOff />
+            <span>Hide</span>
           </button>
           <button className="lyrics-toggle" onClick={() => setState({ view: "lyrics" })} title="Open the Lyrics page">
-            Expand
+            <IconExpand />
+            <span>Expand</span>
           </button>
         </>
       )}

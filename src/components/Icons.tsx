@@ -144,6 +144,34 @@ export const IconUsb = (p: P) => (
     <circle cx="12" cy="19" r="2" />
   </svg>
 );
+export const IconPencil = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M4 20h4L19 9l-4-4L4 16z" />
+    <path d="m13.5 6.5 4 4" />
+  </svg>
+);
+export const IconEyeOff = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M3 12s3.5-6 9-6c1.6 0 3 .5 4.2 1.2M21 12s-3.5 6-9 6c-1.6 0-3-.5-4.2-1.2" />
+    <path d="M4 4l16 16" />
+  </svg>
+);
+export const IconSwap = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M7 4v16M4 7l3-3 3 3M17 20V4M14 17l3 3 3-3" />
+  </svg>
+);
+export const IconClock = (p: P) => (
+  <svg {...base(p)}>
+    <circle cx="12" cy="12" r="8" />
+    <path d="M12 8v4l2.5 2" />
+  </svg>
+);
+export const IconMinus = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M6 12h12" />
+  </svg>
+);
 export const IconBluetooth = (p: P) => (
   <svg {...base(p)}>
     <path d="m7 7 10 10-5 4V3l5 4L7 17" />

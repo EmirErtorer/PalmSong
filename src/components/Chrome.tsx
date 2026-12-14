@@ -7,7 +7,9 @@ import { listenLine, listenTitle, startListening } from "../lib/listen";
 import { thisComputer } from "../lib/os";
 import { livePosition, openPicker, setState, songPlaying, toast, updateSettings, useStore } from "../lib/store";
 import { Cover, clickable, useFrame } from "./Controls";
-import { IconLibrary, IconListen, IconNext, IconPause, IconPlay, IconPrev, IconRepeat, IconShuffle, IconSpeaker, IconStop } from "./Icons";
+import { IconHeart, IconLibrary, IconListen, IconMoon, IconNext, IconPause, IconPlay, IconPrev, IconQueue, IconRepeat, IconShuffle, IconSpeaker, IconStop } from "./Icons";
+import { isFav, setFav, useMusic } from "../lib/music";
+import { setSleep, useSleep } from "../lib/sleep";
 import { LRMeter } from "./Visualizer";
 
 function seekTo(t: number) {
@@ -183,6 +185,7 @@ export function NowPlayingBar({ inert }: { inert?: boolean }) {
   const canListen = useStore((s) => s.canListen);
   const building = t ? (songProgress[t.path] ?? (player?.song_building ? { stage: "start", progress: 0 } : undefined)) : undefined;
   const songMode = settings?.params.mode === "song";
+  const queueOpen = useStore((s) => s.queueOpen);
   return (
     <div className="npbar" inert={inert}>
       <div className="np-track clickable" {...clickable(() => openPicker(true))} title="Choose a song (⌘K)">
@@ -210,6 +213,11 @@ export function NowPlayingBar({ inert }: { inert?: boolean }) {
         <TimeLine />
       </div>
       <div className="np-right">
+        {t && !live && <NowHeart id={t.id} />}
+        <SleepButton />
+        <button className={`icon-btn ${queueOpen ? "on-soft" : ""}`} aria-pressed={queueOpen} onClick={() => setState({ queueOpen: !queueOpen })} title="Queue: what's next, and what played">
+          <IconQueue />
+        </button>
         {canListen && (
           <button
             className={`listen-pill ${live ? "on" : ""}`}
@@ -239,6 +247,63 @@ export function NowPlayingBar({ inert }: { inert?: boolean }) {
           title={live && !live.hold ? "The app you're listening to sets its own volume" : "Music volume (haptics are set separately)"}
         />
       </div>
+    </div>
+  );
+}
+
+/** The heart for the song playing. */
+function NowHeart({ id }: { id: string }) {
+  useMusic();
+  const on = isFav(id);
+  return (
+    <button className={`icon-btn heart ${on ? "on" : ""}`} aria-pressed={on} onClick={() => setFav([id], !on)} title={on ? "Remove from Favourites" : "Add to Favourites"}>
+      <IconHeart filled={on} />
+    </button>
+  );
+}
+
+/** Stop the music later: after some minutes or at the end of this song. */
+function SleepButton() {
+  const s = useSleep();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    document.addEventListener("mousedown", away);
+    return () => document.removeEventListener("mousedown", away);
+  }, [open]);
+  const pick = (v: number | "song" | null) => {
+    setSleep(v);
+    setOpen(false);
+  };
+  return (
+    <div className="menu-wrap" ref={ref}>
+      <button
+        className={`icon-btn sleep-btn ${s.on ? "on-soft" : ""}`}
+        onClick={() => setOpen(!open)}
+        title={s.on ? (s.song ? "Sleep timer: stops at the end of this song" : `Sleep timer: stops in ${s.left} min`) : "Sleep timer"}
+        aria-expanded={open}
+      >
+        <IconMoon />
+        {s.on && <span className="sleep-left">{s.song ? "end" : `${s.left}m`}</span>}
+      </button>
+      {open && (
+        <div className="menu right up">
+          <div className="menu-label">Stop the music</div>
+          {[15, 30, 45, 60, 90].map((m) => (
+            <button key={m} onClick={() => pick(m)}>
+              In {m} minutes
+            </button>
+          ))}
+          <button onClick={() => pick("song")}>At the end of this song</button>
+          {s.on && (
+            <button className="danger" onClick={() => pick(null)}>
+              Turn the timer off
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

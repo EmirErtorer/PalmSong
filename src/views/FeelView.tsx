@@ -16,6 +16,26 @@ import { Visualizer } from "../components/Visualizer";
 import { SongControls } from "./SongControls";
 import { SongFacts } from "../components/SongFacts";
 import { thisComputer } from "../lib/os";
+import { MusicLegend, MusicScene } from "../components/MusicScene";
+import { useState } from "react";
+
+type StageView = "controller" | "music";
+const STAGE_KEY = "palmsong.stageView";
+
+/** The stage shows the controller or the music on its own. Until someone
+ * picks, it follows whether a controller is connected. */
+function useStageView(): [StageView, (v: StageView) => void] {
+  const connected = useStore((s) => !!s.device?.connected);
+  const [picked, setPicked] = useState<StageView | null>(() => {
+    const v = localStorage.getItem(STAGE_KEY);
+    return v === "controller" || v === "music" ? v : null;
+  });
+  const pick = (v: StageView) => {
+    localStorage.setItem(STAGE_KEY, v);
+    setPicked(v);
+  };
+  return [picked ?? (connected ? "controller" : "music"), pick];
+}
 
 export async function pickFiles(folder = false) {
   const res = await open(
@@ -258,6 +278,8 @@ export function FeelView() {
   const library = useStore((s) => s.library);
   const libraryEmpty = library.length === 0;
   const canListen = useStore((s) => s.canListen);
+  const [stageView, setStageView] = useStageView();
+  const music = stageView === "music";
   if (!settings) return null;
   const live = !!player?.listening;
   const mode = live && settings.params.mode === "song" ? "hybrid" : settings.params.mode;
@@ -300,10 +322,28 @@ export function FeelView() {
         </div>
         <BluetoothHint />
         <div className="stage">
-          <div className="stage-controller">
-            <Controller3D head={<Readouts />} />
+          <div className={`stage-controller ${music ? "stage-music" : ""}`}>
+            {music ? (
+              <>
+                <MusicScene />
+                <div className="controller-3d-tools">
+                  <Readouts />
+                </div>
+                {(hasTrack || live) && <MusicLegend song={mode === "song"} />}
+              </>
+            ) : (
+              <Controller3D head={<Readouts />} />
+            )}
+            <div className="stage-view-switch" role="group" aria-label="What the stage shows">
+              <button className={!music ? "on" : ""} aria-pressed={!music} onClick={() => setStageView("controller")} title="Show the controller and what each hand feels">
+                Controller
+              </button>
+              <button className={music ? "on" : ""} aria-pressed={music} onClick={() => setStageView("music")} title="Show the song itself: voice, instruments, bass and drums">
+                Music
+              </button>
+            </div>
             {mode === "song" && hasTrack && <SongNotice />}
-            {(hasTrack || live) && <HandLabels mode={mode} params={settings.params} />}
+            {!music && (hasTrack || live) && <HandLabels mode={mode} params={settings.params} />}
             {!live && !hasTrack && libraryEmpty && (
               <motion.div className="empty-pick-bar first" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
                 <div className="empty-title">Add a song, or drop one here</div>

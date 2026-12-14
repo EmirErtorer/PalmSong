@@ -442,9 +442,9 @@ export function installMock() {
       music_r: out,
       limiter_db: 0,
       auto_gain_db: 1.8,
-      voice: 0,
-      instrument: 0,
-      drums: 0,
+      voice: playing ? Math.max(0, Math.sin(t * 0.9)) * (0.25 + 0.1 * Math.sin(t * 7)) : 0,
+      instrument: playing ? 0.15 + 0.12 * Math.sin(t * 0.5) ** 2 : 0,
+      drums: playing ? Math.exp(-((beat * 2) % 1) * 9) * 0.45 : 0,
       orient: [1, 0, 0, 0],
       position,
     });

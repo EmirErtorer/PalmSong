@@ -51,6 +51,10 @@ pub enum EngineEvent {
         stage: String,
         progress: f32,
     },
+    /// PalmSong wrote lyrics for this song.
+    LyricsReady {
+        path: PathBuf,
+    },
     SongReady {
         path: PathBuf,
         /// Missing for songs prepared in the background, which aren't loaded.
@@ -264,6 +268,9 @@ pub struct Engine {
     /// The model that splits songs for Song mode.
     #[cfg(feature = "stems")]
     separation: Mutex<crate::song::models::Model>,
+    /// The model that writes lyrics for songs without any; None: off.
+    #[cfg(feature = "whisper")]
+    lyrics_model: Mutex<Option<crate::song::whisper::LyricsModel>>,
 }
 
 impl Engine {
@@ -303,6 +310,8 @@ impl Engine {
             models_dir: PathBuf::new(),
             #[cfg(feature = "stems")]
             separation: Mutex::new(Default::default()),
+            #[cfg(feature = "whisper")]
+            lyrics_model: Mutex::new(None),
         });
         Engine::spawn_analysis_worker(&engine);
         Engine::spawn_song_loader(&engine);
@@ -538,11 +547,18 @@ impl Engine {
         }
     }
 
-    /// Build a song's map and store it. None: it was stored already.
+    /// Build a song's map and store it. None: it was stored already. When
+    /// lyrics are to be written for it, that happens after the split, with
+    /// the separation model unloaded.
     fn build_song(&self, job: &Job) -> anyhow::Result<Option<SongMap>> {
         let path = &job.path;
         let key = self.song_key(path)?;
-        if self.song_cache.has(&key) && (job.background || self.song_cache.load(&key).is_some()) {
+        #[cfg(feature = "whisper")]
+        let write = self.lyrics_wanted(path, &key);
+        #[cfg(not(feature = "whisper"))]
+        let write: Option<()> = None;
+        let stored = self.song_cache.has(&key) && (job.background || self.song_cache.load(&key).is_some());
+        if stored && write.is_none() {
             return Ok(None);
         }
         #[cfg(feature = "stems")]
@@ -558,9 +574,10 @@ impl Engine {
                 Separator::load(&self.models_dir, model, Backend::Cpu)?
             };
             sep.cancel = Some(job.cancel.clone());
+            // Writing lyrics takes the last part of the bar.
+            let share = if write.is_some() { 0.85 } else { 1.0 };
             let mut last = -1.0f32;
-            let m = crate::song::build(path, &mut sep, |stage, p| {
-                let p = crate::prepare::overall(stage, p, model.split_share());
+            let mut send = |p: f32, stage: &str| {
                 if p - last >= 0.01 || p >= 1.0 {
                     last = p;
                     let _ = self.events.send(EngineEvent::SongProgress {
@@ -569,7 +586,18 @@ impl Engine {
                         progress: p,
                     });
                 }
+            };
+            let (m, voice) = crate::song::build_with_voice(path, &mut sep, write.is_some(), |stage, p| {
+                send(share * crate::prepare::overall(stage, p, model.split_share()), stage)
             })?;
+            drop(sep);
+            #[cfg(feature = "whisper")]
+            if let (Some(lm), Some(voice)) = (write, voice) {
+                self.write_lyrics(job, &key, lm, &m, &voice, |p| send(share + (1.0 - share) * p, "lyrics"))?;
+            }
+            if stored {
+                return Ok(None);
+            }
             match self.song_cache.store(&key, &m) {
                 Ok(()) => Ok(Some(m)),
                 Err(why) => Err(CannotSave { why, map: Box::new(m) }.into()),
@@ -579,11 +607,80 @@ impl Engine {
         anyhow::bail!("this build has no stem separation")
     }
 
+    /// The model to write this song's lyrics with, if it should get some:
+    /// writing is on, the model is here, and the song has no lyrics yet.
+    #[cfg(feature = "whisper")]
+    fn lyrics_wanted(&self, path: &Path, key: &str) -> Option<crate::song::whisper::LyricsModel> {
+        let lm = (*self.lyrics_model.lock())?;
+        if !lm.installed(&self.models_dir) || self.song_cache.has_lyrics(key) {
+            return None;
+        }
+        (!crate::lyrics::has_own(path, lyrics_tag(path).as_deref())).then_some(lm)
+    }
+
+    #[cfg(feature = "whisper")]
+    fn write_lyrics(
+        &self,
+        job: &Job,
+        key: &str,
+        lm: crate::song::whisper::LyricsModel,
+        m: &SongMap,
+        voice: &[f32],
+        progress: impl FnMut(f32),
+    ) -> anyhow::Result<()> {
+        use crate::song::whisper::{Writer, sung_spans};
+        let t0 = std::time::Instant::now();
+        let model = crate::song::models::installed(&self.models_dir, lm.spec()).ok_or(NoModel)?;
+        let writer = Writer::load(&model)?;
+        let spans = sung_spans(&m.melody.notes, m.duration);
+        let cancel = job.cancel.clone();
+        let stop = move || cancel.load(Ordering::Relaxed);
+        let (lines, lang) = writer.write(voice, &spans, &stop, progress)?;
+        log::info!(
+            "wrote lyrics for {}: {} lines, language {:?}, {:.1} s for {:.0} s of singing",
+            job.path.display(),
+            lines.len(),
+            lang,
+            t0.elapsed().as_secs_f32(),
+            spans.iter().map(|(a, b)| b - a).sum::<f64>()
+        );
+        let l = crate::lyrics::Lyrics {
+            lines,
+            timing: crate::lyrics::Timing::Words,
+            source: crate::lyrics::Source::Written,
+        };
+        self.song_cache.store_lyrics(key, &l)?;
+        let _ = self.events.send(EngineEvent::LyricsReady { path: job.path.clone() });
+        Ok(())
+    }
+
+    /// Write lyrics for songs without any from now on (None: stop).
+    #[cfg(feature = "whisper")]
+    pub fn set_lyrics_model(&self, m: Option<crate::song::whisper::LyricsModel>) {
+        *self.lyrics_model.lock() = m;
+    }
+
+    /// Lyrics PalmSong wrote for a song, if any.
+    fn written_lyrics(&self, path: &Path) -> Option<crate::lyrics::Lyrics> {
+        self.song_cache.load_lyrics(&self.song_key(path).ok()?)
+    }
+
+    /// Forget the written lyrics of a song (after its .lrc was saved).
+    pub fn lyrics_changed(&self, path: &Path) {
+        if let Some(m) = self.song_for(path) {
+            let fresh = Arc::new(with_syllables(path, (*m).clone(), self.written_lyrics(path)));
+            self.songs.lock().entry(path.to_path_buf()).and_modify(|e| e.0 = fresh.clone());
+            if self.current_path().as_deref() == Some(path) {
+                self.player.set_song(Some(fresh));
+            }
+        }
+    }
+
     /// A song map for the player is here: keep it, use it, and start the
     /// song if it was held.
     fn song_arrived(&self, path: &Path, m: SongMap, cached: bool) {
         let summary = SongSummary::of(&m, cached);
-        let m = Arc::new(with_syllables(path, m));
+        let m = Arc::new(with_syllables(path, m, self.written_lyrics(path)));
         self.songs.lock().insert(path.to_path_buf(), (m.clone(), cached));
         if self.current_path().as_deref() == Some(path) {
             self.player.set_song(Some(m));
@@ -600,7 +697,16 @@ impl Engine {
     /// Prepare these songs for Song mode in the background, skipping the
     /// ones that are ready. While it runs, more can be added.
     pub fn prepare_all(&self, paths: Vec<PathBuf>) {
-        let ready: std::collections::HashSet<PathBuf> = self.prepared(&paths).into_iter().collect();
+        #[allow(unused_mut)]
+        let mut ready: std::collections::HashSet<PathBuf> = self.prepared(&paths).into_iter().collect();
+        // Prepared songs still go through when they're waiting for lyrics.
+        #[cfg(feature = "whisper")]
+        if self.lyrics_model.lock().is_some() {
+            ready.retain(|p| {
+                let key = self.file_keys.known(p).map(|k| format!("{k}{}", self.key_suffix()));
+                key.is_none_or(|k| self.lyrics_wanted(p, &k).is_none())
+            });
+        }
         self.song_jobs
             .plan
             .lock()
@@ -719,7 +825,7 @@ impl Engine {
     /// of their own. `offset`: where the track starts in the file.
     pub fn lyrics_for(&self, path: &Path, offset: f64) -> Option<crate::lyrics::Lyrics> {
         let map = self.song_for(path);
-        crate::lyrics::find(path, lyrics_tag(path).as_deref(), map.as_ref().map(|m| &m.melody), offset)
+        crate::lyrics::find(path, lyrics_tag(path).as_deref(), map.as_ref().map(|m| &m.melody), self.written_lyrics(path), offset)
     }
 
     pub fn song_for(&self, path: &Path) -> Option<Arc<SongMap>> {
@@ -731,7 +837,7 @@ impl Engine {
     pub(crate) fn parts_of(&self, path: &Path, stop: &AtomicBool) -> anyhow::Result<Option<(Arc<SongMap>, Arc<Analysis>)>> {
         let key = self.song_key(path)?;
         let stored = || {
-            let m = Arc::new(with_syllables(path, self.song_cache.load(&key)?));
+            let m = Arc::new(with_syllables(path, self.song_cache.load(&key)?, self.song_cache.load_lyrics(&key)));
             self.songs.lock().insert(path.to_path_buf(), (m.clone(), true));
             Some(m)
         };
@@ -1282,8 +1388,8 @@ fn lyrics_tag(path: &Path) -> Option<String> {
 
 /// The map with the times of its sung syllables, from the song's lyrics,
 /// for the melody hand.
-fn with_syllables(path: &Path, mut m: SongMap) -> SongMap {
-    if let Some(l) = crate::lyrics::find(path, lyrics_tag(path).as_deref(), Some(&m.melody), 0.0) {
+fn with_syllables(path: &Path, mut m: SongMap, written: Option<crate::lyrics::Lyrics>) -> SongMap {
+    if let Some(l) = crate::lyrics::find(path, lyrics_tag(path).as_deref(), Some(&m.melody), written, 0.0) {
         m.syllables = l.syllable_times();
     }
     m

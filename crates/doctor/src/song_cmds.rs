@@ -179,7 +179,7 @@ pub fn lyrics_cmd(path: &Path, backend_name: &str, text: Option<&Path>) -> Resul
         Some(t) => lyrics::from_text(&std::fs::read_to_string(t)?, Source::File, Some(&map.melody)),
         None => {
             let tag = engine::decode::FileDecoder::open(path)?.tags.lyrics;
-            lyrics::find(path, tag.as_deref(), Some(&map.melody), 0.0)
+            lyrics::find(path, tag.as_deref(), Some(&map.melody), None, 0.0)
         }
     };
     let Some(l) = l else {
@@ -215,6 +215,42 @@ pub fn lyrics_cmd(path: &Path, backend_name: &str, text: Option<&Path>) -> Resul
             }
         }
     }
+    Ok(())
+}
+
+pub fn write_lyrics_cmd(path: &Path, model: &str, backend_name: &str) -> Result<()> {
+    use engine::song::whisper::{LyricsModel, Writer, sung_spans};
+    let lm = if model == "small" { LyricsModel::Small } else { LyricsModel::Turbo };
+    let dir = model_dir()?;
+    if !lm.installed(&dir) {
+        eprintln!("downloading {} ({} MB)", lm.spec().file, lm.spec().size / 1_000_000);
+        lm.ensure(&dir, |got, total| eprint!("\r  {:3.0}%", got as f64 / total as f64 * 100.0))?;
+        eprintln!();
+    }
+    let t0 = std::time::Instant::now();
+    let mut sep = Separator::load(&dir, chosen(), backend(backend_name))?;
+    let (m, voice) = engine::song::build_with_voice(path, &mut sep, true, |_, _| {})?;
+    drop(sep);
+    let split = t0.elapsed().as_secs_f32();
+    let t1 = std::time::Instant::now();
+    let writer = Writer::load(&engine::song::models::installed(&dir, lm.spec()).unwrap())?;
+    let load = t1.elapsed().as_secs_f32();
+    let spans = sung_spans(&m.melody.notes, m.duration);
+    let sung: f64 = spans.iter().map(|(a, b)| b - a).sum();
+    let t2 = std::time::Instant::now();
+    let (lines, lang) = writer.write(voice.as_deref().unwrap_or(&[]), &spans, &|| false, |_| {})?;
+    let write = t2.elapsed().as_secs_f32();
+    for l in &lines {
+        println!("{}:{:05.2}  {}", (l.start / 60.0) as u32, l.start % 60.0, l.text);
+    }
+    println!(
+        "{} lines, language {:?}. Song {:.0} s, singing {:.0} s in {} stretches. Split + map {split:.1} s, model load {load:.1} s, writing {write:.1} s",
+        lines.len(),
+        lang,
+        m.duration,
+        sung,
+        spans.len()
+    );
     Ok(())
 }
 

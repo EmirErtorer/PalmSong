@@ -7,18 +7,18 @@
 
 use std::path::{Path, PathBuf};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::song::melody::{Melody, Note};
 
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Word {
     pub start: f64,
     pub end: f64,
     pub text: String,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Line {
     pub start: f64,
     pub end: f64,
@@ -27,7 +27,7 @@ pub struct Line {
 }
 
 /// How the times were found.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Timing {
     /// Every word has its own time in the file.
@@ -40,16 +40,18 @@ pub enum Timing {
     None,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Source {
     /// A `.lrc` file next to the song.
     File,
     /// The song's own tags.
     Tags,
+    /// Written by PalmSong from the singing (Whisper).
+    Written,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Lyrics {
     pub lines: Vec<Line>,
@@ -89,12 +91,17 @@ pub fn lrc_path(song: &Path) -> Option<PathBuf> {
 /// The song's lyrics, timed against `melody` (the vocal line of its song
 /// map) when the source has no times. `tag` is the lyrics tag, if any.
 /// `offset` is where the track starts in the file (cue sheet tracks).
-pub fn find(song: &Path, tag: Option<&str>, melody: Option<&Melody>, offset: f64) -> Option<Lyrics> {
-    let (text, source) = match lrc_path(song).and_then(|p| read_text(&p)) {
-        Some(t) => (t, Source::File),
-        None => (tag?.to_string(), Source::Tags),
+/// `written`: lyrics PalmSong wrote from the singing, used only when the
+/// song has none of its own.
+pub fn find(song: &Path, tag: Option<&str>, melody: Option<&Melody>, written: Option<Lyrics>, offset: f64) -> Option<Lyrics> {
+    let own = match lrc_path(song).and_then(|p| read_text(&p)) {
+        Some(t) => Some((t, Source::File)),
+        None => tag.map(|t| (t.to_string(), Source::Tags)),
     };
-    let mut l = from_text(&text, source, melody)?;
+    let mut l = match own {
+        Some((text, source)) => from_text(&text, source, melody)?,
+        None => written.filter(|w| !w.lines.is_empty())?,
+    };
     if offset > 0.0 {
         for line in &mut l.lines {
             line.start -= offset;
@@ -107,6 +114,40 @@ pub fn find(song: &Path, tag: Option<&str>, melody: Option<&Melody>, offset: f64
         l.lines.retain(|x| x.end > 0.0);
     }
     Some(l)
+}
+
+/// Whether the song has lyrics of its own (an .lrc or a lyrics tag).
+pub fn has_own(song: &Path, tag: Option<&str>) -> bool {
+    tag.is_some_and(|t| !t.trim().is_empty()) || lrc_path(song).is_some()
+}
+
+/// Edited lines as an .lrc: line times, plus word times where the words of
+/// a line are the ones that were timed. `offset` is added back (cue tracks).
+pub fn to_lrc(lines: &[Line], offset: f64) -> String {
+    let stamp = |t: f64| {
+        let t = (t + offset).max(0.0);
+        format!("{:02}:{:05.2}", (t / 60.0) as u32, t % 60.0)
+    };
+    let mut s = String::new();
+    for l in lines {
+        let words: Vec<&str> = l.text.split_whitespace().collect();
+        let timed = !l.words.is_empty() && words.len() == l.words.len();
+        s.push('[');
+        s.push_str(&stamp(l.start));
+        s.push(']');
+        if timed {
+            for (k, (w, t)) in words.iter().zip(&l.words).enumerate() {
+                if k > 0 {
+                    s.push(' ');
+                }
+                s.push_str(&format!("<{}>{w}", stamp(t.start)));
+            }
+        } else {
+            s.push_str(l.text.trim());
+        }
+        s.push('\n');
+    }
+    s
 }
 
 /// Text files in UTF-8, or Latin-1 for old ones.
@@ -605,5 +646,23 @@ mod tests {
             low: 55.0,
             high: 70.0,
         }
+    }
+
+    #[test]
+    fn edited_lines_save_as_lrc_and_read_back() {
+        let w = |s: f64, t: &str| Word { start: s, end: s + 0.4, text: t.into() };
+        let lines = vec![
+            Line { start: 12.5, end: 14.0, text: "hold the line".into(), words: vec![w(12.5, "hold"), w(13.0, "the"), w(13.5, "line")] },
+            // Edited to more words: only the line time is kept.
+            Line { start: 65.25, end: 67.0, text: "and now it reads well".into(), words: vec![w(65.25, "now"), w(66.0, "reads")] },
+        ];
+        let lrc = to_lrc(&lines, 0.0);
+        assert_eq!(lrc, "[00:12.50]<00:12.50>hold <00:13.00>the <00:13.50>line\n[01:05.25]and now it reads well\n");
+        let back = from_text(&lrc, Source::File, None).unwrap();
+        assert_eq!(back.lines.len(), 2);
+        assert_eq!(back.lines[0].text, "hold the line");
+        assert!((back.lines[0].words[1].start - 13.0).abs() < 1e-6);
+        assert!((back.lines[1].start - 65.25).abs() < 1e-6);
+        assert_eq!(back.lines[1].text, "and now it reads well");
     }
 }

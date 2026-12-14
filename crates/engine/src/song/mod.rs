@@ -15,6 +15,8 @@ pub mod models;
 pub mod spleeter;
 #[cfg(feature = "stems")]
 pub mod stems;
+#[cfg(feature = "whisper")]
+pub mod whisper;
 
 use std::fs;
 use std::io;
@@ -318,11 +320,19 @@ impl Collector {
 /// Build the song map for a file. `progress` gets (stage, 0..1) where stage
 /// is "decode", "separate" or "melody".
 #[cfg(feature = "stems")]
-pub fn build(
+pub fn build(path: &Path, sep: &mut stems::Separator, progress: impl FnMut(&str, f32)) -> anyhow::Result<SongMap> {
+    build_with_voice(path, sep, false, progress).map(|(m, _)| m)
+}
+
+/// `build`, also giving the voice stem at 16 kHz mono when `keep_voice`,
+/// for writing lyrics.
+#[cfg(feature = "stems")]
+pub fn build_with_voice(
     path: &Path,
     sep: &mut stems::Separator,
+    keep_voice: bool,
     mut progress: impl FnMut(&str, f32),
-) -> anyhow::Result<SongMap> {
+) -> anyhow::Result<(SongMap, Option<Vec<f32>>)> {
     let t0 = std::time::Instant::now();
     progress("decode", 0.0);
     let mix = decode_planar(path, stems::RATE)?;
@@ -407,7 +417,17 @@ pub fn build(
     let melody = melody::track(&vocals, stems::RATE, |p| progress("melody", p));
     let mut instrument = melody::track(&other, stems::RATE, |p| progress("instrument", p));
     melody::sustain(&mut instrument);
-    Ok(SongMap {
+    let voice = keep_voice.then(|| {
+        let mut rs = StreamResampler::new(stems::RATE, 16_000, 1);
+        let mut out = Vec::with_capacity(vocals.len() * 16_000 / stems::RATE as usize + 1024);
+        for c in vocals.chunks(1 << 16) {
+            rs.process(c, &mut out);
+        }
+        rs.finish(&mut out);
+        out
+    });
+    drop(vocals);
+    let map = SongMap {
         version: SONG_VERSION,
         duration,
         melody,
@@ -420,7 +440,8 @@ pub fn build(
         stem_loudness,
         build_secs: t0.elapsed().as_secs_f32(),
         syllables: Vec::new(),
-    })
+    };
+    Ok((map, voice))
 }
 
 /// Song maps on disk, next to the analysis cache, keyed by file contents.
@@ -446,6 +467,26 @@ impl SongCache {
         let bytes = fs::read(self.path_for(key)).ok()?;
         let m: SongMap = postcard::from_bytes(&bytes).ok()?;
         (m.version == SONG_VERSION).then_some(m)
+    }
+
+    fn lyrics_path(&self, key: &str) -> PathBuf {
+        self.dir.join(format!("{key}.lyrics.json"))
+    }
+
+    /// Lyrics PalmSong wrote for a song (empty when it heard no words).
+    pub fn load_lyrics(&self, key: &str) -> Option<crate::lyrics::Lyrics> {
+        serde_json::from_slice(&fs::read(self.lyrics_path(key)).ok()?).ok()
+    }
+
+    pub fn has_lyrics(&self, key: &str) -> bool {
+        self.lyrics_path(key).is_file()
+    }
+
+    pub fn store_lyrics(&self, key: &str, l: &crate::lyrics::Lyrics) -> io::Result<()> {
+        fs::create_dir_all(&self.dir)?;
+        let tmp = self.dir.join(format!("{key}.lyrics.tmp"));
+        fs::write(&tmp, serde_json::to_vec(l).map_err(io::Error::other)?)?;
+        fs::rename(tmp, self.lyrics_path(key))
     }
 
     pub fn store(&self, key: &str, m: &SongMap) -> io::Result<()> {

@@ -155,6 +155,17 @@ enum Cmd {
         #[arg(long)]
         text: Option<std::path::PathBuf>,
     },
+    /// Write a song's lyrics with Whisper from its voice stem, and time it.
+    /// Downloads the model first if it isn't there (asks nothing: only run
+    /// it when that's fine).
+    WriteLyrics {
+        path: std::path::PathBuf,
+        /// turbo (574 MB) or small (190 MB)
+        #[arg(long, default_value = "turbo")]
+        model: String,
+        #[arg(long, default_value = "cpu")]
+        backend: String,
+    },
     /// What a haptic photo is drawn from, as JSON: the melody notes, the
     /// bass swell, drum hits, stem activity and drops.
     PhotoData {
@@ -306,6 +317,7 @@ fn main() -> Result<()> {
             secs,
             backend,
         } => song_cmds::stems_cmd(&path, &out, start, secs, &backend),
+        Cmd::WriteLyrics { path, model, backend } => song_cmds::write_lyrics_cmd(&path, &model, &backend),
         Cmd::PhotoData { path, out, backend } => song_cmds::photo_data_cmd(&path, &out, &backend),
         Cmd::Lyrics { path, backend, text } => song_cmds::lyrics_cmd(&path, &backend, text.as_deref()),
         Cmd::Song {

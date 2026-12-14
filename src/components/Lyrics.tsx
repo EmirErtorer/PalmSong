@@ -8,7 +8,8 @@ import type { Lyrics as LyricsData, LyricsState } from "../lib/types";
 import { Segmented, useFrame } from "./Controls";
 
 const HIDE_KEY = "palmsong.lyricsHidden";
-const ORIGINAL_KEY = "palmsong.lyricsOriginalFirst";
+// v2: the translation leads again for everyone; an older switch came from testing.
+const ORIGINAL_KEY = "palmsong.lyricsOriginalFirst2";
 
 // v2: nudges made before lyrics were timed by their words are dropped.
 const DELAY_KEY = "palmsong.lyricsDelay2";
@@ -85,7 +86,8 @@ function Roll({
               title="Go to this line"
             >
               <div className="ly-main">{main}</div>
-              {sub && sub !== l.text && <div className="ly-sub">{sub}</div>}
+              {/* Hidden when it says the same as the big line (a line left untranslated). */}
+              {sub && sub !== (translationFirst ? tr?.lines[k] || l.text : l.text) && <div className="ly-sub">{sub}</div>}
             </div>
           );
         })}

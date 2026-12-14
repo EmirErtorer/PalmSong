@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { api, fmtTime } from "../lib/api";
 import { listenLine, listenTitle, startListening } from "../lib/listen";
+import { thisComputer } from "../lib/os";
 import { livePosition, openPicker, setState, songPlaying, toast, updateSettings, useStore } from "../lib/store";
 import { Cover, clickable, useFrame } from "./Controls";
 import { IconLibrary, IconListen, IconNext, IconPause, IconPlay, IconPrev, IconRepeat, IconShuffle, IconSpeaker, IconStop } from "./Icons";
@@ -205,19 +206,20 @@ export function NowPlayingBar({ inert }: { inert?: boolean }) {
             <IconLibrary />
           </button>
           <TransportButtons />
-          {canListen && (
-            <button
-              className={`icon-btn ${live ? "live" : ""}`}
-              onClick={() => (live ? api.listenStop() : startListening())}
-              title={live ? "Stop listening" : "Feel what other apps play"}
-            >
-              <IconListen />
-            </button>
-          )}
         </div>
         <TimeLine />
       </div>
       <div className="np-right">
+        {canListen && (
+          <button
+            className={`listen-pill ${live ? "on" : ""}`}
+            onClick={() => (live ? api.listenStop() : startListening())}
+            title={live ? "Stop feeling other apps' sound" : `Feel whatever plays on ${thisComputer}: music apps, videos, games, anything`}
+          >
+            <IconListen />
+            {live ? "Listening" : "Any sound"}
+          </button>
+        )}
         <div className="lr-meter" title="Haptic output, left and right actuators">
           <LRMeter />
         </div>

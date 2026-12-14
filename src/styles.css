@@ -4344,3 +4344,47 @@ kbd {
   margin-top: 10px;
   font-size: 11.5px;
 }
+
+/* Feel any sound on the computer: a labelled pill in the player bar, so
+   it's found without knowing the icon. Pink while listening. */
+.listen-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 12px 0 10px;
+  margin-right: 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 12.5px;
+  font-weight: 560;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.listen-pill svg {
+  width: 16px;
+  height: 16px;
+}
+
+.listen-pill:hover {
+  color: var(--text);
+  border-color: var(--text-3);
+}
+
+.listen-pill.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+/* Room for the Any sound pill on narrower windows: the small left/right
+   meter (the stage shows the same) goes first. */
+@media (max-width: 1360px) {
+  .np-right .lr-meter {
+    display: none;
+  }
+}

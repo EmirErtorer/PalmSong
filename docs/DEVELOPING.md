@@ -128,7 +128,7 @@ cargo run -p doctor --release -- song "path/to/song.flac" --export song-out
 
 `song-out/` then holds `haptics-song.wav` (left hand = left channel, right hand = right channel) for 30 seconds from 0:30 (`--plot-from` picks another start), the same stretch in Subwoofer mode for comparison, `notes.csv` for the whole song, and `song-map.svg`, a chart of the melody with the felt frequency, drum hits and stem activity. The haptic signals sit between 40 and 300 Hz, so you can also listen to them on headphones at a low volume.
 
-To try writing lyrics on one song (downloads the Whisper model first if it isn't there: 574 MB, or 190 MB with `--model small`) and see how long it takes:
+To try writing lyrics on one song (downloads the Whisper model first if it isn't there: 574 MB, or 190 MB with `--whisper small`) and see how long it takes:
 
 ```bash
 cargo run -p doctor --release -- write-lyrics "path/to/song.flac"

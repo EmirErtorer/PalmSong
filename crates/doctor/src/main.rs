@@ -160,9 +160,9 @@ enum Cmd {
     /// it when that's fine).
     WriteLyrics {
         path: std::path::PathBuf,
-        /// turbo (574 MB) or small (190 MB)
+        /// Whisper model: turbo (574 MB) or small (190 MB)
         #[arg(long, default_value = "turbo")]
-        model: String,
+        whisper: String,
         #[arg(long, default_value = "cpu")]
         backend: String,
     },
@@ -326,7 +326,7 @@ fn main() -> Result<()> {
             secs,
             backend,
         } => song_cmds::stems_cmd(&path, &out, start, secs, &backend),
-        Cmd::WriteLyrics { path, model, backend } => song_cmds::write_lyrics_cmd(&path, &model, &backend),
+        Cmd::WriteLyrics { path, whisper, backend } => song_cmds::write_lyrics_cmd(&path, &whisper, &backend),
         Cmd::Translate { path, to } => song_cmds::translate_cmd(&path, &to),
         Cmd::PhotoData { path, out, backend } => song_cmds::photo_data_cmd(&path, &out, &backend),
         Cmd::Lyrics { path, backend, text } => song_cmds::lyrics_cmd(&path, &backend, text.as_deref()),

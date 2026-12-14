@@ -171,7 +171,25 @@ pub fn read_m3u(text: &str, dir: &Path) -> Vec<M3uItem> {
             let p = PathBuf::from(line.replace('\\', std::path::MAIN_SEPARATOR_STR));
             if p.is_absolute() || is_windows_absolute(line) { PathBuf::from(line) } else { dir.join(p) }
         };
-        out.push(M3uItem { path, title: title.take() });
+        out.push(M3uItem { path: tidy(&path), title: title.take() });
+    }
+    out
+}
+
+/// The path without "." and "..", so "a/sub/../b" reads "a/b".
+fn tidy(p: &Path) -> PathBuf {
+    use std::path::Component;
+    let mut out = PathBuf::new();
+    for c in p.components() {
+        match c {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                if !out.pop() {
+                    out.push("..");
+                }
+            }
+            c => out.push(c.as_os_str()),
+        }
     }
     out
 }
@@ -223,7 +241,7 @@ mod tests {
 
     #[test]
     fn reads_m3u_lines() {
-        let text = "\u{feff}#EXTM3U\n#EXTINF:215,Aleah - Vapour\nmusic/vapour.flac\n\n# a comment\n/abs/open sky.mp3\nhttp://radio.example/stream\nfile:///Users/me/My%20Song.m4a\n";
+        let text = "\u{feff}#EXTM3U\n#EXTINF:215,Aleah - Vapour\nsub/../music/vapour.flac\n\n# a comment\n/abs/open sky.mp3\nhttp://radio.example/stream\nfile:///Users/me/My%20Song.m4a\n";
         let items = read_m3u(text, Path::new("/lists"));
         assert_eq!(
             items,

@@ -1206,6 +1206,25 @@ html.panel body {
   margin-left: auto;
 }
 
+/* The live controller fills what's left, edge to edge. */
+.panel-controller {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: -6px -16px -4px;
+}
+
+.panel-controller .controller-3d-tools {
+  right: 16px;
+  bottom: 4px;
+  gap: 6px;
+}
+
+.panel-controller .controller-3d-tools button {
+  font-size: 9px;
+  padding: 3px 7px;
+}
+
 .panel-foot {
   margin-top: auto;
   display: flex;

@@ -1,48 +1,178 @@
-//! The library song in Control Center and on the media keys.
+//! The library song in the system's media controls (Control Center on the
+//! Mac, the media flyout on Windows, MPRIS on Linux) and on the media keys.
 //!
 //! While PalmSong listens to another app or a game is on, it isn't there, so
 //! the keys belong to the other app.
 
-use std::ffi::{CString, c_char, c_int};
-use std::ptr::null;
 use std::sync::OnceLock;
 use std::time::Instant;
 
 use crossbeam_channel::Sender;
 use engine::PlayerStatus;
 use engine::player::PlayState;
+use tauri::AppHandle;
 
 use crate::Do;
 
-unsafe extern "C" {
-    fn palmsong_media_start(f: extern "C" fn(c_int, f64));
-    fn palmsong_media_show(
-        title: *const c_char,
-        artist: *const c_char,
-        album: *const c_char,
-        cover: *const c_char,
-        duration: f64,
-        position: f64,
-        playing: bool,
-    );
-    fn palmsong_media_clear();
+/// One song as the system is told about it.
+struct Song<'a> {
+    title: &'a str,
+    artist: Option<&'a str>,
+    album: Option<&'a str>,
+    cover: Option<String>,
+    duration: f64,
+    position: f64,
+    playing: bool,
+}
+
+#[cfg(target_os = "macos")]
+use mac::Native;
+#[cfg(not(target_os = "macos"))]
+use other::Native;
+
+#[cfg(target_os = "macos")]
+mod mac {
+    use std::ffi::{CString, c_char, c_int};
+    use std::ptr::null;
+
+    use super::{DO, Do, Song};
+
+    unsafe extern "C" {
+        fn palmsong_media_start(f: extern "C" fn(c_int, f64));
+        fn palmsong_media_show(
+            title: *const c_char,
+            artist: *const c_char,
+            album: *const c_char,
+            cover: *const c_char,
+            duration: f64,
+            position: f64,
+            playing: bool,
+        );
+        fn palmsong_media_clear();
+    }
+
+    extern "C" fn pressed(what: c_int, value: f64) {
+        let Some(tx) = DO.get() else { return };
+        let _ = tx.send(match what {
+            0 => Do::Act("play"),
+            1 => Do::Act("pause"),
+            2 => Do::Act("toggle"),
+            3 => Do::Act("next"),
+            4 => Do::Act("prev"),
+            _ => Do::Seek(value),
+        });
+    }
+
+    pub struct Native;
+
+    impl Native {
+        pub fn start(_app: &tauri::AppHandle) -> Option<Native> {
+            // SAFETY: the function stays, and takes plain numbers.
+            unsafe { palmsong_media_start(pressed) };
+            Some(Native)
+        }
+
+        pub fn show(&mut self, song: &Song) {
+            let c = |s: &str| CString::new(s.replace('\0', "")).ok();
+            let title = c(song.title);
+            let artist = song.artist.and_then(c);
+            let album = song.album.and_then(c);
+            let cover = song.cover.as_deref().and_then(c);
+            let ptr = |s: &Option<CString>| s.as_ref().map_or(null(), |s| s.as_ptr());
+            // SAFETY: strings that end in 0 or null, copied before it returns.
+            unsafe {
+                palmsong_media_show(
+                    ptr(&title),
+                    ptr(&artist),
+                    ptr(&album),
+                    ptr(&cover),
+                    song.duration,
+                    song.position,
+                    song.playing,
+                );
+            }
+        }
+
+        pub fn clear(&mut self) {
+            // SAFETY: takes nothing.
+            unsafe { palmsong_media_clear() };
+        }
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+mod other {
+    use std::time::Duration;
+
+    use souvlaki::{MediaControlEvent, MediaControls, MediaMetadata, MediaPlayback, MediaPosition, PlatformConfig};
+
+    use super::{DO, Do, Song};
+
+    pub struct Native(MediaControls);
+
+    impl Native {
+        pub fn start(app: &tauri::AppHandle) -> Option<Native> {
+            // Windows ties the controls to the main window.
+            #[cfg(windows)]
+            let hwnd = {
+                use tauri::Manager;
+                Some(app.get_webview_window("main")?.hwnd().ok()?.0 as *mut std::ffi::c_void)
+            };
+            #[cfg(not(windows))]
+            let hwnd = {
+                let _ = app;
+                None
+            };
+            let config = PlatformConfig {
+                display_name: "PalmSong",
+                dbus_name: "palmsong",
+                hwnd,
+            };
+            let mut c = MediaControls::new(config).inspect_err(|e| log::warn!("no media controls: {e:?}")).ok()?;
+            c.attach(|e| {
+                let Some(tx) = DO.get() else { return };
+                let what = match e {
+                    MediaControlEvent::Play => Do::Act("play"),
+                    MediaControlEvent::Pause => Do::Act("pause"),
+                    MediaControlEvent::Toggle => Do::Act("toggle"),
+                    MediaControlEvent::Next => Do::Act("next"),
+                    MediaControlEvent::Previous => Do::Act("prev"),
+                    MediaControlEvent::SetPosition(MediaPosition(at)) => Do::Seek(at.as_secs_f64()),
+                    _ => return,
+                };
+                let _ = tx.send(what);
+            })
+            .ok()?;
+            Some(Native(c))
+        }
+
+        pub fn show(&mut self, song: &Song) {
+            let cover = song.cover.as_ref().map(|p| format!("file://{p}"));
+            let _ = self.0.set_metadata(MediaMetadata {
+                title: Some(song.title),
+                artist: song.artist,
+                album: song.album,
+                cover_url: cover.as_deref(),
+                duration: (song.duration > 0.0).then(|| Duration::from_secs_f64(song.duration)),
+            });
+            let progress = Some(MediaPosition(Duration::from_secs_f64(song.position.max(0.0))));
+            let _ = self.0.set_playback(if song.playing {
+                MediaPlayback::Playing { progress }
+            } else {
+                MediaPlayback::Paused { progress }
+            });
+        }
+
+        pub fn clear(&mut self) {
+            let _ = self.0.set_playback(MediaPlayback::Stopped);
+            let _ = self.0.set_metadata(MediaMetadata::default());
+        }
+    }
 }
 
 static DO: OnceLock<Sender<Do>> = OnceLock::new();
 
-extern "C" fn pressed(what: c_int, value: f64) {
-    let Some(tx) = DO.get() else { return };
-    let _ = tx.send(match what {
-        0 => Do::Act("play"),
-        1 => Do::Act("pause"),
-        2 => Do::Act("toggle"),
-        3 => Do::Act("next"),
-        4 => Do::Act("prev"),
-        _ => Do::Seek(value),
-    });
-}
-
-/// What macOS was told last.
+/// What the system was told last.
 struct Told {
     track: String,
     playing: bool,
@@ -62,15 +192,17 @@ impl Told {
 
 pub struct MediaKeys {
     told: Option<Told>,
+    native: Option<Native>,
 }
 
 impl MediaKeys {
-    pub fn new(tx: Sender<Do>) -> MediaKeys {
-        if (!engine::alone() || engine::alone_with_keys()) && DO.set(tx).is_ok() {
-            // SAFETY: the function stays, and takes plain numbers.
-            unsafe { palmsong_media_start(pressed) };
-        }
-        MediaKeys { told: None }
+    pub fn new(tx: Sender<Do>, app: &AppHandle) -> MediaKeys {
+        let native = if (!engine::alone() || engine::alone_with_keys()) && DO.set(tx).is_ok() {
+            Native::start(app)
+        } else {
+            None
+        };
+        MediaKeys { told: None, native }
     }
 
     /// Call a few times a second. `ours`: the player has a library song.
@@ -79,11 +211,11 @@ impl MediaKeys {
         let track = p
             .track
             .as_ref()
-            .filter(|_| ours && p.state != PlayState::Stopped && DO.get().is_some());
+            .filter(|_| ours && p.state != PlayState::Stopped);
+        let Some(native) = self.native.as_mut() else { return };
         let Some(t) = track else {
             if self.told.take().is_some() {
-                // SAFETY: takes nothing.
-                unsafe { palmsong_media_clear() };
+                native.clear();
             }
             return;
         };
@@ -92,24 +224,15 @@ impl MediaKeys {
             return;
         }
         let playing = p.state == PlayState::Playing;
-        let c = |s: &str| CString::new(s.replace('\0', "")).ok();
-        let title = c(&t.title);
-        let artist = t.artist.as_deref().and_then(c);
-        let album = t.album.as_deref().and_then(c);
-        let cover = t.cover.as_ref().and_then(|p| c(&p.to_string_lossy()));
-        let ptr = |s: &Option<CString>| s.as_ref().map_or(null(), |s| s.as_ptr());
-        // SAFETY: strings that end in 0 or null, copied before it returns.
-        unsafe {
-            palmsong_media_show(
-                ptr(&title),
-                ptr(&artist),
-                ptr(&album),
-                ptr(&cover),
-                p.duration,
-                p.position,
-                playing,
-            );
-        }
+        native.show(&Song {
+            title: &t.title,
+            artist: t.artist.as_deref(),
+            album: t.album.as_deref(),
+            cover: t.cover.as_ref().map(|p| p.to_string_lossy().into_owned()),
+            duration: p.duration,
+            position: p.position,
+            playing,
+        });
         self.told = Some(Told {
             track: t.id.clone(),
             playing,

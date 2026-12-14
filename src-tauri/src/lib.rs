@@ -435,24 +435,32 @@ fn listen_stop(app: AppHandle, st: State<'_, AppState>) {
     let _ = app.emit("status", status_payload(&st));
 }
 
-/// Where macOS keeps the switch that lets PalmSong hear other apps.
+/// Opens a link or settings page with the system's own handler.
+fn open_link(link: &str) -> CmdResult<()> {
+    #[cfg(target_os = "macos")]
+    let mut cmd = std::process::Command::new("open");
+    #[cfg(windows)]
+    let mut cmd = std::process::Command::new("explorer");
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let mut cmd = std::process::Command::new("xdg-open");
+    cmd.arg(link).spawn().map(|_| ()).map_err(|e| e.to_string())
+}
+
+/// Where macOS keeps the switch that lets PalmSong hear other apps. Windows
+/// and Linux ask for no permission.
 #[tauri::command]
 fn open_listen_permission() -> CmdResult<()> {
-    std::process::Command::new("open")
-        .arg("x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")
-        .spawn()
-        .map(|_| ())
-        .map_err(|e| e.to_string())
+    if cfg!(target_os = "macos") {
+        open_link("x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")
+    } else {
+        Ok(())
+    }
 }
 
 /// The developer's Buy Me a Coffee page, opened in the default browser.
 #[tauri::command]
 fn open_support() -> CmdResult<()> {
-    std::process::Command::new("open")
-        .arg("https://buymeacoffee.com/emirertorer")
-        .spawn()
-        .map(|_| ())
-        .map_err(|e| e.to_string())
+    open_link("https://buymeacoffee.com/emirertorer")
 }
 
 #[tauri::command]
@@ -820,7 +828,7 @@ fn spawn_emitter(app: AppHandle, todo: Sender<Do>) {
             let mut tick = 0u64;
             let mut pulse = tray::Pulse::default();
             let mut remote = remote::Remote::default();
-            let mut keys = media::MediaKeys::new(todo.clone());
+            let mut keys = media::MediaKeys::new(todo.clone(), &app);
             loop {
                 std::thread::sleep(Duration::from_millis(8));
                 tick += 1;

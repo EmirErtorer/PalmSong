@@ -31,3 +31,7 @@ cpal.workspace = true
 # Debug-only dev bridge: find the window number for window screenshots.
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
+
+# Media keys and the system's media controls on Windows (SMTC) and Linux (MPRIS).
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+souvlaki = { version = "0.8", default-features = false, features = ["use_zbus"] }

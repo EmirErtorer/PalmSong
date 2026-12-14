@@ -416,6 +416,8 @@ export function installMock() {
           emit("queue", [mockQueue, mockQi]);
           return null;
         }
+        case "covers_info":
+          return { bytes: 174_000_000, files: 891, busy: false, done: 0, total: 0, keptSmall: 0 };
         case "queue_clear":
           mockQueue.splice(mockQi + 1);
           emit("queue", [mockQueue, mockQi]);

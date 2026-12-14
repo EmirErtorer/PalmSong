@@ -1,5 +1,8 @@
 import { setState, toast, updateSettings, useStore } from "../lib/store";
 import { api } from "../lib/api";
+import { listen } from "@tauri-apps/api/event";
+import { useEffect, useState } from "react";
+import type { CoverInfo } from "../lib/types";
 import { IconFolder, IconX } from "../components/Icons";
 import { pickFiles } from "./FeelView";
 import { Segmented, Slider, Toggle } from "../components/Controls";
@@ -252,6 +255,7 @@ function LibrarySettings() {
         </div>
         <Toggle label="Even out loudness" on={s.levelVolume !== false} onChange={(v) => updateSettings((x) => ({ ...x, levelVolume: v }))} />
       </div>
+      <CoverSetting />
       <div className="setting" style={{ alignItems: "flex-start" }}>
         <div className="setting-text" style={{ minWidth: 0, flex: 1 }}>
           <div className="setting-title">Watched folders</div>
@@ -293,6 +297,41 @@ function LibrarySettings() {
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+// A space that never breaks keeps "174 MB" on one line.
+const mb = (bytes: number) => (bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)}\u00a0GB` : `${Math.max(1, Math.round(bytes / 1e6))}\u00a0MB`);
+
+/** Smaller cover art: the space covers use, and the shrink or restore going on. */
+function CoverSetting() {
+  const on = useStore((st) => !!st.settings?.shrinkCovers);
+  const [info, setInfo] = useState<CoverInfo | null>(null);
+  useEffect(() => {
+    api.coversInfo().then(setInfo);
+    const un = listen<CoverInfo>("covers", (e) => setInfo(e.payload));
+    return () => {
+      un.then((f) => f());
+    };
+  }, []);
+  const busy = info?.busy && info.total > 0;
+  return (
+    <div className="setting">
+      <div className="setting-text">
+        <div className="setting-title">Smaller cover art</div>
+        <div className="setting-sub">
+          {busy
+            ? `${on ? "Shrinking" : "Bringing back full-size"} covers… ${info!.done} of ${info!.total}`
+            : on
+              ? "Covers are kept at 600 px, enough for anything PalmSong shows. Turn it off to bring back the full-size art from your songs."
+              : "Keeps cover art at 600 px to save space. Your song files are never changed."}
+          {info && !busy && info.files > 0 && ` Covers use ${mb(info.bytes)} now.`}
+          {info && !busy && !on && info.keptSmall > 0 &&
+            ` ${info.keptSmall} ${info.keptSmall === 1 ? "cover stays" : "covers stay"} small: ${info.keptSmall === 1 ? "its song" : "their songs"} couldn't be read (moved, or on a drive that isn't connected).`}
+        </div>
+      </div>
+      <Toggle label="Smaller cover art" on={on} onChange={(v) => updateSettings((x) => ({ ...x, shrinkCovers: v }))} />
     </div>
   );
 }

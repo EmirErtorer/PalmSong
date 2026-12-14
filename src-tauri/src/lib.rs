@@ -4,6 +4,7 @@
 #[cfg(debug_assertions)]
 mod devbridge;
 mod game;
+mod covers;
 mod library;
 mod playlists;
 mod media;
@@ -199,6 +200,9 @@ impl AppState {
         }
         if changed!(shuffle) {
             e.set_shuffle(s.shuffle);
+        }
+        if changed!(shrink_covers) {
+            engine::covers::set_shrink(s.shrink_covers);
         }
         if changed!(level_volume) {
             e.set_levelling(s.level_volume);
@@ -1154,7 +1158,18 @@ fn set_settings(app: AppHandle, st: State<'_, AppState>, settings: Settings) {
     if st.settings.lock().hide_dock != hide {
         show_in_dock(&app, !hide);
     }
+    let shrink = settings.shrink_covers;
+    let was = st.settings.lock().shrink_covers;
     st.change(&app, |s| *s = settings.keeping_output(s));
+    if shrink != was {
+        covers::start(app.clone());
+    }
+}
+
+/// Space the cover art uses, and how a shrink or restore is going.
+#[tauri::command]
+fn covers_info(st: State<'_, AppState>) -> covers::CoverInfo {
+    covers::info(&st.library.lock().cover_dir)
 }
 
 #[tauri::command]
@@ -1531,6 +1546,7 @@ pub fn run() {
                 std::thread::Builder::new()
                     .name("library-watch".into())
                     .spawn(move || {
+                        covers::tidy_now(&app);
                         refresh_tags(&app);
                         loop {
                             rescan_folders(&app);
@@ -1609,6 +1625,7 @@ pub fn run() {
             queue_clear,
             reveal_file,
             library_rescan,
+            covers_info,
             translation_catalog,
             translation_remove,
             translation_download,

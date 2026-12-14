@@ -6,6 +6,7 @@ pub mod bt_out;
 pub mod cache;
 pub mod chart;
 pub mod clock;
+pub mod covers;
 pub mod decode;
 pub mod device;
 pub mod dsp;

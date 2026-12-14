@@ -110,6 +110,19 @@ impl Queue {
     }
 
     /// Drop everything after the current song.
+    /// Point songs at their cover's new file (covers were shrunk or restored).
+    pub fn retarget_covers(&mut self, moved: &std::collections::HashMap<std::path::PathBuf, std::path::PathBuf>) {
+        let fix = |t: &mut Track| {
+            if let Some(n) = t.cover.as_ref().and_then(|c| moved.get(c)) {
+                t.cover = Some(n.clone());
+            }
+        };
+        self.tracks.iter_mut().for_each(fix);
+        if let Some(u) = self.unshuffled.as_mut() {
+            u.iter_mut().for_each(fix);
+        }
+    }
+
     pub fn clear_next(&mut self) {
         let keep = self.index.map_or(0, |i| i + 1);
         self.tracks.truncate(keep);

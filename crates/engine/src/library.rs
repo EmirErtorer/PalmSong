@@ -136,16 +136,7 @@ pub fn scan_file(path: &Path, cover_dir: &Path) -> Vec<Track> {
             }];
         }
     };
-    let cover = dec.cover.as_ref().and_then(|c| {
-        let ext = if c.mime.contains("png") { "png" } else { "jpg" };
-        let key = blake3::hash(&c.data).to_hex()[..20].to_string();
-        let p = cover_dir.join(format!("{key}.{ext}"));
-        if !p.exists() {
-            std::fs::create_dir_all(cover_dir).ok()?;
-            std::fs::write(&p, &c.data).ok()?;
-        }
-        Some(p)
-    });
+    let cover = dec.cover.as_ref().and_then(|c| crate::covers::save(cover_dir, &c.data, &c.mime));
     let info = &dec.info;
     let tags = &dec.tags;
     let base = Track {

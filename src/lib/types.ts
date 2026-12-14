@@ -108,6 +108,8 @@ export interface Settings {
   levelVolume?: boolean;
   /** Folders added to the library, watched for new files. */
   folders?: string[];
+  /** Keep cover art at 600 px to save space. */
+  shrinkCovers?: boolean;
 }
 
 /** What a translation model is for: showing lyrics in a language ("to"), or songs sung in one ("from"). */
@@ -487,4 +489,15 @@ export interface Playlist {
   name: string;
   entries: PlaylistEntry[];
   smart?: SmartRule | null;
+}
+
+/** Space the cover art uses, and how a shrink or restore is going. */
+export interface CoverInfo {
+  bytes: number;
+  files: number;
+  busy: boolean;
+  done: number;
+  total: number;
+  /** Shrunk covers whose songs couldn't be read again; they stay small. */
+  keptSmall: number;
 }

@@ -67,6 +67,8 @@ pub struct Settings {
     pub level_volume: bool,
     /// Folders added to the library; new files in them are picked up.
     pub folders: Vec<String>,
+    /// Keep cover art at 600 px to save space (off: kept as it came).
+    pub shrink_covers: bool,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
@@ -154,6 +156,7 @@ impl Default for Settings {
             translate_to: None,
             level_volume: true,
             folders: Vec::new(),
+            shrink_covers: false,
         }
     }
 }

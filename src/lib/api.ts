@@ -2,7 +2,7 @@
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type { Best, Difficulty, GameEvent, Over } from "./game";
-import type {
+import type { CoverInfo,
   Lyrics,
   LyricsLine,
   LyricsModelName,
@@ -50,6 +50,7 @@ export const api = {
   queueClear: () => invoke<void>("queue_clear"),
   revealFile: (path: string) => invoke<void>("reveal_file", { path }),
   libraryRescan: () => invoke<void>("library_rescan"),
+  coversInfo: () => invoke<CoverInfo>("covers_info"),
   playIndex: (index: number) => invoke<void>("play_index", { index }),
   transport: (action: "toggle" | "play" | "pause" | "next" | "prev" | "stop") =>
     invoke<void>("transport", { action }),

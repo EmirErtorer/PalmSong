@@ -1237,6 +1237,11 @@ impl Engine {
         self.queue.lock().clear_next();
     }
 
+    /// Point queued songs at their cover's new file.
+    pub fn retarget_covers(&self, moved: &std::collections::HashMap<PathBuf, PathBuf>) {
+        self.queue.lock().retarget_covers(moved);
+    }
+
     /// Turn loud songs down to match quieter ones.
     pub fn set_levelling(&self, on: bool) {
         self.player.set_levelling(on);

@@ -63,6 +63,10 @@ pub struct Settings {
     pub lyrics_model: engine::song::whisper::LyricsModel,
     /// Translate lyrics into this language (a code like "es"); None: off.
     pub translate_to: Option<String>,
+    /// Turn loud songs down to match quieter ones.
+    pub level_volume: bool,
+    /// Folders added to the library; new files in them are picked up.
+    pub folders: Vec<String>,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
@@ -148,6 +152,8 @@ impl Default for Settings {
             write_lyrics: false,
             lyrics_model: Default::default(),
             translate_to: None,
+            level_volume: true,
+            folders: Vec::new(),
         }
     }
 }

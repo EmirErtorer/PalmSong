@@ -154,6 +154,9 @@ pub struct Shared {
     music_silent: AtomicBool,
     haptic_silent: AtomicBool,
     pub volume: AtomicF32,
+    /// Loudness levelling: on, and the gain for the song playing.
+    pub level_on: AtomicBool,
+    pub level: AtomicF32,
     /// Positive = haptics later than the music.
     pub offset_ms: AtomicF32,
     pub params: ArcSwap<FeelParams>,
@@ -200,6 +203,8 @@ impl Shared {
             music_silent: AtomicBool::new(true),
             haptic_silent: AtomicBool::new(true),
             volume: AtomicF32::new(1.0),
+            level_on: AtomicBool::new(false),
+            level: AtomicF32::new(1.0),
             offset_ms: AtomicF32::new(0.0),
             params: ArcSwap::from_pointee(FeelParams::default()),
             analysis: ArcSwapOption::empty(),
@@ -312,7 +317,7 @@ impl MusicCallback {
         }
         let consume = playing || !self.fade.is_silent();
         let start = self.frames;
-        let vol = sh.volume.get();
+        let vol = sh.volume.get() * if sh.level_on.load(Ordering::Relaxed) { sh.level.get() } else { 1.0 };
         let eof = sh.eof.load(Ordering::Acquire);
         let mut underrun = false;
         let (mut pl, mut pr) = (0.0f32, 0.0f32);
@@ -1274,7 +1279,12 @@ impl Player {
     }
 
     pub fn set_analysis(&self, a: Option<Arc<Analysis>>) {
+        self.shared.level.set(level_for(a.as_deref()));
         self.shared.analysis.store(a);
+    }
+
+    pub fn set_levelling(&self, on: bool) {
+        self.shared.level_on.store(on, Ordering::Relaxed);
     }
 
     pub fn set_song(&self, s: Option<Arc<SongMap>>) {
@@ -1692,4 +1702,16 @@ fn film_silent() -> bool {
     }
     #[cfg(not(debug_assertions))]
     false
+}
+
+/// Loudness levelling: the 90th percentile RMS a song is brought down to
+/// (about -17 dBFS). Only ever turns down, so nothing clips.
+pub const LEVEL_TARGET: f32 = 0.14;
+
+/// The gain for a song from its analysis (1 when unknown).
+pub fn level_for(a: Option<&Analysis>) -> f32 {
+    match a {
+        Some(a) if a.loudness > 1e-4 => (LEVEL_TARGET / a.loudness).clamp(0.25, 1.0),
+        _ => 1.0,
+    }
 }

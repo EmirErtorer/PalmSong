@@ -84,6 +84,39 @@ impl Queue {
         self.tracks.splice(at..at, tracks);
     }
 
+    /// Add songs after everything else.
+    pub fn add_end(&mut self, tracks: Vec<Track>) {
+        self.tracks.extend(tracks);
+    }
+
+    /// Move a song to another place (`to` counts before the move).
+    pub fn move_to(&mut self, from: usize, to: usize) {
+        if from >= self.tracks.len() {
+            return;
+        }
+        let to = to.min(self.tracks.len());
+        let t = self.tracks.remove(from);
+        let to = if to > from { to - 1 } else { to };
+        self.tracks.insert(to, t);
+        self.index = self.index.map(|i| {
+            if i == from {
+                to
+            } else {
+                let i2 = if i > from { i - 1 } else { i };
+                if i2 >= to { i2 + 1 } else { i2 }
+            }
+        });
+        self.next_insert = None;
+    }
+
+    /// Drop everything after the current song.
+    pub fn clear_next(&mut self) {
+        let keep = self.index.map_or(0, |i| i + 1);
+        self.tracks.truncate(keep);
+        self.next_insert = None;
+        self.unshuffled = None;
+    }
+
     pub fn remove(&mut self, index: usize) {
         if index >= self.tracks.len() {
             return;
@@ -233,11 +266,40 @@ mod tests {
             codec: None,
             cover: None,
             error: None,
+            year: None,
+            genre: None,
+            album_artist: None,
+            disc_number: None,
+            tags: 0,
         }
     }
 
     fn ids(q: &Queue) -> Vec<usize> {
         q.tracks.iter().map(|t| t.id.parse().unwrap()).collect()
+    }
+
+    #[test]
+    fn moving_keeps_the_current_song_current() {
+        let mut q = Queue::default();
+        q.set((0..5).map(track).collect(), Some(1));
+        q.go(1);
+        q.move_to(3, 0);
+        assert_eq!(ids(&q), vec![3, 0, 1, 2, 4]);
+        assert_eq!(q.index, Some(2));
+        q.move_to(2, 5);
+        assert_eq!(ids(&q), vec![3, 0, 2, 4, 1]);
+        assert_eq!(q.index, Some(4));
+    }
+
+    #[test]
+    fn clearing_keeps_what_played_and_the_current_song() {
+        let mut q = Queue::default();
+        q.set((0..5).map(track).collect(), Some(2));
+        q.go(2);
+        q.clear_next();
+        assert_eq!(ids(&q), vec![0, 1, 2]);
+        q.add_end(vec![track(9)]);
+        assert_eq!(ids(&q), vec![0, 1, 2, 9]);
     }
 
     fn queue(n: usize, at: usize) -> Queue {

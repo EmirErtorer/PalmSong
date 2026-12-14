@@ -175,6 +175,8 @@ pub struct PlayerStatus {
     pub index: Option<usize>,
     pub track: Option<Track>,
     pub volume: f32,
+    /// Gain from loudness levelling for this song (1 = none).
+    pub level: f32,
     pub offset_ms: f32,
     pub analysis: Option<AnalysisSummary>,
     pub analyzing: bool,
@@ -1218,6 +1220,28 @@ impl Engine {
         self.queue.lock().remove(index);
     }
 
+    /// Queue songs after everything already queued.
+    pub fn add_to_queue_end(&self, tracks: Vec<Track>) {
+        let paths: Vec<PathBuf> = tracks.iter().map(|t| t.path.clone()).collect();
+        self.queue.lock().add_end(tracks);
+        for p in &paths {
+            self.analyze_soon(p, false);
+        }
+    }
+
+    pub fn move_in_queue(&self, from: usize, to: usize) {
+        self.queue.lock().move_to(from, to);
+    }
+
+    pub fn clear_queue_next(&self) {
+        self.queue.lock().clear_next();
+    }
+
+    /// Turn loud songs down to match quieter ones.
+    pub fn set_levelling(&self, on: bool) {
+        self.player.set_levelling(on);
+    }
+
     pub fn set_shuffle(&self, on: bool) {
         if self.queue.lock().set_shuffle(on) {
             let index = self.queue.lock().index;
@@ -1548,6 +1572,7 @@ impl Engine {
             index,
             track,
             volume: sh.volume.get(),
+            level: if sh.level_on.load(Ordering::Relaxed) { sh.level.get() } else { 1.0 },
             offset_ms: sh.offset_ms.get(),
             analysis,
             analyzing,

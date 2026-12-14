@@ -33,6 +33,27 @@ pub struct Track {
     /// Cached cover image path, if the file has art.
     pub cover: Option<PathBuf>,
     pub error: Option<String>,
+    #[serde(default)]
+    pub year: Option<u32>,
+    #[serde(default)]
+    pub genre: Option<String>,
+    #[serde(default)]
+    pub album_artist: Option<String>,
+    #[serde(default)]
+    pub disc_number: Option<u64>,
+    /// Which version of the tag reading filled this in; older ones are
+    /// read again in the background (`TAGS_VERSION`).
+    #[serde(default)]
+    pub tags: u8,
+}
+
+/// Bumped when `scan_file` starts reading more tags.
+pub const TAGS_VERSION: u8 = 1;
+
+/// The year in a date tag ("1987", "1987-05-12", "05/1987").
+fn year_of(date: &str) -> Option<u32> {
+    let digits: Vec<&str> = date.split(|c: char| !c.is_ascii_digit()).filter(|p| p.len() == 4).collect();
+    digits.first().and_then(|y| y.parse().ok()).filter(|y| (1000..3000).contains(y))
 }
 
 pub fn is_audio(path: &Path) -> bool {
@@ -107,6 +128,11 @@ pub fn scan_file(path: &Path, cover_dir: &Path) -> Vec<Track> {
                 codec: None,
                 cover: None,
                 error: Some(e.to_string()),
+                year: None,
+                genre: None,
+                album_artist: None,
+                disc_number: None,
+                tags: TAGS_VERSION,
             }];
         }
     };
@@ -138,6 +164,11 @@ pub fn scan_file(path: &Path, cover_dir: &Path) -> Vec<Track> {
         codec: Some(info.codec.clone()),
         cover,
         error: None,
+        year: tags.date.as_deref().and_then(year_of),
+        genre: tags.genre.clone(),
+        album_artist: tags.album_artist.clone(),
+        disc_number: tags.disc_number,
+        tags: TAGS_VERSION,
     };
     if dec.chapters.len() < 2 {
         return vec![base];

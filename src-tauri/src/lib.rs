@@ -200,6 +200,9 @@ impl AppState {
         if changed!(shuffle) {
             e.set_shuffle(s.shuffle);
         }
+        if changed!(level_volume) {
+            e.set_levelling(s.level_volume);
+        }
         if changed!(repeat) {
             e.set_repeat(s.repeat);
         }
@@ -314,6 +317,7 @@ struct ScanProgress {
 /// track starts playing as soon as it is scanned.
 #[tauri::command]
 fn library_add(app: AppHandle, st: State<'_, AppState>, paths: Vec<String>, play: bool) {
+    remember_folders(&app, &st, &paths);
     let lib = st.library.clone();
     let engine = st.engine.clone();
     let paths: Vec<PathBuf> = paths.into_iter().map(PathBuf::from).collect();
@@ -357,6 +361,140 @@ fn library_add(app: AppHandle, st: State<'_, AppState>, paths: Vec<String>, play
         let _ = app.emit("queue", (q, i));
         relink_playlists(&app);
     });
+}
+
+/// Pick up new files in the library's folders, mark files that went away,
+/// and when a missing song turns up elsewhere (moved or renamed), keep it
+/// in its playlists under the new place.
+fn rescan_folders(app: &AppHandle) {
+    let st = app.state::<AppState>();
+    let folders: Vec<PathBuf> = st.settings.lock().folders.iter().map(PathBuf::from).filter(|p| p.is_dir()).collect();
+    // Files that went away or came back.
+    let mut changed = false;
+    for t in st.library.lock().tracks.iter_mut() {
+        let there = t.path.exists();
+        if !there && t.error.is_none() {
+            t.error = Some("file not found".into());
+            changed = true;
+        } else if there && t.error.as_deref() == Some("file not found") {
+            t.error = None;
+            changed = true;
+        }
+    }
+    let added = if folders.is_empty() { Vec::new() } else { library::scan_into(&st.library, folders, |_, _, _| {}) };
+    let mut moved: Vec<(String, String)> = Vec::new();
+    if !added.is_empty() {
+        let mut lib = st.library.lock();
+        let gone: Vec<Track> = lib.tracks.iter().filter(|t| t.error.as_deref() == Some("file not found")).cloned().collect();
+        for g in gone {
+            let same = added.iter().find(|n| {
+                n.error.is_none()
+                    && n.title == g.title
+                    && n.artist == g.artist
+                    && match (n.duration, g.duration) {
+                        (Some(a), Some(b)) => (a - b).abs() < 1.0,
+                        _ => false,
+                    }
+            });
+            if let Some(n) = same {
+                moved.push((g.id.clone(), n.id.clone()));
+            }
+        }
+        let gone_ids: Vec<String> = moved.iter().map(|(o, _)| o.clone()).collect();
+        lib.remove(&gone_ids);
+        changed = true;
+    }
+    if changed {
+        st.library.lock().save();
+        let _ = app.emit("library", st.library.lock().tracks.clone());
+    }
+    if !moved.is_empty() {
+        let tracks = st.library.lock().tracks.clone();
+        let mut pl = st.playlists.lock();
+        for p in &mut pl.lists {
+            for e in &mut p.entries {
+                if let Some((_, new)) = moved.iter().find(|(old, _)| *old == e.id) {
+                    if let Some(t) = tracks.iter().find(|t| &t.id == new) {
+                        e.id = t.id.clone();
+                        e.path = t.path.clone();
+                    }
+                }
+            }
+        }
+        pl.save();
+        let _ = app.emit("playlists", pl.lists.clone());
+    }
+    if !added.is_empty() {
+        relink_playlists(app);
+    }
+}
+
+/// Tags read by an older version (no year, genre, disc) are read again,
+/// quietly, a few files at a time.
+fn refresh_tags(app: &AppHandle) {
+    let st = app.state::<AppState>();
+    let (old, cover_dir): (Vec<PathBuf>, PathBuf) = {
+        let lib = st.library.lock();
+        let mut seen = std::collections::HashSet::new();
+        (
+            lib.tracks
+                .iter()
+                .filter(|t| t.tags < engine::library::TAGS_VERSION && t.error.is_none())
+                .filter(|t| seen.insert(t.path.clone()))
+                .map(|t| t.path.clone())
+                .collect(),
+            lib.cover_dir.clone(),
+        )
+    };
+    if old.is_empty() {
+        return;
+    }
+    for (n, path) in old.iter().enumerate() {
+        let fresh = engine::library::scan_file(path, &cover_dir);
+        {
+            let mut lib = st.library.lock();
+            for t in lib.tracks.iter_mut().filter(|t| &t.path == path) {
+                if let Some(f) = fresh.iter().find(|f| f.id == t.id) {
+                    t.year = f.year;
+                    t.genre = f.genre.clone();
+                    t.album_artist = f.album_artist.clone();
+                    t.disc_number = f.disc_number;
+                }
+                t.tags = engine::library::TAGS_VERSION;
+            }
+        }
+        if n % 200 == 199 {
+            let _ = app.emit("library", st.library.lock().tracks.clone());
+        }
+    }
+    st.library.lock().save();
+    let _ = app.emit("library", st.library.lock().tracks.clone());
+}
+
+/// Folders added to the library are watched from then on (one inside a
+/// watched folder isn't added twice; one around watched folders replaces them).
+fn remember_folders(app: &AppHandle, st: &AppState, paths: &[String]) {
+    let dirs: Vec<PathBuf> = paths.iter().map(PathBuf::from).filter(|p| p.is_dir()).collect();
+    if dirs.is_empty() {
+        return;
+    }
+    let mut s = st.settings.lock().clone();
+    let mut list: Vec<PathBuf> = s.folders.iter().map(PathBuf::from).collect();
+    for d in dirs {
+        if list.iter().any(|f| d.starts_with(f)) {
+            continue;
+        }
+        list.retain(|f| !f.starts_with(&d));
+        list.push(d);
+    }
+    let folders: Vec<String> = list.iter().map(|p| p.to_string_lossy().to_string()).collect();
+    if folders == s.folders {
+        return;
+    }
+    s.folders = folders;
+    st.store.save(&s);
+    *st.settings.lock() = s.clone();
+    let _ = app.emit("settings", s);
 }
 
 /// After songs were added, lists that knew them by file find them again.
@@ -486,6 +624,49 @@ fn queue_add(app: AppHandle, st: State<'_, AppState>, ids: Vec<String>) {
     let tracks = st.library.lock().by_ids(&ids);
     st.engine.add_to_queue(tracks);
     emit_queue(&app, &st);
+}
+
+/// Queue songs after everything already queued.
+#[tauri::command(async)]
+fn queue_add_end(app: AppHandle, st: State<'_, AppState>, ids: Vec<String>) {
+    let tracks = st.library.lock().by_ids(&ids);
+    st.engine.add_to_queue_end(tracks);
+    emit_queue(&app, &st);
+}
+
+#[tauri::command(async)]
+fn queue_move(app: AppHandle, st: State<'_, AppState>, from: usize, to: usize) {
+    st.engine.move_in_queue(from, to);
+    emit_queue(&app, &st);
+}
+
+/// Drop everything queued after the current song.
+#[tauri::command(async)]
+fn queue_clear(app: AppHandle, st: State<'_, AppState>) {
+    st.engine.clear_queue_next();
+    emit_queue(&app, &st);
+}
+
+/// Show a song's file in Finder (Explorer, the file manager).
+#[tauri::command]
+fn reveal_file(path: String) -> CmdResult<()> {
+    let p = PathBuf::from(&path);
+    if !p.exists() {
+        return Err("The file isn't there any more".into());
+    }
+    #[cfg(target_os = "macos")]
+    let r = std::process::Command::new("open").arg("-R").arg(&p).spawn();
+    #[cfg(target_os = "windows")]
+    let r = std::process::Command::new("explorer").arg(format!("/select,{}", p.display())).spawn();
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let r = std::process::Command::new("xdg-open").arg(p.parent().unwrap_or(&p)).spawn();
+    r.map(|_| ()).map_err(|e| e.to_string())
+}
+
+/// Look in the library's folders again now.
+#[tauri::command]
+fn library_rescan(app: AppHandle) {
+    std::thread::spawn(move || rescan_folders(&app));
 }
 
 #[tauri::command(async)]
@@ -1343,6 +1524,20 @@ pub fn run() {
             spawn_doer(app.handle().clone(), asked);
             spawn_caretaker(app.handle().clone());
             spawn_emitter(app.handle().clone(), todo);
+            // The library catches up: older tags, then new files in its
+            // folders, again every ten minutes.
+            {
+                let app = app.handle().clone();
+                std::thread::Builder::new()
+                    .name("library-watch".into())
+                    .spawn(move || {
+                        refresh_tags(&app);
+                        loop {
+                            rescan_folders(&app);
+                            std::thread::sleep(Duration::from_secs(600));
+                        }
+                    })?;
+            }
             #[cfg(debug_assertions)]
             devbridge::start(app.handle().clone());
             #[cfg(debug_assertions)]
@@ -1409,6 +1604,11 @@ pub fn run() {
             lyrics_model_delete,
             lyrics_state,
             picture,
+            queue_add_end,
+            queue_move,
+            queue_clear,
+            reveal_file,
+            library_rescan,
             translation_catalog,
             translation_remove,
             translation_download,

@@ -100,8 +100,18 @@ pub fn sung_spans(notes: &[Note], duration: f64) -> Vec<(f64, f64)> {
 fn made_up(text: &str) -> bool {
     let t = text.to_lowercase();
     let t = t.trim_matches(|c: char| !c.is_alphanumeric());
-    const WHOLE: [&str; 4] = ["thank you", "you", "music", "bye"];
-    const ANYWHERE: [&str; 6] = ["thanks for watching", "thank you for watching", "subtitles by", "please subscribe", "amara.org", "altyazı"];
+    const WHOLE: [&str; 6] = ["thank you", "you", "music", "bye", "shh", "hmm"];
+    const ANYWHERE: [&str; 9] = [
+        "thanks for watching",
+        "thank you for watching",
+        "subtitles by",
+        "please subscribe",
+        "amara.org",
+        "altyazı",
+        "transcription by",
+        "transcribed by",
+        "castingwords",
+    ];
     t.is_empty() || WHOLE.contains(&t) || ANYWHERE.iter().any(|s| t.contains(s))
 }
 

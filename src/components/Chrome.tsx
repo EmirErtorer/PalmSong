@@ -11,6 +11,7 @@ import { IconHeart, IconLibrary, IconListen, IconMoon, IconNext, IconPause, Icon
 import { isFav, setFav, useMusic } from "../lib/music";
 import { setSleep, useSleep } from "../lib/sleep";
 import { LRMeter } from "./Visualizer";
+import { NowLyricLine } from "./Lyrics";
 
 function seekTo(t: number) {
   api.seek(t);
@@ -198,7 +199,7 @@ export function NowPlayingBar({ inert }: { inert?: boolean }) {
               : t
               ? songMode && building
                 ? `Preparing Song mode · ${Math.round(building.progress * 100)}%`
-                : (t.artist ?? "Unknown artist")
+                : <NowLyricLine fallback={t.artist ?? "Unknown artist"} />
               : "Click to choose a song"}
           </div>
         </div>

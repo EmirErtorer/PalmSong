@@ -144,6 +144,49 @@ function lineAt(l: LyricsData, t: number): number {
   return i;
 }
 
+/** The line being sung, small, for the player bar: a song can be followed
+ * from any page. Not on Feel or Lyrics, which show the words already. */
+export function NowLyricLine({ fallback }: { fallback: React.ReactNode }) {
+  const id = useStore((s) => (s.player?.listening ? null : (s.player?.track?.id ?? null)));
+  const path = useStore((s) => s.player?.track?.path ?? "");
+  const ready = useStore((s) => !!s.prepared[path]);
+  const written = useStore((s) => s.lyricsAt[path] ?? 0);
+  const shown = useStore((s) => s.view !== "feel" && s.view !== "lyrics");
+  const [lyrics, setLyrics] = useState<LyricsData | null>(null);
+  const [line, setLine] = useState(-1);
+  useEffect(() => {
+    setLyrics(null);
+    setLine(-1);
+    if (!id || !shown) return;
+    let live = true;
+    api
+      .lyrics(id)
+      .then((l) => live && setLyrics(l && l.timing !== "none" && l.lines.length ? l : null))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [id, ready, written, shown]);
+  const delay = useRef(0);
+  useEffect(() => {
+    delay.current = readDelays()[path] ?? 0;
+  }, [path, lyrics]);
+  useFrame(() => {
+    if (!lyrics) return;
+    const k = lineAt(lyrics, livePosition() - delay.current);
+    if (k !== line) setLine(k);
+  });
+  if (!lyrics || line < 0) return <>{fallback}</>;
+  const tr = lyrics.translation;
+  const first = tr && localStorage.getItem(ORIGINAL_KEY) !== "1" ? tr.lines[line] : "";
+  const text = first || lyrics.lines[line].text;
+  return (
+    <span key={line} className="np-lyric" title={text}>
+      {text}
+    </span>
+  );
+}
+
 /** The song's words. `page`: the Lyrics page (full size, with its own
  * settings); otherwise the band under the controller on Feel. */
 export function Lyrics({ page = false }: { page?: boolean }) {

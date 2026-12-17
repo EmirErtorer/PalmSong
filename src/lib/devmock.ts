@@ -77,6 +77,7 @@ let settings: Settings = {
   offsetMs: 0,
   volume: 1,
   hideDock: false,
+  folders: ["/Users/you/Music/Albums", "/Users/you/Downloads/New music"],
   trayPulse: true,
   game: { timingMs: 38, scrollSpeed: 1 },
   shuffle: false,

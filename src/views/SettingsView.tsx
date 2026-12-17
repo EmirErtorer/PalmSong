@@ -1,10 +1,8 @@
-import { setState, toast, updateSettings, useStore } from "../lib/store";
+import { setState, updateSettings, useStore } from "../lib/store";
 import { api } from "../lib/api";
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useState } from "react";
 import type { CoverInfo } from "../lib/types";
-import { IconFolder, IconX } from "../components/Icons";
-import { pickFiles } from "./FeelView";
 import { Segmented, Slider, Toggle } from "../components/Controls";
 import { switchFlash } from "../components/Overlays";
 import { ButtonGuide } from "../components/Welcome";
@@ -155,8 +153,8 @@ function General() {
           </div>
           <div className="setting">
             <div>
-              <div className="setting-title">Lyrics have their own page now</div>
-              <div className="setting-sub">Writing lyrics, timing them, translating them and the models for it are all on the Lyrics page, under Settings.</div>
+              <div className="setting-title">Lyrics settings</div>
+              <div className="setting-sub">Models, timing and translation are set on the Lyrics page, beside the words.</div>
             </div>
             <button className="btn small" onClick={() => setState({ view: "lyrics" })}>
               Open Lyrics
@@ -234,11 +232,10 @@ function General() {
   );
 }
 
-/** Music playback and the library's folders. */
+/** Music playback and cover art. */
 function LibrarySettings() {
   const s = useStore((st) => st.settings)!;
   const level = useStore((st) => st.player?.level ?? 1);
-  const folders = s.folders ?? [];
   const db = level < 0.999 ? `${(20 * Math.log10(level)).toFixed(1)} dB` : null;
   return (
     <div className="card">
@@ -256,47 +253,6 @@ function LibrarySettings() {
         <Toggle label="Even out loudness" on={s.levelVolume !== false} onChange={(v) => updateSettings((x) => ({ ...x, levelVolume: v }))} />
       </div>
       <CoverSetting />
-      <div className="setting" style={{ alignItems: "flex-start" }}>
-        <div className="setting-text" style={{ minWidth: 0, flex: 1 }}>
-          <div className="setting-title">Watched folders</div>
-          <div className="setting-sub">
-            {folders.length
-              ? "New songs put in these folders join the library by themselves (checked at start and every ten minutes). Moved songs stay in their playlists."
-              : "Folders you add to the library are watched for new songs."}
-          </div>
-          {folders.map((f) => (
-            <div key={f} className="folder-row">
-              <IconFolder />
-              <span className="ellipsis" title={f}>
-                {f}
-              </span>
-              <button
-                className="icon-btn"
-                title="Stop watching this folder (its songs stay in the library)"
-                onClick={() => updateSettings((x) => ({ ...x, folders: (x.folders ?? []).filter((y) => y !== f) }))}
-              >
-                <IconX />
-              </button>
-            </div>
-          ))}
-        </div>
-        <div className="row" style={{ gap: 6 }}>
-          <button className="btn small" onClick={() => pickFiles(true)}>
-            Add folder
-          </button>
-          {folders.length > 0 && (
-            <button
-              className="btn small"
-              onClick={() => {
-                api.libraryRescan();
-                toast("Looking for new songs…");
-              }}
-            >
-              Check now
-            </button>
-          )}
-        </div>
-      </div>
     </div>
   );
 }

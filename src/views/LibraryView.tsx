@@ -2,10 +2,11 @@
 // played with a double-click (or Enter); right-click for everything else.
 import { useMemo, useState } from "react";
 import { albumsOf, artistsOf, totalTime, useMusic, type Album } from "../lib/music";
-import { playAll, playTrack, setState, useStore, type LibraryAt } from "../lib/store";
+import { playAll, playTrack, setState, toast, updateSettings, useStore, type LibraryAt } from "../lib/store";
+import { api } from "../lib/api";
 import type { Track } from "../lib/types";
 import { Cover } from "../components/Controls";
-import { IconFolder, IconPlay, IconPlus, IconShuffle } from "../components/Icons";
+import { IconFolder, IconPlay, IconPlus, IconShuffle, IconX } from "../components/Icons";
 import { PrepareButton, PrepareStrip, usePrepared } from "../components/Prepare";
 import { SongTable } from "../components/SongTable";
 import { pickFiles } from "./FeelView";
@@ -130,6 +131,43 @@ function ArtistPage({ name, library }: { name: string; library: Track[] }) {
   );
 }
 
+const folderName = (f: string) => f.split(/[\\/]/).filter(Boolean).pop() ?? f;
+
+/** The folders PalmSong keeps an eye on: new songs put in them join the
+ * library by themselves (at start and every ten minutes). */
+function FolderStrip() {
+  const folders = useStore((s) => s.settings?.folders ?? []);
+  if (!folders.length) return null;
+  const stop = (f: string) => {
+    updateSettings((x) => ({ ...x, folders: (x.folders ?? []).filter((y) => y !== f) }));
+    toast(`Stopped watching ${folderName(f)}. Its songs stay in the library.`);
+  };
+  return (
+    <div className="folder-strip" title="New songs put in these folders join the library by themselves, at start and every ten minutes. Moved songs keep their playlists.">
+      <span className="folder-strip-label">
+        <IconFolder /> Watching
+      </span>
+      {folders.map((f) => (
+        <span key={f} className="folder-chip" title={f}>
+          <span className="ellipsis">{folderName(f)}</span>
+          <button className="folder-chip-x" aria-label={`Stop watching ${folderName(f)}`} title="Stop watching (its songs stay in the library)" onClick={() => stop(f)}>
+            <IconX />
+          </button>
+        </span>
+      ))}
+      <button
+        className="link folder-strip-check"
+        onClick={() => {
+          api.libraryRescan();
+          toast("Looking for new songs…");
+        }}
+      >
+        Check now
+      </button>
+    </div>
+  );
+}
+
 export function LibraryView() {
   useMusic();
   const library = useStore((s) => s.library);
@@ -180,6 +218,7 @@ export function LibraryView() {
           <IconPlay /> Play all
         </button>
       </div>
+      <FolderStrip />
       <PrepareStrip />
       {library.length === 0 ? (
         <div className="card" style={{ padding: 40, textAlign: "center" }}>

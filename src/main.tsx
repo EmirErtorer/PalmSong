@@ -12,7 +12,7 @@ async function start() {
   followTheme();
   // In a plain browser during development, fake the engine for UI work.
   if (import.meta.env.DEV && !("__TAURI_INTERNALS__" in window)) {
-    (await import("./lib/devmock")).installMock();
+    (await import("./dev/mock")).installMock();
   }
   ReactDOM.createRoot(document.getElementById("root")!).render(
     <React.StrictMode>

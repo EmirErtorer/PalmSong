@@ -1,66 +1,16 @@
-// Development only: fake engine so the UI can be previewed in a plain
-// browser (`pnpm dev`, then open http://localhost:1420). Never bundled into
-// the app: main.tsx only imports it when Tauri is absent in a dev build.
+// Development only: a fake engine, to preview the UI in a plain browser (`pnpm dev`, then
+// http://localhost:1420). start.tsx imports it only in a dev build without Tauri, so it's never
+// bundled.
 import { emit } from "@tauri-apps/api/event";
 import { mockConvertFileSrc, mockIPC, mockWindows } from "@tauri-apps/api/mocks";
-import type { ListenSettings, ListenStatus, DeviceStatus, OtherSong, PlayerStatus, PrepareStatus, Settings, Track, Update } from "./types";
-import type { Chart, Difficulty, Note } from "./game";
-import { PRESETS } from "./types";
-
-const params = new URLSearchParams(location.search);
-
-const track = (i: number, title: string, artist: string, album: string, dur: number, codec = "flac", bits: number | null = 16): Track => ({
-  id: `t${i}`,
-  path: `/music/${title}.${codec}`,
-  title,
-  artist,
-  album,
-  track_number: i,
-  start: 0,
-  end: null,
-  duration: dur,
-  sample_rate: 44100,
-  bits,
-  channels: 2,
-  codec,
-  cover: null,
-  error: null,
-  year: album === "Ashes" ? 2011 : album === "Dirty Wings" ? 2008 : 2014,
-  genre: "Indie",
-  album_artist: null,
-  disc_number: 1,
-});
-
-// ?empty shows the app with no songs.
-const library: Track[] = params.has("empty") ? [] : [
-  track(1, "Bags of Water", "Josh Woodward", "The Beautiful Machine", 235),
-  track(2, "Follow the Road", "Josh Woodward", "The Beautiful Machine", 269, "mp3", null),
-  track(3, "Evolution", "Josh Woodward", "The Beautiful Machine", 233, "mp3", null),
-  track(4, "Tick Tock", "Josh Woodward", "Ashes", 469, "flac", 24),
-  track(6, "Swansong", "Josh Woodward", "Ashes", 212),
-  track(7, "Lafayette", "Josh Woodward", "Ashes", 248, "mp3", null),
-  track(8, "Afterglow", "Josh Woodward", "Dirty Wings", 201),
-  track(9, "Insomnia", "Josh Woodward", "Dirty Wings", 266),
-  track(10, "Morning Light", "Lena Hart", "Paper Boats", 194),
-  track(11, "Harbour Lights", "Lena Hart", "Paper Boats", 227),
-  track(12, "Low Tide", "Lena Hart", "Paper Boats", 251, "mp3", null),
-  { ...track(5, "broken file", "", "", 0), artist: null, album: null, error: "file is damaged: file ends before the audio starts" },
-];
-
-// ?covers=1: album art for each album, as pictures the page can show.
-const art = (hue: number) =>
-  "data:image/svg+xml," +
-  encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="hsl(${hue} 60% 35%)"/><circle cx="5" cy="5" r="3" fill="hsl(${hue + 40} 70% 60%)"/></svg>`);
-if (params.has("covers")) {
-  const hues: Record<string, number> = { "The Beautiful Machine": 340, Ashes: 20, "Dirty Wings": 200, "Paper Boats": 140 };
-  for (const t of library) if (t.album && hues[t.album] != null) t.cover = art(hues[t.album]);
-}
-
-// ?copies=1: some songs a second time, one of them on another album.
-if (params.has("copies"))
-  library.push(
-    ...library.slice(0, 4).map((t, i) => ({ ...t, id: `${t.id}-copy`, path: `/music/Liked Songs/${i} - ${t.title}.mp3`, codec: "mp3", bits: null, album: i === 3 ? "Best of 2011" : t.album })),
-  );
+import type { Difficulty } from "../../lib/game";
+import { PRESETS, type DeviceStatus, type ListenSettings, type ListenStatus, type OtherSong, type Playlist, type PlayerStatus, type Settings, type Track, type Update } from "../../lib/types";
+import { game, simulateGame } from "./game";
+import { art, library } from "./library";
+import { params } from "./params";
+import { prepare, ready, simulatePrepare } from "./prepare";
+import { lyrics, picture, songFacts } from "./song";
+import { catalog } from "./translations";
 
 // What takes space, kept for the page's life.
 const space: Record<string, number> = { models: 1.7e9, prepared: 3.1e8, covers: 1.74e8, words: 2.1e6, leftovers: 4.2e7 };
@@ -70,7 +20,7 @@ const mockQueue: Track[] = library.slice(0, 7).filter((t) => !t.error);
 const mockQi = 0;
 
 // Playlists, kept for the page's life: one of yours with a song that's gone.
-let playlists: { id: string; name: string; entries: { id: string; path: string; title: string; artist?: string | null }[]; smart?: unknown }[] = params.has("empty")
+let playlists: Playlist[] = params.has("empty")
   ? []
   : [
       {
@@ -146,7 +96,7 @@ let position = 42;
 let speed = 1;
 let mockUpdate: Update = { version: "0.1.0", newer: null, checkedAt: null, way: "here", step: { at: "none" } };
 /** What lyrics_save was last given, shown as the song's lyrics from then on. */
-let savedLyrics: { lines: unknown[]; voices: string[]; singersSet: boolean } | null = null;
+let savedLyrics: Parameters<typeof lyrics>[0] = null;
 const start = performance.now();
 
 const player = (): PlayerStatus => ({
@@ -205,87 +155,6 @@ if (params.has("battery")) Object.assign(device, { battery: Number(params.get("b
 // ?link=bluetooth or ?link=bluetooth-hd shows the app as over Bluetooth.
 const link = params.get("link");
 if (link) Object.assign(device, { link: "Bluetooth", audio_device: null, audio_channels: 0, charging: "discharging", haptic_stream: link.endsWith("hd"), reports_per_sec: link.endsWith("hd") ? 129 : 62 });
-
-// ?game=10 ends it after 10 s, ?grade=0.4 plays worse.
-const game: { timer?: number; paused: boolean; time: number } = { paused: false, time: 0 };
-function simulateGame(difficulty: Difficulty) {
-  clearInterval(game.timer);
-  const beat = 60 / 129;
-  const duration = Number(params.get("game") ?? 200);
-  const notes: Note[] = [];
-  const add = (b: number, lane: number, part: Note["part"], hold = 0) => notes.push({ time: 0.5 + b * beat, lane, hold: hold * beat, part });
-  for (let bar = 0; bar < duration / beat / 4 - 2; bar++) {
-    const b = bar * 4;
-    if (bar % 12 === 9) continue;
-    add(b, 0, "kick");
-    add(b + 1, 3, "snare");
-    if (difficulty !== "easy") add(b + 2, 0, "kick");
-    add(b + 3, 3, "snare");
-    if (bar % 2) add(b + 1.5, 1 + (bar % 4 === 1 ? 1 : 0), "voice");
-    if (bar % 4 === 2) add(b, 2, "voice", 2.4);
-    if (bar % 4 === 3) add(b + 2.5, 1, "voice");
-  }
-  notes.sort((x, y) => x.time - y.time);
-  const beats = Array.from({ length: Math.floor(duration / beat) }, (_, i) => 0.5 + i * beat);
-  const windows: Chart["windows"] = [75, 135, 200];
-  emit("game", { type: "chart", notes, difficulty, tempo: 129, duration, title: "Bags of Water", start: 0, beats, downbeats: beats.filter((_, i) => i % 4 === 0), windows });
-  const score = { score: 0, combo: 0, max_combo: 0, perfect: 0, great: 0, good: 0, miss: 0, multiplier: 1, accuracy: 1 };
-  const luck = Number(params.get("grade") ?? 1);
-  let next = 0;
-  let last = performance.now();
-  Object.assign(game, { paused: false, time: -3 });
-  game.timer = window.setInterval(() => {
-    const t = performance.now();
-    if (!game.paused) game.time += (t - last) / 1000;
-    last = t;
-    while (next < notes.length && notes[next].time < game.time) {
-      const { lane, hold } = notes[next];
-      const r = Math.random() / luck;
-      const judgment = r < 0.6 ? "perfect" : r < 0.85 ? "great" : r < 0.96 ? "good" : "miss";
-      const error_ms = judgment === "miss" ? null : (Math.random() < 0.5 ? -1 : 1) * ({ perfect: 0, great: 75, good: 135 }[judgment] + Math.random() * 60);
-      score[judgment]++;
-      score.combo = judgment === "miss" ? 0 : score.combo + 1;
-      score.max_combo = Math.max(score.max_combo, score.combo);
-      score.multiplier = 1 + Math.min(3, Math.floor(score.combo / 10));
-      score.score += { perfect: 100, great: 80, good: 50, miss: 0 }[judgment] * score.multiplier;
-      score.accuracy = (score.perfect + score.great * 0.8 + score.good * 0.5) / (next + 1);
-      if (error_ms != null) emit("game", { type: "press", lane, down: true });
-      emit("game", { type: "judgment", hit: { index: next, lane, judgment, error_ms }, score: { ...score } });
-      setTimeout(() => emit("game", { type: "press", lane, down: false }), Math.max(80, hold * 1000));
-      next++;
-    }
-    emit("game", { type: "state", time: game.time, at_ms: t, playing: !game.paused, score: { ...score } });
-    if (game.time < duration) return;
-    clearInterval(game.timer);
-    const grade = score.accuracy >= 0.95 ? "S" : score.accuracy >= 0.87 ? "A" : score.accuracy >= 0.75 ? "B" : score.accuracy >= 0.6 ? "C" : "D";
-    emit("game-over", { results: { score, grade, difficulty, title: "Bags of Water", trackId: "t1", notes: notes.length }, best: null, newBest: luck === 1 });
-  }, 33);
-}
-
-let prepare: PrepareStatus = { active: false, running: null, waiting: [], total: 0, done: 0, failed: 0, paused: false, problem: null, pace: null };
-const ready = library.slice(0, 1).map((t) => t.path);
-let prepareTimer: number | undefined;
-function simulatePrepare(paths: string[]) {
-  const set = (p: Partial<PrepareStatus>) => {
-    prepare = { ...prepare, ...p };
-    emit("engine-event", { type: "prepare", status: prepare });
-  };
-  clearInterval(prepareTimer);
-  if (!paths.length) return set({ active: false, running: null, waiting: [] });
-  set({ active: true, running: paths[0], waiting: paths.slice(1), total: paths.length, done: 0 });
-  let progress = 0;
-  prepareTimer = window.setInterval(() => {
-    progress += 0.02;
-    emit("engine-event", { type: "songProgress", path: prepare.running, stage: "separate", progress });
-    if (progress < 1) return;
-    progress = 0;
-    ready.push(prepare.running!);
-    emit("engine-event", { type: "songReady", path: prepare.running, summary: null });
-    const [running = null, ...waiting] = prepare.waiting;
-    set({ active: !!running, running, waiting, done: prepare.done + 1, pace: 0.35 });
-    if (!running) clearInterval(prepareTimer);
-  }, 120);
-}
 
 export function installMock() {
   mockWindows("main");
@@ -401,40 +270,8 @@ export function installMock() {
         case "translation_remove":
         case "lyrics_model_delete":
           return null;
-        case "translation_catalog": {
-          const l = (kind: string, code: string, name: string, ownName: string, mb: number, installed = false) => ({
-            kind,
-            code,
-            name,
-            ownName,
-            size: installed ? 0 : mb * 1e6,
-            fullSize: mb * 1e6,
-            installed,
-          });
-          return {
-            to: [
-              l("to", "en", "English", "English", 118),
-              l("to", "es", "Spanish", "Español", 236),
-              l("to", "fr", "French", "Français", 229),
-              l("to", "de", "German", "Deutsch", 228),
-              l("to", "it", "Italian", "Italiano", 254),
-              l("to", "pt", "Portuguese", "Português", 235),
-              l("to", "tr", "Turkish", "Türkçe", 657, true),
-              l("to", "nl", "Dutch", "Nederlands", 238),
-              l("to", "ru", "Russian", "Русский", 235),
-              l("to", "ja", "Japanese", "日本語", 231),
-            ],
-            from: [
-              l("from", "tr", "Turkish", "Türkçe", 538),
-              l("from", "es", "Spanish", "Español", 121, true),
-              l("from", "fr", "French", "Français", 114),
-              l("from", "de", "German", "Deutsch", 113),
-              l("from", "it", "Italian", "Italiano", 139),
-              l("from", "ko", "Korean", "한국어", 121),
-            ],
-            onDisk: 778e6,
-          };
-        }
+        case "translation_catalog":
+          return catalog();
         case "lyrics_model_status":
         case "lyrics_model_download": {
           const model = (args as { model: "turbo" | "small" }).model;
@@ -518,92 +355,12 @@ export function installMock() {
         case "save_shared":
           console.info("saved", (args as unknown as Uint8Array).length);
           return null;
-        case "picture": {
-          const spb = 60 / 129;
-          const beats = Array.from({ length: Math.floor(235 / spb) }, (_, i) => i * spb);
-          const drums: [number, number][] = [];
-          beats.forEach((b, i) => {
-            drums.push([b, i % 2 ? 2 : 1 | 8]);
-            drums.push([b + spb / 2, 4]);
-          });
-          const tune = [64, 67, 69, 67, 64, 62, 60, 62, 64, 64, 67, 72, 71, 69, 67];
-          const voice: [number, number, number, number][] = [];
-          const instrument: [number, number, number, number][] = [];
-          for (let t = 8; t < 230; t += spb * 16) {
-            tune.forEach((m, k) => {
-              const s = t + k * spb * 0.75;
-              voice.push([s, s + spb * 0.65, m + (k % 3) * 0.1, 0.5 + 0.4 * Math.sin(k)]);
-            });
-            for (let k = 0; k < 8; k++) instrument.push([t + k * spb * 2, t + k * spb * 2 + spb * 1.8, 72 + ((k * 5) % 7), 0.5]);
-          }
-          return {
-            duration: 235,
-            voice,
-            instrument,
-            voice_range: [60, 72],
-            instrument_range: [72, 79],
-            drums,
-            beats,
-            downbeats: beats.filter((_, i) => i % 4 === 0),
-            bass: Array.from({ length: 235 * 20 }, (_, i) => Math.round(255 * (0.4 + 0.35 * Math.sin(i / 37) ** 2))),
-            sections: [[0, 60, 0.4], [60, 120, 0.9], [120, 235, 0.6]],
-            has_notes: true,
-            // Every kind of caption once, a few seconds apart (?captions=0 for none).
-            captions:
-              params.get("captions") === "0"
-                ? []
-                : (["fadeIn", "drumsIn", "buildUp", "drop", "instrumental", "solo", "silence", "voiceAlone", "drumsOut", "fadeOut"] as const).flatMap((cue, i) => [0, 1, 2].map((r) => ({ start: 2 + i * 7 + r * 75, end: 6 + i * 7 + r * 75, cue })))
-                    .sort((x, y) => x.start - y.start),
-          };
-        }
-        case "song_facts": {
-          // Made-up words for a few songs, to try lyrics search.
-          const words = [
-            "I walked the road alone tonight\nWith nothing but the stars in sight\nAnd I'm too far behind to call your name",
-            "Paper boats on a silver tide\nCarry the words I never said\nOh, the river knows where we hide",
-            "Se fue la luz de la mañana\nY no me queda nada\nCanto para ti, mi corazón",
-          ];
-          const out: Record<string, unknown> = {};
-          library.forEach((t, i) => {
-            out[t.path] = {
-              tempo: 90 + ((i * 13) % 50),
-              drums: i % 3 === 0 ? 0 : 2 + (i % 4),
-              loudness: 0.15 + (i % 5) * 0.08,
-              singing: i % 4 === 0 ? 0.05 : 0.5,
-              ready: i % 2 === 0,
-              lang: i < 3 ? ["en", "en", "es"][i] : null,
-              words: i < 3 ? words[i] : null,
-              translations: i === 0 ? ["tr"] : [],
-              // One of each kind of words: an .lrc with a translation file,
-              // plain tags, PalmSong's, and none.
-              words_from: i < 3 ? (["file", "tags", "written"] as const)[i] : null,
-              timed: i !== 1,
-              lrc_translations: i === 0 ? ["tr"] : [],
-            };
-          });
-          return out;
-        }
-        case "lyrics": {
-          // Placeholder words, one line every 4 s, timed word by word.
-          const lines = Array.from({ length: 58 }, (_, i) => {
-            const start = 2 + i * 4;
-            const text = `Line ${i + 1} of the words, sung right here`;
-            const words = text.split(" ").map((w, k, all) => ({ start: start + (k * 3) / all.length, end: start + ((k + 1) * 3) / all.length, text: w }));
-            // ?duet=1: two voices taking verses of four lines; ?duet=names: named.
-            const duet = new URLSearchParams(location.search).get("duet");
-            return { start, end: start + 3, text, words, ...(duet ? { voice: Math.floor(i / 4) % 2 } : {}) };
-          });
-          const duet = new URLSearchParams(location.search).get("duet");
-          return {
-            lines,
-            // ?untimed=1: lyrics that found no times.
-            timing: params.has("untimed") ? "none" : "words",
-            source: "written",
-            ...(savedLyrics ? { source: "file", lines: savedLyrics.lines, voices: savedLyrics.voices, singersSet: savedLyrics.singersSet } : {}),
-            ...(!savedLyrics && duet === "names" ? { voices: ["Donna", "Sam"] } : {}),
-            translation: { lang: "tr", lines: lines.map((_, k) => `Sözlerin ${k + 1}. satırı, tam burada söylendi`), edited: false },
-          };
-        }
+        case "picture":
+          return picture();
+        case "song_facts":
+          return songFacts();
+        case "lyrics":
+          return lyrics(savedLyrics);
         case "update_look": {
           // ?update=1: there's a newer version (also early, again, move, page, fail);
           // ?update=no: GitHub can't be reached.
@@ -659,34 +416,36 @@ export function installMock() {
     },
     { shouldMockEvents: true },
   );
-  // Fake meters: a 129 BPM kick with a bass line under it.
-  setInterval(() => {
-    const t = (performance.now() - start) / 1000;
-    if (playing) position += speed / 60;
-    const beat = (t * 129) / 60;
-    const ph = beat - Math.floor(beat);
-    const kick = playing ? Math.exp(-ph * 9) : 0;
-    const bass = playing ? 0.35 + 0.25 * Math.sin(t * 2.1) ** 2 : 0;
-    const sub = playing ? 0.3 + 0.3 * Math.sin(t * 0.7) ** 2 : 0;
-    const out = Math.min(1, kick * 0.5 + bass * 0.5);
-    emit("meters", {
-      out_l: out,
-      out_r: out * (0.85 + 0.15 * Math.sin(t)),
-      sub,
-      bass,
-      kick,
-      music_l: out,
-      music_r: out,
-      limiter_db: 0,
-      auto_gain_db: 1.8,
-      voice: playing ? Math.max(0, Math.sin(t * 0.9)) * (0.25 + 0.1 * Math.sin(t * 7)) : 0,
-      instrument: playing ? 0.15 + 0.12 * Math.sin(t * 0.5) ** 2 : 0,
-      drums: playing ? Math.exp(-((beat * 2) % 1) * 9) * 0.45 : 0,
-      orient: [1, 0, 0, 0],
-      position,
-      // window.mockButtons holds buttons down (see MeterFrame.buttons).
-      buttons: (window as { mockButtons?: number }).mockButtons ?? 8 << 16,
-    });
-  }, 1000 / 60);
+  setInterval(fakeMeters, 1000 / 60);
   setInterval(() => emit("status", { player: player(), other: other(), device }), 250);
+}
+
+/** A 129 BPM kick with a bass line under it. */
+function fakeMeters() {
+  const t = (performance.now() - start) / 1000;
+  if (playing) position += speed / 60;
+  const beat = (t * 129) / 60;
+  const ph = beat - Math.floor(beat);
+  const kick = playing ? Math.exp(-ph * 9) : 0;
+  const bass = playing ? 0.35 + 0.25 * Math.sin(t * 2.1) ** 2 : 0;
+  const sub = playing ? 0.3 + 0.3 * Math.sin(t * 0.7) ** 2 : 0;
+  const out = Math.min(1, kick * 0.5 + bass * 0.5);
+  emit("meters", {
+    out_l: out,
+    out_r: out * (0.85 + 0.15 * Math.sin(t)),
+    sub,
+    bass,
+    kick,
+    music_l: out,
+    music_r: out,
+    limiter_db: 0,
+    auto_gain_db: 1.8,
+    voice: playing ? Math.max(0, Math.sin(t * 0.9)) * (0.25 + 0.1 * Math.sin(t * 7)) : 0,
+    instrument: playing ? 0.15 + 0.12 * Math.sin(t * 0.5) ** 2 : 0,
+    drums: playing ? Math.exp(-((beat * 2) % 1) * 9) * 0.45 : 0,
+    orient: [1, 0, 0, 0],
+    position,
+    // window.mockButtons holds buttons down (see MeterFrame.buttons).
+    buttons: (window as { mockButtons?: number }).mockButtons ?? 8 << 16,
+  });
 }

@@ -398,7 +398,10 @@ pub(super) fn virtual_sink(core: HapticCoreHandle, shared: Arc<Shared>, stop: Ar
     let mut last = Instant::now();
     let mut carry = 0.0f64;
     while !stop.load(Ordering::Relaxed) {
-        std::thread::sleep(Duration::from_millis(5));
+        // Nothing to feel: only look now and then whether that changed.
+        let still =
+            shared.state() != PlayState::Playing && shared.meters.out_l.get().max(shared.meters.out_r.get()) < 1e-4;
+        std::thread::sleep(Duration::from_millis(if still { 20 } else { 5 }));
         let now = Instant::now();
         let dt = now.duration_since(last).as_secs_f64();
         last = now;

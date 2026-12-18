@@ -50,9 +50,9 @@ export function ColourPicker({ name, value, onChange }: { name: string; value: s
   const [h, s, v] = hsv;
   const hue = toHex(fromHsv([h, 1, 1]));
   return (
-    <div className="picker">
+    <div className="colour-picker">
       <div
-        className="picker-field"
+        className="colour-picker-field"
         style={{ background: `linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, ${hue})` }}
         role="slider"
         tabIndex={0}
@@ -65,7 +65,7 @@ export function ColourPicker({ name, value, onChange }: { name: string; value: s
         <i style={{ left: `${s * 100}%`, top: `${(1 - v) * 100}%`, background: toHex(fromHsv(hsv)) }} />
       </div>
       <div
-        className="picker-hue"
+        className="colour-picker-hue"
         role="slider"
         tabIndex={0}
         aria-label={`${name}: hue`}
@@ -78,7 +78,7 @@ export function ColourPicker({ name, value, onChange }: { name: string; value: s
         <i style={{ left: `${h * 100}%`, background: hue }} />
       </div>
       <input
-        className="search picker-code"
+        className="search colour-picker-code"
         aria-label={`${name}: colour code`}
         spellCheck={false}
         value={text}

@@ -255,7 +255,7 @@
   border: 1px solid var(--line-strong);
 }
 
-.picker {
+.colour-picker {
   display: grid;
   grid-template-columns: 1fr 92px;
   gap: 10px;
@@ -263,7 +263,7 @@
   margin-top: 12px;
 }
 
-.picker-field {
+.colour-picker-field {
   grid-column: 1 / -1;
   position: relative;
   height: 120px;
@@ -272,7 +272,7 @@
   touch-action: none;
 }
 
-.picker-hue {
+.colour-picker-hue {
   position: relative;
   height: 14px;
   border-radius: 7px;
@@ -281,7 +281,7 @@
   touch-action: none;
 }
 
-.picker i {
+.colour-picker i {
   position: absolute;
   width: 16px;
   height: 16px;
@@ -292,11 +292,11 @@
   pointer-events: none;
 }
 
-.picker-hue i {
+.colour-picker-hue i {
   top: 50%;
 }
 
-.picker-code {
+.colour-picker-code {
   width: 100%;
   font-family: var(--mono);
   font-size: 12px;

@@ -63,7 +63,9 @@ export const api = {
   openListenPermission: () => invoke<void>("open_listen_permission"),
   openSupport: () => invoke<void>("open_support"),
   lyrics: (id: string) => invoke<Lyrics | null>("lyrics", { id }),
-  lyricsSave: (id: string, lines: LyricsLine[]) => invoke<void>("lyrics_save", { id, lines }),
+  /** `voices`: the singers' names. `taps`: the lines whose starts were tapped. */
+  lyricsSave: (id: string, lines: LyricsLine[], voices: string[], taps?: { lines: number[]; timed: boolean; end: number }) =>
+    invoke<void>("lyrics_save", { id, lines, voices, taps }),
   lyricsModelStatus: (model: LyricsModelName) => invoke<LyricsModelStatus>("lyrics_model_status", { model }),
   lyricsModelDownload: (model: LyricsModelName) => invoke<void>("lyrics_model_download", { model }),
   translationCatalog: () => invoke<TranslationCatalog>("translation_catalog"),
@@ -80,6 +82,8 @@ export const api = {
   playlistDelete: (id: string) => invoke<void>("playlist_delete", { id }),
   playlistImport: (path: string) => invoke<string>("playlist_import", { path }),
   playlistExport: (path: string, entries: PlaylistEntry[]) => invoke<void>("playlist_export", { path, entries }),
+  /** Play this song slower, at the same pitch (0.5 to 1). */
+  playbackSpeed: (speed: number) => invoke<void>("playback_speed", { speed }),
   seek: (secs: number) => invoke<void>("seek", { secs }),
   setParams: (params: FeelParams) => invoke<void>("set_params", { params }),
   setSettings: (settings: Settings) => invoke<void>("set_settings", { settings }),

@@ -329,6 +329,8 @@ export interface PlayerStatus {
   /** Gain from loudness levelling for this song (1 = none). */
   level?: number;
   offset_ms: number;
+  /** How fast the song plays (1 = as it is). */
+  speed?: number;
   analysis: AnalysisSummary | null;
   analyzing: boolean;
   song: SongSummary | null;

@@ -6,6 +6,7 @@ import { livePosition, openPicker, setState, toast, useStore } from "../lib/stor
 import { LyricsSettings } from "./LyricsSettings";
 import { IconClock, IconExpand, IconMinus, IconPencil, IconPlus, IconSliders, IconSwap, IconX } from "./Icons";
 import type { Lyrics as LyricsData, LyricsState } from "../lib/types";
+import { TapTiming } from "./TapTiming";
 import { HideButton, Segmented, useDismiss, useFrame, useHidden } from "./Controls";
 
 const HIDE_KEY = "palmsong.lyricsHidden";
@@ -151,7 +152,7 @@ function StepButton({ label, onStep, children }: { label: string; onStep: (big: 
   );
 }
 
-type Editing = { what: "words" | "translation"; lines: string[] };
+type Editing = { what: "words" | "timing" | "translation"; lines: string[] };
 
 /** Which line is on at `t`: the last one started, held until the next. */
 function lineAt(l: LyricsData, t: number): number {
@@ -387,16 +388,6 @@ export function Lyrics({ page = false }: { page?: boolean }) {
       </div>
     );
   }
-  if (lyrics.timing === "none") {
-    return shell(
-      <div className={page ? "lyrics-page-msg" : "lyrics"}>
-        <div className="lyrics-wait muted">The words will follow the singing once this song is prepared.</div>
-        {!page && (
-          <HideButton hidden={false} onToggle={toggle} name="Lyrics" title="Hide the words" />
-        )}
-      </div>,
-    );
-  }
   const tr = lyrics.translation && lyrics.translation.lines.some((x) => x) ? lyrics.translation : null;
   const edit = (what: Editing["what"]) =>
     setEditing({ what, lines: what === "translation" && tr ? [...tr.lines] : lyrics.lines.map((l) => l.text) });
@@ -408,7 +399,7 @@ export function Lyrics({ page = false }: { page?: boolean }) {
         toast("Saved the translation next to the song");
       } else {
         const lines = lyrics.lines.map((l, k) => ({ ...l, text: editing.lines[k].trim() })).filter((l) => l.text);
-        await api.lyricsSave(id, lines);
+        await api.lyricsSave(id, lines, lyrics.voices ?? []);
         toast("Saved the lyrics next to the song");
       }
       setSaved(Date.now());
@@ -416,6 +407,34 @@ export function Lyrics({ page = false }: { page?: boolean }) {
       toast(String(e), "error");
     }
   };
+  // What to edit, when there's a choice. The timing is for the big page.
+  const kinds: { value: Editing["what"]; label: string }[] = [
+    { value: "words", label: "Words" },
+    ...(page ? [{ value: "timing" as const, label: "Timing" }] : []),
+    ...(tr ? [{ value: "translation" as const, label: "Translation" }] : []),
+  ];
+  const pickKind = editing && kinds.length > 1 && <Segmented id="lyrics-edit-what" value={editing.what} options={kinds} onChange={edit} />;
+  if (editing?.what === "timing" && id) {
+    return shell(
+      <div className="lyrics editing lyrics-page-edit">
+        <TapTiming
+          id={id}
+          path={path}
+          lyrics={lyrics}
+          delay={delay}
+          startAt={at.line}
+          onDone={(done) => {
+            setEditing(null);
+            if (!done) return;
+            setDelay(0);
+            setSaved(Date.now());
+          }}
+        >
+          {pickKind}
+        </TapTiming>
+      </div>,
+    );
+  }
   if (editing) {
     return shell(
       <div className={page ? "lyrics editing lyrics-page-edit" : "lyrics editing"}>
@@ -445,17 +464,7 @@ export function Lyrics({ page = false }: { page?: boolean }) {
           ))}
         </div>
         <div className="row lyrics-edit-foot">
-          {tr && (
-            <Segmented<Editing["what"]>
-              id="lyrics-edit-what"
-              value={editing.what}
-              options={[
-                { value: "words", label: "Words" },
-                { value: "translation", label: "Translation" },
-              ]}
-              onChange={edit}
-            />
-          )}
+          {pickKind}
           <span className="faint" style={{ marginRight: "auto", fontSize: 12 }}>
             Saved as an .lrc file next to the song.{editing.what === "words" ? " Empty a line to remove it." : ""}
           </span>
@@ -467,6 +476,21 @@ export function Lyrics({ page = false }: { page?: boolean }) {
           </button>
         </div>
       </div>
+    );
+  }
+  if (lyrics.timing === "none") {
+    return shell(
+      <div className={page ? "lyrics-page-msg" : "lyrics"}>
+        <div className="lyrics-wait muted">The words will follow the singing once this song is prepared.</div>
+        {page ? (
+          <button className="btn" onClick={() => edit("timing")} title="Press a key as each line starts">
+            <IconClock />
+            Tap the timing yourself
+          </button>
+        ) : (
+          <HideButton hidden={false} onToggle={toggle} name="Lyrics" title="Hide the words" />
+        )}
+      </div>,
     );
   }
   const marks = [

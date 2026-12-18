@@ -128,6 +128,90 @@ function fit(c: HTMLCanvasElement) {
   return { g, W, H };
 }
 
+/** A drawing with time running left to right: `X` places a time, `t` is now,
+ *  `t0`..`t1` are in sight, `k` scales the marks. */
+type View = { g: CanvasRenderingContext2D; X: (time: number) => number; t: number; t0: number; t1: number; k: number };
+
+/** Notes as bars at their pitch, brighter while they sound. */
+function drawNotes({ g, X, t, t0, t1, k }: View, notes: Picture["voice"], range: [number, number], b: readonly [number, number], hex: string, thick: number) {
+  for (let i = lowerBound(notes, t0 - 4, (n) => n[0]); i < notes.length && notes[i][0] < t1; i++) {
+    const [a, e, midi, level] = notes[i];
+    if (e < t0) continue;
+    const x0 = X(a);
+    const x1 = Math.max(x0 + 3, X(e) - 1);
+    const y = b[1] - pitchY(midi, range) * (b[1] - b[0]);
+    const on = a <= t && t < e;
+    const past = e <= t;
+    const alpha = on ? 1 : past ? 0.28 : 0.45 + level * 0.4;
+    const th = k * thick * (0.7 + level * 0.6) * (on ? 1.35 : 1);
+    g.fillStyle = rgba(hex, alpha);
+    if (on) {
+      g.shadowColor = rgba(hex, 0.9);
+      g.shadowBlur = 12 * k;
+    }
+    g.beginPath();
+    g.roundRect(x0, y - th / 2, x1 - x0, th, th / 2);
+    g.fill();
+    g.shadowBlur = 0;
+  }
+}
+
+/** A bead on the now line at the pitch being sung. */
+function drawBead({ g, X, t, k }: View, p: Picture, b: readonly [number, number]) {
+  const n = noteAt(p.voice, t);
+  if (!n) return;
+  g.fillStyle = MUSIC.drums;
+  g.shadowColor = rgba(MUSIC.voice, 1);
+  g.shadowBlur = 16 * k;
+  g.beginPath();
+  g.arc(X(t), b[1] - pitchY(n[2], p.voice_range) * (b[1] - b[0]), 5 * k, 0, Math.PI * 2);
+  g.fill();
+  g.shadowBlur = 0;
+}
+
+/** The voice alone, with the lines' starts marked on it: `on` ones are set
+ *  by hand. */
+export function VoiceLane({ picture, marks }: { picture: Picture | null; marks: { t: number; text: string; on: boolean }[] }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useFrame(() => {
+    const c = canvas.current;
+    if (!c || !c.clientWidth) return;
+    const { g, W, H } = fit(c);
+    const t = livePosition();
+    const nowX = W * 0.32;
+    const pps = (W - nowX) / AHEAD;
+    const v: View = { g, X: (time) => nowX + (time - t) * pps, t, t0: t - nowX / pps, t1: t + AHEAD, k: 1 };
+    const band = [30, H - 16] as const;
+    if (picture?.has_notes) {
+      drawNotes(v, picture.voice, picture.voice_range, band, MUSIC.voice, 8);
+      drawBead(v, picture, band);
+    }
+    g.font = "500 11px ui-sans-serif, system-ui";
+    g.textBaseline = "top";
+    marks.forEach((m, i) => {
+      const x = v.X(m.t);
+      const room = (marks[i + 1] ? v.X(marks[i + 1].t) : W + 200) - x - 14;
+      if (x > W || x + room < 0) return;
+      g.fillStyle = rgba(m.on ? MUSIC.inst : MUSIC.drums, m.on ? 0.9 : 0.22);
+      g.fillRect(x, 0, m.on ? 2 : 1, H);
+      g.save();
+      g.beginPath();
+      g.rect(x, 0, Math.max(0, room), 24);
+      g.clip();
+      g.fillStyle = m.on ? MUSIC.inst : MUSIC.text;
+      g.fillText(m.text, x + 7, 8);
+      g.restore();
+    });
+    g.fillStyle = rgba(MUSIC.drums, 0.75);
+    g.fillRect(nowX - 1, 0, 2, H);
+  });
+  return (
+    <div className="music-scene">
+      <canvas ref={canvas} />
+    </div>
+  );
+}
+
 // ---- Score --------------------------------------------------------------
 
 const AHEAD = 6;
@@ -194,45 +278,11 @@ export function ScoreScene({ picture, mini = false }: { picture: Picture | null;
       g.fillRect(x, top, 1, h);
     }
 
-    // Notes: bars at their pitch, brighter while they sound.
-    const drawNotes = (notes: Picture["voice"], range: [number, number], b: readonly [number, number], hex: string, thick: number) => {
-      const from = lowerBound(notes, t0 - 4, (n) => n[0]);
-      for (let i = from; i < notes.length && notes[i][0] < t1; i++) {
-        const [a, e, midi, level] = notes[i];
-        if (e < t0) continue;
-        const x0 = X(a);
-        const x1 = Math.max(x0 + 3, X(e) - 1);
-        const y = b[1] - pitchY(midi, range) * (b[1] - b[0]);
-        const on = a <= t && t < e;
-        const past = e <= t;
-        const alpha = on ? 1 : past ? 0.28 : 0.45 + level * 0.4;
-        const th = k * thick * (0.7 + level * 0.6) * (on ? 1.35 : 1);
-        g.fillStyle = rgba(hex, alpha);
-        if (on) {
-          g.shadowColor = rgba(hex, 0.9);
-          g.shadowBlur = 12 * k;
-        }
-        g.beginPath();
-        g.roundRect(x0, y - th / 2, x1 - x0, th, th / 2);
-        g.fill();
-        g.shadowBlur = 0;
-      }
-    };
     if (p.has_notes) {
-      drawNotes(p.instrument, p.instrument_range, band.inst, col.inst, 5);
-      drawNotes(p.voice, p.voice_range, band.voice, col.voice, 8);
-      // A bead on the now line at the pitch being sung.
-      const n = noteAt(p.voice, t);
-      if (n) {
-        const y = band.voice[1] - pitchY(n[2], p.voice_range) * (band.voice[1] - band.voice[0]);
-        g.fillStyle = col.drums;
-        g.shadowColor = rgba(col.voice, 1);
-        g.shadowBlur = 16 * k;
-        g.beginPath();
-        g.arc(nowX, y, 5 * k, 0, Math.PI * 2);
-        g.fill();
-        g.shadowBlur = 0;
-      }
+      const v = { g, X, t, t0, t1, k };
+      drawNotes(v, p.instrument, p.instrument_range, band.inst, col.inst, 5);
+      drawNotes(v, p.voice, p.voice_range, band.voice, col.voice, 8);
+      drawBead(v, p, band.voice);
     } else if (!mini) {
       g.fillStyle = col.text;
       g.font = "13px var(--font), system-ui";

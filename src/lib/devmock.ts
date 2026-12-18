@@ -134,6 +134,7 @@ const other = (): OtherSong | null =>
 let playing = true;
 let clicks = false;
 let position = 42;
+let speed = 1;
 const start = performance.now();
 
 const player = (): PlayerStatus => ({
@@ -144,6 +145,7 @@ const player = (): PlayerStatus => ({
   track: clicks ? null : (library[0] ?? null),
   volume: settings.volume,
   offset_ms: settings.offsetMs,
+  speed,
   analysis: { tempo: 129.1, beats: 507, kicks: 871, snares: 816, hats: 296, drops: [11.1], bass_loudness: 0.162, cached: true },
   analyzing: false,
   // ?prepared=1: the song is ready for Song mode.
@@ -297,6 +299,7 @@ export function installMock() {
         case "transport":
           if (listening && !other()) listening = null;
           else if (a.action === "toggle") playing = !playing;
+          else if (a.action === "play" || a.action === "pause") playing = a.action === "play";
           return null;
         case "sound_apps":
           return ["Spotify", "Google Chrome", "Music"].map((name, i) => ({ name, path: `/Applications/${name}.app`, playing: i === 0 }));
@@ -368,6 +371,9 @@ export function installMock() {
             player: player(),
             hidError: null,
           };
+        case "playback_speed":
+          speed = (args as { speed: number }).speed;
+          return null;
         case "lyrics_save":
         case "translation_save":
         case "translation_download":
@@ -544,7 +550,8 @@ export function installMock() {
           const duet = new URLSearchParams(location.search).get("duet");
           return {
             lines,
-            timing: "words",
+            // ?untimed=1: lyrics that found no times.
+            timing: params.has("untimed") ? "none" : "words",
             source: "written",
             ...(duet === "names" ? { voices: ["Donna", "Sam"] } : {}),
             translation: { lang: "tr", lines: lines.map((_, k) => `Sözlerin ${k + 1}. satırı, tam burada söylendi`), edited: false },
@@ -562,7 +569,7 @@ export function installMock() {
   // Fake meters: a 129 BPM kick with a bass line under it.
   setInterval(() => {
     const t = (performance.now() - start) / 1000;
-    if (playing) position += 1 / 60;
+    if (playing) position += speed / 60;
     const beat = (t * 129) / 60;
     const ph = beat - Math.floor(beat);
     const kick = playing ? Math.exp(-ph * 9) : 0;

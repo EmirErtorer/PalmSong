@@ -200,7 +200,7 @@ export function livePosition(): number {
   if (o) return Math.min(o.duration, o.position + (o.playing ? ((performance.now() - state.statusAt) / 1000) * o.rate : 0));
   if (!p) return 0;
   if (!songPlaying(p)) return p.position;
-  return Math.min(p.duration, p.position + (performance.now() - state.statusAt) / 1000);
+  return Math.min(p.duration, p.position + ((performance.now() - state.statusAt) / 1000) * (p.speed ?? 1));
 }
 
 /** Say it once when the controller's battery runs low. */

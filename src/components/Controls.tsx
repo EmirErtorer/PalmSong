@@ -2,7 +2,7 @@
 import { motion, useReducedMotion, useSpring } from "motion/react";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { coverUrl } from "../lib/api";
-import { IconNote } from "./Icons";
+import { IconBack, IconNote } from "./Icons";
 
 /** Makes a plain element work like a button, with the keyboard too. */
 export const clickable = (f: () => void) => ({
@@ -175,4 +175,13 @@ export function useFrame(f: (dt: number, now: number) => void) {
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
   }, []);
+}
+
+/** Back to the page above (an album to Albums, a playlist to Playlists). */
+export function BackButton({ to, onClick }: { to: string; onClick: () => void }) {
+  return (
+    <button className="btn back-btn" onClick={onClick} title={`Back to ${to}`}>
+      <IconBack /> {to}
+    </button>
+  );
 }

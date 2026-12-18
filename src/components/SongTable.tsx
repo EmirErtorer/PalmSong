@@ -181,7 +181,7 @@ export function SongTable({
         {albumView ? <span /> : head("album", "Album")}
         {head("year", "Year")}
         <span>Format</span>
-        <span title="Ready for Song mode without a wait">Song mode</span>
+        <span className="lib-mid" title="Ready for Song mode without a wait">Song mode</span>
         {head("time", "Time", true)}
       </div>
       <div ref={body} style={{ paddingTop: win[0] * ROW_H, paddingBottom: Math.max(0, rows.length - win[1]) * ROW_H }}>
@@ -282,7 +282,7 @@ export function SongTable({
               <div className="ellipsis muted">{albumView ? "" : (t.album ?? "–")}</div>
               <div className="muted tabular">{t.year ?? ""}</div>
               <div>{!t.error && <span className="badge">{formatBadge(t)}</span>}</div>
-              {t.error ? <span /> : <PrepareMark path={t.path} />}
+              <div className="lib-mid">{!t.error && <PrepareMark path={t.path} />}</div>
               <div className="tabular muted row" style={{ justifyContent: "flex-end", gap: 2 }}>
                 <button
                   className="icon-btn song-action"

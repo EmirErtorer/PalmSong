@@ -5,7 +5,7 @@ import { useMusic, totalTime } from "../lib/music";
 import { BUILT_IN, BUILT_IN_ABOUT, createPlaylist, createSmart, importM3u, isBuiltIn, songsOf } from "../lib/playlists";
 import { playAll, setState, useStore } from "../lib/store";
 import type { Playlist, Track } from "../lib/types";
-import { Cover } from "../components/Controls";
+import { BackButton, Cover } from "../components/Controls";
 import { IconList, IconPlay, IconPlus, IconSpark } from "../components/Icons";
 import { PlaylistHead } from "../components/Playlists";
 import { SongTable } from "../components/SongTable";
@@ -71,9 +71,7 @@ export function PlaylistsView() {
     const own = !open.smart ? open : null;
     return (
       <div className="col" style={{ gap: 16 }}>
-        <button className="crumb" onClick={() => setState({ playlistOpen: null })}>
-          ‹ Playlists
-        </button>
+        <BackButton to="Playlists" onClick={() => setState({ playlistOpen: null })} />
         <PlaylistHead p={open} songs={songs} onGone={() => setState({ playlistOpen: null })} about={BUILT_IN_ABOUT[open.id]} />
         {songs.length > 8 && <input className="search" placeholder={`Search ${open.name}`} value={q} onChange={(e) => setQ(e.target.value)} />}
         <SongTable

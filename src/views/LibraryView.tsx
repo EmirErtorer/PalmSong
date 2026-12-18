@@ -5,7 +5,7 @@ import { albumsOf, artistsOf, totalTime, useMusic, type Album } from "../lib/mus
 import { playAll, playTrack, setState, toast, updateSettings, useStore, type LibraryAt } from "../lib/store";
 import { api } from "../lib/api";
 import type { Track } from "../lib/types";
-import { Cover } from "../components/Controls";
+import { BackButton, Cover } from "../components/Controls";
 import { IconFolder, IconPlay, IconPlus, IconShuffle, IconX } from "../components/Icons";
 import { PrepareButton, PrepareStrip, usePrepared } from "../components/Prepare";
 import { SongTable } from "../components/SongTable";
@@ -62,9 +62,7 @@ function AlbumCard({ a }: { a: Album }) {
 function AlbumPage({ a }: { a: Album }) {
   return (
     <div className="col" style={{ gap: 16 }}>
-      <button className="crumb" onClick={() => go({ tab: "albums" })}>
-        ‹ Albums
-      </button>
+      <BackButton to="Albums" onClick={() => go({ tab: "albums" })} />
       <div className="pl-head">
         <Cover path={a.cover} size={150} radius={10} />
         <div className="col" style={{ gap: 10, minWidth: 0, flex: 1 }}>
@@ -96,9 +94,7 @@ function ArtistPage({ name, library }: { name: string; library: Track[] }) {
   const albums = useMemo(() => albumsOf(library.filter((t) => (t.album_artist ?? t.artist ?? "").toLowerCase() === name.toLowerCase() || songs.includes(t))), [library, songs, name]);
   return (
     <div className="col" style={{ gap: 16 }}>
-      <button className="crumb" onClick={() => go({ tab: "artists" })}>
-        ‹ Artists
-      </button>
+      <BackButton to="Artists" onClick={() => go({ tab: "artists" })} />
       <div className="row" style={{ gap: 8, alignItems: "flex-end" }}>
         <div style={{ marginRight: "auto", minWidth: 0 }}>
           <div className="kicker-sm">Artist</div>

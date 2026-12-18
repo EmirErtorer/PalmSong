@@ -6013,3 +6013,70 @@ button.lyrics-delay-value:hover {
   outline: 2px solid var(--accent);
   outline-offset: 4px;
 }
+
+/* Songs there twice: each with its copies. */
+.sheet.dupes {
+  width: min(820px, calc(100vw - 48px));
+  padding: 20px;
+  gap: 14px;
+}
+
+.dupes > p {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.dupes-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.dupe {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 14px;
+  flex: none;
+  padding: 12px 6px 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.dupe-copy {
+  display: grid;
+  grid-template-columns: 20px auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin-left: -8px;
+  padding: 5px 8px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-2);
+  font: 400 12.5px var(--font);
+  text-align: left;
+  cursor: pointer;
+}
+
+.dupe-copy:hover {
+  background: var(--surface-hover);
+}
+
+.dupe-copy.out {
+  color: var(--text-3);
+}
+
+.dupe-copy.out .ellipsis {
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--text-3) 60%, transparent);
+}
+
+.dupe-what {
+  color: var(--text-3);
+}
+
+.dupe-copy:not(.out) .dupe-what {
+  color: var(--accent);
+}

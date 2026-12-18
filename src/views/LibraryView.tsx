@@ -12,6 +12,7 @@ import { editDetails } from "../components/EditDetails";
 import { SongTable } from "../components/SongTable";
 import { pickFiles } from "./FeelView";
 import { textMatches, useSongSearch } from "../lib/search";
+import { copiesIn } from "../lib/duplicates";
 import { SearchShowcase } from "../components/SearchShowcase";
 
 const go = (libraryAt: LibraryAt) => setState({ libraryAt });
@@ -180,6 +181,8 @@ export function LibraryView() {
   const artists = useMemo(() => artistsOf(library), [library]);
   const songs = useMemo(() => library.filter((t) => !t.error), [library]);
   const playable = useSongSearch(songs, q);
+  const prepared = useStore((s) => s.prepared);
+  const copies = useMemo(() => copiesIn(library, prepared).reduce((n, g) => n + g.extra.length, 0), [library, prepared]);
 
   if (at.tab === "album") {
     const a = albums.find((x) => x.key === at.key);
@@ -200,6 +203,14 @@ export function LibraryView() {
             {library.length} {library.length === 1 ? "song" : "songs"} · {albums.length} {albums.length === 1 ? "album" : "albums"} · {artists.length}{" "}
             {artists.length === 1 ? "artist" : "artists"}
             {ready > 0 && ` · ${ready} ready for Song mode`}
+            {copies > 0 && (
+              <>
+                {" · "}
+                <button className="link" onClick={() => setState({ duplicatesOpen: true })} title="See the copies and keep the best one">
+                  {copies} {copies === 1 ? "extra copy" : "extra copies"}
+                </button>
+              </>
+            )}
             {library.some((t) => t.error) && ` · ${library.filter((t) => t.error).length} can't be played`}
           </div>
         </div>

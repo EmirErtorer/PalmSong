@@ -58,6 +58,21 @@ export function setFav(ids: string[], on: boolean) {
   changed();
 }
 
+/** Favourites and plays of copies that leave go to the ones that stay. */
+export function mergeSongs(pairs: [gone: string, kept: string][]) {
+  const next = { ...plays };
+  for (const [gone, kept] of pairs) {
+    if (favs.delete(gone)) favs.add(kept);
+    const p = next[gone];
+    if (!p) continue;
+    delete next[gone];
+    next[kept] = { n: p.n + (next[kept]?.n ?? 0), last: Math.max(p.last, next[kept]?.last ?? 0) };
+  }
+  plays = next;
+  localStorage.setItem(PLAYS_KEY, JSON.stringify(plays));
+  setFav([], true);
+}
+
 export const favourites = (library: Track[]) => library.filter((t) => favs.has(t.id) && !t.error);
 
 /** Played songs, the latest first. */
@@ -135,6 +150,11 @@ export function byArtist(t: Track, name: string) {
   const has = (tag?: string | null) => !!tag && splitArtists(tag).some((n) => n.toLowerCase() === k);
   return has(t.artist ?? "Unknown artist") || has(t.album_artist);
 }
+
+const plain = (s: string) => s.normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
+/** The same for copies of one song, whatever file or album they're in. */
+export const sameSong = (t: Track) => `${plain(t.title)}\u0000${plain(artistNames(t)[0])}`;
 
 export const albumKey = (t: Track) => `${(t.album ?? "").toLowerCase()}\u0000${albumArtist(t).toLowerCase()}`;
 

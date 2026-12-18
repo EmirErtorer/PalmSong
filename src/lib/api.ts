@@ -44,6 +44,8 @@ export const api = {
   songFactsRefresh: () => invoke<void>("song_facts_refresh"),
   status: () => invoke<Status>("get_status"),
   libraryAdd: (paths: string[], play = false) => invoke<void>("library_add", { paths, play }),
+  /** Each [gone, kept]: the first leaves, the second takes its place in lists. */
+  libraryMerge: (pairs: [string, string][]) => invoke<void>("library_merge", { pairs }),
   libraryRemove: (ids: string[]) => invoke<void>("library_remove", { ids }),
   libraryClear: () => invoke<void>("library_clear"),
   /** Play these songs in a shuffled order. */

@@ -128,6 +128,25 @@ impl Playlists {
         self.lists.retain(|p| p.id != id);
     }
 
+    /// Put other songs in the place of these, by id. A list that had both
+    /// keeps the first.
+    pub fn swap(&mut self, to: &std::collections::HashMap<&String, &Track>) {
+        for p in &mut self.lists {
+            let mut swapped = false;
+            for e in &mut p.entries {
+                if let Some(t) = to.get(&e.id) {
+                    *e = Entry::of(t);
+                    swapped = true;
+                }
+            }
+            if swapped {
+                let kept: std::collections::HashSet<&String> = to.values().map(|t| &t.id).collect();
+                let mut seen = std::collections::HashSet::new();
+                p.entries.retain(|e| !kept.contains(&e.id) || seen.insert(e.id.clone()));
+            }
+        }
+    }
+
     /// Point entries at songs again after the library changed: a song read
     /// again from the same file gets the same id, but a cue track might not.
     pub fn relink(&mut self, tracks: &[Track]) -> bool {
@@ -265,6 +284,19 @@ mod tests {
                 M3uItem { path: PathBuf::from("/Users/me/My Song.m4a"), title: None },
             ]
         );
+    }
+
+    #[test]
+    fn swaps_copies_and_keeps_one() {
+        let song = |id: &str| -> Track {
+            serde_json::from_value(serde_json::json!({"id": id, "path": format!("/{id}.mp3"), "title": id, "start": 0.0})).unwrap()
+        };
+        let list = |ids: &[&str]| Playlist { id: ids.join(""), name: "L".into(), entries: ids.iter().map(|i| Entry::of(&song(i))).collect(), smart: None, cover: None };
+        let mut p = Playlists { lists: vec![list(&["a", "b", "c", "a"]), list(&["c", "c"])], file: PathBuf::new() };
+        let (gone, kept) = ("b".to_string(), song("a"));
+        p.swap(&std::collections::HashMap::from([(&gone, &kept)]));
+        let ids = |p: &Playlist| p.entries.iter().map(|e| e.id.clone()).collect::<Vec<_>>().join("");
+        assert_eq!((ids(&p.lists[0]).as_str(), ids(&p.lists[1]).as_str()), ("ac", "cc"));
     }
 
     #[test]

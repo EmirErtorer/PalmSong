@@ -9,6 +9,9 @@ use parking_lot::Mutex;
 
 pub struct Library {
     pub tracks: Vec<Track>,
+    /// Files taken out of the library: looking through the watched folders
+    /// doesn't bring them back, adding them again does.
+    removed: HashSet<PathBuf>,
     file: PathBuf,
     pub cover_dir: PathBuf,
 }
@@ -28,6 +31,7 @@ impl Library {
         }
         Library {
             tracks,
+            removed: std::fs::read(data_dir.join("removed.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default(),
             file,
             cover_dir: cache_dir.join("covers"),
         }
@@ -39,15 +43,12 @@ impl Library {
     }
 
     pub fn save(&self) {
-        if let Some(dir) = self.file.parent() {
-            let _ = std::fs::create_dir_all(dir);
-        }
-        if let Ok(b) = serde_json::to_vec(&self.tracks) {
-            let tmp = self.file.with_extension("json.tmp");
-            if std::fs::write(&tmp, b).is_ok() {
-                let _ = std::fs::rename(tmp, &self.file);
-            }
-        }
+        let _ = std::fs::create_dir_all(self.data_dir());
+        write_json(&self.file, &self.tracks);
+    }
+
+    fn save_removed(&self) {
+        write_json(&self.data_dir().join("removed.json"), &self.removed);
     }
 
     pub fn by_ids(&self, ids: &[String]) -> Vec<Track> {
@@ -60,20 +61,52 @@ impl Library {
 
     pub fn remove(&mut self, ids: &[String]) {
         let set: HashSet<&String> = ids.iter().collect();
-        self.tracks.retain(|t| !set.contains(&t.id));
+        let (gone, kept): (Vec<Track>, Vec<Track>) = std::mem::take(&mut self.tracks).into_iter().partition(|t| set.contains(&t.id));
+        self.tracks = kept;
+        self.removed.extend(gone.into_iter().map(|t| t.path));
+        // Several songs can share one file (cue sheets).
+        for t in &self.tracks {
+            self.removed.remove(&t.path);
+        }
+        self.save_removed();
+    }
+}
+
+/// Never leaves half a file.
+fn write_json(file: &Path, what: &impl serde::Serialize) {
+    if let Ok(b) = serde_json::to_vec(what) {
+        let tmp = file.with_extension("json.tmp");
+        if std::fs::write(&tmp, b).is_ok() {
+            let _ = std::fs::rename(tmp, file);
+        }
     }
 }
 
 /// Scan `paths` (files or folders) and merge into the library, calling
 /// `progress(done, total, added)` along the way. Returns the new tracks.
+/// `asked`: someone added these, so songs removed before come back.
 pub fn scan_into(
     lib: &Arc<Mutex<Library>>,
     paths: Vec<PathBuf>,
+    asked: bool,
     mut progress: impl FnMut(usize, usize, &[Track]),
 ) -> Vec<Track> {
     let files = expand_paths(&paths);
-    let cover_dir = lib.lock().cover_dir.clone();
-    let known: HashSet<PathBuf> = lib.lock().tracks.iter().map(|t| t.path.clone()).collect();
+    let (cover_dir, known) = {
+        let mut lib = lib.lock();
+        let mut known: HashSet<PathBuf> = lib.tracks.iter().map(|t| t.path.clone()).collect();
+        if asked {
+            let before = lib.removed.len();
+            files.iter().for_each(|f| {
+                lib.removed.remove(f);
+            });
+            if lib.removed.len() != before {
+                lib.save_removed();
+            }
+        }
+        known.extend(lib.removed.iter().cloned());
+        (lib.cover_dir.clone(), known)
+    };
     let total = files.len();
     let mut added_all = Vec::new();
     let mut batch = Vec::new();
@@ -96,4 +129,32 @@ pub fn scan_into(
     progress(total, total, &[]);
     lib.lock().save();
     added_all
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn removed_songs_stay_away_until_added_again() {
+        let dir = std::env::temp_dir().join(format!("palmsong-removed-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let music = dir.join("music");
+        std::fs::create_dir_all(&music).unwrap();
+        for n in ["a.mp3", "b.mp3"] {
+            std::fs::write(music.join(n), b"not really a song").unwrap();
+        }
+        let load = || Arc::new(Mutex::new(Library::load(&dir, &dir)));
+        let lib = load();
+        let scan = |lib: &Arc<Mutex<Library>>, asked| scan_into(lib, vec![music.clone()], asked, |_, _, _| {}).len();
+        assert_eq!(scan(&lib, false), 2);
+        let id = lib.lock().tracks[0].id.clone();
+        lib.lock().remove(&[id]);
+        lib.lock().save();
+        // Also after a restart.
+        let lib = load();
+        assert_eq!((scan(&lib, false), lib.lock().tracks.len()), (0, 1));
+        assert_eq!((scan(&lib, true), lib.lock().tracks.len()), (1, 2));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

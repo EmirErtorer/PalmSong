@@ -331,7 +331,7 @@ fn library_add(app: AppHandle, st: State<'_, AppState>, paths: Vec<String>, play
         // The whole list goes to the window at most once a second: a big
         // folder would otherwise resend thousands of songs every few files.
         let mut sent = std::time::Instant::now();
-        let added = library::scan_into(&lib, paths, |done, total, batch| {
+        let added = library::scan_into(&lib, paths, true, |done, total, batch| {
             let _ = app.emit(
                 "scan-progress",
                 ScanProgress {
@@ -386,7 +386,7 @@ fn rescan_folders(app: &AppHandle) {
             changed = true;
         }
     }
-    let added = if folders.is_empty() { Vec::new() } else { library::scan_into(&st.library, folders, |_, _, _| {}) };
+    let added = if folders.is_empty() { Vec::new() } else { library::scan_into(&st.library, folders, false, |_, _, _| {}) };
     let mut moved: Vec<(String, String)> = Vec::new();
     if !added.is_empty() {
         let mut lib = st.library.lock();
@@ -643,7 +643,7 @@ fn playlist_import(app: AppHandle, st: State<'_, AppState>, path: String) -> Cmd
     }
     let found: Vec<PathBuf> = items.iter().map(|i| i.path.clone()).filter(|p| p.is_file()).collect();
     if !found.is_empty() {
-        library::scan_into(&st.library, found, |_, _, _| {});
+        library::scan_into(&st.library, found, true, |_, _, _| {});
         let _ = app.emit("library", st.library.lock().tracks.clone());
     }
     let tracks = st.library.lock().tracks.clone();
@@ -677,6 +677,25 @@ fn playlist_export(st: State<'_, AppState>, path: String, entries: Vec<Entry>) -
     std::fs::write(&path, text).map_err(|e| format!("Couldn't save the playlist: {e}"))
 }
 
+/// Keep one copy of songs that are there twice: each `[gone, kept]` pair is
+/// swapped in the playlists, and the first leaves the library.
+#[tauri::command]
+fn library_merge(app: AppHandle, st: State<'_, AppState>, pairs: Vec<(String, String)>) {
+    let (gone, kept): (Vec<String>, Vec<String>) = pairs.into_iter().unzip();
+    let kept = st.library.lock().by_ids(&kept);
+    if kept.len() != gone.len() {
+        return;
+    }
+    let to: HashMap<&String, &Track> = gone.iter().zip(&kept).collect();
+    {
+        let mut pl = st.playlists.lock();
+        pl.swap(&to);
+        pl.save();
+        let _ = app.emit("playlists", pl.lists.clone());
+    }
+    library_remove(app.clone(), app.state(), gone);
+}
+
 #[tauri::command]
 fn library_remove(app: AppHandle, st: State<'_, AppState>, ids: Vec<String>) {
     let mut lib = st.library.lock();
@@ -695,7 +714,8 @@ fn library_remove(app: AppHandle, st: State<'_, AppState>, ids: Vec<String>) {
 fn library_clear(app: AppHandle, st: State<'_, AppState>) {
     let mut lib = st.library.lock();
     st.engine.prepare_stop();
-    lib.tracks.clear();
+    let all: Vec<String> = lib.tracks.iter().map(|t| t.id.clone()).collect();
+    lib.remove(&all);
     lib.save();
     let _ = app.emit("library", Vec::<Track>::new());
 }
@@ -1746,6 +1766,7 @@ pub fn run() {
             get_status,
             library_add,
             library_remove,
+            library_merge,
             library_clear,
             queue_set,
             queue_add,

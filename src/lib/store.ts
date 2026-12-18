@@ -43,6 +43,7 @@ export interface AppState {
   confirm: Confirm | null;
   /** The songs whose details are being changed. */
   editing: string[] | null;
+  duplicatesOpen: boolean;
   prepare: PrepareStatus | null;
   /** Songs to prepare once the model is there: asking first, then downloading. */
   prepareLater: { ids: string[]; agreed: boolean } | null;
@@ -97,6 +98,7 @@ let state: AppState = {
   translationOpen: false,
   confirm: null,
   editing: null,
+  duplicatesOpen: false,
   prepare: null,
   prepareLater: null,
   model: null,

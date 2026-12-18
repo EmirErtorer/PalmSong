@@ -56,6 +56,12 @@ if (params.has("covers")) {
   for (const t of library) if (t.album && hues[t.album] != null) t.cover = art(hues[t.album]);
 }
 
+// ?copies=1: some songs a second time, one of them on another album.
+if (params.has("copies"))
+  library.push(
+    ...library.slice(0, 4).map((t, i) => ({ ...t, id: `${t.id}-copy`, path: `/music/Liked Songs/${i} - ${t.title}.mp3`, codec: "mp3", bits: null, album: i === 3 ? "Best of 2011" : t.album })),
+  );
+
 // The queue, kept for the page's life.
 const mockQueue: Track[] = library.slice(0, 7).filter((t) => !t.error);
 const mockQi = 0;
@@ -456,6 +462,12 @@ export function installMock() {
           const { file, song } = (args as { from: { file?: string; song?: string } }).from;
           if (song) return library.find((t) => t.id === song)?.cover ?? Promise.reject("That song has no cover art.");
           return /\.(png|jpe?g)$/i.test(file ?? "") ? art(280) : Promise.reject("That file isn't a JPEG or PNG picture.");
+        }
+        case "library_merge": {
+          const gone = new Set((args as { pairs: [string, string][] }).pairs.map((p) => p[0]));
+          library.splice(0, library.length, ...library.filter((t) => !gone.has(t.id)));
+          emit("library", [...library]);
+          return null;
         }
         case "details_edit": {
           const e = args as { ids: string[]; details: object; cover?: { file?: string } };

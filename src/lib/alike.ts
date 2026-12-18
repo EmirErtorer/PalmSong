@@ -2,6 +2,7 @@
 // in the same language. Only what PalmSong has heard can be compared, so it
 // grows as songs are played and prepared.
 import { energyOf, factsNow } from "./facts";
+import { sameSong } from "./music";
 import { voiceOf } from "./playlists";
 import type { Track } from "./types";
 
@@ -44,12 +45,11 @@ export function alike(seed: Track, library: Track[], n = 25): Track[] {
   scored.sort((a, b) => a[0] - b[0]);
   const per = new Map<string, number>();
   // Copies of one song (another file, another album) count once.
-  const same = (t: Track) => `${t.title.toLowerCase()}\u0000${(t.artist ?? "").toLowerCase()}`;
-  const seen = new Set([same(seed)]);
+  const seen = new Set([sameSong(seed)]);
   const out: Track[] = [];
   for (const [, t] of scored) {
-    if (seen.has(same(t))) continue;
-    seen.add(same(t));
+    if (seen.has(sameSong(t))) continue;
+    seen.add(sameSong(t));
     const who = (t.artist ?? "").toLowerCase();
     const k = per.get(who) ?? 0;
     if (who && k >= 3) continue;

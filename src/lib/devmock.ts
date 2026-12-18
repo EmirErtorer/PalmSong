@@ -472,6 +472,28 @@ export function installMock() {
             has_notes: true,
           };
         }
+        case "song_facts": {
+          // Made-up words for a few songs, to try lyrics search.
+          const words = [
+            "I walked the road alone tonight\nWith nothing but the stars in sight\nAnd I'm too far behind to call your name",
+            "Paper boats on a silver tide\nCarry the words I never said\nOh, the river knows where we hide",
+            "Se fue la luz de la mañana\nY no me queda nada\nCanto para ti, mi corazón",
+          ];
+          const out: Record<string, unknown> = {};
+          library.forEach((t, i) => {
+            out[t.path] = {
+              tempo: 90 + ((i * 13) % 50),
+              drums: i % 3 === 0 ? 0 : 2 + (i % 4),
+              loudness: 0.15 + (i % 5) * 0.08,
+              singing: i % 4 === 0 ? 0.05 : 0.5,
+              ready: i % 2 === 0,
+              lang: i < 3 ? ["en", "en", "es"][i] : null,
+              words: i < 3 ? words[i] : null,
+              translations: [],
+            };
+          });
+          return out;
+        }
         case "lyrics": {
           // Placeholder words, one line every 4 s, timed word by word.
           const lines = Array.from({ length: 58 }, (_, i) => {

@@ -8,7 +8,8 @@ import { useStore } from "../lib/store";
 import type { Playlist } from "../lib/types";
 import { Cover } from "./Controls";
 import { IconCheck, IconX } from "./Icons";
-import { searchSongs } from "../lib/search";
+import { useSongSearch } from "../lib/search";
+import { LyricHit } from "./LyricHit";
 
 export function AddSongs({ list, onClose }: { list: Playlist; onClose: () => void }) {
   const library = useStore((s) => s.library);
@@ -16,7 +17,8 @@ export function AddSongs({ list, onClose }: { list: Playlist; onClose: () => voi
   const [picked, setPicked] = useState<string[]>([]);
   const input = useRef<HTMLInputElement>(null);
   const inList = useMemo(() => new Set(list.entries.map((e) => e.id)), [list]);
-  const found = useMemo(() => searchSongs(library.filter((t) => !t.error), q, true), [library, q]);
+  const playable = useMemo(() => library.filter((t) => !t.error), [library]);
+  const found = useSongSearch(playable, q, true);
   const shown = found.slice(0, 300);
   const total = found.length;
   useEffect(() => {
@@ -64,6 +66,7 @@ export function AddSongs({ list, onClose }: { list: Playlist; onClose: () => voi
                     {t.album ? ` · ${t.album}` : ""}
                     {there ? " · already in the list" : ""}
                   </span>
+                  {q && <LyricHit t={t} q={q} />}
                 </span>
                 <span className="muted tabular">{fmtTime(t.duration)}</span>
                 <span className={`add-tick ${on ? "on" : ""}`}>{on && <IconCheck />}</span>

@@ -99,6 +99,12 @@ export const IconBack = (p: P) => (
     <path d="M15 18l-6-6 6-6" />
   </svg>
 );
+export const IconSearch = (p: P) => (
+  <svg {...base(p)}>
+    <circle cx="11" cy="11" r="6.5" />
+    <path d="M20 20l-4.4-4.4" />
+  </svg>
+);
 export const IconPlus = (p: P) => (
   <svg {...base(p)}>
     <path d="M12 5v14M5 12h14" />

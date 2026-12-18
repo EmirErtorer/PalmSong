@@ -49,6 +49,11 @@ function subscribe(f: () => void) {
   return () => subs.delete(f);
 }
 
+/** Call `f` whenever the facts change. */
+export function onFacts(f: () => void) {
+  return subscribe(f);
+}
+
 /** All the facts; the page redraws when they change. */
 export function useFacts(): FactsMap {
   return useSyncExternalStore(subscribe, () => facts);

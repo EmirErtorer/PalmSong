@@ -10,7 +10,8 @@ import { IconFolder, IconPlay, IconPlus, IconShuffle, IconX } from "../component
 import { PrepareButton, PrepareStrip, usePrepared } from "../components/Prepare";
 import { SongTable } from "../components/SongTable";
 import { pickFiles } from "./FeelView";
-import { searchSongs, textMatches } from "../lib/search";
+import { textMatches, useSongSearch } from "../lib/search";
+import { SearchShowcase } from "../components/SearchShowcase";
 
 const go = (libraryAt: LibraryAt) => setState({ libraryAt });
 
@@ -169,10 +170,12 @@ export function LibraryView() {
   const library = useStore((s) => s.library);
   const at = useStore((s) => s.libraryAt);
   const [q, setQ] = useState("");
+  const [focused, setFocused] = useState(false);
   const ready = usePrepared(library);
   const albums = useMemo(() => albumsOf(library), [library]);
   const artists = useMemo(() => artistsOf(library), [library]);
-  const playable = useMemo(() => searchSongs(library.filter((t) => !t.error), q), [library, q]);
+  const songs = useMemo(() => library.filter((t) => !t.error), [library]);
+  const playable = useSongSearch(songs, q);
 
   if (at.tab === "album") {
     const a = albums.find((x) => x.key === at.key);
@@ -205,7 +208,19 @@ export function LibraryView() {
       </div>
       <div className="row" style={{ gap: 10 }}>
         <Tabs at={tab} />
-        <input id="library-search" className="search" style={{ marginRight: "auto" }} placeholder="Search title, artist, album  (⌘F)" value={q} onChange={(e) => setQ(e.target.value)} />
+        <div className="search-wrap" style={{ marginRight: "auto" }}>
+          <input
+            id="library-search"
+            className="search"
+            placeholder="Search songs, artists, albums or lyrics  (⌘F)"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            onKeyDown={(e) => e.key === "Escape" && (e.currentTarget as HTMLInputElement).blur()}
+          />
+          {focused && !q && library.length > 0 && <SearchShowcase library={library} onPick={setQ} />}
+        </div>
         {tab === "songs" && <PrepareButton list={playable} filtered={!!q} />}
         <button className="btn" disabled={playable.length < 2} onClick={() => shuffleAll(playable)}>
           <IconShuffle /> Shuffle

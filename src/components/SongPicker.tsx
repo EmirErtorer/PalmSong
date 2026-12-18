@@ -1,8 +1,9 @@
 // The song picker: a sheet over any page (⌘K, or click the song in the
 // now-playing bar) to find and play a song without leaving where you are.
-import { searchSongs } from "../lib/search";
+import { useSongSearch } from "../lib/search";
+import { LyricHit } from "./LyricHit";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, fmtTime } from "../lib/api";
 import { startListening } from "../lib/listen";
 import { openPicker, playTrack, songPlaying, toast, useStore } from "../lib/store";
@@ -22,8 +23,10 @@ export function SongRow(props: {
   onQueue?: () => void;
   onRemove?: () => void;
   progress?: string | null;
+  /** The search, to show the line of the words it was found in. */
+  query?: string;
 }) {
-  const { t, current, playing, selected, onPlay, onQueue, onRemove, progress } = props;
+  const { t, current, playing, selected, onPlay, onQueue, onRemove, progress, query } = props;
   return (
     <div
       className={`song-row ${current ? "current" : ""} ${selected ? "selected" : ""} ${t.error ? "broken" : ""}`}
@@ -44,6 +47,7 @@ export function SongRow(props: {
         <div className="ellipsis faint song-sub">
           {t.error ? <span className="err-text">{t.error}</span> : progress ? progress : [t.artist, t.album].filter(Boolean).join(" · ") || "Unknown artist"}
         </div>
+        {query && <LyricHit t={t} q={query} />}
       </div>
       <span className="faint tabular song-time">{fmtTime(t.duration)}</span>
       {onQueue && !t.error && (
@@ -85,7 +89,7 @@ export function SongPicker() {
   const [sel, setSel] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const canListen = useStore((s) => s.canListen);
-  const list = useMemo(() => searchSongs(library, q, true), [library, q]);
+  const list = useSongSearch(library, q, true);
   const upNext = queueIndex != null ? queue.slice(queueIndex + 1, queueIndex + 6) : [];
   const currentId = player?.track?.id;
   const playing = songPlaying(player);
@@ -209,6 +213,7 @@ export function SongPicker() {
                     selected={i === sel}
                     onPlay={() => play(t)}
                     onQueue={() => api.queueAdd([t.id])}
+                    query={q}
                   />
                 ))}
                 {q && list.length === 0 && <div className="faint" style={{ padding: 16 }}>Nothing matches “{q}”.</div>}

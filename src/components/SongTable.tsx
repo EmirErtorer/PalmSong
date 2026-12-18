@@ -12,7 +12,9 @@ import type { Playlist, Track } from "../lib/types";
 import { Cover } from "./Controls";
 import { IconHeart, IconMore, IconPlay } from "./Icons";
 import { PrepareMark } from "./Prepare";
+import { LyricHit } from "./LyricHit";
 import { searchBy } from "../lib/search";
+import { useFacts } from "../lib/facts";
 import { openSongMenu, type SongPlace } from "./SongMenu";
 import { yourComputer } from "../lib/os";
 
@@ -73,7 +75,9 @@ export function SongTable({
   // With no column sort, the library shows the best matches first; a
   // playlist keeps its own order.
   const rank = where !== "playlist" && sort.key === "added" && !sort.desc;
-  const rows = useMemo(() => sortSongs(searchBy(songs.map((t, i) => ({ t, i })), query, (r) => r.t, rank), sort), [songs, query, sort, rank]);
+  // Again when the songs' words arrive: they're searched too.
+  const facts = useFacts();
+  const rows = useMemo(() => sortSongs(searchBy(songs.map((t, i) => ({ t, i })), query, (r) => r.t, rank), sort), [songs, query, sort, rank, facts]);
   const playable = useMemo(() => rows.map((r) => r.t).filter((t) => !t.error), [rows]);
   const [sel, setSel] = useState<Set<number>>(new Set());
   const anchor = useRef<number | null>(null);
@@ -262,6 +266,8 @@ export function SongTable({
                     <div className="faint ellipsis" style={{ fontSize: 11 }}>
                       Analysing {Math.round(p * 100)}%
                     </div>
+                  ) : query ? (
+                    <LyricHit t={t} q={query} />
                   ) : null}
                 </div>
                 {!t.error && (

@@ -3,7 +3,12 @@
 // keystroke only scans ready strings. Every typed word must be found; the
 // best matches come first when asked. Only if nothing matches exactly, one
 // wrong, missing, extra or swapped letter is allowed in words of 5+ letters.
+// Songs are also found by their words: the typed words as a phrase in the
+// lyrics (see lyricsOf). A title, artist or album match ranks above a
+// lyrics match unless the phrase is three words or more.
 import type { Track } from "./types";
+import { useMemo } from "react";
+import { factsNow, onFacts, useFacts, type FactsMap } from "./facts";
 
 const SPECIAL: Record<string, string> = { ı: "i", ß: "ss", æ: "ae", œ: "oe", ø: "o", ł: "l", đ: "d", ð: "d", þ: "th" };
 
@@ -60,17 +65,102 @@ function wordScore(k: Key, w: string, fuzzy: boolean): number {
   return k.words.some((x) => nearly(w, x) || (x.length > w.length && nearly(w, x.slice(0, w.length)))) ? 0.5 : 0;
 }
 
-function score(k: Key, words: string[], whole: string, fuzzy: boolean): number {
+// ------------------------------------------------------------ lyrics
+
+type Words = { lines: string[]; folded: string[]; joined: string; starts: number[] };
+let wordsOf: Map<string, Words> = new Map();
+let wordsFrom: FactsMap | null = null;
+
+/** A song's words, folded once per change of the facts. */
+function lyricsOf(path: string): Words | null {
+  const facts = factsNow();
+  if (facts !== wordsFrom) {
+    wordsFrom = facts;
+    wordsOf = new Map();
+  }
+  let w = wordsOf.get(path);
+  if (w === undefined) {
+    const text = facts[path]?.words;
+    if (!text) return null;
+    const lines = text.split("\n");
+    const folded = lines.map(fold);
+    const starts: number[] = [];
+    let at = 0;
+    for (const f of folded) {
+      starts.push(at);
+      at += f.length + 1;
+    }
+    w = { lines, folded, joined: ` ${folded.join(" ")} `, starts };
+    wordsOf.set(path, w);
+  }
+  return w;
+}
+
+// Fold all the words in a quiet moment once they arrive, so the first
+// search doesn't wait for it.
+onFacts(() => {
+  const idle = window.requestIdleCallback ?? ((f: () => void, _o?: unknown) => setTimeout(f, 200));
+  idle(() => Object.keys(factsNow()).forEach(lyricsOf), { timeout: 3000 });
+});
+
+/** Whether a query is worth looking for in lyrics: a single short word is
+ * in half of all songs. */
+const lyricsQuery = (whole: string) => whole.includes(" ") || whole.length >= 6;
+
+function lyricsScore(t: Track, whole: string, words: number): number {
+  const w = lyricsOf(t.path);
+  if (!w || !w.joined.includes(` ${whole} `)) return 0;
+  return words >= 3 ? 4 * words : 1 + words;
+}
+
+/** The line of a song's lyrics where the query is found (by its words, as
+ * shown), split around the match; null when its lyrics don't have it. */
+export function lyricHit(t: Track, q: string): { before: string; hit: string; after: string } | null {
+  const whole = fold(q);
+  if (!whole || !lyricsQuery(whole)) return null;
+  const w = lyricsOf(t.path);
+  if (!w) return null;
+  const at = w.joined.indexOf(` ${whole} `);
+  if (at < 0) return null;
+  // The line the match starts on (a phrase may run into the next one).
+  let i = 0;
+  while (i + 1 < w.starts.length && w.starts[i + 1] <= at) i++;
+  const line = w.lines[i];
+  // The match in the line as written: from each word on, fold word by word
+  // until the query is spelled out (or the line ends partway into it).
+  const parts = line.split(/(\s+)/);
+  for (let s = 0; s < parts.length; s++) {
+    if (!parts[s].trim()) continue;
+    let acc = "";
+    for (let e = s; e < parts.length; e++) {
+      const f = fold(parts[e]);
+      if (!f) continue;
+      acc = acc ? `${acc} ${f}` : f;
+      const done = acc === whole || acc.startsWith(`${whole} `);
+      if (done || (e === parts.length - 1 && whole.startsWith(`${acc} `))) {
+        return { before: parts.slice(0, s).join(""), hit: parts.slice(s, e + 1).join(""), after: parts.slice(e + 1).join("") };
+      }
+      if (!whole.startsWith(`${acc} `)) break;
+    }
+  }
+  return { before: "", hit: line, after: "" };
+}
+
+/** How many songs have words to search. */
+export const songsWithWords = () => Object.values(factsNow()).filter((f) => f.words).length;
+
+function score(k: Key, words: string[], whole: string, fuzzy: boolean, t?: Track): number {
+  const sung = t && !fuzzy && lyricsQuery(whole) ? lyricsScore(t, whole, words.length) : 0;
   let total = 0;
   for (const w of words) {
     const s = wordScore(k, w, fuzzy);
-    if (!s) return 0;
+    if (!s) return sung;
     total += s;
   }
   // The whole query at the start of the title, or as the whole title, wins.
   if (k.title === ` ${whole}`) total += 30;
   else if (k.title.startsWith(` ${whole}`)) total += 15;
-  return total;
+  return Math.max(total, sung);
 }
 
 /**
@@ -84,7 +174,8 @@ export function searchBy<T>(items: T[], q: string, song: (x: T) => Track, rank =
   for (const fuzzy of [false, true]) {
     const hits: { x: T; s: number; i: number }[] = [];
     items.forEach((x, i) => {
-      const s = score(keyOf(song(x)), words, whole, fuzzy);
+      const t = song(x);
+      const s = score(keyOf(t), words, whole, fuzzy, t);
       if (s) hits.push({ x, s, i });
     });
     if (hits.length) {
@@ -96,6 +187,14 @@ export function searchBy<T>(items: T[], q: string, song: (x: T) => Track, rank =
 }
 
 export const searchSongs = (songs: Track[], q: string, rank = false) => searchBy(songs, q, (t) => t, rank);
+
+/** searchSongs for a page: again when the list, the query or the songs'
+ * words change. */
+export function useSongSearch(songs: Track[], q: string, rank = false): Track[] {
+  const facts = useFacts();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  return useMemo(() => searchSongs(songs, q, rank), [songs, q, rank, facts]);
+}
 
 /** Plain text (an album or artist name) holding every typed word, accents ignored. */
 export function textMatches(text: string, q: string): boolean {

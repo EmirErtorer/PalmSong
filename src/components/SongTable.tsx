@@ -1,7 +1,7 @@
 // The list of songs, used wherever songs are listed. Click selects (⌘ adds, ⇧ extends),
 // double-click or Enter plays, right-click or "…" opens the song menu. Only the rows on screen
 // are drawn.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { fmtTime, formatBadge } from "../lib/api";
 import { isFav, setFav, sortSongs, useMusic, type Sort, type SortKey } from "../lib/music";
 import { moveEntry, removeIndexes } from "../lib/playlists";
@@ -15,40 +15,12 @@ import { LyricsBadge } from "./LyricsBadge";
 import { LyricHit } from "./LyricHit";
 import { searchBy } from "../lib/search";
 import { useFacts } from "../lib/facts";
+import { useVisibleRows } from "../lib/useVisibleRows";
 import { openSongMenu, type SongPlace } from "./SongMenu";
 import { yourComputer } from "../lib/os";
 
 /** Height of a song row (fixed, so only the rows on screen are drawn). */
 const ROW_H = 48;
-
-/** The rows of a long list that are on screen, plus some either side:
- * [first, end). Follows the nearest scrolling parent. */
-function useVisibleRows(body: React.RefObject<HTMLDivElement | null>, count: number): [number, number] {
-  const [win, setWin] = useState<[number, number]>([0, Math.min(count, 60)]);
-  useLayoutEffect(() => {
-    const el = body.current;
-    if (!el) return;
-    let scroller: HTMLElement | null = el.parentElement;
-    while (scroller && !/(auto|scroll)/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement;
-    const target: HTMLElement | Window = scroller ?? window;
-    const update = () => {
-      const r = el.getBoundingClientRect();
-      const view = scroller ? scroller.getBoundingClientRect() : { top: 0, height: window.innerHeight };
-      const from = view.top - r.top;
-      const first = Math.max(0, Math.floor(from / ROW_H) - 12);
-      const end = Math.min(count, Math.ceil((from + view.height) / ROW_H) + 12);
-      setWin((w) => (w[0] === first && w[1] === end ? w : [first, Math.max(first, end)]));
-    };
-    update();
-    target.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
-    return () => {
-      target.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
-    };
-  }, [body, count]);
-  return win;
-}
 
 let pen: CanvasRenderingContext2D | null = null;
 /** How wide a column of names needs to be: as its longest one, within
@@ -109,7 +81,7 @@ export function SongTable({
   const playing = songPlaying(player);
   const body = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
-  const win = useVisibleRows(body, rows.length);
+  const win = useVisibleRows(body, rows.length, ROW_H);
 
   // A new list starts with nothing selected.
   useEffect(() => {
@@ -266,7 +238,7 @@ export function SongTable({
               aria-selected={sel.has(k)}
             >
               <div className={`song-cover ${albumView ? "album-no tabular" : ""}`} style={{ width: 36, height: 36 }}>
-                {albumView ? <span className="album-no-n">{t.track_number ?? ""}</span> : <Cover path={t.cover} />}
+                {albumView ? <span className="album-no-n">{t.track_number ?? ""}</span> : <Cover path={t.cover} small={36} />}
                 {!t.error && (
                   <RowButton className={`song-cover-play ${current ? "on" : ""}`} title={`Play ${t.title}`} onClick={() => play(t)}>
                     {current && playing ? <span className="eq" /> : <IconPlay />}

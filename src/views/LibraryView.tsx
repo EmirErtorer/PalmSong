@@ -1,7 +1,7 @@
 // The library: every song you've added, by song, album or artist. A song is
 // played with a double-click (or Enter); right-click for everything else.
 import { useMemo, useState } from "react";
-import { albumsOf, artistsOf, byArtist, splitArtists, totalTime, useMusic, type Album } from "../lib/music";
+import { albumsOf, artistsOf, byArtist, splitArtists, totalTime, useMusic, type Album, type Artist } from "../lib/music";
 import { playAll, playShuffled, setState, toast, updateSettings, useStore, type LibraryAt } from "../lib/store";
 import { api } from "../lib/api";
 import type { Track } from "../lib/types";
@@ -9,6 +9,7 @@ import { BackButton, Cover, RowButton } from "../components/Controls";
 import { IconFolder, IconPlay, IconPlus, IconShuffle, IconX, IconPencil } from "../components/Icons";
 import { PrepareButton, PrepareStrip, usePrepared } from "../components/Prepare";
 import { editDetails } from "../components/EditDetails";
+import { CardGrid } from "../components/CardGrid";
 import { SongTable } from "../components/SongTable";
 import { pickFiles } from "./FeelView";
 import { textMatches, useSongSearch } from "../lib/search";
@@ -48,6 +49,21 @@ function AlbumCard({ a }: { a: Album }) {
         {a.year ? ` · ${a.year}` : ""}
       </div>
     </div>
+  );
+}
+
+function ArtistRow({ a }: { a: Artist }) {
+  return (
+    <button className="artist-row" onClick={() => go({ tab: "artist", name: a.name })}>
+      <Cover path={a.cover} size={44} radius={22} />
+      <span className="ellipsis" style={{ fontWeight: 560 }}>
+        {a.name}
+      </span>
+      <span className="muted">
+        {a.songs.length} {a.songs.length === 1 ? "song" : "songs"}
+        {a.albums > 0 && ` · ${a.albums} ${a.albums === 1 ? "album" : "albums"}`}
+      </span>
+    </button>
   );
 }
 
@@ -114,11 +130,7 @@ function ArtistPage({ name, library }: { name: string; library: Track[] }) {
       {albums.length > 0 && (
         <>
           <h3 className="pl-section">Albums</h3>
-          <div className="pl-grid">
-            {albums.map((a) => (
-              <AlbumCard key={a.key} a={a} />
-            ))}
-          </div>
+          <CardGrid className="pl-grid" items={albums} card={(a) => <AlbumCard key={a.key} a={a} />} />
         </>
       )}
       <h3 className="pl-section">Songs</h3>
@@ -251,30 +263,14 @@ export function LibraryView() {
         <SongTable songs={library} query={q} where="library" />
       ) : tab === "albums" ? (
         shownAlbums.length ? (
-          <div className="pl-grid">
-            {shownAlbums.map((a) => (
-              <AlbumCard key={a.key} a={a} />
-            ))}
-          </div>
+          <CardGrid className="pl-grid" items={shownAlbums} card={(a) => <AlbumCard key={a.key} a={a} />} />
         ) : (
           <div className="faint lib-empty">{q ? `No album matches “${q}”.` : "No songs have an album in their tags."}</div>
         )
+      ) : shownArtists.length ? (
+        <CardGrid className="artist-list" items={shownArtists} card={(a) => <ArtistRow key={a.name} a={a} />} />
       ) : (
-        <div className="artist-list">
-          {shownArtists.map((a) => (
-            <button key={a.name} className="artist-row" onClick={() => go({ tab: "artist", name: a.name })}>
-              <Cover path={a.cover} size={44} radius={22} />
-              <span className="ellipsis" style={{ fontWeight: 560 }}>
-                {a.name}
-              </span>
-              <span className="muted">
-                {a.songs.length} {a.songs.length === 1 ? "song" : "songs"}
-                {a.albums > 0 && ` · ${a.albums} ${a.albums === 1 ? "album" : "albums"}`}
-              </span>
-            </button>
-          ))}
-          {!shownArtists.length && <div className="faint lib-empty">No artist matches “{q}”.</div>}
-        </div>
+        <div className="faint lib-empty">No artist matches “{q}”.</div>
       )}
     </div>
   );

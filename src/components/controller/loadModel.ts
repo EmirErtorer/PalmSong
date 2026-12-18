@@ -26,7 +26,10 @@ function toFloat(src: THREE.BufferGeometry) {
   for (const [name, a] of Object.entries(g.attributes)) {
     if (a.array instanceof Float32Array && !(a as THREE.BufferAttribute).normalized) continue;
     const out = new Float32Array(a.count * a.itemSize);
-    for (let i = 0; i < a.count; i++) for (let c = 0; c < a.itemSize; c++) out[i * a.itemSize + c] = a.getComponent(i, c);
+    const get = [a.getX, a.getY, a.getZ, a.getW].slice(0, a.itemSize).map((f) => f.bind(a));
+    get.forEach((f, c) => {
+      for (let i = 0; i < a.count; i++) out[i * a.itemSize + c] = f(i);
+    });
     g.setAttribute(name, new THREE.BufferAttribute(out, a.itemSize));
   }
   return g;
@@ -70,10 +73,12 @@ function tagParts(g: THREE.BufferGeometry, material: string) {
   const idx = g.index?.array;
   const part = new Float32Array(p.count);
   if (idx) {
-    const weld = new Map<string, number>();
+    const weld = new Map<number, number>();
+    // A twentieth of a millimetre, and 13 bits a side: room for 400 mm.
+    const step = (v: number) => Math.round(v * 20) + 4096;
     const id = new Int32Array(p.count);
     for (let i = 0; i < p.count; i++) {
-      const k = `${Math.round(p.getX(i) * 20)},${Math.round(p.getY(i) * 20)},${Math.round(p.getZ(i) * 20)}`;
+      const k = (step(p.getX(i)) * 8192 + step(p.getY(i))) * 8192 + step(p.getZ(i));
       let w = weld.get(k);
       if (w === undefined) weld.set(k, (w = weld.size));
       id[i] = w;

@@ -111,6 +111,26 @@ export interface Album {
 /** Who an album is by: its album artist, else the artist most of its songs have. */
 const albumArtist = (t: Track) => t.album_artist ?? t.artist ?? "Unknown artist";
 
+/** The people in an artist tag: "Tom Odell, AURORA" and "A; B" are two,
+ *  while "Tyler, The Creator" and "Captain & Tennille" stay one. */
+export function splitArtists(tag: string): string[] {
+  const names = tag
+    .split(/\s*;\s*|,\s+(?!the\s)/i)
+    .map((n) => n.trim())
+    .filter(Boolean);
+  return names.length ? names : [tag];
+}
+
+/** Everyone a song is by: its artists, else its album artist. */
+export const artistNames = (t: Track) => splitArtists(t.artist ?? t.album_artist ?? "Unknown artist");
+
+/** Whether `name` is among the song's artists or its album's. */
+export function byArtist(t: Track, name: string) {
+  const k = name.toLowerCase();
+  const has = (tag?: string | null) => !!tag && splitArtists(tag).some((n) => n.toLowerCase() === k);
+  return has(t.artist ?? "Unknown artist") || has(t.album_artist);
+}
+
 export const albumKey = (t: Track) => `${(t.album ?? "").toLowerCase()}\u0000${albumArtist(t).toLowerCase()}`;
 
 /** Songs in album order: disc, then track number, then title. */
@@ -154,16 +174,17 @@ export function artistsOf(library: Track[]): Artist[] {
   const map = new Map<string, Artist & { albumSet: Set<string> }>();
   for (const t of library) {
     if (t.error) continue;
-    const name = t.artist ?? t.album_artist ?? "Unknown artist";
-    const k = name.toLowerCase();
-    let a = map.get(k);
-    if (!a) {
-      a = { name, songs: [], albums: 0, cover: null, albumSet: new Set() };
-      map.set(k, a);
+    for (const name of artistNames(t)) {
+      const k = name.toLowerCase();
+      let a = map.get(k);
+      if (!a) {
+        a = { name, songs: [], albums: 0, cover: null, albumSet: new Set() };
+        map.set(k, a);
+      }
+      a.songs.push(t);
+      if (t.album) a.albumSet.add(t.album.toLowerCase());
+      a.cover ??= t.cover;
     }
-    a.songs.push(t);
-    if (t.album) a.albumSet.add(t.album.toLowerCase());
-    a.cover ??= t.cover;
   }
   return [...map.values()]
     .map(({ albumSet, ...a }) => ({ ...a, albums: albumSet.size }))

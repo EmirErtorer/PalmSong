@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useDismiss } from "./Controls";
 import { createPortal } from "react-dom";
 import { api } from "../lib/api";
-import { albumKey, isFav, setFav } from "../lib/music";
+import { albumKey, isFav, setFav, splitArtists } from "../lib/music";
 import { addToPlaylist, createPlaylist, removeIndexes } from "../lib/playlists";
 import { askConfirm, playTrack, setState, toast, useStore } from "../lib/store";
 import type { Playlist, Track } from "../lib/types";
@@ -159,7 +159,12 @@ export function SongMenuHost() {
       )}
       {one && (one.album || one.artist) && <i className="menu-sep" />}
       {one?.album && <button onClick={act(() => setState({ view: "library", libraryAt: { tab: "album", key: albumKey(one) } }))}>Go to the album</button>}
-      {one?.artist && <button onClick={act(() => setState({ view: "library", libraryAt: { tab: "artist", name: one.artist! } }))}>Go to the artist</button>}
+      {one?.artist &&
+        splitArtists(one.artist).map((name, _, all) => (
+          <button key={name} onClick={act(() => setState({ view: "library", libraryAt: { tab: "artist", name } }))}>
+            {all.length > 1 ? `Go to ${name}` : "Go to the artist"}
+          </button>
+        ))}
       {one && (
         <button onClick={act(() => api.revealFile(one.path).catch((e) => toast(String(e), "error")))}>
           Show in {isMac ? "Finder" : os === "windows" ? "File Explorer" : "the file manager"}

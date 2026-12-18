@@ -1,7 +1,7 @@
 // The library: every song you've added, by song, album or artist. A song is
 // played with a double-click (or Enter); right-click for everything else.
 import { useMemo, useState } from "react";
-import { albumsOf, artistsOf, totalTime, useMusic, type Album } from "../lib/music";
+import { albumsOf, artistsOf, byArtist, splitArtists, totalTime, useMusic, type Album } from "../lib/music";
 import { playAll, playTrack, setState, toast, updateSettings, useStore, type LibraryAt } from "../lib/store";
 import { api } from "../lib/api";
 import type { Track } from "../lib/types";
@@ -70,9 +70,14 @@ function AlbumPage({ a }: { a: Album }) {
           <div className="kicker-sm">Album</div>
           <h1 className="ellipsis">{a.title}</h1>
           <span className="muted">
-            <button className="link" onClick={() => go({ tab: "artist", name: a.artist })}>
-              {a.artist}
-            </button>
+            {splitArtists(a.artist).map((name, i) => (
+              <span key={name}>
+                {i > 0 && ", "}
+                <button className="link" onClick={() => go({ tab: "artist", name })}>
+                  {name}
+                </button>
+              </span>
+            ))}
             {a.year ? ` · ${a.year}` : ""} · {a.songs.length} {a.songs.length === 1 ? "song" : "songs"} · {totalTime(a.songs)}
           </span>
           <div className="row" style={{ gap: 8 }}>
@@ -91,8 +96,8 @@ function AlbumPage({ a }: { a: Album }) {
 }
 
 function ArtistPage({ name, library }: { name: string; library: Track[] }) {
-  const songs = useMemo(() => library.filter((t) => !t.error && (t.artist ?? t.album_artist ?? "Unknown artist").toLowerCase() === name.toLowerCase()), [library, name]);
-  const albums = useMemo(() => albumsOf(library.filter((t) => (t.album_artist ?? t.artist ?? "").toLowerCase() === name.toLowerCase() || songs.includes(t))), [library, songs, name]);
+  const songs = useMemo(() => library.filter((t) => !t.error && byArtist(t, name)), [library, name]);
+  const albums = useMemo(() => albumsOf(songs), [songs]);
   return (
     <div className="col" style={{ gap: 16 }}>
       <BackButton to="Artists" onClick={() => go({ tab: "artists" })} />

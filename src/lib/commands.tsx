@@ -2,6 +2,7 @@
 // playlist, change how it feels, or press one of the player's buttons.
 import type { ComponentType } from "react";
 import { editDetails } from "../components/EditDetails";
+import { shareLyric } from "../components/ShareCard";
 import * as I from "../components/Icons";
 import { pickFiles } from "../views/FeelView";
 import { api } from "./api";
@@ -62,6 +63,7 @@ function fixed(s: AppState): Command[] {
       { name: "Next song", also: "skip", hint: key("→"), icon: I.IconNext, run: () => api.transport("next") },
       { name: "Previous song", also: "back", hint: key("←"), icon: I.IconPrev, run: () => api.transport("prev") },
       { name: fav ? "Remove from favourites" : "Add to favourites", also: "favorite heart like love", hint: t.title, icon: I.IconHeart, run: () => setFav([t.id], !fav) },
+      { name: "Share a lyric", also: "card picture video clip story instagram post", hint: t.title, icon: I.IconShare, run: () => shareLyric(t) },
       { name: "Edit details", also: "tags title artist album cover picture", hint: t.title, icon: I.IconPencil, run: () => editDetails([t]) },
       { name: "Stop when this song ends", also: "sleep timer", icon: I.IconMoon, run: () => setSleep("song") },
       ...[15, 30, 60].map((m) => ({ name: `Stop in ${m} minutes`, also: "sleep timer", icon: I.IconMoon, run: () => setSleep(m) })),

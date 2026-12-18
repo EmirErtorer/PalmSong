@@ -4,8 +4,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api, coverUrl } from "../lib/api";
 import { livePosition, openPicker, setState, toast, useStore } from "../lib/store";
 import { LyricsSettings } from "./LyricsSettings";
-import { IconClock, IconExpand, IconMinus, IconPencil, IconPlus, IconSliders, IconSwap, IconX } from "./Icons";
+import { IconClock, IconExpand, IconMinus, IconPencil, IconPlus, IconShare, IconSliders, IconSwap, IconX } from "./Icons";
 import type { Lyrics as LyricsData, LyricsState } from "../lib/types";
+import { shareLyric } from "./ShareCard";
 import { TapTiming } from "./TapTiming";
 import { HideButton, Segmented, useDismiss, useFrame, useHidden } from "./Controls";
 
@@ -29,6 +30,9 @@ const SINGERS = 4;
 
 /** Who sings, with each singer's colour: their names when the lyrics give
  *  them, else "Two voices". Nothing for a song with one singer. */
+/** How much later this song's words were set to come (s). */
+export const delayOf = (path: string) => readDelays()[path] ?? 0;
+
 function Singers({ lyrics }: { lyrics: LyricsData }) {
   const used = [...new Set(lyrics.lines.map((l) => l.voice).filter((v): v is number => v != null))].sort((a, b) => a - b);
   if (used.length < 2) return null;
@@ -155,7 +159,7 @@ function StepButton({ label, onStep, children }: { label: string; onStep: (big: 
 type Editing = { what: "words" | "timing" | "translation"; lines: string[] };
 
 /** Which line is on at `t`: the last one started, held until the next. */
-function lineAt(l: LyricsData, t: number): number {
+export function lineAt(l: LyricsData, t: number): number {
   let i = -1;
   for (let k = 0; k < l.lines.length; k++) {
     if (l.lines[k].start - 0.15 <= t) i = k;
@@ -235,7 +239,7 @@ export function Lyrics({ page = false }: { page?: boolean }) {
   const title = track?.title ?? "";
   const artist = track?.artist ?? "";
   const [delay, setDelayState] = useState(0);
-  useEffect(() => setDelayState(readDelays()[path] ?? 0), [path]);
+  useEffect(() => setDelayState(delayOf(path)), [path]);
   const setDelay = (d: number) => {
     const v = Math.round(Math.max(-10, Math.min(10, d)) * 100) / 100;
     const all = readDelays();
@@ -542,7 +546,13 @@ export function Lyrics({ page = false }: { page?: boolean }) {
         <span>Edit</span>
       </button>
       {page ? (
-        settingsButton
+        <>
+          <button className="lyrics-toggle" onClick={() => track && shareLyric(track)} title="Put a line on the cover, as a picture or a short video">
+            <IconShare />
+            <span>Share</span>
+          </button>
+          {settingsButton}
+        </>
       ) : (
         <>
           <HideButton hidden={false} onToggle={toggle} name="Lyrics" title={lyrics.timing === "aligned" ? "Timed from the singing. Hide the words" : "Hide the words"} />

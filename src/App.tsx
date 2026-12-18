@@ -13,6 +13,7 @@ import { Welcome } from "./components/Welcome";
 import { IconBattery, IconCup, IconGame, IconLibrary, IconList, IconLyrics, IconSliders, IconWave } from "./components/Icons";
 import { PlaylistsView } from "./views/PlaylistsView";
 import { DuplicatesHost } from "./components/Duplicates";
+import { ShareCardHost } from "./components/ShareCard";
 import { EditDetailsHost } from "./components/EditDetails";
 import { SongMenuHost } from "./components/SongMenu";
 import { QueuePanel } from "./components/QueuePanel";
@@ -163,6 +164,7 @@ export function App() {
       <SongMenuHost />
       <EditDetailsHost />
       <DuplicatesHost />
+      <ShareCardHost />
       <DropTarget />
       <Hud />
       <Welcome />

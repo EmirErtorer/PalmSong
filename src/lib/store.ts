@@ -44,6 +44,8 @@ export interface AppState {
   /** The songs whose details are being changed. */
   editing: string[] | null;
   duplicatesOpen: boolean;
+  /** The song whose lyric is being shared. */
+  sharing: Track | null;
   prepare: PrepareStatus | null;
   /** Songs to prepare once the model is there: asking first, then downloading. */
   prepareLater: { ids: string[]; agreed: boolean } | null;
@@ -99,6 +101,7 @@ let state: AppState = {
   confirm: null,
   editing: null,
   duplicatesOpen: false,
+  sharing: null,
   prepare: null,
   prepareLater: null,
   model: null,

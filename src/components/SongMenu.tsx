@@ -9,6 +9,7 @@ import { addToPlaylist, createPlaylist, removeIndexes } from "../lib/playlists";
 import { askConfirm, playTrack, setState, toast, useStore } from "../lib/store";
 import type { Playlist, Track } from "../lib/types";
 import { isMac, os, yourComputer } from "../lib/os";
+import { shareLyric } from "./ShareCard";
 import { editDetails } from "./EditDetails";
 import { alike, canFindAlike } from "../lib/alike";
 
@@ -171,6 +172,7 @@ export function SongMenuHost() {
           Show in {isMac ? "Finder" : os === "windows" ? "File Explorer" : "the file manager"}
         </button>
       )}
+      {ok.length === 1 && <button onClick={act(() => shareLyric(ok[0]))}>Share a lyric…</button>}
       {ok.length > 0 && <button onClick={act(() => editDetails(ok))}>Edit details…</button>}
       {place.kind !== "other" && <i className="menu-sep" />}
       {removeItem()}

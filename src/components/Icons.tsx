@@ -258,6 +258,11 @@ export const IconList = (p: P) => (
     <path d="M4 6h11M4 11h11M4 16h7M17 14v6M14 17h6" />
   </svg>
 );
+export const IconShare = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M12 15V4M8 7.5 12 3.5l4 4M6 11.5H5v9h14v-9h-1" />
+  </svg>
+);
 export const IconSpark = (p: P) => (
   <svg {...base(p)}>
     <path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6" />

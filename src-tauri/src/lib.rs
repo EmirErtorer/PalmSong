@@ -671,6 +671,21 @@ fn playlist_import(app: AppHandle, st: State<'_, AppState>, path: String) -> Cmd
     Ok(id)
 }
 
+/// Write a picture or video made in the window (the body of the request) to
+/// the file chosen for it.
+#[tauri::command(async)]
+fn save_shared(request: tauri::ipc::Request<'_>) -> CmdResult<()> {
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+        return Err("There's nothing to save.".into());
+    };
+    let path = request.headers().get("path").and_then(|p| p.to_str().ok()).unwrap_or_default();
+    let path = PathBuf::from(percent_encoding::percent_decode_str(path).decode_utf8_lossy().as_ref());
+    if !path.extension().is_some_and(|e| ["png", "mp4", "webm"].iter().any(|k| e.eq_ignore_ascii_case(k))) {
+        return Err("That isn't a picture or a video.".into());
+    }
+    std::fs::write(&path, bytes).map_err(|e| format!("It couldn't be saved: {e}"))
+}
+
 /// Write these songs as an .m3u8.
 #[tauri::command(async)]
 fn playlist_export(st: State<'_, AppState>, path: String, entries: Vec<Entry>) -> CmdResult<()> {
@@ -1835,6 +1850,7 @@ pub fn run() {
             details_reset,
             playlist_import,
             playlist_export,
+            save_shared,
             set_params,
             set_settings,
             feel_for,

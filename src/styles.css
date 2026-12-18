@@ -6133,3 +6133,91 @@ button.lyrics-delay-value:hover {
 .picker-do.selected {
   background: var(--surface-hover);
 }
+
+/* Sharing a lyric: the card beside the song's lines. */
+.sheet.share {
+  width: min(880px, calc(100vw - 48px));
+  max-height: 84vh;
+  padding: 20px;
+  gap: 16px;
+}
+
+.share-body {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  gap: 24px;
+  height: 604px;
+  min-height: 0;
+}
+
+.share-card {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+}
+
+.share-card canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: var(--radius-lg);
+}
+
+.share-side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.share-lines {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 6px;
+}
+
+.share-lines.empty {
+  align-items: center;
+  justify-content: center;
+}
+
+.share-lines button {
+  flex: none;
+  padding: 8px 12px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-2);
+  font: 400 16px/1.35 var(--font-display);
+  text-align: left;
+  cursor: pointer;
+}
+
+.share-lines button:hover {
+  background: var(--surface-hover);
+}
+
+.share-lines button.on {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--text);
+}
+
+.share-go {
+  display: flex;
+  gap: 8px;
+}
+
+.share-go .btn {
+  flex: 1;
+  justify-content: center;
+}
+
+.share-go .btn.primary {
+  flex: 1.6;
+}

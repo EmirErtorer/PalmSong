@@ -494,6 +494,11 @@ export function installMock() {
         case "playlist_export":
         case "playlist_import":
           return null;
+        case "plugin:dialog|save":
+          return params.get("save");
+        case "save_shared":
+          console.info("saved", (args as unknown as Uint8Array).length);
+          return null;
         case "picture": {
           const spb = 60 / 129;
           const beats = Array.from({ length: Math.floor(235 / spb) }, (_, i) => i * spb);

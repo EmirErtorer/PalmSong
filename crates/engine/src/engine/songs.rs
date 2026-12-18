@@ -163,7 +163,7 @@ impl Engine {
             .expect("spawn song builder");
     }
 
-    pub(super) fn build_job(&self, job: Job) {
+    fn build_job(&self, job: Job) {
         let path = job.path.clone();
         #[cfg(feature = "stems")]
         let model = self.separation();
@@ -230,7 +230,7 @@ impl Engine {
     /// Build a song's map and store it. None: it was stored already. When
     /// lyrics are to be written for it, that happens after the split, with
     /// the separation model unloaded.
-    pub(super) fn build_song(&self, job: &Job) -> anyhow::Result<Option<SongMap>> {
+    fn build_song(&self, job: &Job) -> anyhow::Result<Option<SongMap>> {
         let path = &job.path;
         let key = self.song_key(path)?;
         #[cfg(feature = "whisper")]
@@ -339,7 +339,7 @@ impl Engine {
 
     /// Makes the voice print of a prepared song.
     #[cfg(feature = "stems")]
-    pub(super) fn add_print(&self, job: &Job, key: &str) -> anyhow::Result<()> {
+    fn add_print(&self, job: &Job, key: &str) -> anyhow::Result<()> {
         use crate::song::stems::{Backend, Separator};
         let mut sep = Separator::load_background(&self.models_dir, self.separation(), Backend::Cpu)?;
         sep.cancel = Some(job.cancel.clone());
@@ -361,7 +361,7 @@ impl Engine {
 
     /// A song map for the player is here: keep it, use it, and start the
     /// song if it was held.
-    pub(super) fn song_arrived(&self, path: &Path, m: SongMap, cached: bool) {
+    fn song_arrived(&self, path: &Path, m: SongMap, cached: bool) {
         let summary = SongSummary::of(&m, cached);
         let m = Arc::new(with_syllables(path, m, self.written_lyrics(path)));
         self.songs.lock().insert(path.to_path_buf(), (m.clone(), cached));
@@ -374,7 +374,7 @@ impl Engine {
 
     /// Start the song that was held for its song map, if it's this one and
     /// still the current track.
-    pub(super) fn release_autoplay(&self, path: &Path) {
+    fn release_autoplay(&self, path: &Path) {
         let mut held = self.song_autoplay.lock();
         if held.as_deref() == Some(path) {
             *held = None;
@@ -620,7 +620,7 @@ impl Engine {
         self.song_jobs.plan.lock().status()
     }
 
-    pub(super) fn send_prepare_status(&self) {
+    fn send_prepare_status(&self) {
         // Locked while sending, so that the last event is the latest state.
         let plan = self.song_jobs.plan.lock();
         let _ = self.events.send(EngineEvent::Prepare { status: plan.status() });

@@ -36,7 +36,7 @@ impl Engine {
         self.queue_started(start);
     }
 
-    pub(super) fn queue_started(&self, start: Option<usize>) {
+    fn queue_started(&self, start: Option<usize>) {
         let paths: Vec<PathBuf> = self.queue.lock().tracks.iter().map(|t| t.path.clone()).collect();
         for p in paths.iter().take(30) {
             self.analyze_soon(p, false);

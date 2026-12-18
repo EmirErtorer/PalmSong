@@ -158,7 +158,7 @@ impl Engine {
 
     /// The song playing gets what it's missing now (after a lyrics setting
     /// changed, or when it starts).
-    pub(super) fn catch_up_current(&self) {
+    fn catch_up_current(&self) {
         if let Some(cur) = self.current_path() {
             if self.lyrics_work_wanted(&cur) {
                 self.catch_up_lyrics(&cur);
@@ -184,7 +184,7 @@ impl Engine {
 
     /// The lyrics a translation is made from: the song's own, else written.
     #[cfg(feature = "translate")]
-    pub(super) fn lyrics_to_translate(&self, path: &Path, key: &str) -> Option<crate::lyrics::Lyrics> {
+    fn lyrics_to_translate(&self, path: &Path, key: &str) -> Option<crate::lyrics::Lyrics> {
         crate::lyrics::find(path, lyrics_tag(path).as_deref(), None, self.song_cache.load_lyrics(key), 0.0)
     }
 
@@ -244,7 +244,7 @@ impl Engine {
 
     /// The translation to show with these lyrics (lines as found, before any
     /// cue-track shift): an edited one next to the song wins.
-    pub(super) fn translation_of(&self, path: &Path, l: &crate::lyrics::Lyrics) -> Option<crate::lyrics::Translation> {
+    fn translation_of(&self, path: &Path, l: &crate::lyrics::Lyrics) -> Option<crate::lyrics::Translation> {
         let to = self.translate_to.lock().clone()?;
         if let Some(text) = crate::lyrics::translation_lrc(path, &to).and_then(|p| std::fs::read_to_string(p).ok()) {
             return Some(crate::lyrics::Translation {

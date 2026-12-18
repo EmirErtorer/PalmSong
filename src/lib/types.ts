@@ -229,6 +229,20 @@ export interface Track {
   genre?: string | null;
   album_artist?: string | null;
   disc_number?: number | null;
+  /** Its details were changed here; the file says something else. */
+  edited?: boolean;
+}
+
+/** New details for songs: one left out stays, "" or 0 clears it. */
+export interface Details {
+  title?: string;
+  artist?: string;
+  album?: string;
+  album_artist?: string;
+  genre?: string;
+  year?: number;
+  track_number?: number;
+  disc_number?: number;
 }
 
 /** The stem separation model Song mode needs. */

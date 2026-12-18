@@ -15,7 +15,7 @@ mod resume;
 mod settings;
 mod tray;
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
@@ -393,9 +393,10 @@ fn rescan_folders(app: &AppHandle) {
         let gone: Vec<Track> = lib.tracks.iter().filter(|t| t.error.as_deref() == Some("file not found")).cloned().collect();
         for g in gone {
             let same = added.iter().find(|n| {
+                // Details changed in PalmSong aren't in the file: go by its name.
+                let named = if g.edited { n.path.file_name() == g.path.file_name() } else { n.title == g.title && n.artist == g.artist };
                 n.error.is_none()
-                    && n.title == g.title
-                    && n.artist == g.artist
+                    && named
                     && match (n.duration, g.duration) {
                         (Some(a), Some(b)) => (a - b).abs() < 1.0,
                         _ => false,
@@ -403,6 +404,9 @@ fn rescan_folders(app: &AppHandle) {
             });
             if let Some(n) = same {
                 moved.push((g.id.clone(), n.id.clone()));
+                if let Some(t) = lib.tracks.iter_mut().find(|t| t.id == n.id).filter(|_| g.edited) {
+                    t.details_from(&g);
+                }
             }
         }
         let gone_ids: Vec<String> = moved.iter().map(|(o, _)| o.clone()).collect();
@@ -459,7 +463,8 @@ fn refresh_tags(app: &AppHandle) {
         {
             let mut lib = st.library.lock();
             for t in lib.tracks.iter_mut().filter(|t| &t.path == path) {
-                if let Some(f) = fresh.iter().find(|f| f.id == t.id) {
+                // Details changed by hand stay.
+                if let Some(f) = fresh.iter().find(|f| f.id == t.id).filter(|_| !t.edited) {
                     t.year = f.year;
                     t.genre = f.genre.clone();
                     t.album_artist = f.album_artist.clone();
@@ -524,8 +529,9 @@ fn playlist_put(app: AppHandle, st: State<'_, AppState>, playlist: Playlist) {
     let mut pl = st.playlists.lock();
     pl.put(playlist);
     pl.save();
-    pl.tidy_covers(&playlist_cover_dir(&st));
     let _ = app.emit("playlists", pl.lists.clone());
+    drop(pl);
+    covers::tidy_chosen(&st);
 }
 
 #[tauri::command]
@@ -533,31 +539,23 @@ fn playlist_delete(app: AppHandle, st: State<'_, AppState>, id: String) {
     let mut pl = st.playlists.lock();
     pl.delete(&id);
     pl.save();
-    pl.tidy_covers(&playlist_cover_dir(&st));
     let _ = app.emit("playlists", pl.lists.clone());
+    drop(pl);
+    covers::tidy_chosen(&st);
 }
 
-/// Playlist covers are kept apart from the songs' covers, which the cover
-/// tidy-up removes when no song uses them.
-fn playlist_cover_dir(st: &AppState) -> PathBuf {
-    let covers = st.library.lock().cover_dir.clone();
-    covers.parent().unwrap_or(&covers).join("playlist-covers")
+/// A cover from a picture file or a song's cover art.
+#[derive(serde::Deserialize)]
+struct CoverFrom {
+    file: Option<String>,
+    song: Option<String>,
 }
 
-/// Make a playlist cover from a picture file or a song's cover art, and
-/// give the copy's file (the list itself is saved by playlist_put).
-#[tauri::command(async)]
-fn playlist_cover_make(st: State<'_, AppState>, file: Option<String>, song: Option<String>) -> CmdResult<PathBuf> {
-    let from = match (file, song) {
+/// A copy of it to keep (see `engine::covers::save_chosen`).
+fn choose_cover(st: &AppState, from: CoverFrom) -> CmdResult<PathBuf> {
+    let from = match (from.file, from.song) {
         (Some(f), _) => PathBuf::from(f),
-        (None, Some(id)) => st
-            .library
-            .lock()
-            .tracks
-            .iter()
-            .find(|t| t.id == id)
-            .and_then(|t| t.cover.clone())
-            .ok_or("That song has no cover art.")?,
+        (None, Some(id)) => track_by_id(st, id)?.cover.ok_or("That song has no cover art.")?,
         (None, None) => return Err("No picture given.".into()),
     };
     let len = std::fs::metadata(&from).map_err(|_| "That file isn't there any more.".to_string())?.len();
@@ -565,7 +563,70 @@ fn playlist_cover_make(st: State<'_, AppState>, file: Option<String>, song: Opti
         return Err(format!("That picture is too big (over {} MB).", engine::covers::MAX_CHOSEN_BYTES >> 20));
     }
     let data = std::fs::read(&from).map_err(|e| format!("Couldn't read that file: {e}"))?;
-    Ok(engine::covers::save_chosen(&playlist_cover_dir(&st), &data)?)
+    Ok(engine::covers::save_chosen(&covers::chosen_dir(st), &data)?)
+}
+
+/// Make a playlist cover (the list itself is saved by playlist_put).
+#[tauri::command(async)]
+fn playlist_cover_make(st: State<'_, AppState>, from: CoverFrom) -> CmdResult<PathBuf> {
+    choose_cover(&st, from)
+}
+
+/// Change songs' details in the library; their files stay as they are.
+#[tauri::command(async)]
+fn details_edit(app: AppHandle, st: State<'_, AppState>, ids: Vec<String>, details: engine::library::Details, cover: Option<CoverFrom>) -> CmdResult<()> {
+    let cover = cover.map(|c| choose_cover(&st, c)).transpose()?;
+    change_tracks(&app, &st, &ids, |t| t.edit(&details, cover.as_deref()));
+    Ok(())
+}
+
+/// Give songs the details in their files back.
+#[tauri::command(async)]
+fn details_reset(app: AppHandle, st: State<'_, AppState>, ids: Vec<String>) -> CmdResult<()> {
+    let (tracks, cover_dir) = {
+        let lib = st.library.lock();
+        (lib.by_ids(&ids), lib.cover_dir.clone())
+    };
+    let mut fresh: HashMap<String, Track> = HashMap::new();
+    for t in tracks.iter().filter(|t| t.edited) {
+        if !fresh.contains_key(&t.id) {
+            fresh.extend(engine::library::scan_file(&t.path, &cover_dir).into_iter().map(|f| (f.id.clone(), f)));
+        }
+    }
+    fresh.retain(|_, f| f.error.is_none());
+    if fresh.is_empty() {
+        return Err("The file can't be read right now, so its details stay as they are.".into());
+    }
+    change_tracks(&app, &st, &ids, |t| {
+        if let Some(f) = fresh.get(&t.id) {
+            t.details_from(f);
+        }
+    });
+    Ok(())
+}
+
+/// Change songs in the library and wherever they're queued, and show it.
+fn change_tracks(app: &AppHandle, st: &AppState, ids: &[String], change: impl Fn(&mut Track)) {
+    let ids: HashSet<&String> = ids.iter().collect();
+    let changed: HashMap<String, Track> = {
+        let mut lib = st.library.lock();
+        let changed = lib
+            .tracks
+            .iter_mut()
+            .filter(|t| ids.contains(&t.id))
+            .map(|t| {
+                change(t);
+                (t.id.clone(), t.clone())
+            })
+            .collect();
+        lib.save();
+        let _ = app.emit("library", lib.tracks.clone());
+        changed
+    };
+    st.engine.refresh_tracks(&changed);
+    emit_queue(app, st);
+    let _ = app.emit("status", status_payload(st));
+    covers::tidy_chosen(st);
 }
 
 /// Read an .m3u: songs that exist join the library, the rest stay in the
@@ -1721,6 +1782,8 @@ pub fn run() {
             playlist_put,
             playlist_delete,
             playlist_cover_make,
+            details_edit,
+            details_reset,
             playlist_import,
             playlist_export,
             set_params,

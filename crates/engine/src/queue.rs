@@ -1,6 +1,6 @@
 //! The songs that play next: their order, shuffle and repeat.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 
@@ -113,20 +113,32 @@ impl Queue {
         self.next_insert = None;
     }
 
-    /// Drop everything after the current song.
     /// Point songs at their cover's new file (covers were shrunk or restored).
-    pub fn retarget_covers(&mut self, moved: &std::collections::HashMap<std::path::PathBuf, std::path::PathBuf>) {
-        let fix = |t: &mut Track| {
+    pub fn retarget_covers(&mut self, moved: &HashMap<std::path::PathBuf, std::path::PathBuf>) {
+        self.fix(|t| {
             if let Some(n) = t.cover.as_ref().and_then(|c| moved.get(c)) {
                 t.cover = Some(n.clone());
             }
-        };
-        self.tracks.iter_mut().for_each(fix);
+        });
+    }
+
+    /// Songs whose details were changed, by id.
+    pub fn refresh(&mut self, changed: &HashMap<String, Track>) {
+        self.fix(|t| {
+            if let Some(n) = changed.get(&t.id) {
+                t.details_from(n);
+            }
+        });
+    }
+
+    fn fix(&mut self, f: impl Fn(&mut Track)) {
+        self.tracks.iter_mut().for_each(&f);
         if let Some(u) = self.unshuffled.as_mut() {
-            u.iter_mut().for_each(fix);
+            u.iter_mut().for_each(&f);
         }
     }
 
+    /// Drop everything after the current song.
     pub fn clear_next(&mut self) {
         let keep = self.index.map_or(0, |i| i + 1);
         self.tracks.truncate(keep);
@@ -307,6 +319,7 @@ pub(crate) mod tests {
             album_artist: None,
             disc_number: None,
             tags: 0,
+            edited: false,
         }
     }
 

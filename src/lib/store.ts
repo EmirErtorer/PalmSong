@@ -41,6 +41,8 @@ export interface AppState {
   translationOpen: boolean;
   /** A question waiting for yes or no (see askConfirm). */
   confirm: Confirm | null;
+  /** The songs whose details are being changed. */
+  editing: string[] | null;
   prepare: PrepareStatus | null;
   /** Songs to prepare once the model is there: asking first, then downloading. */
   prepareLater: { ids: string[]; agreed: boolean } | null;
@@ -94,6 +96,7 @@ let state: AppState = {
   translationDl: null,
   translationOpen: false,
   confirm: null,
+  editing: null,
   prepare: null,
   prepareLater: null,
   model: null,

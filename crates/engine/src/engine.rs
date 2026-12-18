@@ -1342,6 +1342,11 @@ impl Engine {
         self.queue.lock().retarget_covers(moved);
     }
 
+    /// Show queued songs with their changed details.
+    pub fn refresh_tracks(&self, changed: &HashMap<String, Track>) {
+        self.queue.lock().refresh(changed);
+    }
+
     /// Turn loud songs down to match quieter ones.
     pub fn set_levelling(&self, on: bool) {
         self.player.set_levelling(on);

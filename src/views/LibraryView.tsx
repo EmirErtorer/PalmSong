@@ -6,8 +6,9 @@ import { playAll, playShuffled, setState, toast, updateSettings, useStore, type 
 import { api } from "../lib/api";
 import type { Track } from "../lib/types";
 import { BackButton, Cover } from "../components/Controls";
-import { IconFolder, IconPlay, IconPlus, IconShuffle, IconX } from "../components/Icons";
+import { IconFolder, IconPlay, IconPlus, IconShuffle, IconX, IconPencil } from "../components/Icons";
 import { PrepareButton, PrepareStrip, usePrepared } from "../components/Prepare";
+import { editDetails } from "../components/EditDetails";
 import { SongTable } from "../components/SongTable";
 import { pickFiles } from "./FeelView";
 import { textMatches, useSongSearch } from "../lib/search";
@@ -32,7 +33,7 @@ function Tabs({ at }: { at: LibraryAt["tab"] }) {
 
 function AlbumCard({ a }: { a: Album }) {
   return (
-    <div className="pl-card" role="button" tabIndex={0} onClick={() => go({ tab: "album", key: a.key })} onKeyDown={(e) => e.key === "Enter" && go({ tab: "album", key: a.key })}>
+    <div className="pl-card" data-album={a.key} role="button" tabIndex={0} onClick={() => go({ tab: "album", key: a.key })} onKeyDown={(e) => e.key === "Enter" && go({ tab: "album", key: a.key })}>
       <div className="pl-card-art">
         <Cover path={a.cover} size={168} radius={10} />
         <button
@@ -59,7 +60,7 @@ function AlbumPage({ a }: { a: Album }) {
   return (
     <div className="col" style={{ gap: 16 }}>
       <BackButton to="Albums" onClick={() => go({ tab: "albums" })} />
-      <div className="pl-head">
+      <div className="pl-head" data-album={a.key}>
         <Cover path={a.cover} size={150} radius={10} />
         <div className="col" style={{ gap: 10, minWidth: 0, flex: 1 }}>
           <div className="kicker-sm">Album</div>
@@ -81,6 +82,9 @@ function AlbumPage({ a }: { a: Album }) {
             </button>
             <button className="btn" disabled={a.songs.length < 2} onClick={() => playShuffled(a.songs)}>
               <IconShuffle /> Shuffle
+            </button>
+            <button className="btn" onClick={() => editDetails(a.songs)} title="Change the album's name, artist, year or cover">
+              <IconPencil /> Edit
             </button>
           </div>
         </div>

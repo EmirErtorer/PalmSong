@@ -45,6 +45,69 @@ pub struct Track {
     /// read again in the background (`TAGS_VERSION`).
     #[serde(default)]
     pub tags: u8,
+    /// Its details were changed in PalmSong; the file says something else.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub edited: bool,
+}
+
+/// New details for songs: `None` leaves one as it is, "" or 0 clears it.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct Details {
+    pub title: Option<String>,
+    pub artist: Option<String>,
+    pub album: Option<String>,
+    pub album_artist: Option<String>,
+    pub genre: Option<String>,
+    pub year: Option<u32>,
+    pub track_number: Option<u64>,
+    pub disc_number: Option<u64>,
+}
+
+impl Track {
+    /// Change its details. They're kept in the library, not in the file.
+    pub fn edit(&mut self, d: &Details, cover: Option<&Path>) {
+        fn text(to: &mut Option<String>, from: &Option<String>) {
+            if let Some(v) = from {
+                *to = Some(v.trim().to_string()).filter(|v| !v.is_empty());
+            }
+        }
+        // A song always has a title.
+        if let Some(t) = d.title.as_deref().map(str::trim).filter(|t| !t.is_empty()) {
+            self.title = t.to_string();
+        }
+        text(&mut self.artist, &d.artist);
+        text(&mut self.album, &d.album);
+        text(&mut self.album_artist, &d.album_artist);
+        text(&mut self.genre, &d.genre);
+        if let Some(y) = d.year {
+            self.year = (y > 0).then_some(y);
+        }
+        if let Some(n) = d.track_number {
+            self.track_number = (n > 0).then_some(n);
+        }
+        if let Some(n) = d.disc_number {
+            self.disc_number = (n > 0).then_some(n);
+        }
+        if let Some(c) = cover {
+            self.cover = Some(c.to_path_buf());
+        }
+        self.edited = true;
+    }
+
+    /// Take the details of another reading of the same song.
+    pub fn details_from(&mut self, t: &Track) {
+        self.title = t.title.clone();
+        self.artist = t.artist.clone();
+        self.album = t.album.clone();
+        self.album_artist = t.album_artist.clone();
+        self.genre = t.genre.clone();
+        self.year = t.year;
+        self.track_number = t.track_number;
+        self.disc_number = t.disc_number;
+        self.cover = t.cover.clone();
+        self.edited = t.edited;
+    }
 }
 
 /// Bumped when `scan_file` starts reading more tags.
@@ -133,6 +196,7 @@ pub fn scan_file(path: &Path, cover_dir: &Path) -> Vec<Track> {
                 album_artist: None,
                 disc_number: None,
                 tags: TAGS_VERSION,
+                edited: false,
             }];
         }
     };
@@ -160,6 +224,7 @@ pub fn scan_file(path: &Path, cover_dir: &Path) -> Vec<Track> {
         album_artist: tags.album_artist.clone(),
         disc_number: tags.disc_number,
         tags: TAGS_VERSION,
+        edited: false,
     };
     if dec.chapters.len() < 2 {
         return vec![base];
@@ -198,6 +263,20 @@ mod tests {
         assert!(t[0].error.is_some());
         assert_eq!(t[0].title, "broken");
         std::fs::remove_dir_all(dir).ok();
+    }
+
+    #[test]
+    fn edits_change_only_what_was_given() {
+        let mut t = Track { artist: Some("A".into()), year: Some(1990), ..crate::queue::tests::track(1) };
+        t.title = "Old".into();
+        t.edit(&Details { title: Some("  ".into()), album: Some(" X ".into()), year: Some(0), ..Default::default() }, None);
+        assert_eq!((t.title.as_str(), t.artist.as_deref(), t.album.as_deref(), t.year), ("Old", Some("A"), Some("X"), None));
+        assert!(t.edited);
+        let json = serde_json::to_string(&t).unwrap();
+        assert!(serde_json::from_str::<Track>(&json).unwrap().edited);
+        // A library from before has no such field.
+        t.edited = false;
+        assert!(!serde_json::to_string(&t).unwrap().contains("edited"));
     }
 
     #[test]

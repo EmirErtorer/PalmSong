@@ -5939,3 +5939,77 @@ button.lyrics-delay-value:hover {
   left: 50%;
   transform: translateX(-50%);
 }
+
+/* Changing songs' details: the cover beside its fields. */
+.sheet.edit-details form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 0;
+}
+
+.sheet.edit-details {
+  padding: 20px;
+  gap: 14px;
+}
+
+.edit-body {
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr);
+  gap: 22px;
+}
+
+.edit-cover {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.edit-cover .btn {
+  justify-content: center;
+}
+
+.edit-covers-differ {
+  display: grid;
+  place-items: center;
+  height: 168px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-lg);
+  font-size: 12.5px;
+}
+
+.edit-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  align-content: start;
+}
+
+.edit-fields label {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.edit-fields label.short {
+  grid-column: auto;
+}
+
+.edit-fields .search {
+  width: 100%;
+  color: var(--text);
+}
+
+.edit-fields .search:focus {
+  border-color: var(--accent);
+}
+
+/* A picture held over an album. */
+.cover-drop .cover {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}

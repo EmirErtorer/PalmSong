@@ -9,9 +9,18 @@ import type { Playlist, Track } from "../lib/types";
 import { Cover, useDismiss } from "./Controls";
 import { IconPencil } from "./Icons";
 
-/** Picture types a playlist cover can be made from (checked again after
+/** Picture types a cover can be made from (checked again after
  *  picking: the name alone doesn't make a file a picture). */
 const PICTURES = ["jpg", "jpeg", "png"];
+
+/** Asks for a picture on the computer. */
+export async function pickPicture(): Promise<{ file: string } | null> {
+  const file = await open({ multiple: false, filters: [{ name: "Pictures", extensions: PICTURES }] });
+  return typeof file === "string" ? { file } : null;
+}
+
+/** Whether a dropped file could be a cover. */
+export const isPicture = (path: string) => PICTURES.some((x) => path.toLowerCase().endsWith(`.${x}`));
 
 /** Up to four different covers of the songs, in a square. */
 export function Mosaic({ songs, size = 168 }: { songs: Track[]; size?: number }) {
@@ -68,8 +77,8 @@ export function CoverChooser({ p, songs }: { p: Playlist; songs: Track[] }) {
   };
   const pickFile = async () => {
     setOpen(false);
-    const res = await open({ multiple: false, filters: [{ name: "Pictures", extensions: PICTURES }] });
-    if (typeof res === "string") make({ file: res });
+    const from = await pickPicture();
+    if (from) make(from);
   };
   return (
     <div className="cover-chooser menu-wrap" ref={ref}>

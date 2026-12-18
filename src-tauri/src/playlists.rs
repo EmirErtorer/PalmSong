@@ -128,25 +128,6 @@ impl Playlists {
         self.lists.retain(|p| p.id != id);
     }
 
-    /// Remove chosen covers in `dir` that no list uses any more (changed,
-    /// put back to the mosaic, or the list deleted). Files made in the
-    /// last minute stay: a cover is made just before its list is saved.
-    pub fn tidy_covers(&self, dir: &Path) {
-        let used: Vec<&PathBuf> = self.lists.iter().filter_map(|p| p.cover.as_ref()).collect();
-        let Ok(rd) = std::fs::read_dir(dir) else { return };
-        let now = std::time::SystemTime::now();
-        for e in rd.flatten() {
-            let p = e.path();
-            let fresh = e
-                .metadata()
-                .and_then(|m| m.modified())
-                .is_ok_and(|t| now.duration_since(t).unwrap_or_default() < std::time::Duration::from_secs(60));
-            if !fresh && !used.contains(&&p) {
-                let _ = std::fs::remove_file(&p);
-            }
-        }
-    }
-
     /// Point entries at songs again after the library changed: a song read
     /// again from the same file gets the same id, but a cue track might not.
     pub fn relink(&mut self, tracks: &[Track]) -> bool {
@@ -284,27 +265,6 @@ mod tests {
                 M3uItem { path: PathBuf::from("/Users/me/My Song.m4a"), title: None },
             ]
         );
-    }
-
-    #[test]
-    fn tidies_unused_covers() {
-        let dir = std::env::temp_dir().join(format!("palmsong-plcovers-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        let (kept, old) = (dir.join("kept.jpg"), dir.join("old.jpg"));
-        std::fs::write(&kept, b"x").unwrap();
-        std::fs::write(&old, b"x").unwrap();
-        let past = std::time::SystemTime::now() - std::time::Duration::from_secs(120);
-        for f in [&kept, &old] {
-            std::fs::File::options().write(true).open(f).unwrap().set_modified(past).unwrap();
-        }
-        let fresh = dir.join("fresh.jpg");
-        std::fs::write(&fresh, b"x").unwrap();
-        let mut p = Playlists::load(&dir);
-        p.put(Playlist { id: "a".into(), name: "A".into(), entries: vec![], smart: None, cover: Some(kept.clone()) });
-        p.tidy_covers(&dir);
-        assert!(kept.exists() && fresh.exists() && !old.exists());
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

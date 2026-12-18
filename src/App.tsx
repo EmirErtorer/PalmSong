@@ -12,6 +12,7 @@ import { SongPicker } from "./components/SongPicker";
 import { Welcome } from "./components/Welcome";
 import { IconBattery, IconCup, IconGame, IconLibrary, IconList, IconLyrics, IconSliders, IconWave } from "./components/Icons";
 import { PlaylistsView } from "./views/PlaylistsView";
+import { EditDetailsHost } from "./components/EditDetails";
 import { SongMenuHost } from "./components/SongMenu";
 import { QueuePanel } from "./components/QueuePanel";
 import { startPlayCounting } from "./lib/music";
@@ -159,6 +160,7 @@ export function App() {
       <SongPicker />
       <QueuePanel />
       <SongMenuHost />
+      <EditDetailsHost />
       <DropTarget />
       <Hud />
       <Welcome />

@@ -453,9 +453,15 @@ export function installMock() {
         case "playlist_cover_make": {
           // A picked file named .png or .jpg makes a cover; anything else
           // is refused, as the app does after looking inside the file.
-          const { file, song } = args as { file?: string; song?: string };
+          const { file, song } = (args as { from: { file?: string; song?: string } }).from;
           if (song) return library.find((t) => t.id === song)?.cover ?? Promise.reject("That song has no cover art.");
           return /\.(png|jpe?g)$/i.test(file ?? "") ? art(280) : Promise.reject("That file isn't a JPEG or PNG picture.");
+        }
+        case "details_edit": {
+          const e = args as { ids: string[]; details: object; cover?: { file?: string } };
+          for (const t of library) if (e.ids.includes(t.id)) Object.assign(t, e.details, e.cover ? { cover: art(310) } : {}, { edited: true });
+          emit("library", [...library]);
+          return null;
         }
         case "plugin:dialog|open":
           return params.get("pick") ?? "/Users/me/Pictures/night.png";

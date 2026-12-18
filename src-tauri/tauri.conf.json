@@ -44,7 +44,7 @@
     ],
     "security": {
       "csp": null,
-      "assetProtocol": { "enable": true, "scope": ["$APPCACHE/**"] }
+      "assetProtocol": { "enable": true, "scope": ["$APPCACHE/**", "$APPDATA/chosen-covers/**"] }
     }
   },
   "bundle": {

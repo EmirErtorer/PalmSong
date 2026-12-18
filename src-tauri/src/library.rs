@@ -33,6 +33,11 @@ impl Library {
         }
     }
 
+    /// Where the library and everything else that can't be made again is kept.
+    pub fn data_dir(&self) -> &Path {
+        self.file.parent().unwrap_or(Path::new("."))
+    }
+
     pub fn save(&self) {
         if let Some(dir) = self.file.parent() {
             let _ = std::fs::create_dir_all(dir);

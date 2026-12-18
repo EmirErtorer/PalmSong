@@ -3,7 +3,8 @@ import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type { Best, Difficulty, GameEvent, Over } from "./game";
 import type { FactsMap } from "./facts";
-import type { CoverInfo,
+import type {
+  Details, CoverInfo,
   Lyrics,
   LyricsLine,
   LyricsModelName,
@@ -82,7 +83,10 @@ export const api = {
   translationSave: (id: string, lang: string, lines: string[]) => invoke<void>("translation_save", { id, lang, lines }),
   playlists: () => invoke<Playlist[]>("playlists_get"),
   playlistPut: (playlist: Playlist) => invoke<void>("playlist_put", { playlist }),
-  playlistCoverMake: (from: { file?: string; song?: string }) => invoke<string>("playlist_cover_make", from),
+  playlistCoverMake: (from: { file?: string; song?: string }) => invoke<string>("playlist_cover_make", { from }),
+  /** Change songs' details in the library (never in their files). */
+  detailsEdit: (ids: string[], details: Details, cover?: { file?: string; song?: string } | null) => invoke<void>("details_edit", { ids, details, cover }),
+  detailsReset: (ids: string[]) => invoke<void>("details_reset", { ids }),
   playlistDelete: (id: string) => invoke<void>("playlist_delete", { id }),
   playlistImport: (path: string) => invoke<string>("playlist_import", { path }),
   playlistExport: (path: string, entries: PlaylistEntry[]) => invoke<void>("playlist_export", { path, entries }),

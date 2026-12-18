@@ -1,4 +1,6 @@
 // App chrome: now-playing bar, drop overlay, toasts.
+import { dropCover } from "./EditDetails";
+import { isPicture } from "./PlaylistCover";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
@@ -313,12 +315,37 @@ function SleepButton() {
 export function DropTarget() {
   const [over, setOver] = useState(false);
   useEffect(() => {
+    // One picture is meant for an album: the one under it lights up.
+    let picture = false;
+    let lit: Element | null = null;
+    const light = (el: Element | null) => {
+      if (el === lit) return;
+      lit?.classList.remove("cover-drop");
+      el?.classList.add("cover-drop");
+      lit = el;
+    };
+    const albumAt = (at: { x: number; y: number }) => {
+      const k = window.devicePixelRatio || 1;
+      return document.elementFromPoint(at.x / k, at.y / k)?.closest("[data-album]") ?? null;
+    };
     const un = getCurrentWebview().onDragDropEvent((e) => {
       const p = e.payload;
-      if (p.type === "enter" || p.type === "over") setOver(true);
-      else if (p.type === "leave") setOver(false);
-      else if (p.type === "drop") {
+      if (p.type === "enter") picture = p.paths.length === 1 && isPicture(p.paths[0]);
+      if (p.type === "enter" || p.type === "over") {
+        if (picture) light(albumAt(p.position));
+        else setOver(true);
+      } else if (p.type === "leave") {
         setOver(false);
+        light(null);
+      } else if (p.type === "drop") {
+        setOver(false);
+        light(null);
+        if (p.paths.length === 1 && isPicture(p.paths[0])) {
+          const key = albumAt(p.position)?.getAttribute("data-album");
+          if (key) dropCover(key, p.paths[0]);
+          else toast("Drop a picture on an album in the Library to make it the cover");
+          return;
+        }
         if (p.paths.length) {
           api.libraryAdd(p.paths, true);
           toast(`Adding ${p.paths.length === 1 ? "1 item" : `${p.paths.length} items`}…`);

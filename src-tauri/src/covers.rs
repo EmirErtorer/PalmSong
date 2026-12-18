@@ -183,7 +183,29 @@ fn from_songs(dir: &Path, songs: &[PathBuf]) -> Option<PathBuf> {
 /// Covers (and half-written files) no song uses, once they're old enough.
 fn remove_unused(st: &AppState, dir: &Path) {
     let used: HashSet<PathBuf> = st.library.lock().tracks.iter().filter_map(|t| t.cover.clone()).collect();
-    let Ok(rd) = std::fs::read_dir(dir) else { return };
+    let n = sweep(dir, &used, ORPHAN_AGE);
+    if n > 0 {
+        log::info!("covers: removed {n} no song uses");
+    }
+}
+
+/// Where pictures people chose as covers are kept, for playlists and songs:
+/// with the app's data, since nothing could bring them back.
+pub fn chosen_dir(st: &AppState) -> PathBuf {
+    st.library.lock().data_dir().join("chosen-covers")
+}
+
+/// Remove chosen covers nothing uses any more. Ones made in the last minute
+/// stay: a cover is made just before what it's for is saved.
+pub fn tidy_chosen(st: &AppState) {
+    let mut used: HashSet<PathBuf> = st.library.lock().tracks.iter().filter_map(|t| t.cover.clone()).collect();
+    used.extend(st.playlists.lock().lists.iter().filter_map(|p| p.cover.clone()));
+    sweep(&chosen_dir(st), &used, Duration::from_secs(60));
+}
+
+/// Removes the files in `dir` that aren't `used` and are older than `age`.
+fn sweep(dir: &Path, used: &HashSet<PathBuf>, age: Duration) -> usize {
+    let Ok(rd) = std::fs::read_dir(dir) else { return 0 };
     let now = SystemTime::now();
     let mut n = 0;
     for e in rd.flatten() {
@@ -191,12 +213,33 @@ fn remove_unused(st: &AppState, dir: &Path) {
         let old = e
             .metadata()
             .and_then(|m| m.modified())
-            .is_ok_and(|t| now.duration_since(t).unwrap_or_default() > ORPHAN_AGE);
+            .is_ok_and(|t| now.duration_since(t).unwrap_or_default() > age);
         if old && !used.contains(&p) && std::fs::remove_file(&p).is_ok() {
             n += 1;
         }
     }
-    if n > 0 {
-        log::info!("covers: removed {n} no song uses");
+    n
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sweeps_only_old_unused_files() {
+        let dir = std::env::temp_dir().join(format!("palmsong-sweep-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let [kept, old, fresh] = ["kept.jpg", "old.jpg", "fresh.jpg"].map(|n| dir.join(n));
+        let past = SystemTime::now() - Duration::from_secs(120);
+        for f in [&kept, &old, &fresh] {
+            std::fs::write(f, b"x").unwrap();
+        }
+        for f in [&kept, &old] {
+            std::fs::File::options().write(true).open(f).unwrap().set_modified(past).unwrap();
+        }
+        assert_eq!(sweep(&dir, &HashSet::from([kept.clone()]), Duration::from_secs(60)), 1);
+        assert!(kept.exists() && fresh.exists() && !old.exists());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

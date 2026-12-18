@@ -119,6 +119,7 @@ pub fn hz_to_midi(f: f32) -> f32 {
     69.0 + 12.0 * (f / 440.0).log2()
 }
 
+#[cfg(test)]
 pub fn midi_to_hz(m: f32) -> f32 {
     440.0 * 2f32.powf((m - 69.0) / 12.0)
 }

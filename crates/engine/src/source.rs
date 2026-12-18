@@ -117,11 +117,6 @@ impl ClickSource {
         ClickSource { pos: 0, bpm: bpm.clamp(40.0, 240.0), len: (secs * Self::RATE as f64) as u64 }
     }
 
-    /// Beat times (s) within the track, for judging taps.
-    pub fn beat_period(&self) -> f64 {
-        60.0 / self.bpm
-    }
-
     fn sample(&self, frame: u64) -> f32 {
         let t_abs = frame as f64 / Self::RATE as f64;
         let period = 60.0 / self.bpm;

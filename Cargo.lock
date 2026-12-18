@@ -1606,7 +1606,6 @@ name = "dualsense"
 version = "0.1.0"
 dependencies = [
  "hidapi",
- "log",
  "serde",
  "thiserror 2.0.21",
 ]

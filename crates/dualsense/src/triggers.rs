@@ -53,14 +53,6 @@ pub fn feedback(position: u8, strength: u8) -> TriggerEffect {
     pack_zones(MODE_FEEDBACK, s, 0)
 }
 
-/// Per-zone resistance, each 0..=8.
-pub fn feedback_zones(strength: [u8; 10]) -> TriggerEffect {
-    if strength.iter().all(|&s| s == 0) {
-        return off();
-    }
-    pack_zones(MODE_FEEDBACK, strength, 0)
-}
-
 /// Trigger motor vibration from `position`, amplitude 1..=8, frequency in Hz.
 pub fn vibration(position: u8, amplitude: u8, frequency: u8) -> TriggerEffect {
     if amplitude == 0 || frequency == 0 {

@@ -35,19 +35,12 @@ impl Biquad {
     }
 
     /// Constant 0 dB peak gain band-pass.
+    #[cfg(test)]
     pub fn bandpass(fs: f32, f: f32, q: f32) -> Biquad {
         let w = TAU * f / fs;
         let (s, c) = w.sin_cos();
         let alpha = s / (2.0 * q);
         Biquad::from_coefs(alpha, 0.0, -alpha, 1.0 + alpha, -2.0 * c, 1.0 - alpha)
-    }
-
-    pub fn peaking(fs: f32, f: f32, q: f32, gain_db: f32) -> Biquad {
-        let a = 10f32.powf(gain_db / 40.0);
-        let w = TAU * f / fs;
-        let (s, c) = w.sin_cos();
-        let alpha = s / (2.0 * q);
-        Biquad::from_coefs(1.0 + alpha * a, -2.0 * c, 1.0 - alpha * a, 1.0 + alpha / a, -2.0 * c, 1.0 - alpha / a)
     }
 
     /// Replace the coefficients, keeping the filter state (for live changes).
@@ -183,11 +176,6 @@ impl Envelope {
         Envelope { att: coef(fs, attack), rel: coef(fs, release), value: 0.0 }
     }
 
-    pub fn set_times(&mut self, fs: f32, attack: f32, release: f32) {
-        self.att = coef(fs, attack);
-        self.rel = coef(fs, release);
-    }
-
     #[inline]
     pub fn process(&mut self, x: f32) -> f32 {
         let x = x.abs();
@@ -286,10 +274,6 @@ impl Compressor {
         let c = if target > self.gr_db { self.att } else { self.rel };
         self.gr_db = target + c * (self.gr_db - target);
         db_to_gain(self.makeup_db - self.gr_db)
-    }
-
-    pub fn reduction_db(&self) -> f32 {
-        self.gr_db
     }
 }
 
@@ -399,6 +383,7 @@ impl Fade {
         self.pos <= 0.0 && self.dir <= 0.0
     }
 
+    #[cfg(test)]
     pub fn is_open(&self) -> bool {
         self.pos >= 1.0
     }

@@ -910,16 +910,6 @@ fn library_remove(app: AppHandle, st: State<'_, AppState>, ids: Vec<String>) {
     let _ = app.emit("library", lib.tracks.clone());
 }
 
-#[tauri::command]
-fn library_clear(app: AppHandle, st: State<'_, AppState>) {
-    let mut lib = st.library.lock();
-    st.engine.prepare_stop();
-    let all: Vec<String> = lib.tracks.iter().map(|t| t.id.clone()).collect();
-    lib.remove(&all);
-    lib.save();
-    let _ = app.emit("library", Vec::<Track>::new());
-}
-
 fn emit_queue(app: &AppHandle, st: &AppState) {
     let (q, i) = st.engine.queue();
     let _ = app.emit("queue", (q, i));
@@ -1606,11 +1596,6 @@ fn device_test(st: State<'_, AppState>, signal: String, route: TestRoute) -> Cmd
 }
 
 #[tauri::command]
-fn device_stop_test(st: State<'_, AppState>) {
-    st.engine.device_cmd(DeviceCmd::StopTest);
-}
-
-#[tauri::command]
 fn device_blink(st: State<'_, AppState>) {
     st.engine.device_cmd(DeviceCmd::Blink);
 }
@@ -1792,11 +1777,6 @@ fn hide_dock_after_full_screen(app: AppHandle, w: tauri::WebviewWindow) {
         let hide = app.state::<AppState>().settings.lock().hide_dock;
         show_in_dock(&app, !hide);
     });
-}
-
-#[tauri::command]
-fn quit_app(app: AppHandle) {
-    app.exit(0);
 }
 
 /// Streams meters at display rate and status a few times a second.
@@ -2058,7 +2038,6 @@ pub fn run() {
             library_add,
             library_remove,
             library_merge,
-            library_clear,
             queue_set,
             queue_add,
             play_shuffled,
@@ -2121,7 +2100,6 @@ pub fn run() {
             set_settings,
             feel_for,
             device_test,
-            device_stop_test,
             tour_play,
             touring,
             pads,
@@ -2141,7 +2119,6 @@ pub fn run() {
             game::game_scores,
             open_main,
             full_screen,
-            quit_app,
         ])
         .build(tauri::generate_context!())
         .expect("error while building the app")

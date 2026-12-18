@@ -56,10 +56,6 @@ impl StreamResampler {
         self.rate_out
     }
 
-    pub fn is_passthrough(&self) -> bool {
-        self.inner.is_none()
-    }
-
     /// Push input, append converted output to `out`.
     pub fn process(&mut self, input: &[f32], out: &mut Vec<f32>) {
         self.frames_in += (input.len() / self.channels) as u64;

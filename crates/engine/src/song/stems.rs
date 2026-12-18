@@ -22,11 +22,6 @@ pub const WINDOW: usize = 343_980;
 pub const OVERLAP: usize = WINDOW / 4;
 pub const STEM_NAMES: [&str; 4] = ["drums", "bass", "other", "vocals"];
 
-pub const DRUMS: usize = 0;
-pub const BASS: usize = 1;
-pub const OTHER: usize = 2;
-pub const VOCALS: usize = 3;
-
 /// Planar stereo audio: `[left, right]`, equal lengths.
 pub type Planar = [Vec<f32>; 2];
 

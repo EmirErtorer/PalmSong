@@ -9,5 +9,4 @@ publish.workspace = true
 [dependencies]
 hidapi.workspace = true
 thiserror.workspace = true
-log.workspace = true
 serde.workspace = true

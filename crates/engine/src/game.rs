@@ -1,9 +1,6 @@
-//! Play along: judging presses, and learning when somebody presses.
-//!
-//! Two things make it forgiving. The windows are wide, and wider the easier
-//! the difficulty. And the timing is learned while playing: everyone presses
-//! a little early or late, and wireless headphones add to it. `Timing` finds
-//! the usual difference and takes it out.
+//! Play along: judging presses, and learning when somebody presses. The windows are wide, wider
+//! the easier the difficulty. `Timing` learns how early or late this person presses (and their
+//! headphones play) and takes it out.
 
 use std::collections::VecDeque;
 

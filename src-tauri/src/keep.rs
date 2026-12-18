@@ -1,6 +1,6 @@
-//! Reading PalmSong's own files without losing any of them. One that can't be
-//! read (written by a newer version, or damaged) is copied aside before
-//! anything is written over it, and what can be read in it is still used.
+//! Reading PalmSong's own files without losing any. One that can't be read (from a newer version,
+//! or damaged) is copied aside before anything is written over it, and what can be read is still
+//! used.
 
 use std::path::{Path, PathBuf};
 

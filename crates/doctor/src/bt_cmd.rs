@@ -1,8 +1,6 @@
-//! `doctor bt`: can this Mac send the voice coil signal over Bluetooth, how
-//! late and how evenly does it arrive, and what does it feel like?
-//!
-//! The controller measures for us: its motion sensors feel its own vibration,
-//! so delays and gaps come from the input reports instead of from guessing.
+//! `doctor bt`: can this computer send the voice coil signal over Bluetooth, how late and how
+//! evenly, and how does it feel? The controller measures for us: its motion sensors feel its own
+//! vibration.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

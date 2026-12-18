@@ -1,15 +1,9 @@
-//! Developer test bridge (debug builds only): lets a script drive the real
-//! app from the shell, so the UI can be tested end to end against the real
-//! engine.
+//! Test bridge (debug builds only): lets a script drive the real app. Listens on 127.0.0.1:47811:
 //!
-//! Listens on 127.0.0.1:47811 (this Mac only). Endpoints:
-//! - `POST /eval?w=main` with a JavaScript function body runs it in that
-//!   window (it may `await` and `return` a value) and answers with the
-//!   value as JSON, or `{"error": ...}`.
+//! - `POST /eval?w=main` runs the body, a JavaScript function body (`await` and `return` work),
+//!   in that window and answers its value as JSON, or `{"error": ...}`.
 //! - `GET /show?w=main` and `/close?w=main` show and close it.
-//! - `GET /shot?w=main&out=/path.png` saves a screenshot of the window.
-//!
-//! Release builds don't contain this module at all.
+//! - `GET /shot?w=main&out=/path.png` saves a screenshot of it.
 
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Read, Write};

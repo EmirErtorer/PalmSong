@@ -1,13 +1,10 @@
-//! The app's output over Bluetooth: a thread that sends everything the
-//! controller gets, so that a slow radio never holds up reading its buttons.
+//! The app's output over Bluetooth, on its own thread so a slow radio never holds up reading the
+//! buttons. The link has two speeds (see docs/PROTOCOL.md):
 //!
-//! It works in one of two ways, because the link has two speeds (see
-//! docs/PROTOCOL.md):
-//!
-//! - **Fast** (Game Mode): it renders the haptic signal itself, ahead of time,
-//!   and sends it in blocks. Lights and triggers go in between.
-//! - **Normal**: the voice coil signal doesn't fit through. Only states are
-//!   sent: rumble levels, lights and triggers together in one message.
+//! - **Fast** (Game Mode): it renders the haptic signal ahead of time and sends it in blocks,
+//!   with lights and triggers in between.
+//! - **Normal**: that signal doesn't fit through, so only states are sent: rumble levels, lights
+//!   and triggers in one message.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -60,9 +57,8 @@ impl LinkSpeed {
     }
 }
 
-/// When blocks leave. Every block has a planned time; it leaves `lead` blocks
-/// before it, and one that's too late for that is given up, so a stall never
-/// shifts what comes after it.
+/// When blocks leave: `lead` blocks before their planned time. One that's too late is given up,
+/// so a stall never shifts what comes after it.
 struct Pacer {
     cfg: BtConfig,
     /// Planned time of the next block.

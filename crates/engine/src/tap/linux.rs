@@ -1,9 +1,7 @@
-//! Linux: PipeWire or PulseAudio, through their standard command-line tools.
-//!
-//! `pactl` lists the apps' playback streams and `parec` records either the
-//! default output's monitor (everything) or one app's stream. Both come
-//! with PipeWire (pipewire-pulse) and PulseAudio, so no library has to
-//! match the user's version. Nothing is muted: "hold" isn't offered here.
+//! Linux: PipeWire or PulseAudio, through the command-line tools both come with, so no library
+//! has to match the user's version. `pactl` lists the apps' streams; `parec` records the default
+//! output's monitor (everything) or one app's stream. Nothing is muted: "hold" isn't offered
+//! here.
 
 use std::io::Read;
 use std::path::{Path, PathBuf};

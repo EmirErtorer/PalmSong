@@ -1,6 +1,5 @@
-//! Motion sensors: the gyro and accelerometer in every input report, turned
-//! into degrees per second and g with the controller's own factory
-//! calibration (feature report 0x05), the way Linux `hid-playstation` does.
+//! Gyro and accelerometer readings as degrees per second and g, with the controller's own factory
+//! calibration (feature report 0x05), as Linux `hid-playstation` does.
 
 /// Feature report with the motion calibration.
 pub const FEATURE_CALIBRATION: u8 = 0x05;
@@ -45,10 +44,9 @@ impl Default for MotionCalibration {
 }
 
 impl MotionCalibration {
-    /// Parse feature report 0x05 (report ID included). Offsets and the
-    /// formula follow `dualsense_get_calibration_data` in the Linux kernel:
-    /// the gyro's sensitivity comes from the plus/minus readings at a known
-    /// speed, the accelerometer's from its plus/minus 1 g readings.
+    /// Parse feature report 0x05 (report ID included), as `dualsense_get_calibration_data` in the
+    /// Linux kernel: sensitivity from plus/minus readings at a known speed (gyro) and at 1 g
+    /// (accelerometer).
     pub fn parse(buf: &[u8]) -> Option<MotionCalibration> {
         if buf.len() < FEATURE_CALIBRATION_LEN || buf[0] != FEATURE_CALIBRATION {
             return None;

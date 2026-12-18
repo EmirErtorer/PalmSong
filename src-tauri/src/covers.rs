@@ -1,9 +1,7 @@
-//! Keeping the cover files in line with the "Smaller cover art" setting.
-//! Turned on, full-size covers are shrunk; turned off, each shrunk cover is
-//! read again from one of its songs. Either way songs are pointed at the
-//! new files before the old ones go. The same pass, run at every start,
-//! finishes a pass the app quit in the middle of, brings back covers the
-//! system cleared from the cache, and removes covers no song uses.
+//! Keeps the cover files in line with "Smaller cover art": turned on, full-size covers are
+//! shrunk; turned off, shrunk ones are read again from their songs. Songs point at the new files
+//! before the old ones go. It runs at every start too, to finish a pass that was cut short, bring
+//! back covers the system cleared, and remove unused ones.
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};

@@ -1,9 +1,8 @@
-//! Song words: from a `.lrc` file next to the song, or from its tags.
+//! Song words, from an `.lrc` file next to the song or from its tags.
 //!
-//! Timed lyrics (LRC, with or without word stamps) are used as they are.
-//! Plain lyrics are lined up with the singing: each line gets a run of the
-//! sung notes from the song map, sized by its syllables, and lines prefer to
-//! start after a breath. Words inside a line follow the notes the same way.
+//! Timed lyrics are used as they are. Plain ones are lined up with the singing: each line gets a
+//! run of the sung notes, sized by its syllables and preferably after a breath, and its words
+//! follow the notes the same way.
 
 mod files;
 mod fit;
@@ -34,9 +33,8 @@ pub struct Line {
     pub end: f64,
     pub text: String,
     pub words: Vec<Word>,
-    /// Who sings it, in duets: an index into `Lyrics::voices` when the
-    /// lyrics name the singers, else one of two voices told apart by ear.
-    /// `TOGETHER`: all of them.
+    /// Who sings it, in duets: an index into `Lyrics::voices` when the lyrics name the singers,
+    /// else one of two voices told apart by ear. `TOGETHER`: all of them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub voice: Option<u8>,
 }
@@ -86,9 +84,8 @@ pub struct Lyrics {
     pub singers_set: bool,
 }
 
-/// A machine translation as stored in the song cache: `from` is the
-/// text_key of the lines it was made from; no lines means the song needs
-/// none (it's in that language already).
+/// A machine translation as stored. `from` is the text_key of the lines it was made from; no
+/// lines: the song is in that language already.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct StoredTranslation {
     pub from: String,
@@ -136,9 +133,8 @@ impl Lyrics {
 
 const VOWELS: &str = "aeiouyáéíóúàèìòùäëïöüâêîôûåæøœıãõąęěůý";
 
-/// Roughly how many syllables a word has: groups of vowels for alphabets
-/// with vowels (English, Turkish, most European languages), one per
-/// character otherwise (Chinese, Japanese).
+/// Roughly how many syllables a word has: its groups of vowels, or one per character in alphabets
+/// without them (Chinese, Japanese).
 pub fn syllables(word: &str) -> usize {
     let lower = word.to_lowercase();
     let letters: Vec<char> = lower.chars().filter(|c| c.is_alphabetic()).collect();

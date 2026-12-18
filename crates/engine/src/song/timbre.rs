@@ -1,7 +1,6 @@
-//! The colour of the voice over time: mel cepstra of the voice part, ten a
-//! second, so that lines sung by different people can be told apart (see
-//! `voices`). Kept in its own file beside the song map, so maps made before
-//! it stay readable; a song prepared again gets one.
+//! The colour of the voice over time: mel cepstra of the voice part, ten a second, to tell
+//! singers apart (see `voices`). In its own file beside the song map, so maps made before it stay
+//! readable.
 
 use std::sync::Arc;
 

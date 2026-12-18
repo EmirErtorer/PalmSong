@@ -1,8 +1,6 @@
-//! Host time, exact waits and real-time threads on Windows and Linux.
-//!
-//! The host clock is the system's monotonic clock: `CLOCK_MONOTONIC` on
-//! Linux, the performance counter on Windows. Output callbacks are moved onto
-//! it by `heard_at_ns`.
+//! Host time, exact waits and real-time threads on Windows and Linux. The host clock is the
+//! system's monotonic one (`CLOCK_MONOTONIC`, or the performance counter); `heard_at_ns` moves
+//! output callbacks onto it.
 
 /// Nanoseconds on the host clock. Never zero.
 #[cfg(not(windows))]
@@ -82,9 +80,8 @@ pub fn sleep_until_ns(ns: u64) {
     }
 }
 
-/// Waits that end on time. Windows and Linux don't hold back background
-/// programs' timers the way macOS does behind a full-screen window, so an
-/// exact sleep is enough.
+/// Waits that end on time. An exact sleep is enough: Windows and Linux don't hold back background
+/// programs' timers as macOS does.
 #[derive(Default)]
 pub struct Alarm;
 
@@ -99,10 +96,9 @@ impl Alarm {
     }
 }
 
-/// Ask for real-time scheduling, for a thread that wakes every `period_ns`
-/// and works briefly. Linux needs the user's real-time limit (most desktop
-/// distributions give the audio group one); without it the thread stays
-/// normal and wake-ups may be a little late.
+/// Ask for real-time scheduling, for a thread that wakes every `period_ns` and works briefly.
+/// Without the user's real-time limit on Linux (most desktops give it to the audio group) the
+/// thread stays normal and may wake a little late.
 #[cfg(not(windows))]
 pub fn make_thread_realtime(_period_ns: u64) {
     let p = libc::sched_param { sched_priority: 20 };

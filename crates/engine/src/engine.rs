@@ -352,9 +352,8 @@ impl Engine {
         self.facts.all()
     }
 
-    /// Bring the facts of these songs up to date, reading again only songs
-    /// whose files changed; songs not listed are forgotten. True when
-    /// anything changed.
+    /// Bring the facts of these songs up to date, reading only songs whose files changed; others
+    /// are forgotten. True when anything changed.
     pub fn refresh_facts(&self, paths: &[PathBuf]) -> bool {
         let mut ls = crate::facts::Listings::with_cache(self.song_cache.dir());
         let suffix = self.key_suffix();

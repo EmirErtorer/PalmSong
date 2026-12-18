@@ -1,8 +1,6 @@
-//! The library song in the system's media controls (Control Center on the
-//! Mac, the media flyout on Windows, MPRIS on Linux) and on the media keys.
-//!
-//! While PalmSong listens to another app or a game is on, it isn't there, so
-//! the keys belong to the other app.
+//! The library song in the system's media controls (Control Center, the Windows media flyout,
+//! MPRIS) and on the media keys. Not while PalmSong listens to another app or a game is on: the
+//! keys then belong to the other app.
 
 use std::sync::OnceLock;
 use std::time::Instant;

@@ -1,19 +1,13 @@
-//! Stem separation with Deezer's Spleeter (4 stems), run through ONNX Runtime.
+//! Stem separation with Deezer's Spleeter (4 stems), through ONNX Runtime.
 //!
-//! Spleeter works on the spectrum: four small networks (one per stem) each
-//! guess how loud their stem is at every frequency and moment. Those guesses
-//! become soft masks that always add up to one, and each mask is laid over
-//! the song's own spectrum. So the four stems add back up to the song, and
-//! the phase is the song's own.
+//! One small network per stem guesses how loud its stem is at every frequency and moment. The
+//! guesses become soft masks that add up to one, laid over the song's own spectrum, so the stems
+//! add back up to the song.
 //!
-//! The transform is the one the networks were trained on: periodic Hann
-//! window of 4096 samples, hop 1024, at 44.1 kHz. The networks see the lowest
-//! 1536 of the 2049 frequency bins (up to 16.5 kHz, Spleeter's "16 kHz"
-//! setup); above that each frame's average mask is used. They take 512
-//! frames (about 12 s) at a time, as Spleeter itself does.
-//!
-//! The song goes through 512 frames at a time and finished samples are
-//! handed on in order, so memory stays small whatever the song's length.
+//! The transform is the one they were trained on: periodic Hann window of 4096, hop 1024, 44.1
+//! kHz. They see the lowest 1536 of 2049 bins (16.5 kHz); above that each frame's average mask is
+//! used. They take 512 frames (about 12 s) at a time and finished samples are handed on in order,
+//! so memory stays small.
 
 use std::sync::Arc;
 
@@ -89,9 +83,8 @@ impl Transforms {
     }
 }
 
-/// Run the four networks over a song. `sink` gets finished frames of
-/// `[drums L, drums R, bass L, bass R, other L, other R, vocals L, vocals R]`
-/// in order; `cancelled` is asked between network runs.
+/// Run the four networks over a song. `sink` gets finished frames of `[drums L, R, bass L, R,
+/// other L, R, vocals L, R]` in order; `cancelled` is asked between network runs.
 pub fn separate_streaming(
     nets: &mut [Session; 4],
     mix: &[Vec<f32>; 2],
@@ -264,9 +257,8 @@ mod tests {
 
     #[test]
     fn the_stems_add_up_to_the_song_across_splits() {
-        // Fake networks (each favours other bins) over a song of three
-        // splits and an odd length: the masks add up to one, so the stems
-        // must add up to the song, sample for sample, in order.
+        // Fake networks over a song of three splits and an odd length: the masks add up to one,
+        // so the stems must add up to the song, in order.
         let len = 2 * T * HOP + 12_345;
         let song: [Vec<f32>; 2] = std::array::from_fn(|c| {
             (0..len)

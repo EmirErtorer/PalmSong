@@ -1,10 +1,8 @@
 //! Slower playback at the same pitch, for tapping the timing of lyrics.
 //!
-//! WSOLA: the output is made of overlapping pieces of the input, taken closer
-//! together than they're laid down. Each piece is picked, within a few
-//! milliseconds, where it best continues the piece before it, so the waves
-//! line up and nothing wobbles. The music and the haptic feed are cut at the
-//! same places and stay together.
+//! WSOLA: the output is overlapping pieces of the input, taken closer together than they're laid
+//! down. Each is picked, within a few milliseconds, where it best continues the one before. Music
+//! and haptic feed are cut at the same places.
 
 /// Two interleaved stereo signals of the same length, stretched as one.
 pub struct Stretch {

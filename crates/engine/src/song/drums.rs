@@ -1,16 +1,12 @@
 //! Which drum was hit: kick, snare and hi-hat on the separated drum stem.
 //!
-//! The full-mix detector in `analysis` tells drums apart by how much each
-//! frequency band jumps. On a clean drum stem that isn't enough: a kick's
-//! click jumps in the middle like a snare, a snare's body jumps in the bass
-//! like a kick, and both end up with both labels.
+//! `analysis` tells drums apart by how much each band jumps. On a clean stem that isn't enough,
+//! since kicks and snares jump in each other's bands.
 //!
-//! Here the stem's spectrogram is explained as a sum of three drums, each
-//! with its own shape over frequency and the 80 ms after the hit (convolutive
-//! non-negative matrix factorisation, Smaragdis 2004). The shapes start as a
-//! generic kick, snare and hat and adapt to the song's own drums. Peaks in
-//! how strongly each drum is used are the hits, after taking out what one
-//! drum leaks into another and the ringing of earlier hits.
+//! Here the spectrogram is explained as a sum of three drums, each with its own shape over
+//! frequency and the 80 ms after the hit (convolutive non-negative matrix factorisation,
+//! Smaragdis 2004). The shapes start generic and adapt to the song. Peaks in each drum's use are
+//! its hits, less what leaks from the others and the ringing of earlier hits.
 
 use rustfft::{FftPlanner, num_complex::Complex32};
 
@@ -97,9 +93,8 @@ fn spectrogram(x: &[f32], rate: f32) -> (Rows, Vec<f32>) {
     (v, hz)
 }
 
-/// The generic drums, each `[band][hop]` and summing to 1: a kick is a deep
-/// thump with a short click, a snare a body near 200 Hz with noise that
-/// lasts, a hat only high noise.
+/// The generic drums, each `[band][hop]` and summing to 1: a deep thump with a click, a body near
+/// 200 Hz with lasting noise, and high noise alone.
 fn generic_shapes(hz: &[f32], hop_s: f32) -> Vec<Rows> {
     let bump = |f: f32, centre: f32, octaves: f32| (-(f / centre).log2().powi(2) / (2.0 * octaves * octaves)).exp();
     let above = |f: f32, corner: f32| 1.0 / (1.0 + (corner / f).powi(4));
@@ -209,10 +204,9 @@ fn loud(p: &[f32]) -> f32 {
     percentile(&big, 0.6)
 }
 
-/// All drum hits in a drum stem, in time order. A hit has the label KICK,
-/// SNARE or both, or HAT for a hat or cymbal on its own (one under a kick or
-/// snare isn't felt). `low`, `mid` and `high` are the levels of kick, snare
-/// and hat (1 = that drum's typical hit in this song).
+/// All drum hits in a drum stem, in time order, as KICK, SNARE or both, or HAT alone (under
+/// another it isn't felt). `low`, `mid` and `high` are the levels of kick, snare and hat (1 =
+/// this song's typical hit).
 pub fn detect(l: &[f32], r: &[f32], rate: u32) -> Vec<Onset> {
     let mono: Vec<f32> = l.iter().zip(r).map(|(a, b)| 0.5 * (a + b)).collect();
     if mono.len() < FFT_LEN || mono.iter().all(|v| v.abs() < 1e-5) {
@@ -299,9 +293,8 @@ fn max_of(v: &[f32]) -> f32 {
     v.iter().copied().fold(0.0, f32::max)
 }
 
-/// Join the drums struck together (within 35 ms) into one onset at the time
-/// of the loudest, and give it a strength and a side. Levels become relative
-/// to the drum's typical hit in this song.
+/// Join drums struck together (within 35 ms) into one onset at the loudest, with a strength and a
+/// side. Levels are relative to the drum's typical hit in this song.
 fn merge(hits: &[(usize, usize, f32)], l: &[f32], r: &[f32], rate: u32) -> Vec<Onset> {
     let typical: [f32; DRUMS] = std::array::from_fn(|d| {
         let lv: Vec<f32> = hits.iter().filter(|h| h.1 == d).map(|h| h.2).collect();

@@ -1,11 +1,7 @@
-//! The song map: what Song mode and (later) the Stage view know about a
-//! song beyond beats and bass.
-//!
-//! Built offline once per file and cached: the song is split into stems
-//! (drums, bass, other, vocals), the melody is tracked on the vocal stem,
-//! drum hits are found on the drum stem, the bass stem is kept at a low
-//! sample rate (it only carries < 400 Hz), and each stem's activity is
-//! stored at 100 Hz.
+//! The song map: what Song mode knows about a song beyond beats and bass. Built once per file and
+//! cached: the song is split into stems, the melody tracked on the vocals, drum hits found on the
+//! drums, the bass kept at a low sample rate (< 400 Hz), and each stem's activity stored at 100
+//! Hz.
 
 mod build;
 pub mod drums;

@@ -1,8 +1,5 @@
-//! Byte layouts of the DualSense USB reports.
-//!
-//! Every offset here is taken from the Linux `hid-playstation.c` driver,
-//! SDL's `SDL_hidapi_ps5.c` and `dualsensectl`. See docs/PROTOCOL.md for the
-//! full table and the citations.
+//! Byte layouts of the DualSense USB reports, from the Linux `hid-playstation.c` driver, SDL's
+//! `SDL_hidapi_ps5.c` and `dualsensectl`. docs/PROTOCOL.md has the full table and citations.
 
 use serde::Serialize;
 
@@ -124,9 +121,8 @@ impl OutputState {
         }
     }
 
-    /// Add what a newer state changes, for sending both as one message. Of two
-    /// rumble levels the stronger one counts, so that a short kick between two
-    /// messages isn't lost.
+    /// Add what a newer state changes, to send both as one message. The stronger rumble level
+    /// counts, so a short kick between two messages isn't lost.
     pub fn merge(&mut self, newer: &OutputState) {
         use VibrationMode::Rumble;
         self.vibration = match (self.vibration, newer.vibration) {

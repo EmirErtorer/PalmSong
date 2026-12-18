@@ -1,11 +1,9 @@
-//! Stem separation: splits a song into drums, bass, other and vocals with
-//! Spleeter (see `spleeter`) or HT-Demucs, running in ONNX Runtime.
+//! Stem separation into drums, bass, other and vocals, with Spleeter (see `spleeter`) or
+//! HT-Demucs, in ONNX Runtime.
 //!
-//! HT-Demucs takes 7.8 s windows of 44.1 kHz stereo. Windows overlap by a
-//! quarter and are blended with linear fades, as Demucs' own `apply_model`
-//! does. Like the Demucs command line, the whole song is normalised by the
-//! mean and standard deviation of its mono mix before separation, and the
-//! stems are scaled back afterwards.
+//! HT-Demucs takes 7.8 s windows of 44.1 kHz stereo, overlapping by a quarter and blended with
+//! linear fades, as Demucs' `apply_model` does. Like its command line, the song is normalised by
+//! the mean and deviation of its mono mix and the stems scaled back.
 
 use std::path::Path;
 
@@ -95,9 +93,8 @@ pub struct Separator {
 }
 
 impl Separator {
-    /// Load a model from the models folder. Core ML is tried first when
-    /// asked for (as an ML Program); if it can't take the model, the CPU is
-    /// used instead and `backend` says so.
+    /// Load a model from the models folder. Core ML is tried first when asked for; if it can't
+    /// take the model, the CPU is used and `backend` says so.
     pub fn load(dir: &Path, model: Model, backend: Backend) -> Result<Separator> {
         Self::load_with(dir, model, backend, cores().min(8))
     }
@@ -207,10 +204,8 @@ impl Separator {
         Ok(Stems { stems })
     }
 
-    /// Separate a whole song and hand the finished stems to `sink` in order,
-    /// a block at a time, as frames of `[drums L, drums R, bass L, bass R,
-    /// other L, other R, vocals L, vocals R]`. Memory stays at one window
-    /// whatever the song's length. `progress` gets 0..1.
+    /// Separate a whole song and hand finished frames of `[drums L, R, bass L, R, other L, R,
+    /// vocals L, R]` to `sink` in order. Memory stays at one window. `progress` gets 0..1.
     pub fn separate_streaming(
         &mut self,
         mix: &Planar,

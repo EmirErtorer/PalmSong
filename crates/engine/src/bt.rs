@@ -1,10 +1,6 @@
-//! Sending the voice coil signal over Bluetooth with as little radio time as
-//! possible.
-//!
-//! The signal of a song is known ahead of time, so it's sent early instead of
-//! fast: big packets, and a few of them waiting in the controller. That
-//! absorbs uneven delays, and the delay itself is made up for by starting
-//! earlier. Long silence isn't sent at all.
+//! Sending the voice coil signal over Bluetooth with little radio time: big packets, sent early,
+//! a few waiting in the controller. That absorbs uneven delays, and starting earlier makes up for
+//! the delay itself. Long silence isn't sent.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -56,9 +52,8 @@ const HAPTIC_RATE_IN: u32 = crate::player::HAPTIC_RATE;
 /// Filter length on each side, 4 ms.
 const HALF: usize = 12 * STEP;
 
-/// Low-pass filter for the step down to 3 kHz: flat to about 1 kHz, so drum
-/// attacks stay sharp. (The FFT resampler used for music is a fifth down at
-/// 270 Hz already when the output rate is this low.)
+/// Low-pass for the step down to 3 kHz: flat to about 1 kHz, so drum attacks stay sharp. (The
+/// music's FFT resampler is a fifth down at 270 Hz at rates this low.)
 fn low_pass() -> Vec<f32> {
     use std::f32::consts::PI;
     let cut = 1250.0 / HAPTIC_RATE_IN as f32;
@@ -138,9 +133,8 @@ pub struct Departure {
 /// Pauses up to this are sent as silence, so that the controller keeps
 /// playing and the timing of the next sound doesn't depend on a fresh start.
 const BRIDGE_NS: i64 = 1_000_000_000;
-/// Silence sent after the last sound. The controller only plays on while more
-/// comes in: with one block of silence the end of a short sound stayed inside
-/// it and came out in front of the next one.
+/// Silence sent after the last sound. The controller plays on only while more comes in; with one
+/// block the end of a short sound came out in front of the next one.
 const TAIL_NS: i64 = 130_000_000;
 /// Silence before the first sound. A fresh start takes the controller 20 to 60
 /// ms longer than it needs once it's playing.
@@ -190,9 +184,8 @@ pub struct SendLog {
     pub woke_ns: Vec<u64>,
 }
 
-/// Send `samples` so that the first one leaves in time for `start_ns` (host
-/// clock). Blocks until done; run it on its own thread. `lights` are sent
-/// inside the packet of the given block.
+/// Send `samples` so the first one leaves in time for `start_ns` (host clock), with `lights` in
+/// the given block. Blocks until done: run it on its own thread.
 #[allow(clippy::too_many_arguments)]
 pub fn stream<E>(
     samples: &[[i8; 2]],
@@ -252,9 +245,8 @@ mod tests {
 
     const ONE: [i8; 2] = [1, 1];
 
-    /// The controller as a simple model: packets wait in a queue, playing
-    /// starts with the first one, and an empty queue is a gap, also in the
-    /// silent run-up: it would shift everything after it.
+    /// A simple model of the controller: packets queue, the first starts playback, and an empty
+    /// queue is a gap, which shifts everything after it.
     fn gaps(d: &[Departure], cfg: &BtConfig, delay: impl Fn(usize) -> i64) -> usize {
         let (mut busy_until, mut last_arrival, mut last_block, mut gaps) = (i64::MIN, i64::MIN, i64::MIN, 0);
         for (i, p) in d.iter().enumerate() {

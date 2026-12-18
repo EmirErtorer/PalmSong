@@ -1,9 +1,6 @@
-//! Charts for Play along: which notes to press, made from what's really
-//! played in the song.
-//!
-//! Every note comes from the song map (the separated stems): a drum hit, a
-//! sung note or a note of the lead instrument. Nothing is put on the beat
-//! just because a beat is there.
+//! Charts for Play along. Every note is really played in the song (a drum hit, a sung note, a
+//! note of the lead instrument, from the song map), never put on the beat just because there is
+//! one.
 //!
 //! The four buttons always mean the same:
 //!
@@ -11,12 +8,10 @@
 //! L2  kick    →  the tune goes down    □  the tune goes up    R2  snare
 //! ```
 //!
-//! Where no drums play (an acoustic song, a long break), the tune uses all
-//! four buttons like a small piano, low to high from left to right.
+//! Where no drums play, the tune uses all four like a small piano, low to high.
 //!
-//! A difficulty picks the most important notes. A drum hit counts more when
-//! the same hit is there in the bars around it, so the groove stays the same
-//! from bar to bar instead of following small differences in loudness.
+//! A difficulty picks the most important notes. A drum hit counts more when the bars around it
+//! have it too, so the groove stays the same from bar to bar.
 
 use serde::{Deserialize, Serialize};
 

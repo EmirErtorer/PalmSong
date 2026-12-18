@@ -1,9 +1,6 @@
-//! Playing along with any sound on the Mac.
-//!
-//! A thread keeps a [`Tap`] on what the user picked (everything, or one app)
-//! and starts a new one when that has to change: another output device, an
-//! app that was opened or closed, a browser tab with its own process. The
-//! captured sound goes to the player through a [`Feed`].
+//! Playing along with any sound on the computer. A thread keeps a [`Tap`] on what the user picked
+//! (everything, or one app), starts a new one when the output device or the app's processes
+//! change, and passes the sound to the player through a [`Feed`].
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -133,9 +130,8 @@ impl Catcher {
             self.frames = None;
             return;
         }
-        // Held sound plays from a supply, which a pause uses up. Direct sound
-        // is felt a moment later: without silence in between, the last bit
-        // from before the pause would come with the new sound.
+        // Direct sound is felt a moment later: without silence in between, the last bit from
+        // before the pause would come with the new sound.
         let gap = match self.frames {
             None if self.hold => HOLD_SECS,
             Some(_) if heard_ns > self.next_ns + GAP_NS => (heard_ns - self.next_ns) as f64 * 1e-9,

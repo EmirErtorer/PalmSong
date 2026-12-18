@@ -12,10 +12,9 @@ mod other;
 #[cfg(not(target_os = "macos"))]
 pub use other::*;
 
-/// When the sound in an output callback will be heard, on the host clock.
-/// On the Mac cpal already stamps callbacks with host time. Elsewhere its
-/// stamps count from when that stream started, so this moves them onto the
-/// host clock through the callback's own time, read at its start.
+/// When the sound in an output callback will be heard, on the host clock. On the Mac cpal's
+/// stamps are host time already; elsewhere they count from the stream's start, and the callback's
+/// own time moves them over.
 pub fn heard_at_ns(info: &cpal::OutputCallbackInfo) -> u64 {
     let ts = info.timestamp();
     if cfg!(target_os = "macos") {

@@ -143,9 +143,8 @@ pub fn take_lyrics(st: &AppState, t: &Track, lrc: &std::path::Path) {
     }
 }
 
-/// Make a folder to pass on: the list, and the lyrics of its songs beside it.
-/// Anyone with the same songs gets the list and the words by importing it.
-/// Returns how many songs have lyrics in it.
+/// Make a folder to pass on: the list with its songs' lyrics. Importing it gives both to anyone
+/// with the same songs. Returns how many have lyrics.
 #[tauri::command(async)]
 pub fn playlist_share(st: State<'_, AppState>, path: String, entries: Vec<Entry>) -> CmdResult<usize> {
     let dir = PathBuf::from(path);

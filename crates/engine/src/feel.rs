@@ -1,19 +1,15 @@
-//! Turns music into the haptic signal for the two voice coils (48 kHz).
+//! Turns music into the signal for the two voice coils (48 kHz).
 //!
-//! Subwoofer (default): steep LR4 crossover, a sub/upper-bass split, octave
-//! translation of very low content into the actuators' responsive band,
-//! transient shaping driven by a detector and by the pre-analysed kicks,
-//! per-song auto-gain, compression and a lookahead limiter.
-//!
-//! Beat: designed events from the analysis (kick thump, snare tap, hat tick),
-//! panned by the stereo image. Hybrid: a quiet bass bed under Beat.
-//!
-//! Song: built from the song map (stems + melody). The voice's melody is a
-//! smooth tone in the melody hand whose frequency follows the sung pitch,
-//! spread over the tactile range so intervals can be felt, with a short
-//! accent on each new syllable. The bass stem runs through the Subwoofer
-//! chain into the other hand. Drum hits from the drum stem are short sharp
-//! taps in both hands. Until the song map is ready, Song plays like Hybrid.
+//! - **Subwoofer**: an LR4 crossover, sub and upper bass apart, very low content moved up an
+//!   octave into the actuators' range, transients shaped by a detector and the analysed kicks,
+//!   per-song auto-gain, compression and a lookahead limiter.
+//! - **Beat**: designed events from the analysis (kick thump, snare tap, hat tick), panned by the
+//!   stereo image.
+//! - **Hybrid**: a quiet bass bed under Beat.
+//! - **Song**: from the song map. The voice is a smooth tone in the melody hand that follows the
+//!   sung pitch, spread so intervals can be felt, with an accent on each new syllable. The bass
+//!   stem goes through the Subwoofer chain into the other hand, drum hits are sharp taps in both.
+//!   Like Hybrid until the map is ready.
 
 use serde::{Deserialize, Serialize};
 
@@ -38,9 +34,8 @@ const SYLLABLE_ACCENT: f32 = 0.3;
 const SYLLABLE_ACCENT_SECS: f32 = 0.04;
 /// Instrument layer peak level (a little under the voice).
 const INSTRUMENT_GAIN: f32 = 0.36;
-/// Rate of the instrument layer's optional rough texture (`instrument_texture`).
-/// Off by default: in the first feel test brass felt wrong rough, so the
-/// instruments are smooth like the voice and differ by when they play.
+/// Rate of the optional rough texture of the instruments (`instrument_texture`). Off by default:
+/// brass felt wrong rough in the first feel test.
 const INSTRUMENT_AM_HZ: f32 = 25.0;
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, Default)]
@@ -143,9 +138,8 @@ pub struct SongParams {
     pub instrument_texture: f32,
     pub bass: f32,
     pub drums: f32,
-    /// Simple plays the drum pulse and strong accents; Rich plays every drum accent,
-    /// hi-hats, the instruments under the voice and more bass in the melody
-    /// hand.
+    /// Simple plays the drum pulse and strong accents; Rich every drum accent, hi-hats, the
+    /// instruments under the voice and more bass in the melody hand.
     pub rich: bool,
     pub melody_hand: Hand,
     pub focus: Focus,
@@ -369,9 +363,8 @@ impl MelodyVoice {
         }
     }
 
-    /// Fit the mapping to a song's singing range (at least 8 semitones
-    /// wide, so a narrow melody gets its intervals spread out but a
-    /// one-note drone doesn't swing across the whole range).
+    /// Fit the mapping to a song's singing range. At least 8 semitones: a narrow melody is spread
+    /// out, but a drone doesn't swing across the whole range.
     fn set_range(&mut self, low: f32, high: f32) {
         let (mut lo, mut hi) = if high > low && low > 0.0 { (low - 1.0, high + 1.0) } else { (55.0, 72.0) };
         if hi - lo < 8.0 {
@@ -390,11 +383,9 @@ impl MelodyVoice {
         a * (b / a).powf(x)
     }
 
-    /// One sample of the line `mel`. `hold` (0..1) keeps the voice sounding
-    /// at its last pitch with that level when there's no note (the
-    /// instrument layer uses its stem's loudness for chords the pitch
-    /// tracker can't follow); the singing voice passes 0. The result is at
-    /// unit level: the caller applies the layer's gain and texture.
+    /// One sample of the line `mel`, at unit level. `hold` (0..1) keeps the last pitch sounding
+    /// at that level when there's no note: the instrument layer does that through chords the
+    /// tracker can't follow, the voice passes 0.
     fn tick(&mut self, t: f64, mel: &Melody, sp: &SongParams, hold: f32) -> f32 {
         // Re-find the note after a seek.
         if t < self.last_t - 0.01 || t > self.last_t + 0.25 {
@@ -415,10 +406,9 @@ impl MelodyVoice {
                 self.accent = 1.0;
             }
         }
-        // Only notes sound: stray voiced frames outside a note were blips
-        // the tracker threw away. Inside a note the contour may bend the
-        // pitch (slides, vibrato) but never more than 2 semitones, so a
-        // consonant or a tracking glitch can't jolt the hand.
+        // Only notes sound: voiced frames outside one are blips the tracker threw away. Inside
+        // one the pitch may bend by 2 semitones at most, so a tracking glitch can't jolt the
+        // hand.
         let steps = sp.steps.clamp(0.0, 1.0);
         let midi = match note {
             Some(n) => {
@@ -683,9 +673,8 @@ impl FeelEngine {
     fn apply_params(&mut self, p: &FeelParams, song_on: bool) {
         let s = &p.sub;
         self.intensity.set(s.intensity * p.master);
-        // In Song mode the drums layer owns every hit; the bass carries a
-        // smooth line, so its transient shaping is off (it would turn drum
-        // sound leaking into the bass stem into extra, unaligned pulses).
+        // In Song mode the drums layer owns every hit, so the bass isn't shaped: drum sound
+        // leaking into its stem would become extra pulses.
         self.punch.set(if song_on { 0.0 } else { s.punch });
         self.depth.set(s.depth);
         self.smooth.set(s.smoothness);
@@ -767,18 +756,16 @@ impl FeelEngine {
         self.hats = sp.rich;
     }
 
-    /// One sample of the instrument layer (before routing): the other
-    /// stem's lead line, held through chords by the stem's loudness, with a
-    /// push on every blast, smooth unless `instrument_texture` asks for grit.
+    /// One sample of the instrument layer, before routing: the other stem's lead line, held
+    /// through chords by the stem's loudness, with a push on every blast.
     fn instrument_tick(&mut self, t: f64, sm: &SongMap, sp: &SongParams) -> f32 {
         let act = sm.activity_at(STEM_OTHER, t);
         // The level follows the stem smoothly (30 ms up, 150 ms down), so
         // drum hits leaking into the other stem can't flicker it into pulses.
         let c = if act > self.inst_level { 0.03 } else { 0.15 };
         self.inst_level += (act - self.inst_level) / (c * RATE);
-        // A blast is a clear jump (30 ms against 300 ms), at least 250 ms
-        // after the last one, and not at a drum hit: the drums layer owns
-        // those, and a jump there is most likely leaked drum sound.
+        // A blast is a clear jump (30 ms against 300 ms), at least 250 ms after the last one and
+        // not at a drum hit, where it's most likely leaked drum sound.
         self.inst_fast += (act - self.inst_fast) / (0.03 * RATE);
         self.inst_slow += (act - self.inst_slow) / (0.3 * RATE);
         if self.inst_fast - self.inst_slow > 0.3 && t - self.last_inst_accent > 0.25 && !drum_hit_near(sm, t, 0.06) {
@@ -795,10 +782,8 @@ impl FeelEngine {
         x * texture * INSTRUMENT_GAIN
     }
 
-    /// Auto-gain for the bass stem. A song with almost no bass (acoustic,
-    /// a cappella) must not have its faint stem, mostly bleed, pushed up
-    /// to full strength, so the reference never drops below half the
-    /// mix's own bass level.
+    /// Auto-gain for the bass stem. Its reference never drops below half the mix's own bass, so
+    /// the faint stem of a song with almost no bass isn't pushed up.
     fn song_gain(&self) -> f32 {
         let mix_bass = AUTO_TARGET / self.mix_gain.max(1e-6);
         let reference = self.song_bass.max(0.5 * mix_bass);
@@ -881,9 +866,8 @@ impl FeelEngine {
         self.voices[slot] = Voice { kind, t: 0.0, phase: 0.0, amp, gl, gr, noise: seed | 1, active: true };
     }
 
-    /// Process one block. `input` is the 48 kHz haptic feed, `t0` the track
-    /// time (s) of its first frame. Writes the actuator signal to `out`.
-    /// `song` is the song map once it's ready (Song mode needs it).
+    /// Process one block: `input` is the 48 kHz haptic feed, `t0` the track time (s) of its first
+    /// frame, `out` the actuator signal, `song` the song map once ready.
     pub fn process(
         &mut self,
         input: &[[f32; 2]],
@@ -1116,10 +1100,8 @@ impl FeelEngine {
                 r += s * v.gr;
             }
 
-            // Each hand is limited on its own, so in Song mode a loud bass
-            // line in one hand never ducks the melody in the other. (Always
-            // separate: switching between linked and separate limiting
-            // mid-stream would swap their delay lines and click.)
+            // Each hand is limited on its own, so a loud bass line never ducks the melody. In
+            // every mode, as switching mid-stream would click.
             let ll = self.limiter.process(l, l).0;
             let lr = self.limiter_r.process(r, r).0;
             let g = self.fade.tick();

@@ -1,11 +1,9 @@
-//! What PalmSong knows about each song from work already done: tempo and
-//! drive from the analysis, singing from the song map, the words and their
-//! language from the lyrics. Nothing is worked out from the audio here; a
-//! song is known as far as it was played or prepared.
+//! What PalmSong knows about each song from work already done: tempo and drive from the analysis,
+//! singing from the song map, the words and their language from the lyrics. Nothing is worked out
+//! from the audio here.
 //!
-//! Kept in one file next to the caches. Each entry carries a stamp of the
-//! files it came from (the song, its .lrc files, its cache files), so a
-//! refresh reads again only the songs whose sources changed.
+//! Kept in one file next to the caches. Each entry carries a stamp of the files it came from, so
+//! a refresh reads only songs that changed.
 
 use std::collections::HashMap;
 use std::fs;

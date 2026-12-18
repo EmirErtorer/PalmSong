@@ -1,9 +1,6 @@
-//! The controller's body colour. Sony doesn't report it directly, but the
-//! factory serial number carries a two-character colour code at positions
-//! 4..6. Newer firmware hands the serial out through the vendor "test
-//! command" feature reports: send 0x80 (device 1, action 0x13 "read
-//! serial"), then read 0x81 until the answer is complete. The layout and
-//! codes come from community reverse-engineering (the dualsense-ts project).
+//! The controller's body colour, from characters 4..6 of the factory serial. Newer firmware gives
+//! the serial through the "test command" feature reports: send 0x80 (device 1, action 0x13), then
+//! read 0x81 until it's complete. From community reverse-engineering (dualsense-ts).
 
 use serde::Serialize;
 

@@ -1,7 +1,5 @@
-//! The touch tour: each kind of instrument on its own, to learn how it feels.
-//!
-//! A few notes or hits per instrument go through the same haptics as a song
-//! in Song mode, so they feel like the real thing. There's no sound.
+//! The touch tour: a few notes or hits of each kind of instrument, through the same haptics as
+//! Song mode, without sound.
 
 use serde::{Deserialize, Serialize};
 

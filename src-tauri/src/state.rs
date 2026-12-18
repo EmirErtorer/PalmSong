@@ -82,9 +82,8 @@ impl AppState {
         }
     }
 
-    /// The play, pause, next and previous buttons, wherever they are. They
-    /// are for what's shown: the song from the library, or the other app's.
-    /// Nothing happens during a game or a calibration.
+    /// The play, pause, next and previous buttons, wherever they are, for what's shown: the song
+    /// from the library, or the other app's. Not during a game or a calibration.
     pub fn act(&self, what: &str) {
         let e = &self.engine;
         if e.busy() {

@@ -38,10 +38,9 @@ pub fn sleep_until_ns(ns: u64) {
     }
 }
 
-/// Waits that end on time even while another window is full screen. macOS
-/// then holds back the timers of programs behind it: an ordinary wait ends
-/// about 110 ms late (worst 200), in a real-time thread as well. A timer
-/// marked critical was never more than 0.2 ms late in the same test.
+/// Waits that end on time behind a full-screen window too, where macOS holds back other programs'
+/// timers: ordinary waits end about 110 ms late there, also in real-time threads, a timer marked
+/// critical at most 0.2 ms.
 pub struct Alarm(libc::c_int);
 
 impl Alarm {

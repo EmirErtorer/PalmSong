@@ -142,9 +142,8 @@ enum Cmd {
         #[arg(long)]
         written: bool,
     },
-    /// Write a song's lyrics with Whisper from its voice stem, and time it.
-    /// Downloads the model first if it isn't there (asks nothing: only run
-    /// it when that's fine).
+    /// Write a song's lyrics with Whisper from its voice stem, and time it. Downloads the model
+    /// first if it's missing, without asking.
     WriteLyrics {
         path: std::path::PathBuf,
         /// Whisper model: turbo (574 MB) or small (190 MB)
@@ -153,9 +152,8 @@ enum Cmd {
         #[arg(long, default_value = "cpu")]
         backend: String,
     },
-    /// Translate a song's lyrics (or a text / .lrc file) and time it.
-    /// Downloads the models first if they aren't there (asks nothing: only
-    /// run it when that's fine).
+    /// Translate a song's lyrics (or a text / .lrc file) and time it. Downloads the models first
+    /// if they're missing, without asking.
     Translate {
         path: std::path::PathBuf,
         /// Language code, for example es, tr, en

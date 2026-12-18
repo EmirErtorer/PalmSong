@@ -1,11 +1,10 @@
 //! Updating PalmSong from inside PalmSong.
 //!
-//! Once a day at most it asks GitHub which versions there are. Nothing about
-//! the computer or the music is sent. A newer one is only offered when there's
-//! a build of it for this computer, and only downloaded when asked for. The
-//! download has to carry the signature of PalmSong's own key (see
-//! `tauri.conf.json`), everything that can't be made again is backed up, and
-//! then the app is swapped and starts again.
+//! Once a day at most it asks GitHub for the versions there are, sending nothing about the
+//! computer or the music. A newer one is offered only when there's a build for this computer, and
+//! downloaded only when asked for. The download must carry PalmSong's signature (see
+//! `tauri.conf.json`), everything that can't be made again is backed up, and then the app is
+//! swapped and starts again.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};

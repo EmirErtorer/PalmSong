@@ -152,9 +152,8 @@ impl Engine {
     /// played.
     pub fn restore_queue(&self, s: &Saved, find: impl Fn(&str) -> Option<Track>) {
         self.queue.lock().restore(s, find);
-        // The restored song waits paused: load its song map now (from disk
-        // when it was prepared) so its facts and lyrics show before play.
-        // An unprepared one waits for play: no heavy work at launch.
+        // The restored song waits paused. Load its map now if it's prepared, so its facts and
+        // lyrics show; one that isn't waits for play, as launch does no heavy work.
         let Some(cur) = self.current_path() else { return };
         // Its beat analysis too, if one was saved (the BPM readout).
         if let Some(a) = self.file_keys.known(&cur).and_then(|k| self.cache.load(&k)) {

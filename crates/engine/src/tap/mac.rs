@@ -1,14 +1,11 @@
-//! The Mac: a Core Audio process tap (macOS 14.2+).
+//! The Mac: a Core Audio process tap (macOS 14.2+), a read-only copy of the sound some processes
+//! send to the speakers, read through a private aggregate device. macOS asks for permission the
+//! first time; without it the tap delivers silence, and there's no way to ask which of the two it
+//! is.
 //!
-//! A tap is a read-only copy of the sound some processes send to the
-//! speakers. It's read through a private aggregate device, which only this
-//! process can see and which disappears with it. macOS asks the user for
-//! permission the first time; without it the tap delivers silence, and there
-//! is no way to ask which of the two it is.
-//!
-//! The tap sits on the output device itself. That delivers the sound about
-//! 12 ms *before* it's heard (measured with `doctor listen timing`). A tap on
-//! all devices at once, which is simpler, delivers it about 30 ms after.
+//! The tap sits on the output device itself, which delivers sound about 12 ms *before* it's heard
+//! (measured with `doctor listen timing`). The simpler tap on all devices delivers it about 30 ms
+//! after.
 
 use std::ffi::{CStr, c_void};
 use std::path::{Path, PathBuf};
@@ -168,11 +165,9 @@ impl Output {
         }
     }
 
-    /// Nanoseconds from a captured sample's time until it's heard, on the
-    /// same scale as the playback times of PalmSong's own music output. The
-    /// capture is one safety offset ahead of the moment the device takes the
-    /// buffer, and cpal puts the sound one buffer, the safety offset and the
-    /// latency after that moment.
+    /// Nanoseconds from a captured sample's time until it's heard, on the scale of PalmSong's own
+    /// playback times. The capture is one safety offset ahead of the device; cpal puts the sound
+    /// one buffer, the safety offset and the latency after it.
     fn heard_after_ns(&self) -> u64 {
         let out = kAudioObjectPropertyScopeOutput;
         let safety: u32 = get(self.id, kAudioDevicePropertySafetyOffset, out).unwrap_or(0);
@@ -265,9 +260,8 @@ fn dict(pairs: &[(&CStr, &AnyObject)]) -> Retained<NSDictionary<NSString, AnyObj
 }
 
 impl Tap {
-    /// Listen to `target`. With `mute`, those apps are silent on the
-    /// speakers for as long as the tap runs, so the sound can be played
-    /// again later by the caller.
+    /// Listen to `target`. With `mute` those apps are silent on the speakers while the tap runs,
+    /// so the caller can play them later.
     pub fn start(target: &Target, mute: bool, f: OnSound) -> anyhow::Result<Tap> {
         if let Some(path) = film::sound() {
             return film::tap(&path, f);
@@ -404,9 +398,8 @@ impl Drop for Tap {
 
 // -------------------------------------------------------------------- film
 
-/// For recording the README clips: a debug build started with
-/// PALMSONG_FILM_SOUND=<file.f32> hears that file (raw 32-bit float stereo
-/// at the output's rate) instead of the Mac, from one made-up "Music" app.
+/// For recording the README clips: a debug build started with PALMSONG_FILM_SOUND=<file.f32>
+/// hears that file (raw f32 stereo at the output's rate) from a made-up "Music" app.
 mod film {
     use super::*;
     use std::sync::Arc;
@@ -466,9 +459,8 @@ fn exe_of(pid: i32) -> Option<PathBuf> {
     (n > 0).then(|| PathBuf::from(String::from_utf8_lossy(&buf[..n as usize]).into_owned()))
 }
 
-/// The process macOS holds responsible for another one: Safari for the
-/// WebKit process that plays a page's sound. Not a public function, so do
-/// without if it's gone.
+/// The process macOS holds responsible for another: Safari for the WebKit process that plays a
+/// page's sound. Not a public function, so do without if it's gone.
 fn responsible(pid: i32) -> i32 {
     type F = unsafe extern "C" fn(i32) -> i32;
     static SYM: OnceLock<Option<F>> = OnceLock::new();

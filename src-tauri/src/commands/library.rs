@@ -20,9 +20,8 @@ pub struct ScanProgress {
     pub finished: bool,
 }
 
-/// Add files or folders. Scans in the background and emits `library`
-/// (the full list) and `scan-progress` events. With `play`, the first new
-/// track starts playing as soon as it is scanned.
+/// Add files or folders in the background, with `library` and `scan-progress` events. With
+/// `play`, the first new track starts once it's scanned.
 #[tauri::command]
 pub fn library_add(app: AppHandle, st: State<'_, AppState>, paths: Vec<String>, play: bool) {
     remember_folders(&app, &st, &paths);
@@ -61,9 +60,8 @@ pub fn library_add(app: AppHandle, st: State<'_, AppState>, paths: Vec<String>, 
     });
 }
 
-/// Pick up new files in the library's folders, mark files that went away,
-/// and when a missing song turns up elsewhere (moved or renamed), keep it
-/// in its playlists under the new place.
+/// Pick up new files in the library's folders and mark ones that went away. A missing song that
+/// turns up elsewhere stays in its playlists.
 pub fn rescan_folders(app: &AppHandle) {
     let st = app.state::<AppState>();
     let folders: Vec<PathBuf> = st.settings.lock().folders.iter().map(PathBuf::from).filter(|p| p.is_dir()).collect();

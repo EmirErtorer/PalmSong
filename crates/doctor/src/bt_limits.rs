@@ -1,8 +1,5 @@
-//! `doctor bt limits`: how much the Mac can send to the controller, with and
-//! without Game Mode.
-//!
-//! macOS talks to a Bluetooth controller at fixed moments, every 15 ms, with
-//! one packet of up to 83 bytes each time. A vibration message takes two. Game
+//! `doctor bt limits`: how much the Mac can send to the controller, with and without Game Mode.
+//! macOS sends one packet of up to 83 bytes every 15 ms, and a vibration message takes two; Game
 //! Mode makes the moments more frequent.
 
 use std::path::Path;

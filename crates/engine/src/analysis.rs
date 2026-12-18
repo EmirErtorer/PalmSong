@@ -1,10 +1,8 @@
-//! Offline analysis of a whole track, run ahead of playback.
+//! Analysis of a whole song, ahead of playback.
 //!
-//! Streaming front end (constant memory): 48 kHz stereo in, per-hop features
-//! out (band energies, spectral flux, stereo balance). The back end works on
-//! those features: onset picking, kick/snare/hat classification, tempo,
-//! beat tracking (dynamic programming, Ellis 2007), downbeats, energy
-//! sections and drops, and loudness for auto-gain.
+//! The front end streams (constant memory): 48 kHz stereo in, features per hop out. The back end
+//! finds onsets, kinds of drum, tempo, beats (dynamic programming, Ellis 2007), downbeats, energy
+//! sections, drops, and loudness for auto-gain.
 
 use std::path::Path;
 use std::sync::Arc;
@@ -529,9 +527,8 @@ fn finish(hops: &[Hop], frames: u64) -> Analysis {
     }
 }
 
-/// Dense mixes produce many small low-band rises (bass notes, pads). Keep a
-/// class label only where the onset is strong relative to its neighbours of
-/// the same class within ±1 s.
+/// Dense mixes have many small low-band rises (bass notes, pads): a label stays only where the
+/// onset is strong next to others of its class within ±1 s.
 fn demote_weak(onsets: &mut [Onset], kind: u8, key: impl Fn(&Onset) -> f32, frac: f32) {
     let idx: Vec<usize> = (0..onsets.len()).filter(|&i| onsets[i].is(kind)).collect();
     let vals: Vec<(f64, f32)> = idx.iter().map(|&i| (onsets[i].time, key(&onsets[i]))).collect();

@@ -1,7 +1,5 @@
-//! Where audio comes from. Playback only talks to [`AudioSource`], so a live
-//! capture source (Core Audio process tap, with an optional delay for game
-//! lookahead) can be added next to [`LocalFileSource`] without touching the
-//! player.
+//! Where audio comes from. Playback only talks to [`AudioSource`]: a file, clicks, or sound
+//! held back from other apps.
 
 use std::path::{Path, PathBuf};
 

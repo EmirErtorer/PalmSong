@@ -1,6 +1,5 @@
-//! Decodes every file in testdata/corpus and checks it against manifest.json.
-//! Run `tools/make-corpus.sh` first (the test runs it if the corpus is missing
-//! and ffmpeg is installed).
+//! Decodes testdata/corpus and checks it against manifest.json. Made by `tools/make-corpus.sh`,
+//! which the test runs if it's missing and ffmpeg is installed.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;

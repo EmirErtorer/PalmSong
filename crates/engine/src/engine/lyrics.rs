@@ -166,9 +166,8 @@ impl Engine {
         }
     }
 
-    /// A prepared song gets the lyrics work it's missing (written lyrics, a
-    /// translation) in the background. Songs not prepared yet get it when
-    /// they are.
+    /// A prepared song gets the lyrics work it's missing (written lyrics, a translation) in the
+    /// background; others get it when they're prepared.
     pub fn catch_up_lyrics(&self, path: &Path) {
         let p = vec![path.to_path_buf()];
         if !self.prepared(&p).is_empty() {
@@ -188,9 +187,8 @@ impl Engine {
         crate::lyrics::find(path, lyrics_tag(path).as_deref(), None, self.song_cache.load_lyrics(key), 0.0)
     }
 
-    /// The language to translate this song's lyrics to, if they need it:
-    /// translating is on, its models are here, the song has lyrics, no
-    /// edited translation is saved, and none was made from these lines.
+    /// The language to translate this song's lyrics to, if they need it: translating is on, its
+    /// models are here, and there's no edited translation or one made from these lines.
     #[cfg(feature = "translate")]
     pub(super) fn translation_wanted(&self, path: &Path, key: &str) -> Option<String> {
         let to = self.translation_target()?;

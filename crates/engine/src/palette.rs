@@ -1,12 +1,7 @@
-//! The tactile palette: a small set of named sensations for the voice coils,
-//! used to find out which ones a person can reliably tell apart (and later
-//! for the "Learn to feel" steps).
-//!
-//! Each sensation varies one thing at a time: frequency band, texture
-//! (amplitude modulation), rhythm pattern, attack, position, or melody
-//! movement. All are rendered at 48 kHz stereo (left coil, right coil) at a
-//! comparable strength, so differences come from the quality, not loudness.
-//! `doctor palette` plays them, renders them to WAV and runs the tests.
+//! The tactile palette: named sensations for the voice coils, to find out which ones a person can
+//! tell apart. Each varies one thing (frequency, texture, rhythm, attack, position or melody) at
+//! a comparable strength, 48 kHz stereo (left coil, right coil). `doctor palette` plays them,
+//! writes them to WAV and runs the tests.
 
 use crate::feel::RATE;
 

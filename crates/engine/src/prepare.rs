@@ -1,11 +1,9 @@
 //! What to prepare for Song mode, and in which order.
 //!
-//! Two kinds of work share one builder: the song being played (and the next
-//! one), and "prepare all", a long list worked through in the background.
-//! The song being played always comes first: it interrupts a background
-//! build, which goes back to the front of its list. Stopping the background
-//! list never touches a song someone is waiting for, and never touches
-//! finished songs, which are on disk already.
+//! One builder does two kinds of work: the song being played (and the next one), and "prepare
+//! all" in the background. The song being played interrupts a background build, which goes back
+//! to the front of its list. Stopping the list never touches a song someone waits for, or
+//! finished ones.
 
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::fs;
@@ -101,9 +99,8 @@ impl Plan {
         }
     }
 
-    /// Songs are split by another model now: stop the song being built (a
-    /// background one goes back to the front of the list) and forget the
-    /// pace, which was measured with the old model.
+    /// Songs are split by another model: stop the song being built (a background one goes back to
+    /// the front) and forget the pace.
     pub fn model_changed(&mut self) {
         // The list was made of songs the old model hadn't prepared: end it,
         // so the library shows what the new model has and can start again.
@@ -262,10 +259,9 @@ impl Plan {
     }
 }
 
-/// How far a build is as a whole, from its stage, so one number per song
-/// climbs evenly from 0 to 1. `split` is the separation's share of the time
-/// (measured: 0.95 for HT-Demucs, 0.8 for Spleeter); decoding takes 2%, and
-/// the melody 45% of what's left after separation.
+/// How far a build is as a whole, so one number climbs evenly from 0 to 1. `split` is the
+/// separation's share of the time (measured: 0.95 for HT-Demucs, 0.8 for Spleeter), decoding
+/// takes 2%, the melody 45% of the rest.
 pub fn overall(stage: &str, p: f32, split: f32) -> f32 {
     let decode = 0.02;
     let melody = decode + split + 0.45 * (1.0 - decode - split);
@@ -285,9 +281,8 @@ struct Entry {
     key: String,
 }
 
-/// Remembers each file's content hash, so that telling which songs are
-/// prepared doesn't mean reading all of them again. A changed file (by size
-/// or date) is hashed anew.
+/// Remembers each file's content hash, so telling which songs are prepared doesn't read them all
+/// again. A changed size or date means a new hash.
 pub struct FileKeys {
     file: PathBuf,
     map: Mutex<HashMap<PathBuf, Entry>>,

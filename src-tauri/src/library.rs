@@ -80,9 +80,8 @@ fn write_json(file: &Path, what: &impl serde::Serialize) {
     }
 }
 
-/// Scan `paths` (files or folders) and merge into the library, calling
-/// `progress(done, total, added)` along the way. Returns the new tracks.
-/// `asked`: someone added these, so songs removed before come back.
+/// Scan files or folders and merge them into the library, calling `progress(done, total, added)`.
+/// Returns the new tracks. `asked`: someone added these, so songs removed before come back.
 pub fn scan_into(
     lib: &Arc<Mutex<Library>>,
     paths: Vec<PathBuf>,

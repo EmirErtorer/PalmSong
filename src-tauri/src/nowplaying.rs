@@ -1,14 +1,12 @@
-//! The song another app plays: its title, artist and cover, and the buttons.
+//! The song another app plays: title, artist, cover, and the buttons.
 //!
-//! A helper follows the system's media sessions and talks in lines: it gets
-//! `app <id>`, `play`, `pause`, `next`, `prev` or `seek <seconds>`, and
-//! answers with one JSON [`Line`] per change (`{}` if nothing plays).
+//! A helper follows the system's media sessions while PalmSong listens to other apps: it gets
+//! `app <id>`, `play`, `pause`, `next`, `prev` or `seek <seconds>` and answers with one JSON
+//! [`Line`] per change (`{}` if nothing plays).
 //!
-//! macOS knows the song from the media keys and Control Center, but tells
-//! only programs that come with macOS. So there the helper is
-//! `native/nowplaying.m`, run inside Apple's perl. On Windows (the system
-//! media controls) and Linux (MPRIS) it's a thread in the app. It only runs
-//! while PalmSong listens to other apps. Without it, everything else works.
+//! macOS tells only its own programs what plays, so there the helper is `native/nowplaying.m`
+//! inside Apple's perl. On Windows (media controls) and Linux (MPRIS) it's a thread in the app.
+//! Without it everything else works.
 
 use std::io::Write;
 #[cfg(target_os = "macos")]
@@ -63,9 +61,8 @@ struct Line {
     cover: Option<PathBuf>,
 }
 
-/// Follows one app ("" for whichever plays) until the input ends, telling
-/// `emit` when its song changes. `ask` does something to the app's player, or
-/// with nothing to do, reads what it plays.
+/// Follows one app ("" for whichever plays) until the input ends, telling `emit` when its song
+/// changes. `ask` does something to the app's player, or with nothing to do reads it.
 #[cfg(any(windows, target_os = "linux"))]
 fn follow(
     rx: &crossbeam_channel::Receiver<String>,
@@ -378,9 +375,8 @@ fn cover_file(covers: &std::path::Path, title: &str, artist: &str) -> PathBuf {
     covers.join(format!("{:016x}.img", h.finish()))
 }
 
-/// For recording the README clips (debug builds): the made-up "Music" app
-/// that PALMSONG_FILM_SOUND plays from shows PALMSONG_FILM_SONG
-/// ("title|artist|seconds"), started when the app was.
+/// For recording the README clips (debug builds): the made-up "Music" app of PALMSONG_FILM_SOUND
+/// shows PALMSONG_FILM_SONG ("title|artist|seconds").
 fn film_song() -> Option<OtherSong> {
     #[cfg(debug_assertions)]
     {

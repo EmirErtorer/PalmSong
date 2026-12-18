@@ -17,11 +17,9 @@ pub fn lrc_path(song: &Path) -> Option<PathBuf> {
         .find(|p| p.file_stem() == Some(stem) && p.extension().is_some_and(|e| e.eq_ignore_ascii_case("lrc")))
 }
 
-/// The song's lyrics, timed against `melody` (the vocal line of its song
-/// map) when the source has no times. `tag` is the lyrics tag, if any.
-/// `offset` is where the track starts in the file (cue sheet tracks).
-/// `written`: lyrics PalmSong wrote from the singing, used only when the
-/// song has none of its own.
+/// The song's lyrics, timed against `melody` when the source has no times. `tag`: the lyrics tag.
+/// `offset`: where the track starts in the file (cue sheets). `written`: lyrics PalmSong wrote,
+/// used when the song has none of its own.
 pub fn find(
     song: &Path,
     tag: Option<&str>,
@@ -117,9 +115,7 @@ pub fn match_translation(lines: &[Line], edited: &str) -> Vec<String> {
     }
 }
 
-/// Whether the song has lyrics of its own (an .lrc or a lyrics tag).
-/// Whether the song's own lyrics are plain text with no times, so they are
-/// timed from the singing (and better from a transcript of it).
+/// Whether the song's own lyrics are plain text without times, so they're timed from the singing.
 pub fn own_untimed(song: &Path, tag: Option<&str>) -> bool {
     match lrc_path(song).and_then(|p| read_text(&p)) {
         Some(t) => parse_lrc(&t).is_none(),
@@ -127,14 +123,14 @@ pub fn own_untimed(song: &Path, tag: Option<&str>) -> bool {
     }
 }
 
+/// Whether the song has lyrics of its own (an .lrc or a lyrics tag).
 pub fn has_own(song: &Path, tag: Option<&str>) -> bool {
     tag.is_some_and(|t| !t.trim().is_empty()) || lrc_path(song).is_some()
 }
 
-/// Edited lines as an .lrc: line times, plus word times where the words of
-/// a line are the ones that were timed. `offset` is added back (cue tracks).
-/// `voices`: the singers' names, written in front of their lines again, or,
-/// when who sings was set by hand (`singers_set`), in tags of their own.
+/// Edited lines as an .lrc: line times, plus word times where a line's words are the timed ones.
+/// `offset` is added back (cue tracks). `voices`: the singers' names, in front of their lines or,
+/// when set by hand (`singers_set`), in tags of their own.
 pub fn to_lrc(lines: &[Line], voices: &[String], singers_set: bool, offset: f64) -> String {
     let stamp = |t: f64| {
         let t = (t + offset).max(0.0);
@@ -142,9 +138,9 @@ pub fn to_lrc(lines: &[Line], voices: &[String], singers_set: bool, offset: f64)
     };
     let mut s = String::new();
     if singers_set {
-        // "[singers:Donna|Sam]", "[sung:00:12.30=1 00:15.00=2 00:18.20=all]".
-        // Players skip tags they don't know. Each line's time is there so
-        // the marks still find their lines when another app edits the file.
+        // "[singers:Donna|Sam]", "[sung:00:12.30=1 00:15.00=2 00:18.20=all]": players skip tags
+        // they don't know. With the times, marks find their lines again when another app edits
+        // the file.
         let names: Vec<String> = voices
             .iter()
             .take(MOST_SINGERS)
@@ -218,9 +214,8 @@ fn singers_in(text: &str) -> Option<Singers> {
 }
 
 impl Singers {
-    /// Marks the lines and gives the names back. In order when the lines
-    /// are the ones that were marked; by time when another app added or
-    /// took away some: the mark at the line's start, else the last before it.
+    /// Marks the lines and gives the names back: in order when the lines are the marked ones,
+    /// else by time, with the mark at or last before the line's start.
     fn give_to(self, lines: &mut [Line]) -> Vec<String> {
         let same = lines.len() == self.marks.len();
         for (k, l) in lines.iter_mut().enumerate() {

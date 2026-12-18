@@ -1,14 +1,12 @@
-//! Bluetooth: the same controller state wrapped in report 0x31, and the voice
-//! coil signal in report 0x32, as 8-bit samples at 3 kHz.
+//! Bluetooth: the controller state wrapped in report 0x31, and the voice coil signal in report
+//! 0x32, as 8-bit samples at 3 kHz.
 //!
-//! The format of 0x32 isn't documented by Sony. It was found and published by
-//! Egor Vorontsov (SAxense, <https://apps.sdore.me/SAxense>); the packet that
-//! carries two frames and the buffer length come from the DS5Dongle project
-//! (awalol). See docs/PROTOCOL.md.
+//! Sony doesn't document 0x32. Egor Vorontsov found it (SAxense,
+//! <https://apps.sdore.me/SAxense>); the packet with two frames and the buffer length come from
+//! DS5Dongle (awalol). See docs/PROTOCOL.md.
 //!
-//! Radio time is what's scarce. A 0x32 report is 142 bytes whether it holds
-//! one frame (10.7 ms) or two (21.3 ms), so two frames per report halve the
-//! number of packets.
+//! Radio time is scarce: a 0x32 report is 142 bytes with one frame (10.7 ms) or two, so two per
+//! report halve the packets.
 
 use std::ffi::CString;
 

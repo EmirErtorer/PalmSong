@@ -1,6 +1,5 @@
-//! `doctor palette`: play the tactile palette on the controller, render it
-//! to WAV files, and run small discrimination tests whose answers are saved
-//! as JSON in the app's data folder.
+//! `doctor palette`: play the tactile palette, write it to WAV files, and run discrimination
+//! tests whose answers are saved as JSON in the app's data folder.
 
 use std::io::{BufRead, Write};
 use std::path::PathBuf;

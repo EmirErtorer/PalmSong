@@ -44,9 +44,8 @@ pub mod wav;
 
 pub use engine::{Engine, EngineEvent, MeterFrame, PlayerStatus};
 
-/// For trying out a development build next to a PalmSong that's in use: set
-/// PALMSONG_ALONE and it leaves the controller alone. The media keys too,
-/// unless it's `PALMSONG_ALONE=keys`.
+/// For a development build next to a PalmSong that's in use: PALMSONG_ALONE leaves the controller
+/// alone, and the media keys too unless it's `PALMSONG_ALONE=keys`.
 pub fn alone() -> bool {
     cfg!(debug_assertions) && std::env::var_os("PALMSONG_ALONE").is_some()
 }

@@ -1,7 +1,6 @@
-//! One file with everything PalmSong knows that can't be found out again:
-//! the library with its changed details, playlists, settings, chosen covers,
-//! scores, written lyrics and translations, and what the window keeps
-//! (favourites, plays). The songs themselves aren't in it.
+//! One file with everything that can't be found out again: the library with its edits, playlists,
+//! settings, chosen covers, scores, lyrics and translations, favourites and plays. Not the songs
+//! themselves.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};

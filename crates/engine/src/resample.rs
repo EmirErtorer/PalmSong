@@ -1,9 +1,6 @@
-//! Streaming sample-rate conversion on top of rubato's FFT resampler.
-//!
-//! Feed interleaved blocks of any size; get interleaved blocks at the target
-//! rate back. The resampler's group delay is trimmed from the start and the
-//! tail is flushed at the end, so output length is `in_frames * out / in`
-//! (rounded) and the first output frame lines up with the first input frame.
+//! Streaming sample-rate conversion on rubato's FFT resampler: interleaved blocks of any size in,
+//! blocks at the target rate out. The group delay is trimmed and the tail flushed, so the length
+//! is `in_frames * out / in` (rounded) and first frames line up.
 
 use rubato::audioadapter_buffers::direct::InterleavedSlice;
 use rubato::{Fft, FixedSync, Indexing, Resampler};

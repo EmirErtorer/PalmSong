@@ -1,6 +1,5 @@
-//! Lyrics for songs that have none, written by Whisper (whisper.cpp, MIT
-//! code and weights) from the voice stem. Only the stretches where the song
-//! map hears singing are written: in silence Whisper tends to make words up.
+//! Lyrics for songs that have none, written by Whisper (whisper.cpp, MIT code and weights) from
+//! the voice stem. Only stretches with singing: in silence Whisper tends to make words up.
 
 use std::path::Path;
 
@@ -121,9 +120,8 @@ fn made_up(text: &str) -> bool {
     t.is_empty() || WHOLE.contains(&t) || ANYWHERE.iter().any(|s| t.contains(s))
 }
 
-/// The stretches to tell the language from: the longest in the beginning,
-/// the middle and the end of the singing. A song can start with humming or
-/// a few spoken words, so the first one alone often says the wrong thing.
+/// The stretches to tell the language from: the longest in the beginning, middle and end of the
+/// singing, as a song can start with humming or spoken words.
 fn telling(spans: &[(f64, f64)]) -> Vec<(f64, f64)> {
     let long = |s: &(f64, f64)| s.1 - s.0;
     spans

@@ -1,11 +1,8 @@
-//! Listening to sound that isn't known in advance: drum hits and loudness
-//! from the past only, a few milliseconds after they happen. It uses the
-//! same features and rules as the song analysis (`analysis`), with running
-//! statistics in place of whole-song ones.
+//! Listening to sound that isn't known in advance: the features and rules of `analysis`, with
+//! running statistics instead of whole-song ones.
 //!
-//! The thresholds are stricter than there. They were chosen on ten songs whose
-//! real drum hits are known from their separated drum track (`doctor listen
-//! hits`): looking back only, everything looks a bit more like a hit.
+//! The thresholds are stricter, as looking back only everything looks more like a hit. They were
+//! chosen on ten songs whose drum hits are known from their drum stem (`doctor listen hits`).
 
 use crate::analysis::{Analyzer, FFT_LAG_S, FPS, HAT, Hop, KICK, LOW_LAG_S, Onset, SNARE, classify, pan_of};
 

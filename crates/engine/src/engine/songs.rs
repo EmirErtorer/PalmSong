@@ -63,9 +63,8 @@ impl Engine {
             .expect("spawn analysis worker");
     }
 
-    /// Fetches the song maps the player wants. Prepared ones come straight
-    /// from disk, even while another song is being built; the rest go to the
-    /// builder.
+    /// Fetches the song maps the player wants: prepared ones straight from disk, even while
+    /// another song is being built, the rest from the builder.
     pub(super) fn spawn_song_loader(this: &Arc<Engine>) {
         let weak = Arc::downgrade(this);
         let request = this.song_request.clone();
@@ -115,9 +114,8 @@ impl Engine {
             .expect("spawn song loader");
     }
 
-    /// Builds song maps (stem separation + melody) one at a time: the song
-    /// being played and the next one in Song mode, then the background list.
-    /// Slow (about a third of the song's length on an M3).
+    /// Builds song maps one at a time: in Song mode the song being played and the next one, then
+    /// the background list. Takes about a third of a song's length on an M3.
     pub(super) fn spawn_song_builder(this: &Arc<Engine>) {
         let weak = Arc::downgrade(this);
         let jobs = this.song_jobs.clone();
@@ -227,9 +225,8 @@ impl Engine {
         }
     }
 
-    /// Build a song's map and store it. None: it was stored already. When
-    /// lyrics are to be written for it, that happens after the split, with
-    /// the separation model unloaded.
+    /// Build a song's map and store it; None if it was stored already. Its lyrics are written
+    /// after the split, with the separation model unloaded.
     fn build_song(&self, job: &Job) -> anyhow::Result<Option<SongMap>> {
         let path = &job.path;
         let key = self.song_key(path)?;
@@ -318,9 +315,8 @@ impl Engine {
         anyhow::bail!("this build has no stem separation")
     }
 
-    /// Whether a prepared song has no voice print to tell its singers apart
-    /// by: it was prepared before they were kept, and has words that don't
-    /// name who sings them.
+    /// Whether a prepared song with words that don't name their singers lacks the voice print to
+    /// tell them apart by.
     #[cfg(feature = "stems")]
     pub fn print_wanted(&self, path: &Path, key: &str) -> bool {
         if self.song_cache.has_print(key) || !self.song_cache.has(key) || !self.separation().installed(&self.models_dir)
@@ -511,9 +507,8 @@ impl Engine {
         Ok(())
     }
 
-    /// Hand the current track's song map to the player, or queue it (and
-    /// the next track's) when Song mode is on. Call again to retry after a
-    /// failure (for example once the model has been downloaded).
+    /// Hand the current track's song map to the player, or in Song mode queue it and the next
+    /// track's. Call again to retry after a failure (once the model is here, say).
     pub fn prepare_song(&self) {
         let (cur, next) = {
             let q = self.queue.lock();
@@ -626,9 +621,8 @@ impl Engine {
         let _ = self.events.send(EngineEvent::Prepare { status: plan.status() });
     }
 
-    /// Which of these songs are prepared, as far as known without reading
-    /// whole files: a song is known once it was prepared, played or looked
-    /// at for "prepare all".
+    /// Which of these songs are prepared, as far as known without reading whole files: from being
+    /// prepared, played or looked at before.
     pub fn prepared(&self, paths: &[PathBuf]) -> Vec<PathBuf> {
         paths
             .iter()

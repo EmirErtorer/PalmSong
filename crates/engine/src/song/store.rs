@@ -5,11 +5,10 @@ use std::{fs, io};
 
 use super::{SongMap, timbre};
 
-/// The form of a prepared song. Preparing a whole library takes hours, so an
-/// update never asks for it again: songs from `FIRST_KEPT` on are used as they
-/// are until something prepares them anew. To change `SongMap`, or what it
-/// points to, raise this, keep a copy of the old types for `read_map`, and
-/// leave the files in `testdata` alone (`prepared_songs_outlive_updates`).
+/// The form of a prepared song. An update never asks to prepare again: songs from `FIRST_KEPT` on
+/// are used as they are. To change `SongMap` or what it points to, raise this, keep a copy of the
+/// old types for `read_map`, and leave the files in `testdata` alone
+/// (`prepared_songs_outlive_updates`).
 pub const SONG_VERSION: u32 = 13;
 
 /// The oldest form that can still be read.
@@ -130,9 +129,9 @@ mod tests {
     use super::*;
     use crate::analysis::Onset;
 
-    /// A prepared song and a voice print as version 0.1.0 wrote them must
-    /// always be readable, or everyone's prepared songs are lost with an
-    /// update. When this fails, don't write new files: see `SONG_VERSION`.
+    /// A prepared song and a voice print as version 0.1.0 wrote them must stay readable, or
+    /// everyone's prepared songs are lost with an update. When this fails, don't write new files:
+    /// see `SONG_VERSION`.
     #[test]
     fn prepared_songs_outlive_updates() {
         let note = Note { start: 0.5, end: 1.25, midi: 64.5, level: 0.75, attack: true };

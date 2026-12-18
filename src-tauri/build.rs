@@ -33,9 +33,8 @@ fn media_keys() {
     println!("cargo:rustc-link-lib=framework=AppKit");
 }
 
-/// The library that reads what other apps play (see `src/nowplaying.rs`).
-/// Apple's perl loads it, so it needs the kinds of code perl has: arm64e and
-/// x86_64, whatever the app is built for.
+/// The library that reads what other apps play (see `src/nowplaying.rs`), for arm64e and x86_64
+/// whatever the app is built for: Apple's perl loads it.
 fn now_playing_library() {
     use std::process::Command;
     const SOURCE: &str = "native/nowplaying.m";

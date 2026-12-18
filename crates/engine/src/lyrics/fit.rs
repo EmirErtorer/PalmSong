@@ -4,10 +4,9 @@ use super::files::is_section_label;
 use super::{Line, Lyrics, Source, Timing, Word, line_syllables, syllables};
 use crate::song::melody::Note;
 
-/// Put written lines on the singing. Whisper hears the right words but its
-/// times are smeared: a line often starts seconds before the voice. Each
-/// line moves to the sung notes between its neighbours, and its words onto
-/// those notes' syllables, the way plain lyrics are lined up.
+/// Put written lines on the singing. Whisper hears the right words but often starts a line
+/// seconds before the voice, so each line moves to the sung notes between its neighbours, its
+/// words onto their syllables.
 pub fn fit_to_voice(l: &mut Lyrics, notes: &[Note]) {
     const REACH: f64 = 0.5;
     let spans: Vec<(f64, f64)> = l.lines.iter().map(|x| (x.start, x.end)).collect();
@@ -31,11 +30,9 @@ pub fn fit_to_voice(l: &mut Lyrics, notes: &[Note]) {
     }
 }
 
-/// Put the lines whose starts were tapped by hand in place: each goes to the
-/// sung note it was meant for and its words onto the notes that follow.
-/// Lines that weren't tapped keep their times where those fit between the
-/// tapped ones, and are spread out between their neighbours where not
-/// (`timed` false: they never had any). `end` is where the song ends.
+/// Put lines tapped by hand in place: each goes to the sung note it was meant for, its words onto
+/// the notes after. Others keep their times where those fit in between, or are spread out where
+/// not (`timed` false: they never had any). `end`: where the song ends.
 pub fn place_tapped(lines: &mut [Line], tapped: &[usize], timed: bool, end: f64, notes: &[Note]) {
     /// Lines never start closer together than this.
     const GAP: f64 = 0.1;
@@ -136,12 +133,9 @@ fn alike(a: &str, b: &str) -> f32 {
     1.0 - row[b.len()] as f32 / a.len().max(b.len()) as f32
 }
 
-/// Plain lyrics timed by what was heard: the song's own words are matched
-/// in order to a transcript of the singing (which may mishear some) and
-/// take its word times. Counting notes can't tell where lines start when
-/// the singer never pauses, and one wrong guess shifts every line after
-/// it; words can't drift like that. None when too few words match (a
-/// transcript in another language, or of something else).
+/// Plain lyrics timed by what was heard: the words are matched in order to a transcript of the
+/// singing, mishearings and all, and take its times. Counting notes drifts when the singer never
+/// pauses; words can't. None when too few match.
 pub fn by_transcript(text: &str, source: Source, heard: &Lyrics) -> Option<Lyrics> {
     let plain: Vec<String> = text
         .lines()
@@ -166,9 +160,8 @@ pub fn by_transcript(text: &str, source: Source, heard: &Lyrics) -> Option<Lyric
     if n == 0 || m == 0 {
         return None;
     }
-    // Global alignment: a match scores by likeness, a skip on either side
-    // costs a little (lyrics repeat a chorus the text writes once, the
-    // transcript drops or adds words).
+    // Global alignment: a match scores by likeness, a skip on either side costs a little (a
+    // chorus written once, words the transcript drops or adds).
     const GAP: f32 = -0.4;
     let score = |i: usize, j: usize| {
         let a = alike(&ours[i].2, &theirs[j].0);
@@ -316,9 +309,9 @@ fn split_phrases(mut ph: Vec<Phrase>, notes: &[Note], want: usize) -> Vec<Phrase
     ph
 }
 
-/// Which notes each line is sung on, as [start, end) indices into `notes`,
-/// or None if there's too little singing to tell. Lines take whole phrases;
-/// phrases the text doesn't have (a repeated chorus, humming) are skipped.
+/// Which notes each line is sung on, as [start, end) into `notes`, or None with too little
+/// singing to tell. Lines take whole phrases; phrases the text doesn't have (a repeated chorus,
+/// humming) are skipped.
 pub(super) fn align(lines: &[String], notes: &[Note]) -> Option<Vec<(usize, usize)>> {
     let loud: Vec<usize> = (0..notes.len()).filter(|&i| notes[i].level >= QUIET).collect();
     let kept: Vec<Note> = loud.iter().map(|&i| notes[i]).collect();

@@ -1,7 +1,6 @@
-//! Playlists: your own lists of songs and smart lists that fill themselves,
-//! saved next to the library. Songs are kept by id and path, so a list still
-//! shows a song whose file has gone (greyed out) and finds it again if it
-//! comes back. Smart lists keep only their rule; the window applies it.
+//! Playlists: your own lists and smart ones that fill themselves, saved next to the library.
+//! Songs are kept by id and path, so a song whose file has gone still shows and is found again
+//! when it comes back. Smart lists keep only their rule; the window applies it.
 
 use std::path::{Path, PathBuf};
 

@@ -1,17 +1,13 @@
-//! Who sings which line, for duets: each line gets a voice, so the app can
-//! colour the singers apart.
+//! Who sings which line, for duets, so the app can colour the singers apart.
 //!
-//! Lyrics that name their singers ("F: ...", "Pierce: ...") say it outright.
-//! Otherwise the lines are told apart by ear: the pitch they're sung at and
-//! the colour of the voice (its voice print, see `song::timbre`), grouped
-//! into two. Listening alone can't tell one singer's chorus (higher, with
-//! harmonies) from a second singer, so the song's credits say how sure it
-//! must be. With two people credited ("Tom Odell, AURORA", "feat. Siedah
-//! Garrett") the two groups must stand clearly apart, each with a fair share
-//! of lines. Many songs have a second singer nobody credits: without credits
-//! the groups must be as different as a man and a woman (`Sure::ALONE`).
-//! Singers set by hand (`Lyrics::singers_set`) come before all of this.
-//! When in doubt no line gets a voice, which is better than a wrong one.
+//! Lyrics can name their singers ("F: ...", "Pierce: ..."). Otherwise lines are told apart by
+//! ear, by pitch and the colour of the voice (`song::timbre`), grouped into two. Listening can't
+//! tell one singer's chorus from a second singer, so the credits say how sure it must be. With
+//! two people credited ("feat. Siedah Garrett") the groups must stand clearly apart, each with a
+//! fair share of lines; without, they must differ like a man and a woman (`Sure::ALONE`).
+//!
+//! Singers set by hand (`Lyrics::singers_set`) come before all of this. When in doubt no line
+//! gets a voice: better none than a wrong one.
 
 use crate::lyrics::{Line, Lyrics};
 use crate::song::melody::{FRAME_RATE, Melody};
@@ -154,9 +150,8 @@ fn two_means(pts: &[Vec<f32>]) -> (Vec<u8>, f32) {
     (g, sil)
 }
 
-/// The people a song credits: its artists ("A, B", "A; B"; "Tyler, The
-/// Creator" and "Captain & Tennille" are one) and anyone featured in the
-/// title or artist ("feat.", "ft.", "featuring", "with").
+/// The people a song credits: its artists ("A, B", "A; B"; "Tyler, The Creator" and "Captain &
+/// Tennille" are one) and anyone featured in title or artist.
 pub fn credited(title: Option<&str>, artist: Option<&str>) -> usize {
     let mut names: Vec<String> = Vec::new();
     let mut add = |n: &str| {
@@ -227,9 +222,8 @@ pub fn by_ear(spans: &[(f64, f64)], melody: &Melody, print: Option<&VoicePrint>,
         v.why = "too few sung lines";
         return v;
     }
-    // Fixed scales, so that a small difference stays small: five semitones
-    // is one step, and so is a clear change in the colour of the voice
-    // (the whole print, twelve numbers, weighing like one).
+    // Fixed scales, so a small difference stays small: five semitones are one step, and so is a
+    // clear change in the whole voice print.
     let raw: Vec<&Vec<f32>> = known.iter().map(|&i| feats[i].as_ref().unwrap()).collect();
     let pts: Vec<Vec<f32>> = raw
         .iter()
@@ -298,9 +292,8 @@ pub fn by_ear(spans: &[(f64, f64)], melody: &Melody, print: Option<&VoicePrint>,
     v
 }
 
-/// Names written in front of lines ("F: ...", "Pierce: ..."): taken off
-/// the text and kept as the line's voice. At most four singers, each named
-/// twice or more, on at least a fifth of the lines.
+/// Names in front of lines ("F: ...", "Pierce: ..."), taken off the text and kept as the line's
+/// voice. At most four singers, each named twice or more, on at least a fifth of the lines.
 fn by_name(lines: &mut [Line]) -> Option<Vec<String>> {
     let name_of = |text: &str| -> Option<(String, usize)> {
         let (head, rest) = text.split_once(':')?;
@@ -339,9 +332,9 @@ fn by_name(lines: &mut [Line]) -> Option<Vec<String>> {
     Some(names.into_iter().map(|(n, _)| n).collect())
 }
 
-/// Gives the lines of `l` their voices: by name when the lyrics say, by ear
-/// otherwise (`melody` and `print` on the lyrics' timeline).
-/// `singers`: how many people the song credits (see `credited`).
+/// Gives the lines of `l` their voices: by name when the lyrics say, else by ear (`melody` and
+/// `print` on the lyrics' timeline). `singers`: how many people the song credits (see
+/// `credited`).
 pub fn label(l: &mut Lyrics, melody: Option<&Melody>, print: Option<&VoicePrint>, singers: usize) {
     // Set by hand: never guessed over.
     if l.singers_set {
@@ -352,9 +345,8 @@ pub fn label(l: &mut Lyrics, melody: Option<&Melody>, print: Option<&VoicePrint>
         return;
     }
     let Some(m) = melody else { return };
-    // Short windows of singing are told apart, not the lines themselves (a
-    // line can be two words): each line takes the voice most of its time
-    // falls in.
+    // Short windows of singing are told apart, not lines (which can be two words): each line
+    // takes the voice most of its time falls in.
     let spans = windows(m);
     let v = by_ear(&spans, m, print, singers);
     if !v.kept {
@@ -389,9 +381,8 @@ pub fn windows(m: &Melody) -> Vec<(f64, f64)> {
         .collect()
 }
 
-/// Each window's group, as the majority of it and its neighbours on either
-/// side that are close in time: one singer sings for a while, so a lone
-/// window of the other inside a run is noise.
+/// Each window's group, as the majority of it and its neighbours close in time: a lone window
+/// inside another singer's run is noise.
 fn smooth(spans: &[(f64, f64)], groups: &[Option<u8>]) -> Vec<Option<u8>> {
     (0..spans.len())
         .map(|i| {

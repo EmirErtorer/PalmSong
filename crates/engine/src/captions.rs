@@ -1,12 +1,8 @@
-//! Sound captions: what happens in a song that the words don't say, the way
-//! subtitles write [music fades] or [drums]. Found from the analysis (the
-//! whole mix: loudness, bass, bars) and, for prepared songs, the song map
-//! (how much each part plays, the voice and the lead line).
+//! Sound captions: what happens in a song that the words don't say, as subtitles write [music
+//! fades]. Found from the analysis and, for prepared songs, the song map.
 //!
-//! Only what the data shows reliably is written: a song can't say it's a
-//! guitar, so a lead line over no singing is a [solo], not a [guitar solo].
-//! Captions are kept sparse, at most one at a time and a few seconds apart,
-//! so they read as events and not as a running commentary.
+//! Only what the data shows reliably is written (a [solo], never a [guitar solo]), one at a time
+//! and a few seconds apart, so captions read as events.
 
 use serde::Serialize;
 
@@ -200,10 +196,8 @@ fn note_rate(m: &crate::song::melody::Melody, offset: f64, n: usize) -> Vec<f32>
     moving_mean(&hits, 20).into_iter().map(|x| x * RATE).collect()
 }
 
-/// [beat drops] (and the [building up] before one): a loud bar after a
-/// quieter run, where the drums and bass come back in with it. The mix
-/// alone (unprepared songs) needs the bass to jump too, since a louder
-/// chorus isn't a drop.
+/// [beat drops], and the [building up] before one: a loud bar after a quieter run, with drums and
+/// bass back in. From the mix alone the bass must jump too, since a louder chorus isn't a drop.
 fn drops(a: &Analysis, e: &[f32], drums: Option<&[f32]>, bass: &[f32], offset: f64, out: &mut Vec<Caption>) {
     // (how big the jump is, the drop, the climb before it)
     let mut found: Vec<(f32, Caption, Option<Caption>)> = Vec::new();
@@ -252,9 +246,8 @@ fn drops(a: &Analysis, e: &[f32], drums: Option<&[f32]>, bass: &[f32], offset: f
     }
 }
 
-/// From the song map: the drums stopping and coming back, singing pausing
-/// for the band (with a [solo] when a lead line runs through it), and the
-/// voice on its own.
+/// From the song map: the drums stopping and coming back, singing pausing for the band (a [solo]
+/// over a lead line), and the voice on its own.
 fn parts(map: &SongMap, offset: f64, n: usize, out: &mut Vec<Caption>) {
     let drums = part(map, STEM_DRUMS, offset);
     let bass = part(map, STEM_BASS, offset);
@@ -308,10 +301,8 @@ fn parts(map: &SongMap, offset: f64, n: usize, out: &mut Vec<Caption>) {
     }
 }
 
-/// Keeps the captions apart: sorted, one at a time, `GAP` seconds between
-/// starts, the stronger one winning a clash. Long ones show only their
-/// start, for `SHOW` seconds or less, so a long [instrumental] isn't a
-/// banner over a whole minute.
+/// Keeps the captions apart: one at a time, `GAP` seconds between starts, the stronger one
+/// winning. Long ones show for `SHOW` seconds at most.
 fn tidy(mut all: Vec<Caption>, duration: f32) -> Vec<Caption> {
     all.retain(|c| c.start.is_finite() && c.end.is_finite() && c.start >= 0.0 && c.start < duration);
     all.sort_by(|a, b| a.start.total_cmp(&b.start).then(b.cue.rank().cmp(&a.cue.rank())));

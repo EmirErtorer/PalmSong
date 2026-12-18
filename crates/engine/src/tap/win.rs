@@ -1,9 +1,6 @@
-//! Windows: process loopback capture (Windows 10 build 20348 and Windows 11).
-//!
-//! Windows can record what one process tree plays, or everything except one
-//! process tree. "Everything" leaves PalmSong itself out; one app is its
-//! main process and every helper it started, which is how browsers play.
-//! Nothing is muted: "hold" isn't offered here yet.
+//! Windows: process loopback capture (Windows 10 build 20348, Windows 11), of one process tree or
+//! of everything but one. "Everything" leaves PalmSong out; one app is its main process and every
+//! helper it started, as browsers play. Nothing is muted: "hold" isn't offered here yet.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

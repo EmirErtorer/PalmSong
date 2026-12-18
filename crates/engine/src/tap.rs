@@ -1,8 +1,5 @@
-//! Hearing what other apps play, for "Any sound".
-//!
-//! Each system has its own way; they all give the same things: the apps
-//! that use sound, a [`Tap`] that hears everything or some of them, and the
-//! output it listens to.
+//! Hearing what other apps play, for "Any sound". Every system gives the same: the apps that use
+//! sound, a [`Tap`] that hears all or some of them, and the output it listens to.
 
 use std::path::PathBuf;
 

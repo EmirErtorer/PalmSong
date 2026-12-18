@@ -1,17 +1,14 @@
-//! Melody tracking on the vocal stem: probabilistic YIN (pYIN, Mauch and
-//! Dixon 2014), then note segmentation.
+//! Melody tracking on the vocal stem: probabilistic YIN (pYIN, Mauch and Dixon 2014), then note
+//! segmentation.
 //!
-//! Stage 1 runs YIN on each 10 ms frame and turns the dips of the cumulative
-//! mean normalised difference into pitch candidates with probabilities,
-//! weighting many thresholds by a Beta(2, 18) prior. Stage 2 is a hidden
-//! Markov model over 20-cent pitch bins, each voiced or unvoiced, decoded with
-//! Viterbi: it keeps the line smooth, rejects octave jumps and decides where
-//! the voice is singing. The vocal stem's own loudness feeds the voicing so
-//! quiet bleed from other instruments isn't read as singing.
+//! Stage 1 runs YIN on each 10 ms frame and turns its dips into pitch candidates, weighting many
+//! thresholds by a Beta(2, 18) prior. Stage 2 is a hidden Markov model over 20-cent pitch bins,
+//! voiced or unvoiced, decoded with Viterbi: it keeps the line smooth, rejects octave jumps and
+//! decides where the voice sings. The stem's loudness feeds in, so quiet bleed isn't read as
+//! singing.
 //!
-//! The constants follow librosa's `pyin` defaults except for the 20-cent
-//! resolution (librosa uses 10), which halves the decoding work without
-//! losing anything the hands could feel.
+//! The constants follow librosa's `pyin`, except that 20 cents (librosa: 10) halve the decoding
+//! work for nothing the hands could feel.
 
 use crate::stats::percentile;
 use std::sync::Arc;
@@ -63,9 +60,8 @@ pub struct Melody {
     /// Per frame: 0..1 vocal loudness relative to the loud parts.
     pub level: Vec<f32>,
     pub notes: Vec<Note>,
-    /// Singing range: 10th and 90th percentile of note pitch, by duration.
-    /// Backing vocals and ad-libs an octave up (a few seconds in a song)
-    /// stay outside it, so the lead voice keeps the full tactile spread.
+    /// Singing range: 10th and 90th percentile of note pitch, by duration. Short ad-libs an
+    /// octave up stay outside it, so the lead keeps the full spread.
     pub low: f32,
     pub high: f32,
 }
@@ -386,9 +382,8 @@ pub fn track(x: &[f32], rate: u32, mut progress: impl FnMut(f32)) -> Melody {
         for o in obs[n_bins..].iter_mut() {
             *o = un;
         }
-        // Viterbi step. Voiced bin b can come from voiced bins near b (stay
-        // voiced) or from the unvoiced copy of those bins (switch on); same
-        // for unvoiced, with the voicing roles swapped.
+        // Viterbi step: voiced bin b comes from voiced bins near it, or from their unvoiced
+        // copies (switch on). The same for unvoiced, the other way round.
         let bk = &mut back[f * n_states..(f + 1) * n_states];
         for b in 0..n_bins {
             let lo = b.saturating_sub(max_step);
@@ -497,10 +492,9 @@ fn clean_contour(midi: &mut [f32]) {
     }
 }
 
-/// Split the contour into notes. A note ends where the voice stops, where
-/// the pitch settles on a new value (more than 0.7 semitone from the note's
-/// running median for 40 ms or more), or at a re-attack (the vocal level
-/// dips and rises again by 6 dB within 80 ms, a new syllable).
+/// Split the contour into notes. One ends where the voice stops, where the pitch settles on a new
+/// value (over 0.7 semitone from the note's running median for 40 ms), or at a new syllable (the
+/// level dips and rises by 6 dB within 80 ms).
 fn segment(midi: &[f32], level: &[f32]) -> Vec<Note> {
     let dt = 1.0 / FRAME_RATE as f64;
     let n = midi.len();
@@ -611,10 +605,9 @@ fn segment(midi: &[f32], level: &[f32]) -> Vec<Note> {
     notes
 }
 
-/// Remove notes that aren't the singer: bass or other instruments leaking
-/// into the vocal stem show up as short dives far below (or jumps far
-/// above) the line that come straight back, and as notes far under the
-/// voice's range. Their frames are cleared from the contour too.
+/// Remove notes that aren't the singer, also from the contour: leaked instruments show as short
+/// jumps far below or above the line that come straight back, or as notes far under the voice's
+/// range.
 fn prune_outliers(notes: &mut Vec<Note>, midi: &mut [f32]) {
     if notes.len() < 3 {
         return;
@@ -663,12 +656,10 @@ fn median(v: &[f32]) -> f32 {
     s[s.len() / 2]
 }
 
-/// Make an instrument line sustained. Pitch tracking on brass or string
-/// chords hops between the chord's notes, which breaks the line into short
-/// fragments with gaps; felt as is, that's stutters and pauses that aren't
-/// in the music. Gaps under 250 ms are bridged (the earlier note holds),
-/// fragments under 150 ms join the neighbour closest in pitch, and only a
-/// note after a real rest (250 ms or more) counts as an attack.
+/// Make an instrument line sustained. Tracking brass or string chords hops between their notes,
+/// felt as stutters that aren't in the music. Gaps under 250 ms are bridged, fragments under 150
+/// ms join the neighbour closest in pitch, and only a note after a longer rest counts as an
+/// attack.
 pub fn sustain(mel: &mut Melody) {
     const GAP: f64 = 0.25;
     const SHORT: f64 = 0.15;

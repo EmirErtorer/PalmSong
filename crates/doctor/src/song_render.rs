@@ -1,7 +1,6 @@
-//! Offline exports of a song map, to check Song mode without a controller:
-//! the haptic signal for each hand as WAV (left hand = left channel), the
-//! same stretch in Subwoofer mode for comparison, the notes as CSV, and an
-//! SVG chart of the melody, the felt frequency, drum hits and stem activity.
+//! Exports of a song map, to check Song mode without a controller: each hand's signal as WAV
+//! (left hand = left channel), the same stretch in Subwoofer mode, the notes as CSV, and an SVG
+//! chart.
 
 use std::fmt::Write as _;
 use std::path::Path;

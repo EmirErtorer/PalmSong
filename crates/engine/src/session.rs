@@ -1,11 +1,9 @@
 //! Running a game against live controller input.
 //!
-//! Presses are timestamped when the HID report arrives and mapped onto the
-//! track timeline through the music clock, then judged here in Rust; the UI
-//! only draws. You feel the song itself the whole time, as in Song mode: its
-//! kicks, snares and tune are the notes on the screen. A hit adds a click in
-//! the hand that made it, and the song fills out as the streak grows. A miss
-//! takes nothing away, because the song is what you keep time with.
+//! Presses are stamped when the HID report arrives, moved onto the track's time through the music
+//! clock and judged here; the UI only draws. You feel the song itself, as in Song mode. A hit
+//! adds a click in the hand that made it, and the song fills out as the streak grows. A miss
+//! takes nothing away: the song is what you keep time with.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -60,10 +58,9 @@ pub enum PadButton {
 pub const DEFAULT_BUTTONS: [PadButton; LANES] = [PadButton::L2, PadButton::Right, PadButton::Square, PadButton::R2];
 
 impl PadButton {
-    /// Whether it's down. The triggers count from a light pull on, long
-    /// before they reach their end, and need to go back further than that,
-    /// so that a resting finger doesn't press twice. A D-pad direction also
-    /// counts with the thumb a little to either side.
+    /// Whether it's down. Triggers count from a light pull and need to go back further than that,
+    /// so a resting finger doesn't press twice. D-pad directions also count with the thumb a
+    /// little to either side.
     fn down(self, s: &InputState, was: bool) -> bool {
         let pulled = |v: u8| v >= if was { 14 } else { 30 };
         let b = &s.buttons;
@@ -520,9 +517,8 @@ fn run_game(
     Ok(())
 }
 
-/// Plays the game without a controller, to try it out in development builds:
-/// `PALMSONG_BOT=late,spread` presses that many ms late, up to `spread` ms
-/// off, and leaves out some notes. It presses like the keyboard does.
+/// Plays the game by itself in development builds: `PALMSONG_BOT=late,spread` presses that many
+/// ms late, up to `spread` ms off, like the keyboard, and leaves out some notes.
 #[cfg(debug_assertions)]
 mod bot {
     use super::*;

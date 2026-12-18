@@ -1,8 +1,6 @@
-//! The controller as a remote control, while PalmSong is in front.
-//!
-//! Cross plays and pauses, L1 and R1 change the song, the D-pad changes the
-//! intensity (up, down) and the mode (left, right). In other apps and in the
-//! game the buttons do nothing here.
+//! The controller as a remote while PalmSong is in front and no game is on: cross plays and
+//! pauses, L1 and R1 change the song, the D-pad the intensity (up, down) and the mode (left,
+//! right).
 
 use std::time::{Duration, Instant};
 

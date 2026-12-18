@@ -1,9 +1,9 @@
-//! The controller thread: hot-plug, the 4-channel haptic audio stream, the
-//! HID haptics enable (re-sent every second), the rumble fallback, lights
-//! and triggers, and input reports with arrival timestamps.
+//! The controller thread: hot-plug, the 4-channel haptic audio stream, the HID haptics enable
+//! (re-sent every second), the rumble fallback, lights and triggers, and input reports with
+//! arrival times.
 //!
-//! A cable always wins over Bluetooth. Over Bluetooth there's no audio device:
-//! `bt_out` sends everything, and this thread only tells it what.
+//! A cable always wins over Bluetooth, where `bt_out` sends everything and this thread only tells
+//! it what.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -92,9 +92,8 @@ pub enum DeviceCmd {
     TriggerOverride(Option<(TriggerEffect, TriggerEffect)>),
     SubscribeInput(Option<Sender<InputEvent>>),
     Blink,
-    /// Answer with the controllers HID can see. Asked here because the HID
-    /// library isn't safe to use from two places at once: a second HidApi
-    /// next to this thread's deadlocked the app's main thread.
+    /// Answer with the controllers HID can see. Asked here because a second HidApi next to this
+    /// thread's deadlocked the app's main thread.
     ListHid(Sender<Vec<ControllerInfo>>),
     /// The app is closing: stop the motors, then answer.
     Quiet(Sender<()>),

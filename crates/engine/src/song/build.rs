@@ -17,9 +17,8 @@ fn rms_frames(x: &[f32], hop: usize) -> Vec<f32> {
     x.chunks(hop).map(|c| (c.iter().map(|v| v * v).sum::<f32>() / c.len() as f32).sqrt()).collect()
 }
 
-/// Turn per-frame RMS into 0..255 activity. The reference is the stem's own
-/// loud level, but never below a tenth of the mix's, so a nearly silent stem
-/// (no vocals in an instrumental) doesn't get its bleed blown up.
+/// Turn per-frame RMS into 0..255 activity against the stem's own loud level, but at least a
+/// tenth of the mix's, so the bleed in a nearly silent stem isn't blown up.
 pub(super) fn activity(rms: &[f32], mix_loud: f32) -> (Vec<u8>, f32) {
     let loud = percentile(rms, 0.95);
     let reference = loud.max(mix_loud * 0.1).max(1e-6);
@@ -27,12 +26,9 @@ pub(super) fn activity(rms: &[f32], mix_loud: f32) -> (Vec<u8>, f32) {
     (v, loud)
 }
 
-/// Keep only drum hits where the drum stem is really playing. The detector
-/// works relative to the stem's own level, so on a song without drums it
-/// would happily find "hits" in faint bleed. A hit survives when the stem
-/// reaches a quarter of its reference within 1.5 s (a quiet hi-hat counts as
-/// part of the beat around it), and none survive if the whole stem is under
-/// 5% of the mix's loudness.
+/// Keep only drum hits where the drum stem really plays; on a song without drums the detector
+/// finds "hits" in faint bleed. The stem must reach a quarter of its reference within 1.5 s of
+/// the hit, and be over 5% of the mix's loudness as a whole.
 fn gate_drums(drums: Vec<Onset>, activity: &[u8], stem_loud: f32, mix_loud: f32) -> Vec<Onset> {
     if stem_loud < 0.05 * mix_loud {
         return Vec::new();
@@ -48,12 +44,9 @@ fn gate_drums(drums: Vec<Onset>, activity: &[u8], stem_loud: f32, mix_loud: f32)
         .collect()
 }
 
-/// Drum sound leaking into the bass stem comes in short bursts at the drum
-/// hits; felt, they're extra pulses next to the drum taps. The drums layer
-/// owns those moments, so a burst in the 2 kHz bass stem (above a quarter
-/// of its loud level for less than 150 ms) that starts within 50 ms of a
-/// drum hit is faded out (10 ms ramps). Longer notes, and short notes away
-/// from the drums (a real staccato bass line), stay.
+/// Drum sound leaking into the bass stem would be felt as extra pulses next to the drum taps. So
+/// a burst (above a quarter of the stem's loud level for under 150 ms) starting within 50 ms of a
+/// drum hit is faded out. Longer notes, and short ones away from the drums, stay.
 fn remove_bass_bursts(bass: &mut [f32], drums: &[Onset]) {
     let win = (BASS_RATE as f32 * 0.01) as usize; // 10 ms frames
     let env = rms_frames(bass, win);
@@ -90,11 +83,9 @@ fn remove_bass_bursts(bass: &mut [f32], drums: &[Onset]) {
     }
 }
 
-/// Thin the drum hits to what a hand can follow. Drum parts often roll at
-/// 16 hits a second (Woodkid's *Iron*); felt one by one that's a blur with
-/// no pulse. Keep only accents (the strongest hit within 90 ms either
-/// side), then mark as `BEAT` the strongest accent within 70 ms of each beat
-/// of the drum part. Without a beat grid, strong accents count as the pulse.
+/// Thin the drum hits to what a hand can follow: 16 a second (Woodkid's *Iron*) is a blur. Keep
+/// accents (the strongest within 90 ms either side) and mark as `BEAT` the strongest within 70 ms
+/// of each beat, or strong accents without a beat grid.
 fn accent_drums(drums: Vec<Onset>, beats: &[f64]) -> Vec<Onset> {
     // 90 ms keeps a "da-DUM" double (two 16ths at 130 BPM are 115 ms
     // apart) while a 16-per-second roll still thins out.
@@ -115,10 +106,8 @@ fn accent_drums(drums: Vec<Onset>, beats: &[f64]) -> Vec<Onset> {
         }
         return kept;
     }
-    // The pulse: for every beat, the strongest hit within 70 ms of it,
-    // taken from all hits (the thinning may have dropped it for a slightly
-    // stronger neighbour off the beat). Off-beat accents crowding a pulse
-    // hit (closer than 90 ms) give way to it.
+    // The pulse: the strongest of all hits within 70 ms of each beat, as the thinning may have
+    // dropped it. Accents closer than 90 ms give way to it.
     for &b in beats {
         let best = drums.iter().filter(|o| (o.time - b).abs() <= 0.07).max_by(|x, y| x.strength.total_cmp(&y.strength));
         let Some(best) = best else { continue };
@@ -232,9 +221,8 @@ pub fn build_with_voice(
     // Mix loudness, for the activity reference.
     let hop = (stems::RATE as f32 / ACTIVITY_RATE).round() as usize;
     let mix_mono: Vec<f32> = mix[0].iter().zip(&mix[1]).map(|(a, b)| 0.5 * (a + b)).collect();
-    // The beat grid comes from the whole mix: the drum stem alone tracks
-    // worse (rolls and toms confuse the tempo), and the mix grid is what
-    // the rest of the app uses.
+    // The beat grid comes from the whole mix: the drum stem alone tracks worse (rolls and toms
+    // confuse the tempo), and the rest of the app uses the mix's.
     let mix_beats = {
         let mut rs = StreamResampler::new(stems::RATE, crate::analysis::RATE, 2);
         let mut an = crate::analysis::Analyzer::new();

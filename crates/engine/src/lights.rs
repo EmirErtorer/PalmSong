@@ -1,6 +1,5 @@
-//! Lightbar, player LEDs and adaptive triggers, computed from the analysis
-//! and the live meters. Pure functions of their inputs, so they are easy to
-//! test; the device thread sends the result.
+//! Lightbar, player LEDs and adaptive triggers, from the analysis and the live meters. Pure
+//! functions; the device thread sends the result.
 
 use dualsense::{TriggerEffect, triggers};
 use serde::{Deserialize, Serialize};

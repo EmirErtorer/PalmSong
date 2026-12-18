@@ -1,9 +1,7 @@
-//! Cover art kept for the library. A cover is named after the hash of the
-//! art as found in the song, so songs sharing art share one file:
-//! `<key>.jpg` or `<key>.png` is the art as it was, `<key>-600.jpg` (or
-//! `.png` when it has see-through parts) the shrunk copy. With shrinking on,
-//! art bigger than 600 px is kept as the shrunk copy only; smaller art is
-//! kept as it was. Art that can't be read as an image is kept as it was.
+//! Cover art kept for the library, named after the hash of the art in the song, so songs share
+//! files: `<key>.jpg` or `.png` as it was, `<key>-600.jpg` (`.png` if see-through) shrunk. With
+//! shrinking on, art over 600 px is kept as the shrunk copy only. Art that can't be read as an
+//! image is kept as it was.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -111,11 +109,9 @@ pub const MAX_CHOSEN_BYTES: u64 = 40 << 20;
 /// take a lot of memory to open).
 const MAX_CHOSEN_SIDE: u32 = 12_000;
 
-/// A picture someone chose as a cover (a playlist's), from a file or a
-/// song's art: checked to really be a JPEG or PNG whatever its name says,
-/// cut to a square from the middle, made `MAX_SIDE` across at most, and
-/// kept in `dir` under the hash of what was written. See-through pictures
-/// stay see-through. The error says what's wrong, for the person.
+/// A picture someone chose as a cover: checked to really be a JPEG or PNG, cut to a square, made
+/// `MAX_SIDE` across at most, and kept in `dir` under the hash of what was written. The error
+/// says what's wrong, for the person.
 pub fn save_chosen(dir: &Path, data: &[u8]) -> Result<PathBuf, String> {
     if data.len() as u64 > MAX_CHOSEN_BYTES {
         return Err(format!("That picture is too big (over {} MB).", MAX_CHOSEN_BYTES >> 20));

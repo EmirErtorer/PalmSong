@@ -1,7 +1,5 @@
-//! Machine-learning models the song analysis needs, downloaded on first use.
-//!
-//! Each model file is pinned to an exact revision, size and SHA-256, so a
-//! changed or damaged download is refused instead of being loaded.
+//! Machine-learning models, downloaded on first use. Each file is pinned to a revision, size and
+//! SHA-256, so a changed or damaged one is refused.
 
 use std::fs;
 use std::io::{self, Read, Write};
@@ -23,11 +21,9 @@ pub struct ModelSpec {
     pub description: &'static str,
 }
 
-/// HT-Demucs v4 (4 stems: drums, bass, other, vocals) exported to ONNX with
-/// the STFT inside the graph, weights stored as fp16 (same results as fp32 to
-/// within 5e-5). The export is labelled MIT, but Demucs' author says the
-/// licence of the weights isn't clear (part of the training data is for
-/// research only), so it stays a choice for testing.
+/// HT-Demucs v4 (drums, bass, other, vocals) as ONNX with the STFT inside, weights as fp16
+/// (within 5e-5 of fp32). The export says MIT, but Demucs' author calls the weights' licence
+/// unclear (some training data is research only), so it stays a choice for testing.
 pub const HTDEMUCS: ModelSpec = ModelSpec {
     file: "htdemucs_fp16weights.onnx",
     url: "https://huggingface.co/StemSplitio/htdemucs-onnx/resolve/d54ed9eb60e258ea82131c6ee14578628816456a/htdemucs_fp16weights.onnx",
@@ -36,12 +32,9 @@ pub const HTDEMUCS: ModelSpec = ModelSpec {
     description: "Stem separation model (HT-Demucs): splits songs into voice, drums, bass and other",
 };
 
-/// Deezer's Spleeter, 4 stems, one network per stem, exported to ONNX with
-/// an open frequency axis (so the 16 kHz setup can run). The fp32 files: the
-/// export's fp16 ones give NaN in parts of some songs (bass, quiet acoustic
-/// passages).
-/// The authors' paper releases the pre-trained models under MIT (JOSS 5(50)
-/// 2154, 2020); the export is Apache-2.0.
+/// Deezer's Spleeter, one network per stem, as ONNX with an open frequency axis (for the 16 kHz
+/// setup). The fp32 files: the fp16 ones give NaN in parts of some songs.
+/// The models are MIT by the authors' paper (JOSS 5(50) 2154, 2020), the export Apache-2.0.
 const fn spleeter(file: &'static str, url: &'static str, size: u64, sha256: &'static str) -> ModelSpec {
     ModelSpec {
         file,

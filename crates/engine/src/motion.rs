@@ -1,11 +1,8 @@
-//! Controller orientation from its motion sensors: a Mahony filter fuses
-//! the gyro (fast, smooth, but drifting) with gravity from the
-//! accelerometer (slow, noisy, but drift-free) into a quaternion. Tilt
-//! (pitch and roll) stays true; yaw has no absolute reference without a
-//! compass, so it drifts slowly and the UI can re-centre it.
+//! Controller orientation from its motion sensors. A Mahony filter fuses the gyro (fast, but
+//! drifting) with gravity (noisy, but steady) into a quaternion. Tilt stays true; yaw drifts
+//! slowly without a compass, and the UI can re-centre it.
 //!
-//! The gyro's small zero offset is learned whenever the controller lies
-//! still, so a controller resting on a table doesn't slowly spin.
+//! The gyro's zero offset is learned whenever the controller lies still.
 
 /// Unit quaternion (w, x, y, z) in the controller's sensor axes.
 pub type Quat = [f32; 4];
@@ -111,9 +108,8 @@ impl Orientation {
     }
 }
 
-/// A quaternion whose "up" matches the measured gravity (no yaw): the
-/// rotation that takes the measured up `u` onto world up (0, 1, 0), built
-/// as the shortest arc (1 + u·y, u × y).
+/// A quaternion whose "up" matches the measured gravity `u`, without yaw: the shortest arc from
+/// `u` to world up (0, 1, 0), built as (1 + u·y, u × y).
 fn from_gravity(a: [f32; 3]) -> Quat {
     let n = (a[0] * a[0] + a[1] * a[1] + a[2] * a[2]).sqrt().max(1e-6);
     let (ux, uy, uz) = (a[0] / n, a[1] / n, a[2] / n);

@@ -42,9 +42,8 @@ const LIVE_WATCH: u64 = HAPTIC_RATE as u64 * 4;
 /// Live: hits kept for the feel engine.
 const LIVE_HITS: usize = 192;
 
-/// Consumes the haptic ring in step with the music clock and renders the
-/// actuator signal. Lives behind a mutex shared by the controller callback
-/// and the virtual sink; both only ever `try_lock` it.
+/// Consumes the haptic ring in step with the music clock and renders the actuator signal. The
+/// controller callback and the virtual sink share it behind a mutex they only ever `try_lock`.
 pub struct HapticCore {
     cons: Consumer<f32>,
     shared: Arc<Shared>,
@@ -121,10 +120,9 @@ impl HapticCore {
         }
     }
 
-    /// Live and direct: where the read head should be, given where the sound
-    /// heard at this buffer's time is. It can't be past the data, so it stays
-    /// as far behind as this output turned out to need, and no further.
-    /// Returns true if that changed.
+    /// Live and direct: where the read head should be, from where the sound heard at this
+    /// buffer's time is. It can't be past the data, so it stays only as far behind as this output
+    /// turned out to need. Returns true if that changed.
     fn stay_behind(&mut self, desired: &mut f64, frames: usize, arriving: bool) -> bool {
         let have = (self.fifo_start + self.fifo_len as u64) as f64 + (self.cons.slots() / 2) as f64;
         let spare = have - (*desired - self.behind + frames as f64 + 2.0);
@@ -536,9 +534,8 @@ mod tests {
         }
     }
 
-    /// Drives a music callback and the haptic core by hand (no devices):
-    /// the haptic read head must lock onto the music clock even though the
-    /// "controller" runs 300 ppm fast.
+    /// Drives a music callback and the haptic core by hand: the read head must lock onto the
+    /// music clock though the "controller" runs 300 ppm fast.
     #[test]
     fn haptics_follow_the_music_clock() {
         follows_the_clock(1.0);
@@ -595,11 +592,9 @@ mod tests {
         shared
     }
 
-    /// Live sound without any devices, in real time: a capture that delivers
-    /// 128 frames at a time 12 ms before they're heard, and an output that
-    /// takes 512 frames `lead` ms ahead. The sound is a short burst every
-    /// 250 ms. Returns, per burst that was felt, how much later than it was
-    /// heard it came (ms).
+    /// Live sound without devices, in real time: a capture of 128 frames at a time, 12 ms before
+    /// they're heard, and an output that takes 512 frames `lead` ms ahead. A short burst every
+    /// 250 ms. Returns how late each felt burst came (ms).
     fn live_lateness(lead: u64, held: bool, pause: std::ops::Range<u64>) -> (Vec<f64>, Arc<Shared>) {
         use crate::listen::test_capture;
         const MS: u64 = 1_000_000;

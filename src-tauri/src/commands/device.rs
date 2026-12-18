@@ -26,9 +26,8 @@ pub fn device_blink(st: State<'_, AppState>) {
     st.engine.device_cmd(DeviceCmd::Blink);
 }
 
-/// One kind of instrument on the controller, as it feels in a song. Returns
-/// its strength over time for the left and the right hand, 100 values per
-/// second.
+/// One kind of instrument on the controller, as it feels in a song. Returns its strength for the
+/// left and right hand, 100 values per second.
 #[tauri::command(async)]
 pub fn tour_play(st: State<'_, AppState>, instrument: Instrument) -> [Vec<f32>; 2] {
     let samples = tour::render(instrument, &st.engine.params());
@@ -89,10 +88,9 @@ pub struct Diagnostics {
     pub hid_error: Option<String>,
 }
 
-/// Everything `doctor report` shows, for the Diagnostics page.
-/// Hardware survey for the Diagnose page. Runs off the main thread (a slow
-/// Core Audio or HID call must never freeze the window), and asks the
-/// device thread for the HID list instead of opening HID a second time.
+/// Everything `doctor report` shows, for the Check page. Off the main thread, since a slow Core
+/// Audio or HID call must not freeze the window; the device thread lists HID, as opening it twice
+/// deadlocks.
 #[tauri::command]
 pub async fn diagnostics(app: AppHandle) -> Result<Diagnostics, String> {
     tauri::async_runtime::spawn_blocking(move || diagnostics_blocking(&app.state::<AppState>()))

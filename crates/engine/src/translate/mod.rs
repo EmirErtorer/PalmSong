@@ -1,6 +1,6 @@
-//! Translating lyrics line by line with Opus-MT (Marian) models through ONNX
-//! Runtime. Runs while a song is prepared, never while it plays. A song in
-//! another language than English goes through English (two models).
+//! Translating lyrics line by line with Opus-MT (Marian) models through ONNX Runtime, while a
+//! song is prepared, never while it plays. From one other language to another it goes through
+//! English (two models).
 
 mod catalog;
 
@@ -34,9 +34,8 @@ pub struct Pair {
     pub files: [ModelSpec; 4],
 }
 
-/// What a model is for: showing lyrics in a language (`To`, English into it,
-/// with the general model that brings any language to English), or songs
-/// sung in a language (`From`, it into English, better than the general one).
+/// What a model is for: showing lyrics in a language (`To`, with the general model into English),
+/// or songs sung in one (`From`, better than the general one).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Kind {
@@ -227,9 +226,8 @@ pub struct Done {
     pub via: Option<String>,
 }
 
-/// A model's tokenizer. The ONNX exports write a text normaliser with an
-/// empty table as `"precompiled_charsmap": null`, which means no
-/// normalising but doesn't load as is.
+/// A model's tokenizer. The exports write an empty text normaliser as `"precompiled_charsmap":
+/// null`, which doesn't load as is.
 fn read_tokenizer(path: &Path) -> Result<Tokenizer> {
     let mut json: serde_json::Value = serde_json::from_slice(&std::fs::read(path)?)?;
     let n = &json["normalizer"];
@@ -364,9 +362,8 @@ fn overlap(a: &str, b: &str) -> f32 {
     a.iter().filter(|w| b.contains(w)).count() as f32 / a.len() as f32
 }
 
-/// Translate lyric lines into `target`. `source`: the language the lyrics
-/// are in, when known (Whisper says); else it's detected. `progress` goes
-/// 0..1.
+/// Translate lyric lines into `target`. `source`: their language when known, else it's detected.
+/// `progress` goes 0..1.
 pub fn translate(
     dir: &Path,
     target: &str,

@@ -1,6 +1,5 @@
-//! Keeps the songs' facts (engine::facts) up to date in the background and
-//! tells the window when they change. Asked for after anything that adds to
-//! them: a song analysed, prepared or given words, the library changing.
+//! Keeps the songs' facts (engine::facts) up to date in the background and tells the window when
+//! they change. Asked for after anything that adds to them.
 
 use std::path::PathBuf;
 use std::sync::OnceLock;

@@ -159,10 +159,8 @@ impl Downmix {
                 }
             }
         }
-        // Keep the worst case sum at or below 1 so a full-scale multichannel
-        // mix cannot clip after folding. Stereo and mono are unchanged. The
-        // haptic feed is float and goes through auto-gain and a limiter, so
-        // it keeps full weights (LFE matters most there).
+        // Keep the worst case sum at or below 1, so a full-scale multichannel mix can't clip. The
+        // haptic feed goes through a limiter, so it keeps full weights (LFE matters there).
         let norm = |v: &mut Vec<(f32, f32)>| {
             let l: f32 = v.iter().map(|g| g.0).sum();
             let r: f32 = v.iter().map(|g| g.1).sum();
@@ -356,9 +354,8 @@ impl FileDecoder {
         self.position
     }
 
-    /// Decode the next packet into `out` as interleaved f32 with the
-    /// file's native channel count. Returns the number of frames, or `None`
-    /// at the end of the stream.
+    /// Decode the next packet into `out`, interleaved, in the file's own channel count. Returns
+    /// the number of frames, or `None` at the end.
     pub fn next_block(&mut self, out: &mut Vec<f32>) -> Result<Option<usize>> {
         if !self.pending.is_empty() {
             out.clear();
@@ -429,20 +426,16 @@ impl FileDecoder {
         r
     }
 
-    /// Seek to `secs`. Returns the frame position reached; the next block
-    /// starts exactly there. Lossy codecs are pre-rolled (decoding starts
-    /// ~150 ms early and is discarded) so the MP3 bit reservoir and AAC
-    /// overlap are filled and the first frame after the seek is clean.
+    /// Seek to `secs` and return the frame the next block starts at, exactly. Lossy codecs start
+    /// ~150 ms early and drop it, so the MP3 bit reservoir and AAC overlap are filled.
     pub fn seek(&mut self, secs: f64) -> Result<u64> {
         let rate = self.info.sample_rate as f64;
         let target = (secs.max(0.0) * rate).round() as u64;
         let lossless =
             matches!(self.info.codec.as_str(), "flac" | "alac" | "wavpack") || self.info.codec.starts_with("pcm");
         let preroll = if lossless { 0 } else { (0.15 * rate) as u64 };
-        // symphonia's Ogg reader seeks in untrimmed (pre-skip included)
-        // coordinates while normal decoding trims the pre-skip, so shift by
-        // the delay there. Measured with Vorbis: output ran 1024 frames
-        // (the pre-skip) ahead without this.
+        // symphonia's Ogg reader seeks with the pre-skip counted in, while decoding trims it:
+        // without this shift Vorbis ran 1024 frames ahead.
         let offset = if self.info.container == "ogg" { self.info.delay.unwrap_or(0) as u64 } else { 0 };
         let start_trimmed = target.saturating_sub(preroll);
         if start_trimmed < offset || target < preroll {

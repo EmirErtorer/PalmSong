@@ -1,0 +1,692 @@
+/* The Library: songs, albums, artists, search, and preparing songs. */
+
+.lib {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 22px;
+  height: 100%;
+}
+
+.lib-list {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Fixed height: the list only draws the rows on screen (ROW_H). */
+.lib-list .lib-row:not(.lib-head) {
+  height: 48px;
+  box-sizing: border-box;
+}
+
+.lib-row {
+  display: grid;
+  /* Artist and album are as wide as the names in the list (SongTable.tsx);
+     the title takes what's left. */
+  grid-template-columns: 40px minmax(150px, 1fr) minmax(0, var(--artist)) minmax(0, var(--album)) 36px 108px 92px 84px 44px 32px;
+  gap: 16px;
+  align-items: center;
+  padding: 6px 10px;
+  cursor: pointer;
+  user-select: none;
+}
+
+/* An album's own page doesn't name the album again. */
+.album-list .lib-row {
+  grid-template-columns: 40px minmax(150px, 1fr) minmax(0, var(--artist)) 36px 108px 92px 84px 44px 32px;
+}
+
+.album-list .lib-row > :nth-child(4) {
+  display: none;
+}
+
+.lib-time {
+  text-align: right;
+}
+
+.lib-row:hover {
+  background: var(--surface);
+}
+
+.lib-row.current {
+  background: var(--surface-2);
+}
+
+.lib-row .cover {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+}
+
+.lib-row .cover svg {
+  width: 15px;
+  height: 15px;
+}
+
+.lib-head {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 6px;
+}
+
+.song-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 8px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.song-row:hover,
+.song-row.selected {
+  background: var(--surface-2);
+}
+
+.song-row.current {
+  background: var(--surface-2);
+}
+
+.song-row.broken {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.song-cover {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  flex: none;
+}
+
+.song-cover-play {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-sm);
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.45);
+  color: white;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+
+.song-cover-play svg {
+  width: 16px;
+  height: 16px;
+}
+
+.song-row:hover .song-cover-play,
+.song-row.selected .song-cover-play,
+.song-cover-play.on {
+  opacity: 1;
+}
+
+.song-title {
+  font-size: 13.5px;
+  font-weight: 560;
+}
+
+.song-sub {
+  font-size: 12px;
+}
+
+.song-time {
+  font-size: 12px;
+  width: 40px;
+  text-align: right;
+}
+
+.song-action {
+  opacity: 0;
+}
+
+.song-row:hover .song-action,
+.song-row.selected .song-action {
+  opacity: 1;
+}
+
+.lib-row.lib-head {
+  cursor: default;
+}
+
+.lib-row.broken {
+  cursor: not-allowed;
+}
+
+.lib-row:hover .song-action {
+  opacity: 1;
+}
+
+.lib-sort {
+  display: flex;
+  align-items: center;
+  font: inherit;
+  color: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+}
+
+.lib-sort:hover,
+.lib-sort.on {
+  color: var(--text);
+}
+
+/* The highlight fills each cell; the grid moves out by the cell padding so the numbers line up
+   with the card's edge. */
+
+.song-facts {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 4px;
+  margin: 0 -8px;
+}
+
+.facts-hidden {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.song-facts div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.song-facts span {
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+
+/* Lists. */
+.song-row,
+.lib-row {
+  border-radius: var(--radius-sm);
+}
+
+.song-facts b {
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 500;
+}
+
+.song-cover-play.on {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.song-row.current,
+.lib-row.current {
+  box-shadow: inset 3px 0 0 var(--blood);
+}
+
+/* Song mode not ready yet: a centred notice while the song is held, or a
+   strip across the stage while it plays as Hybrid. */
+.song-notice {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+}
+
+.song-notice-title {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 500;
+}
+
+.song-strip {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  top: 74px;
+  z-index: 3;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--blood);
+  color: var(--text);
+  font-size: 12.5px;
+  background: var(--bg-solid);
+}
+
+/* Preparing songs for Song mode: a strip above the list while it runs, and
+   a quiet mark on every row. */
+.prepare-strip {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.prepare-strip .row {
+  justify-content: space-between;
+  gap: 16px;
+  padding: 9px 10px 9px 14px;
+}
+
+.prepare-strip .count {
+  font-variant-numeric: tabular-nums;
+}
+
+.prepare-strip .progress {
+  border-radius: 0;
+}
+
+.prepare-mark {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-3);
+}
+
+.prepare-mark svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
+.prepare-mark.ready svg {
+  color: var(--accent);
+}
+
+.prepare-mark.now {
+  color: var(--text);
+}
+
+.prepare-mark .ring-track {
+  stroke: var(--track);
+}
+
+.prepare-mark .ring-fill {
+  stroke: var(--accent);
+  transition: stroke-dashoffset 0.3s;
+}
+
+.prepare-mark.failed {
+  color: var(--bad);
+}
+
+@media (max-width: 1180px) {
+
+  .lib-row,
+  .album-list .lib-row {
+    grid-template-columns: 40px minmax(150px, 1fr) minmax(0, var(--artist)) 92px 84px 44px 32px;
+  }
+
+  /* Album, year and format. */
+  .lib-row > :nth-child(4),
+  .lib-row > :nth-child(5),
+  .lib-row > :nth-child(6) {
+    display: none;
+  }
+}
+
+.lib-row:focus-within .song-action,
+.song-row:focus-within .song-action {
+  opacity: 1;
+}
+
+.lib-row.dragging {
+  opacity: 0.4;
+}
+
+.lib-row.drop-above {
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+
+.lib-row.drop-below {
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+.lib-row.broken > * {
+  opacity: 0.45;
+}
+
+.lib-row.broken .song-action {
+  opacity: 0;
+}
+
+.lib-row.broken:hover .song-action {
+  opacity: 1;
+}
+
+/* Song facts: each number is a button that explains itself below. */
+.song-facts .fact {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 6px 8px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.song-facts .fact:hover {
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+
+.song-facts .fact.on {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.song-facts .fact.on span {
+  color: var(--accent);
+}
+
+.fact-about {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-2);
+  animation: lyrics-in 0.2s ease-out;
+}
+
+.fact-hint {
+  margin-top: 10px;
+  font-size: 11.5px;
+}
+
+/* The song list takes keys; its focus ring is the selected rows. */
+.lib-list:focus {
+  outline: none;
+}
+
+.lib-row.selected,
+.lib-row.selected:hover {
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+}
+
+.lib-row .song-cover-play,
+.q-row .song-cover-play {
+  border: none;
+  cursor: pointer;
+}
+
+.lib-row:hover .song-cover-play,
+.lib-row.selected .song-cover-play,
+.q-row:hover .song-cover-play {
+  opacity: 1;
+}
+
+.lib-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.lib-title > div {
+  flex: 1;
+}
+
+/* Album rows: the track number, which turns into the play button on
+   hover or selection (the cover's button, without the dimming). */
+.album-no {
+  display: grid;
+  place-items: center;
+  color: var(--text-3);
+  font-size: 12.5px;
+}
+
+.album-no .song-cover-play:not(.on) {
+  background: transparent;
+  color: var(--text);
+}
+
+.lib-row:hover .album-no-n,
+.lib-row.selected .album-no-n,
+.album-no:has(.song-cover-play.on) .album-no-n {
+  visibility: hidden;
+}
+
+.lib-empty {
+  padding: 24px 8px;
+}
+
+/* Several songs picked: what to do with them, at the bottom. */
+.sel-bar {
+  position: sticky;
+  bottom: 10px;
+  z-index: 5;
+  align-self: center;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 6px 6px 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg-solid);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  font-size: 12.5px;
+}
+
+.sel-bar > span {
+  margin-right: 6px;
+}
+
+.song-menu-sub {
+  position: relative;
+}
+
+.song-menu-sub > button {
+  width: 100%;
+}
+
+/* Library tabs (also the queue's). */
+.lib-tabs {
+  display: inline-flex;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+.lib-tab {
+  height: var(--control-h-sm);
+  padding: 0 14px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-2);
+  font: 500 12.5px var(--font);
+  cursor: pointer;
+}
+
+.lib-tab:hover {
+  color: var(--text);
+}
+
+.lib-tab.on {
+  background: var(--surface-2);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+.list-ready {
+  position: absolute;
+  pointer-events: auto;
+}
+
+.list-ready.busy {
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  background: rgba(0, 0, 0, 0.62);
+  backdrop-filter: blur(6px);
+  color: #fff;
+  font-size: 11px;
+}
+
+.list-ready.busy .progress {
+  flex: 1;
+  margin: 0;
+}
+
+.list-ready.done {
+  top: 8px;
+  left: 8px;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.list-ready.done svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Artists. */
+.artist-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 4px 14px;
+}
+
+.artist-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--text);
+  font: 13.5px var(--font);
+  text-align: left;
+  cursor: pointer;
+}
+
+.artist-row:hover {
+  background: var(--surface);
+}
+
+.artist-row .muted {
+  font-size: 12px;
+}
+
+/* Watched folders in Settings. */
+.folder-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: -6px;
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+
+.folder-strip-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 2px;
+}
+
+.folder-strip-label svg {
+  width: 14px;
+  height: 14px;
+}
+
+.folder-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 220px;
+  padding: 2px 3px 2px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.folder-chip-x {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-3);
+  cursor: pointer;
+  opacity: 0.55;
+}
+
+.folder-chip:hover .folder-chip-x,
+.folder-chip-x:focus-visible {
+  opacity: 1;
+}
+
+.folder-chip-x:hover {
+  background: var(--line);
+  color: var(--text);
+}
+
+.folder-chip-x svg {
+  width: 10px;
+  height: 10px;
+}
+
+.folder-strip-check {
+  margin-left: 4px;
+  font-size: 12.5px;
+}
+
+/* The Song mode column: heading and marks sit in its middle. */
+.lib-mid {
+  display: flex;
+  justify-content: center;
+  text-align: center;
+}
+
+/* A song found by its words: the line, the typed words lit. */
+.lyric-hit {
+  margin-top: 1px;
+  font-size: 11.5px;
+  font-style: italic;
+  color: var(--text-2);
+}
+
+.lyric-hit mark {
+  background: none;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.lyric-hit-mark {
+  margin-right: 5px;
+  font-style: normal;
+  color: var(--text-3);
+}

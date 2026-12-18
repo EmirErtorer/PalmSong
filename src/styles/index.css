@@ -1,0 +1,22 @@
+/* One file per part of the app. Later files may override earlier ones, so the
+   order matters: shared pieces first, then the pages. */
+@import "./tokens.css";
+@import "./base.css";
+@import "./controls.css";
+@import "./shell.css";
+@import "./player.css";
+@import "./feel.css";
+@import "./stage.css";
+@import "./listen.css";
+@import "./library.css";
+@import "./playlists.css";
+@import "./queue.css";
+@import "./sheets.css";
+@import "./lyrics.css";
+@import "./editing.css";
+@import "./translation.css";
+@import "./settings.css";
+@import "./welcome.css";
+@import "./play.css";
+@import "./panel.css";
+@import "./motion.css";

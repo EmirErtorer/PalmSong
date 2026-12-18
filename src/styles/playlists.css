@@ -1,0 +1,413 @@
+/* Playlists and their covers. */
+
+.pl-name {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 500;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  padding: 0 6px;
+  margin-left: -7px;
+  width: min(100%, 560px);
+}
+
+.pl-name:hover {
+  border-color: var(--line);
+}
+
+.pl-name:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: var(--surface);
+}
+
+.pl-rule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+
+.pl-rule select {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 3px 6px;
+}
+
+.pl-rule-music {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.pl-rule-note {
+  flex-basis: 100%;
+  font-size: 12px;
+}
+
+.pl-rule .search {
+  width: 180px;
+  height: var(--control-h-sm);
+}
+
+.pl-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-2);
+}
+
+.pl-check input[type="checkbox"] {
+  accent-color: var(--accent);
+}
+
+.pl-num {
+  width: 52px;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 2px 4px;
+}
+
+/* Cards: playlists and albums. */
+.pl-section {
+  margin-top: 4px;
+}
+
+/* The Playlists page: the automatic lists in a panel of their own, then
+   the user's, each under a plain heading. */
+.pl-group {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pl-group.auto {
+  padding: 16px 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
+}
+
+.pl-group-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.pl-group-head h2 {
+  margin: 0;
+  font-size: 19px;
+}
+
+.pl-group-head .faint {
+  font-size: 12.5px;
+}
+
+.pl-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 22px 18px;
+}
+
+.pl-card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  cursor: pointer;
+  border-radius: var(--radius-lg);
+  outline-offset: 4px;
+}
+
+.pl-card-art {
+  position: relative;
+  margin-bottom: 8px;
+  width: 100%;
+  aspect-ratio: 1;
+}
+
+.pl-card-art > .cover,
+.pl-card-art > .mosaic {
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: var(--radius-lg);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  transition: transform 0.18s ease;
+}
+
+.pl-card:hover .pl-card-art > .cover,
+.pl-card:hover .pl-card-art > .mosaic {
+  transform: translateY(-2px);
+}
+
+.pl-card-art > .cover svg {
+  width: 34%;
+  height: 34%;
+  opacity: 0.6;
+}
+
+.pl-head-art {
+  position: relative;
+  flex: none;
+}
+
+/* Changing a playlist's cover: a round button on the art, shown on hover. */
+.cover-chooser {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+}
+
+.cover-chooser-btn {
+  width: var(--control-h);
+  height: var(--control-h);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: none;
+  cursor: pointer;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  transition: opacity 0.15s, background 0.15s;
+}
+
+.cover-chooser-btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+.pl-head-art:hover .cover-chooser-btn,
+.cover-chooser-btn:focus-visible,
+.cover-chooser-btn[aria-expanded="true"],
+.cover-chooser-btn.busy {
+  opacity: 1;
+}
+
+.cover-chooser-btn:hover {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.cover-chooser-btn.busy {
+  animation: cap-pulse 1s ease-in-out infinite;
+}
+
+.cover-chooser .menu {
+  left: 0;
+}
+
+.cover-pick {
+  max-width: none;
+  width: 272px;
+}
+
+.cover-pick-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 56px);
+  gap: 8px;
+  padding: 4px 6px 6px;
+}
+
+.cover-pick-grid button {
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: transform 0.1s, box-shadow 0.15s;
+}
+
+.cover-pick-grid button:hover {
+  box-shadow: 0 0 0 2px var(--accent);
+  transform: scale(1.04);
+}
+
+.pl-card-play {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease;
+  cursor: pointer;
+}
+
+.pl-card-play svg {
+  width: 16px;
+  height: 16px;
+}
+
+.pl-card:hover .pl-card-play,
+.pl-card:focus-visible .pl-card-play {
+  opacity: 1;
+  transform: none;
+}
+
+.pl-card-name {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+  font-size: 13.5px;
+}
+
+.pl-card-name svg {
+  width: 13px;
+  height: 13px;
+  color: var(--accent);
+  flex: none;
+}
+
+.pl-card .faint {
+  font-size: 12px;
+}
+
+.mosaic {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+}
+
+.mosaic .cover {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+
+.pl-new-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  padding: 14px 18px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--text-2);
+  font: 500 13px var(--font);
+  cursor: pointer;
+}
+
+.pl-new-card:hover {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.pl-new-card svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* The open playlist or album: cover beside name and actions. */
+.pl-head {
+  display: flex;
+  gap: 22px;
+  align-items: flex-end;
+}
+
+.pl-head-art > .cover,
+.pl-head-art > .mosaic {
+  flex: none;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+
+.add-songs-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0 -6px;
+}
+
+.add-song {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto 22px;
+  align-items: center;
+  gap: 12px;
+  padding: 6px;
+  border: none;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--text);
+  font: 13px var(--font);
+  text-align: left;
+  cursor: pointer;
+}
+
+.add-song:hover {
+  background: var(--surface);
+}
+
+.add-song.on {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.add-song-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.add-song-text .muted {
+  font-size: 12px;
+}
+
+.add-tick {
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 50%;
+}
+
+.add-tick.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.add-tick svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* A picture held over an album. */
+.cover-drop .cover {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}

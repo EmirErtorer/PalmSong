@@ -1,0 +1,135 @@
+/* What the stage draws besides the controller: the music views and the sound captions. */
+
+/* Sound captions: [beat drops], [fades out]. The slot keeps its place so
+   nothing jumps when one comes and goes. */
+/* Between the controller's buttons and the view switch. */
+.sound-caption-slot.stage {
+  position: absolute;
+  top: 16px;
+  left: 60%;
+  transform: translateX(-50%);
+  z-index: 3;
+  pointer-events: none;
+}
+
+.sound-caption-slot.bar {
+  flex: none;
+  display: inline-flex;
+  min-width: 0;
+}
+
+.sound-caption-slot .sound-caption {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+  font-family: var(--mono);
+  text-transform: lowercase;
+  color: var(--cap);
+}
+
+.sound-caption i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--cap);
+  box-shadow: 0 0 10px var(--cap);
+  animation: cap-pulse 0.9s ease-in-out infinite;
+}
+
+.sound-caption.cue-silence i,
+.sound-caption.cue-fadeOut i {
+  animation-duration: 2.4s;
+}
+
+.sound-caption.cue-drop i {
+  animation-duration: 0.45s;
+}
+
+@keyframes cap-pulse {
+  50% {
+    transform: scale(0.55);
+    opacity: 0.5;
+  }
+}
+
+.sound-caption.stage {
+  height: var(--control-h);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: rgba(18, 11, 13, 0.72);
+  border: 1px solid color-mix(in srgb, var(--cap) 45%, transparent);
+  box-shadow: 0 0 28px color-mix(in srgb, var(--cap) 22%, transparent);
+  backdrop-filter: blur(8px);
+  text-shadow: 0 0 14px color-mix(in srgb, var(--cap) 60%, transparent);
+}
+
+.sound-caption.bar {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.sound-caption.bar i {
+  width: 5px;
+  height: 5px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sound-caption i {
+    animation: none;
+  }
+}
+
+/* The stage without the controller: the song drawn on its own. */
+.music-scene {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  background: #120b0d;
+}
+
+.music-scene-msg {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+}
+
+.music-scene canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.music-legend {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 14px;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  font-size: 12px;
+  color: #cfc4c6;
+  pointer-events: none;
+}
+
+.music-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.music-legend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}

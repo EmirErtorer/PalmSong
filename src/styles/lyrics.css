@@ -1,0 +1,703 @@
+/* The words: rolling on Feel and on the Lyrics page, and the tools for them. */
+
+/* Lyrics: plain words (not timed yet) get an outline only; a translation
+   file beside the song shows as +EN. */
+.lyrics-badge.plain {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--text-3);
+}
+
+.lyrics-badge i {
+  font-style: normal;
+  margin-left: 4px;
+  color: var(--accent);
+}
+
+.lyrics {
+  position: relative;
+  padding: 14px 76px 16px;
+  border-top: 1px solid var(--line);
+  text-align: center;
+  min-height: 92px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+}
+
+.lyrics.hidden {
+  min-height: 0;
+  padding: 6px 18px;
+  align-items: flex-end;
+}
+
+.lyrics-wait {
+  font-size: 13px;
+}
+
+/* A lyrics button on its own (Lyrics, Hide): a small quiet pill. Inside
+   the toolbar the pill is the toolbar and the buttons sit flat in it. */
+.lyrics-toggle {
+  position: absolute;
+  right: 14px;
+  bottom: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--control-h);
+  padding: 0 11px;
+  font: 500 12px var(--font);
+  color: var(--text-2);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg-solid) 88%, transparent);
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.lyrics-toggle svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  opacity: 0.85;
+}
+
+.lyrics.hidden .lyrics-toggle {
+  position: static;
+}
+
+.lyrics-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg-solid) 90%, transparent);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+}
+
+.lyrics-tools .lyrics-toggle {
+  position: static;
+  border-color: transparent;
+  background: transparent;
+}
+
+.lyrics-tools-sep {
+  width: 1px;
+  height: 14px;
+  margin: 0 3px;
+  background: var(--line);
+}
+
+.lyrics-by {
+  /* Gives way to the singers' names first. */
+  flex: 0 1000 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.lyrics.editing {
+  text-align: left;
+  padding: 12px 18px;
+  gap: 10px;
+}
+
+.lyrics-toggle:hover {
+  color: var(--text);
+  background: var(--surface-hover);
+}
+
+.lyrics-tools .lyrics-toggle:hover {
+  background: var(--surface-hover);
+}
+
+.lyrics-toggle.on {
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+@keyframes lyrics-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.lyrics-progress {
+  width: min(320px, 70%);
+  margin: 8px auto 0;
+}
+
+/* Per-song lyrics timing nudge: − value + */
+.lyrics-delay {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+}
+
+/* − and +: round, icon only. */
+.lyrics-tools .lyrics-step {
+  width: 28px;
+  padding: 0;
+  justify-content: center;
+}
+
+.lyrics-delay-value {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 78px;
+  height: var(--control-h);
+  padding: 0 6px;
+  font: 500 12px var(--font);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-3);
+  background: none;
+  border: none;
+  border-radius: 999px;
+}
+
+.lyrics-delay-value svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* Moved: the amount in the accent, and a click puts it back. */
+button.lyrics-delay-value {
+  color: var(--accent);
+  cursor: pointer;
+}
+
+button.lyrics-delay-value:hover {
+  background: var(--surface-hover);
+}
+
+.lyrics-delay-x {
+  width: 11px !important;
+  height: 11px !important;
+  opacity: 0.7;
+}
+
+/* The band: a window onto the whole song, the line being sung in the
+   middle, the rest fading out above and below. */
+.lyrics:has(.lyrics-roll) {
+  padding: 0;
+  height: 232px;
+  display: block;
+  overflow: hidden;
+}
+
+.lyrics.translated:has(.lyrics-roll) {
+  height: 268px;
+}
+
+.lyrics-roll {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  --words-end: 0px;
+  transition: transform 0.2s ease;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 30%, #000 calc(64% - var(--words-end) / 8), transparent calc(100% - var(--words-end)));
+  mask-image: linear-gradient(to bottom, transparent 0, #000 30%, #000 calc(64% - var(--words-end) / 8), transparent calc(100% - var(--words-end)));
+}
+
+.lyrics-track {
+  padding: 0 72px;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.ly-line {
+  padding: 7px 0;
+  text-align: center;
+  cursor: pointer;
+  transform-origin: center;
+  transition:
+    opacity 0.45s ease,
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.45s ease;
+}
+
+.ly-main {
+  font-family: var(--font-display);
+  font-size: calc(24px * var(--fit, 1));
+  line-height: 1.22;
+  color: var(--text-2);
+  text-wrap: balance;
+  transition: color 0.3s ease;
+}
+
+/* The translation, or the original when the translation leads: small, set
+   apart by type and colour, close under its own line. */
+.ly-sub {
+  margin-top: 3px;
+  font-size: 13.5px;
+  line-height: 1.35;
+  font-style: italic;
+  letter-spacing: 0.01em;
+  color: color-mix(in srgb, var(--accent) 55%, var(--text-2));
+  text-wrap: balance;
+}
+
+.ly-line.d1 { opacity: 0.42; transform: scale(0.86); }
+
+.ly-line.d2 { opacity: 0.2; transform: scale(0.8); filter: blur(0.6px); }
+
+.ly-line.d3 { opacity: 0.1; transform: scale(0.76); filter: blur(1.2px); }
+
+/* As much narrower as the text is smaller than when it's sung, so a line
+   keeps its rows when its turn comes. */
+.ly-line:not(.on) .ly-main {
+  max-width: 87%;
+  margin-inline: auto;
+}
+
+/* Measures the lines at their full size. */
+.ly-probe {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.ly-probe .ly-main {
+  width: max-content;
+}
+
+.ly-line.on .ly-main {
+  font-size: calc(28px * var(--fit, 1));
+  color: var(--text-3);
+}
+
+.ly-line.on .ly-main .sung {
+  color: var(--text);
+  transition: color 0.12s;
+}
+
+.ly-line.on .ly-main .singing {
+  color: var(--accent);
+  text-shadow: 0 0 18px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.ly-line.on .ly-sub {
+  color: color-mix(in srgb, var(--accent) 80%, var(--text));
+  font-size: 15px;
+}
+
+.ly-line:not(.on):hover {
+  opacity: 0.75;
+}
+
+/* Duets: each singer's lines in their colour, leaning to their side. */
+.singer.s0 { --singer: var(--singer-0); --lean: -1; }
+
+.singer.s1 { --singer: var(--singer-1); --lean: 1; }
+
+.singer.s2 { --singer: var(--singer-2); --lean: -1; }
+
+.singer.s3 { --singer: var(--singer-3); --lean: 1; }
+
+/* Sung together: in the middle, in the text's own colour. */
+.singer.all { --singer: var(--singer-all); --lean: 0; }
+
+.ly-line.singer {
+  translate: calc(var(--lean) * 4%) 0;
+  transition:
+    opacity 0.45s ease,
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    translate 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.45s ease;
+}
+
+.ly-line.singer .ly-main {
+  color: color-mix(in srgb, var(--singer) 35%, var(--text-2));
+}
+
+.ly-line.singer.on .ly-main {
+  color: color-mix(in srgb, var(--singer) 30%, var(--text-3));
+}
+
+.ly-line.singer.on .ly-main .sung {
+  color: color-mix(in srgb, var(--singer) 22%, var(--text));
+}
+
+.ly-line.singer.on .ly-main .singing {
+  color: var(--singer);
+  text-shadow: 0 0 18px color-mix(in srgb, var(--singer) 45%, transparent);
+}
+
+.lyrics-roll.big .ly-line.singer.on .ly-main {
+  color: color-mix(in srgb, var(--singer) 35%, rgb(var(--on-cover) / 0.35));
+}
+
+.lyrics-roll.big .ly-line.singer.on .ly-main .sung {
+  color: color-mix(in srgb, var(--singer) 18%, #fff);
+}
+
+.ly-line.singer .ly-sub {
+  color: color-mix(in srgb, var(--singer) 55%, var(--text-2));
+}
+
+.lyrics-roll.big .ly-line.singer .ly-sub {
+  color: color-mix(in srgb, var(--singer) 80%, rgb(var(--on-cover)));
+}
+
+.ly-line.singer.on .ly-sub {
+  color: color-mix(in srgb, var(--singer) 80%, var(--text));
+}
+
+.lyrics-roll.big .ly-line.singer {
+  translate: calc(var(--lean) * 6%) 0;
+}
+
+.lyrics-singers {
+  padding: 4px 8px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.lyrics-singers:hover {
+  background: var(--surface-hover);
+}
+
+/* On the cover, which is dark in every theme. */
+.lyrics-page .lyrics-singers {
+  color: rgb(var(--on-cover) / 0.75);
+}
+
+.lyrics-page .lyrics-singers:hover {
+  background: rgb(var(--on-cover) / 0.1);
+}
+
+/* Short of room the names end in dots; the tools keep their place. */
+.lyrics-singers,
+.singer-tag {
+  min-width: 0;
+}
+
+.lyrics-bar .lyrics-tools {
+  flex: none;
+}
+
+.singer-tag i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--singer);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--singer) 60%, transparent);
+}
+
+.singer-tag span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.singer-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* Credits and tools: out of the way until the pointer is over the band. */
+.lyrics-bar {
+  position: absolute;
+  left: 16px;
+  right: 14px;
+  bottom: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+  pointer-events: none;
+}
+
+.lyrics:hover .lyrics-bar,
+.lyrics:focus-within .lyrics-bar,
+.lyrics-page .lyrics-bar {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+/* While the bar shows, the words make room for it: a little higher, and
+   ending above it instead of running under it. */
+.lyrics:hover .lyrics-roll,
+.lyrics:focus-within .lyrics-roll {
+  --words-end: 34px;
+  transform: translateY(-18px);
+}
+
+/* The Lyrics page: the words on the song's blurred cover, filling the
+   view under its heading. */
+.lyrics-page {
+  --singer-1: #3dffbd;
+  --singer-all: rgb(var(--on-cover));
+  position: relative;
+  height: calc(100vh - 250px);
+  min-height: 460px;
+  margin-top: 18px;
+  border-radius: var(--radius-lg);
+  background: #0b0708;
+  overflow: hidden;
+  isolation: isolate;
+  animation: lyrics-full-in 0.35s ease-out;
+}
+
+.lyrics-view-sub {
+  margin-top: 4px;
+}
+
+.lyrics-page .lyrics-full-head {
+  top: 26px;
+  left: 30px;
+}
+
+.lyrics-page .lyrics-roll.big {
+  top: 96px;
+  bottom: 64px;
+}
+
+/* Messages in place of the words: no song, no lyrics, still being written. */
+.lyrics-page-msg {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 0 15%;
+  text-align: center;
+  color: rgb(var(--on-cover));
+}
+
+.lyrics-page-msg h2 {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 500;
+}
+
+.lyrics-page-msg p,
+.lyrics-page-msg .lyrics-wait {
+  color: rgb(var(--on-cover) / 0.65);
+  font-size: 14px;
+  max-width: 460px;
+}
+
+.lyrics-page-msg .lyrics-progress {
+  width: 320px;
+}
+
+/* The editor on the page: a sheet over the cover. */
+.lyrics-page .lyrics-page-edit {
+  position: absolute;
+  z-index: 3;
+  inset: 90px 30px 60px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-solid);
+  border: 1px solid var(--line);
+}
+
+/* Together: both colours. */
+.singer.all .singers-dot,
+.singer-tag.all i {
+  background: linear-gradient(90deg, var(--singer-0) 50%, var(--singer-1) 50%);
+}
+
+/* Lyrics settings, sliding over the right of the page. */
+.lyrics-page-settings {
+  position: absolute;
+  z-index: 4;
+  top: 14px;
+  right: 14px;
+  bottom: 60px;
+  width: min(420px, 60%);
+  overflow-y: auto;
+  border-radius: var(--radius-sm);
+  background: var(--bg-solid);
+  border: 1px solid var(--line);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  animation: lyrics-in 0.2s ease-out;
+}
+
+.lyrics-page-settings > .card {
+  border: none;
+  box-shadow: none;
+  background: transparent;
+}
+
+.lyrics-full-art {
+  position: absolute;
+  inset: -12%;
+  background-size: cover;
+  background-position: center;
+  filter: blur(70px) saturate(1.5) brightness(0.45);
+  transform: scale(1.1);
+  animation: lyrics-drift 40s ease-in-out infinite alternate;
+}
+
+.lyrics-page::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 30%, rgba(0, 0, 0, 0.55) 100%);
+  pointer-events: none;
+}
+
+.lyrics-full-head {
+  position: absolute;
+  z-index: 1;
+  top: 44px;
+  left: 48px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: rgb(var(--on-cover));
+}
+
+.lyrics-full-head img {
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+.lyrics-full-title {
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.lyrics-full-artist {
+  font-size: 13px;
+  opacity: 0.65;
+}
+
+.lyrics-roll.big {
+  z-index: 1;
+  top: 110px;
+  bottom: 70px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 22%, #000 70%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 22%, #000 70%, transparent 100%);
+}
+
+.lyrics-roll.big .lyrics-track {
+  padding: 0 8%;
+}
+
+.lyrics-roll.big .ly-line {
+  padding: 12px 0;
+  text-align: left;
+  transform-origin: left center;
+}
+
+.lyrics-roll.big .ly-main {
+  font-size: calc(clamp(30px, 3.6vw, 52px) * var(--fit, 1));
+  font-weight: 600;
+  color: rgb(var(--on-cover) / 0.55);
+}
+
+.lyrics-roll.big .ly-line:not(.on) .ly-main {
+  margin-inline: 0;
+}
+
+.lyrics-roll.big .ly-line.on .ly-main {
+  font-size: calc(clamp(34px, 4.2vw, 60px) * var(--fit, 1));
+  color: rgb(var(--on-cover) / 0.35);
+}
+
+.lyrics-roll.big .ly-line.on .ly-main .sung {
+  color: #fff;
+}
+
+.lyrics-roll.big .ly-sub {
+  font-size: clamp(16px, 1.5vw, 22px);
+  color: color-mix(in srgb, var(--accent) 60%, #fff);
+}
+
+.lyrics-page .lyrics-bar {
+  z-index: 2;
+  left: 30px;
+  right: 18px;
+  bottom: 16px;
+}
+
+/* On the dark cover the toolbar is a darker glass-free pill. */
+.lyrics-page .lyrics-by {
+  color: rgb(var(--on-cover) / 0.55);
+}
+
+.lyrics-page .lyrics-tools {
+  border-color: rgb(var(--on-cover) / 0.12);
+  background: rgba(18, 11, 13, 0.72);
+}
+
+.lyrics-page .lyrics-toggle,
+.lyrics-page span.lyrics-delay-value {
+  color: rgb(var(--on-cover) / 0.72);
+}
+
+.lyrics-page .lyrics-toggle:hover,
+.lyrics-page button.lyrics-delay-value:hover {
+  color: rgb(var(--on-cover));
+  background: rgb(var(--on-cover) / 0.1);
+}
+
+.lyrics-page .lyrics-toggle.on {
+  color: rgb(var(--on-cover));
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.lyrics-page .lyrics-tools-sep {
+  background: rgb(var(--on-cover) / 0.14);
+}
+
+@keyframes lyrics-full-in {
+  from {
+    opacity: 0;
+    transform: scale(1.02);
+  }
+}
+
+@keyframes lyrics-drift {
+  to {
+    transform: scale(1.25) translate(3%, -2%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lyrics-track,
+  .ly-line,
+  .lyrics-full-art {
+    transition: none;
+    animation: none;
+  }
+}

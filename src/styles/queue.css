@@ -1,0 +1,91 @@
+/* The queue panel. */
+
+/* The queue panel, over the right of the page. */
+.queue-panel {
+  position: fixed;
+  top: 52px;
+  right: 14px;
+  bottom: 96px;
+  z-index: 40;
+  width: 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--bg-solid);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+.q-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  margin-top: 4px;
+}
+
+.q-link {
+  border: none;
+  background: none;
+  padding: 0;
+  font: 500 11.5px var(--font);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.q-link:hover {
+  color: var(--text);
+}
+
+.q-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0 -6px;
+  display: flex;
+  flex-direction: column;
+}
+
+.q-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px;
+  border-radius: var(--radius-lg);
+  cursor: default;
+}
+
+.q-row:hover {
+  background: var(--surface);
+}
+
+.q-row.current {
+  background: var(--surface-2);
+}
+
+.q-row .song-cover {
+  width: 36px;
+  height: 36px;
+}
+
+.q-row .song-cover-play {
+  border-radius: var(--radius-sm);
+}
+
+.q-remove {
+  opacity: 0;
+}
+
+.q-row:hover .q-remove {
+  opacity: 1;
+}
+
+.q-row.drop-above,
+.q-row[class*="drop-above"] {
+  box-shadow: inset 0 2px 0 var(--accent);
+}

@@ -1,0 +1,346 @@
+/* Play along: choosing a song, the buttons, the stage and the results. */
+
+.queue-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px;
+  border-radius: var(--radius-lg);
+}
+
+.queue-item:hover {
+  background: var(--surface);
+}
+
+.queue-item.current {
+  background: var(--surface-2);
+}
+
+.play-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  height: calc(100vh - 190px);
+  min-height: 470px;
+}
+
+.play-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 20px;
+}
+
+.play-cols {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) minmax(440px, 1.15fr);
+  gap: 22px;
+}
+
+.play-list {
+  padding: 8px;
+  overflow: auto;
+  min-height: 0;
+}
+
+.play-ready {
+  width: 14px;
+  height: 14px;
+  color: var(--accent);
+  flex: none;
+}
+
+.play-side {
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.play-song {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+}
+
+.play-title {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.play-levels {
+  flex: 2 0 auto;
+  max-height: 320px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.play-levels .mode-card {
+  padding: 14px 18px;
+  font-size: 13.5px;
+}
+
+.play-best {
+  font-size: 22px;
+  color: var(--accent);
+}
+
+.play-buttons {
+  flex: 1 0 auto;
+  align-content: center;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px 10px;
+  padding: 14px 0 12px;
+  border-block: 1px solid var(--line);
+  text-align: center;
+}
+
+.lane-binding {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.lane-keys {
+  display: flex;
+  gap: 4px;
+}
+
+.bind-chip {
+  height: var(--control-h-sm);
+  min-width: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--bg-solid);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.bind-chip:hover {
+  border-color: var(--line-strong, var(--muted));
+}
+
+.bind-chip kbd {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+}
+
+.bind-chip.waiting {
+  border-color: var(--accent);
+  color: var(--accent);
+  animation: bind-wait 1.1s ease-in-out infinite;
+}
+
+@keyframes bind-wait {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.play-buttons-foot {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+@media (min-height: 960px) {
+  .play-buttons svg {
+    width: 112px;
+    height: 58px;
+  }
+}
+
+@media (max-height: 800px) {
+  .play-side {
+    gap: 12px;
+  }
+
+  .play-song .cover {
+    width: 64px !important;
+    height: 64px !important;
+  }
+
+  .play-title {
+    font-size: 22px;
+  }
+
+  .play-levels {
+    flex-shrink: 1;
+    gap: 10px;
+  }
+
+  .play-levels .mode-card {
+    padding: 9px 14px;
+    gap: 3px;
+    font-size: 12.5px;
+  }
+
+  .play-buttons {
+    padding: 10px 0 0;
+    border-bottom: none;
+  }
+}
+
+.play-go {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+}
+
+.play-go .btn {
+  height: 44px;
+  padding: 0 26px;
+  font-size: 15px;
+}
+
+/* Not .stage: that's the Feel page's controller area. */
+.game-stage,
+.game-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.results {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(280px, 0.8fr) 1.4fr;
+}
+
+.results-grade {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 18px;
+  padding: 40px;
+  background: var(--accent);
+  color: var(--on-accent);
+  text-align: center;
+}
+
+.results-letter {
+  font-family: var(--font-display);
+  font-size: min(34vw, 56vh);
+  font-weight: 700;
+  line-height: 0.8;
+}
+
+.results-say {
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 1.3;
+  max-width: 300px;
+}
+
+.results-body {
+  min-width: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(18px, 3.6vh, 38px);
+  padding: 48px clamp(32px, 5vw, 96px);
+}
+
+.results-numbers {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.results-numbers .stage-label {
+  margin-top: 8px;
+}
+
+.results-kinds {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.results-kinds > div {
+  display: grid;
+  grid-template-columns: 70px 1fr 48px;
+  align-items: center;
+  gap: 14px;
+}
+
+.results-kinds .tabular {
+  text-align: right;
+}
+
+.results-kinds .bar {
+  height: 10px;
+  background: var(--surface-2);
+}
+
+.results-kinds .bar div {
+  height: 100%;
+  transform-origin: left;
+  background: var(--accent);
+}
+
+.results-kinds .great .bar div {
+  background: var(--c-inst);
+}
+
+.results-kinds .good .bar div {
+  background: var(--text-3);
+}
+
+.results-kinds .miss .bar div {
+  background: var(--blood);
+}
+
+.course {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: clamp(60px, 12vh, 120px);
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.course span {
+  flex: 1;
+  background: var(--line-strong);
+}
+
+.course span.good {
+  background: var(--accent);
+}
+
+.course span.none {
+  height: 0;
+}
+
+.course-ends {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+}

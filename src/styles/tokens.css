@@ -1,0 +1,91 @@
+/* Design tokens: wine-black ink, cherry pink as the signal colour, blood red beside it, and a
+   flat colour for every layer of a song. No gradients, glow or frosted glass. Headings are an
+   editorial serif, labels small monospaced capitals. */
+:root {
+  color-scheme: light dark;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  --font-display: "New York", ui-serif, "Iowan Old Style", Georgia, serif;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* The signal colour: primary actions, what's on, what's live. */
+  --accent: #ff3d7f;
+  --on-accent: #16070b;
+  /* Blood red: the second voice of the palette. */
+  --blood: #c0122a;
+  /* Singers in a duet, in the order they first sing. */
+  --singer-0: var(--accent);
+  --singer-1: #3dffbd;
+  --singer-2: #7cc8ff;
+  --singer-3: #b59cff;
+  --singer-all: var(--text);
+  /* One colour per layer of a song. */
+  --c-voice: #ff3d7f;
+  --c-inst: #ffb4c8;
+  --c-bass: #d3162f;
+  --c-drums: #f4ecea;
+  /* Letters on the notes of the game. */
+  --note-ink-light: #fff1ee;
+  --note-ink-dark: #16070b;
+  /* Words over a cover, which stays dark in both themes: rgb(var(--on-cover)),
+     with / and an amount to dim them. */
+  --on-cover: 244 236 234;
+  --ok: #ff8fb1;
+  --warn: #f2b84e;
+  --bad: #ff4a4a;
+
+  /* Two shapes: controls (buttons, fields, menus, rows) and containers (cards, sheets, panels,
+     tiles). Pills and circles are their own. */
+  --radius-lg: 10px;
+  --radius-sm: 6px;
+  /* Two control heights: regular and small. */
+  --control-h: 32px;
+  --control-h-sm: 26px;
+
+  /* dark (default): wine-black ink */
+  --bg: #120c0d;
+  --bg-solid: #120c0d;
+  --surface: #1a1213;
+  --surface-2: #231718;
+  --surface-hover: #2b1c1e;
+  --line: #2e2022;
+  --line-strong: #43302f;
+  --text: #f4ecea;
+  --text-2: #b4a3a2;
+  --text-3: #7a6667;
+  --track: #33242a;
+  --dot-off: rgba(244, 236, 234, 0.12);
+  --shadow: 0 1px 0 rgba(0, 0, 0, 0.4);
+}
+
+/* Light: blush paper. The Appearance setting picks the theme (System
+   follows macOS); see src/lib/theme.ts. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  /* light: blush paper */
+  --accent: #e8195e;
+  --on-accent: #fff6f8;
+  --blood: #a50f24;
+  /* The second singer's mint, deep enough to read on paper. */
+  --singer-1: #00875f;
+  --c-voice: #e8195e;
+  --c-inst: #e787a3;
+  --c-bass: #a50f24;
+  --c-drums: #1d1112;
+  --bg: #f6ecea;
+  --bg-solid: #f6ecea;
+  --surface: #fbf4f2;
+  --surface-2: #efe0dd;
+  --surface-hover: #e7d3d0;
+  --line: #e3cfcb;
+  --line-strong: #d0b5b0;
+  --text: #1d1112;
+  --text-2: #5e4a4b;
+  --text-3: #977f7f;
+  --track: #e2cdc9;
+  --dot-off: rgba(29, 17, 18, 0.12);
+  --shadow: 0 1px 0 rgba(0, 0, 0, 0.06);
+}

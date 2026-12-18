@@ -1,0 +1,284 @@
+/* Editing lyrics: the words, their timing, and who sings them. */
+
+.lyrics-edit-list {
+  max-height: 220px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lyrics-edit-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+
+.lyrics-edit-row input {
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 5px 8px;
+}
+
+.lyrics-edit-row input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.lyrics-edit-foot {
+  gap: 8px;
+}
+
+.lyrics-edit-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.lyrics-edit-orig {
+  font-size: 11px;
+  padding-left: 9px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lyrics-edit-foot .segmented button {
+  white-space: nowrap;
+}
+
+/* The sheet is paper in the light theme, unlike the cover behind it. */
+.lyrics-page-edit {
+  --singer-all: var(--text);
+}
+
+:root[data-theme="light"] .lyrics-page-edit {
+  --singer-1: #00875f;
+}
+
+.lyrics-page-edit .lyrics-edit-list {
+  max-height: none;
+  flex: 1;
+  min-height: 0;
+}
+
+/* Tapping the timing: the voice on top, the lines below it. */
+.tap-lane {
+  position: relative;
+  flex: none;
+  height: 132px;
+  border-radius: var(--radius-sm);
+}
+
+.tap-lines {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px 0;
+}
+
+.tap-line {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 6px 12px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-3);
+  font: 500 15px var(--font);
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s;
+}
+
+.tap-line:hover {
+  background: var(--surface-hover);
+}
+
+.tap-line.tapped {
+  color: var(--text-2);
+}
+
+.tap-line.on {
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  font-family: var(--font-display);
+  font-size: 24px;
+}
+
+.tap-line svg {
+  width: 14px;
+  height: 14px;
+  color: var(--accent);
+}
+
+.tap-time {
+  font: 500 12px var(--mono);
+  color: var(--text-3);
+}
+
+.tap-line.tapped .tap-time {
+  color: var(--accent);
+}
+
+/* Saying who sings each line: the singers on top, the lines below them. */
+.singers-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.singers-one {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--control-h);
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.singers-one.on {
+  border-color: var(--singer);
+  background: color-mix(in srgb, var(--singer) 14%, transparent);
+}
+
+.singers-one input {
+  width: 100px;
+  border: none;
+  outline: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+}
+
+.singers-dot {
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--singer);
+  cursor: pointer;
+}
+
+.singers-x {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-right: -5px;
+  padding: 0;
+  border: none;
+  border-radius: 5px;
+  background: none;
+  color: var(--text-3);
+  cursor: pointer;
+}
+
+.singers-x:hover {
+  color: var(--text);
+  background: var(--surface-hover);
+}
+
+.singers-x svg {
+  width: 12px;
+  height: 12px;
+}
+
+.singers-lines {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.singers-line {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  align-items: stretch;
+  border-left: 3px solid var(--singer, transparent);
+}
+
+.singers-line button {
+  border: none;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.singers-line .tap-time {
+  padding: 0 0 0 10px;
+}
+
+.singers-line .tap-time:hover {
+  color: var(--text);
+}
+
+.singers-text {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 7px 12px;
+  border-radius: var(--radius-sm);
+  color: color-mix(in srgb, var(--singer, var(--text)) 75%, var(--text));
+  font: 500 15px var(--font);
+}
+
+.singers-text:hover {
+  background: var(--surface-hover);
+}
+
+.singers-text small {
+  flex: none;
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+
+.singers-line.on {
+  background: color-mix(in srgb, var(--singer, var(--accent)) 16%, transparent);
+}
+
+.tap-keys {
+  display: grid;
+  grid-template-columns: 1fr minmax(280px, auto) 1fr;
+  align-items: center;
+  gap: 12px;
+}
+
+.tap-keys > :first-child {
+  justify-self: end;
+}
+
+.tap-keys > :last-child {
+  justify-self: start;
+}
+
+.tap-btn {
+  height: 44px;
+  justify-content: center;
+  touch-action: none;
+}
+
+.tap-btn kbd {
+  border-color: currentColor;
+  background: transparent;
+  opacity: 0.75;
+}

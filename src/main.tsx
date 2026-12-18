@@ -6,7 +6,7 @@ import { api } from "./lib/api";
 import { connect, toast } from "./lib/store";
 import "./lib/os";
 import { followTheme } from "./lib/theme";
-import "./styles.css";
+import "./styles/index.css";
 
 async function start() {
   followTheme();

@@ -18,7 +18,7 @@ import { LRMeter } from "./components/Visualizer";
 import { Stage } from "./components/Stage";
 import { NowLyricLine } from "./components/Lyrics";
 import { followTheme } from "./lib/theme";
-import "./styles.css";
+import "./styles/index.css";
 
 function Panel() {
   const ready = useStore((s) => s.ready);

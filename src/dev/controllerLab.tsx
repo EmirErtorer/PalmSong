@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { Controller3D } from "../components/Controller3D";
 import { BODY_COLOURS } from "../components/controller/bodyColours";
 import { meters } from "../lib/store";
-import "../styles.css";
+import "../styles/index.css";
 
 // Start values can come from the URL, e.g. ?pitch=0&yaw=90&left=0&colour=02.
 const query = new URLSearchParams(location.search);

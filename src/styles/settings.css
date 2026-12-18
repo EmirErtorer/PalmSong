@@ -1,0 +1,229 @@
+/* The Settings pages. */
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.kv {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 7px 12px;
+  font-size: 12.5px;
+}
+
+.kv dt {
+  color: var(--text-3);
+}
+
+.kv dd {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.test-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+
+.test-btn {
+  height: 64px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 580;
+  font-size: 12px;
+  transition: background 0.15s, transform 0.1s;
+}
+
+.test-btn:hover {
+  background: var(--surface-hover);
+}
+
+.test-btn:active {
+  transform: scale(0.96);
+}
+
+.test-btn.playing {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: transparent;
+}
+
+.test-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+table.devices {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+table.devices th {
+  text-align: left;
+  padding: 0 8px 8px;
+}
+
+table.devices td {
+  padding: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.swatches {
+  display: flex;
+  gap: 8px;
+}
+
+.swatch {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  transition: transform 0.12s;
+}
+
+.swatch.on {
+  border-color: var(--text);
+  transform: scale(1.1);
+}
+
+/* Small windows: the title and what's ready matter more than the album and
+   the file format. */
+@media (max-width: 1180px) {
+  .settings-cols.general {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Two columns that fill the window. */
+.settings-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.settings-cols > .col {
+  gap: 16px;
+}
+
+/* The last card of each column ends where the other column ends. */
+.settings-cols > .col > .card:last-child {
+  flex: 1;
+}
+
+.settings-cols > .outputs {
+  grid-column: 1 / -1;
+}
+
+.checks {
+  display: flex;
+  flex-direction: column;
+}
+
+.checks .setting {
+  flex: 1;
+  max-height: 84px;
+}
+
+.outputs {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.outputs > svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  color: var(--text-2);
+}
+
+.check {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  text-align: center;
+  line-height: 18px;
+  font-weight: 700;
+  border-radius: 50%;
+}
+
+.check.ok {
+  color: var(--accent);
+}
+
+.check.warn {
+  background: var(--warn);
+  color: #16070b;
+}
+
+.check.no {
+  background: var(--bad);
+  color: #16070b;
+}
+
+.details > summary {
+  cursor: pointer;
+  padding: 6px 2px;
+  color: var(--text-2);
+  font-weight: 560;
+  border-radius: 4px;
+  width: max-content;
+}
+
+.details[open] > summary {
+  margin-bottom: 12px;
+}
+
+/* Storage: what takes the space, as one bar and a row each. */
+.space-bar {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  margin: 2px 0 8px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: var(--line);
+}
+
+.space-bar i {
+  min-width: 3px;
+}
+
+.space-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+}
+
+.space-size {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+/* What goes into a bug report, to read before copying it. */
+.report {
+  max-height: 260px;
+  margin: 0;
+  padding: 12px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  color: var(--text-2);
+  font: 400 11px/1.5 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}

@@ -1,0 +1,478 @@
+/* The page itself, text, and the small pieces every page uses. */
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: var(--font);
+  font-size: 13px;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: hidden;
+  cursor: default;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  border: none;
+  background: none;
+  cursor: pointer;
+  padding: 0;
+}
+
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+}
+
+h1 {
+  font-size: 40px;
+  font-weight: 500;
+  font-family: var(--font-display);
+  letter-spacing: -0.015em;
+  line-height: 1.05;
+}
+
+h2 {
+  font-size: 22px;
+  font-weight: 500;
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+.muted {
+  color: var(--text-2);
+}
+
+.faint {
+  color: var(--text-3);
+}
+
+/* Was gradient text; now the serif's italic carries the emphasis. */
+.hot-text {
+  font-style: italic;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-3);
+  display: inline-block;
+}
+
+.dot.on {
+  background: var(--accent);
+}
+
+.dot.warn {
+  background: var(--warn);
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 18px 20px;
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  gap: 12px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.btn {
+  height: var(--control-h);
+  padding: 0 14px;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  border: 1px solid var(--line-strong);
+  font-weight: 560;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  transition: background 0.15s, border-color 0.15s, transform 0.1s;
+  white-space: nowrap;
+}
+
+.btn:hover {
+  background: var(--surface-2);
+  border-color: var(--text-3);
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+.btn.primary {
+  background: var(--accent);
+  color: var(--on-accent);
+  border: 1px solid var(--accent);
+  font-weight: 650;
+}
+
+.btn.primary:hover {
+  background: var(--accent);
+  filter: brightness(1.06);
+}
+
+.btn.small {
+  height: var(--control-h-sm);
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+.icon-btn {
+  width: var(--control-h);
+  height: var(--control-h);
+  border-radius: var(--radius-sm);
+  display: inline-grid;
+  place-items: center;
+  color: var(--text-2);
+  transition: background 0.15s, color 0.15s, transform 0.1s;
+}
+
+.icon-btn:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.icon-btn:active {
+  transform: scale(0.92);
+}
+
+.icon-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 3px;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  background: transparent;
+  color: var(--text-2);
+  white-space: nowrap;
+  font-family: var(--mono);
+  text-transform: uppercase;
+  border: 1px solid var(--line-strong);
+}
+
+.badge.hot {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.badge.ok {
+  color: var(--ok);
+  background: transparent;
+  border-color: var(--ok);
+}
+
+.cover {
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  flex: none;
+  object-fit: cover;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  color: var(--text-3);
+}
+
+.cover svg {
+  width: 22px;
+  height: 22px;
+}
+
+.ellipsis {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.err-text {
+  color: var(--bad);
+  font-size: 11.5px;
+}
+
+kbd {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+}
+
+/* A small animated equaliser for the song that's playing. */
+.eq {
+  width: 14px;
+  height: 12px;
+  background:
+    linear-gradient(var(--on-accent), var(--on-accent)) 0 100% / 3px 40% no-repeat,
+    linear-gradient(var(--on-accent), var(--on-accent)) 5px 100% / 3px 90% no-repeat,
+    linear-gradient(var(--on-accent), var(--on-accent)) 10px 100% / 3px 60% no-repeat;
+  animation: eq 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes eq {
+  0% {
+    background-size: 3px 40%, 3px 90%, 3px 60%;
+  }
+  50% {
+    background-size: 3px 90%, 3px 50%, 3px 30%;
+  }
+  100% {
+    background-size: 3px 55%, 3px 30%, 3px 95%;
+  }
+}
+
+.progress {
+  height: 3px;
+  border-radius: 0;
+  background: var(--track);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 0;
+  transition: width 0.3s;
+}
+
+.notice {
+  font-size: 12.5px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  border: 1px solid var(--warn);
+  color: var(--text);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+h3,
+.picker-section,
+.lib-head,
+table.devices th,
+.hand-label b {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.badge.bad {
+  color: var(--bad);
+  background: transparent;
+  border-color: var(--bad);
+}
+
+.slider-value,
+.seekbar,
+.song-time,
+.kv dd,
+.tabular {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Editorial page index above each title: "01 — Feel". */
+.kicker {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  margin-bottom: 6px;
+}
+
+/* Playing along with other apps. */
+.icon-btn.live {
+  color: var(--accent);
+}
+
+.icon-btn:disabled {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.cover.listen-cover {
+  color: var(--accent);
+}
+
+.lib-row:focus-visible,
+.queue-item:focus-visible,
+.song-row:focus-visible,
+.np-track:focus-visible {
+  outline-offset: -2px;
+}
+
+.icon-btn.switch {
+  position: relative;
+  color: var(--text-3);
+}
+
+.icon-btn.switch.on {
+  color: var(--accent);
+}
+
+/* Not by colour alone. */
+.icon-btn.switch.on::after {
+  content: "";
+  position: absolute;
+  bottom: 2px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.btn.primary kbd {
+  color: inherit;
+  background: none;
+  border-color: currentColor;
+}
+
+.btn.danger {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.btn.danger-solid {
+  background: var(--bad);
+  border-color: var(--bad);
+  color: #fff;
+  font-weight: 650;
+}
+
+.btn.danger-solid:hover {
+  filter: brightness(1.08);
+}
+
+.link-btn {
+  font-size: 12px;
+  color: var(--text-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--line-strong);
+  margin-left: 10px;
+}
+
+.link-btn.danger:hover {
+  color: var(--bad);
+  text-decoration-color: currentColor;
+}
+
+/* The heart: shows on hover, stays once it's on. */
+.icon-btn.heart {
+  flex: none;
+  opacity: 0;
+  color: var(--text-3);
+}
+
+.lib-row:hover .icon-btn.heart,
+.icon-btn.heart.on,
+.np-right .icon-btn.heart {
+  opacity: 1;
+}
+
+.icon-btn.heart.on {
+  color: var(--accent);
+}
+
+.btn.ghost {
+  background: transparent;
+  border-color: transparent;
+}
+
+.kicker-sm {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.link {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+/* Player bar extras. */
+.icon-btn.on-soft {
+  color: var(--accent);
+}
+
+/* Back to the page above: a quiet button, left-aligned over the heading. */
+.back-btn {
+  align-self: flex-start;
+  padding: 0 12px 0 8px;
+  gap: 4px;
+  color: var(--text-2);
+}
+
+.back-btn:hover {
+  color: var(--text);
+}

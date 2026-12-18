@@ -1,0 +1,582 @@
+/* The Feel page: the stage and the cards beside it. */
+
+.feel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 22px;
+  min-height: 0;
+  flex: 1;
+  height: 100%;
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.feel-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.stage {
+  position: relative;
+  border: 1px solid var(--line);
+  background-color: var(--surface);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-lg);
+}
+
+/* Under each grip of the 3D controller, which is scaled to the stage's
+   height (or width, when the stage is narrow). */
+
+.stage-controller {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 380px;
+  container-type: size;
+}
+
+.visualizer {
+  height: 168px;
+  border-top: 1px solid var(--line);
+  position: relative;
+  background: var(--bg-solid);
+}
+
+.visualizer canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.presets {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.preset {
+  position: relative;
+  text-align: left;
+  padding: 12px 12px 11px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  transition: border-color 0.15s, background 0.15s;
+  overflow: hidden;
+}
+
+.preset:hover {
+  background: var(--surface-hover);
+}
+
+.preset.on {
+  border-color: transparent;
+}
+
+.preset-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-lg);
+  border: 1.5px solid var(--accent);
+  pointer-events: none;
+}
+
+.preset-name {
+  font-weight: 600;
+  font-size: 13.5px;
+}
+
+.preset-desc {
+  color: var(--text-3);
+  font-size: 11.5px;
+  margin-top: 3px;
+  line-height: 1.35;
+}
+
+.preset-glyph {
+  height: 22px;
+  margin-bottom: 8px;
+}
+
+.bt-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 12px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+
+.bt-hint .btn {
+  flex: none;
+  margin-left: auto;
+}
+
+/* Hide at the end of the card's heading; hidden, only its pill is left. */
+.song-status h3 {
+  margin-right: auto;
+}
+
+.song-status .hide-btn,
+.facts-hidden .hide-btn {
+  position: static;
+  flex: none;
+}
+
+.song-status .btn.primary {
+  justify-content: center;
+}
+
+.hand-label {
+  position: absolute;
+  bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 12px;
+  color: var(--text-2);
+  pointer-events: none;
+  gap: 3px;
+  white-space: nowrap;
+  text-align: center;
+}
+
+.hand-label.left {
+  left: calc(50% - min(37cqh, 28cqw));
+  transform: translateX(-50%);
+}
+
+.hand-label.right {
+  right: auto;
+  transform: translateX(-50%);
+  left: calc(50% + min(37cqh, 28cqw));
+}
+
+.feel > .col {
+  min-height: 0;
+}
+
+.feel .stage {
+  flex: 1;
+  min-height: 0;
+}
+
+.feel .stage-controller {
+  flex: 1;
+  height: auto;
+  min-height: 260px;
+}
+
+.feel .side {
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+  margin-right: -4px;
+}
+
+.feel .side::-webkit-scrollbar {
+  width: 6px;
+}
+
+.feel .side::-webkit-scrollbar-thumb {
+  background: var(--track);
+  border-radius: 3px;
+}
+
+/* The 3D controller fills the stage behind the readouts. */
+.controller-3d {
+  position: absolute;
+  inset: 0;
+}
+
+.controller-3d-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.controller-3d-tools {
+  position: absolute;
+  top: 16px;
+  left: 18px;
+  right: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.controller-3d-tools > * {
+  pointer-events: auto;
+}
+
+/* The controller's link, first in the top row. */
+.stage-link {
+  gap: 7px;
+  white-space: nowrap;
+  cursor: default;
+}
+
+.stage-link-name {
+  color: var(--text);
+}
+
+.stage-link-sub {
+  font-weight: 400;
+  color: var(--text-3);
+}
+
+/* The top row reads as one set of pills: the link status, then the view
+   tools, in the same shape as the Any sound pill. */
+.controller-3d-tools button,
+.stage-link {
+  display: inline-flex;
+  align-items: center;
+  height: var(--control-h);
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg-solid) 85%, transparent);
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 560;
+  color: var(--text-2);
+}
+
+.controller-3d-tools button {
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+
+.controller-3d-tools button:hover {
+  color: var(--text);
+  border-color: var(--text-3);
+}
+
+.controller-3d-tools button.on {
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+/* With nothing playing, a slim bar in the corner instead of a list that
+   would cover the controller. */
+.empty-pick-bar {
+  position: absolute;
+  left: 18px;
+  bottom: 60px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12.5px;
+  white-space: nowrap;
+  z-index: 3;
+}
+
+/* No songs yet: the ways to begin, in the free strip under the controller. */
+.empty-pick-bar.first {
+  bottom: 16px;
+  right: 18px;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.empty-title {
+  width: 100%;
+  font-family: var(--font-display);
+  font-size: 17px;
+}
+
+/* The smallest window: the mode switch and the column beside it get tighter. */
+@media (max-width: 1140px) {
+  .feel {
+    grid-template-columns: minmax(0, 1fr) 310px;
+  }
+}
+
+.feel-it {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.feel-it .card-head {
+  margin: 0;
+}
+
+.feel-it .stage-controller {
+  position: relative;
+  flex: 1;
+  height: auto;
+  min-height: clamp(220px, 100vh - 500px, 400px);
+}
+
+/* Beside the heading, so they never cover the controller. */
+.feel-it .controller-3d-tools {
+  top: -34px;
+  left: auto;
+  right: 0;
+  bottom: auto;
+}
+
+.feel-it .row {
+  justify-content: center;
+}
+
+.feel-it .faint {
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.stage-label {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.stage-label.hot-text {
+  color: var(--accent);
+}
+
+.stage-cover {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  background: var(--bg);
+}
+
+.stage-drag {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 40px;
+  z-index: 1;
+  -webkit-app-region: drag;
+}
+
+.stage-progress {
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  background: var(--track);
+}
+
+.stage-progress div {
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+}
+
+.stage-side {
+  position: absolute;
+  top: 56px;
+  left: 36px;
+  width: clamp(150px, 20vw, 300px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.stage-side.right {
+  left: auto;
+  right: 36px;
+  align-items: flex-end;
+  text-align: right;
+}
+
+.stage-side .cover {
+  margin-bottom: 10px;
+}
+
+.stage-title {
+  font-family: var(--font-display);
+  font-size: clamp(18px, 1.7vw, 26px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.stage-side .stage-label {
+  margin-top: 6px;
+}
+
+.stage-number {
+  font-family: var(--font-display);
+  font-size: clamp(28px, 2.8vw, 42px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.stage-times {
+  margin-top: 26px;
+  font-family: var(--font-display);
+  font-size: clamp(44px, 5vw, 76px);
+  font-weight: 700;
+  line-height: 1;
+  transform-origin: right center;
+}
+
+.stage-times.full {
+  color: var(--accent);
+}
+
+.stage-dots {
+  display: flex;
+  gap: 6px;
+  padding: 6px 0;
+}
+
+.stage-dots span {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--line-strong);
+}
+
+.stage-dots span.on {
+  background: var(--accent);
+}
+
+.stage-pause {
+  position: absolute;
+  right: 32px;
+  bottom: 28px;
+  z-index: 2;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  width: 40px;
+  height: 40px;
+}
+
+.stage-paused {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+}
+
+.stage-sheet {
+  width: 340px;
+  padding: 30px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+}
+
+.stage-sheet .muted {
+  margin-bottom: 12px;
+  line-height: 1.5;
+}
+
+.stage-sheet .btn {
+  height: 42px;
+  justify-content: center;
+}
+
+.stage-wait {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.stage-wait h1 {
+  margin-top: 14px;
+}
+
+.stage-wait .progress {
+  width: 320px;
+}
+
+.stage-wait .btn {
+  margin-top: 14px;
+}
+
+.stage-music .controller-3d-tools {
+  position: absolute;
+  top: 16px;
+  left: 18px;
+  z-index: 2;
+  display: flex;
+  gap: 8px;
+}
+
+/* Controller or Music, top right of the stage. */
+.stage-view-switch {
+  position: absolute;
+  top: 16px;
+  right: 18px;
+  z-index: 3;
+  display: inline-flex;
+  height: var(--control-h);
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg-solid) 85%, transparent);
+}
+
+.stage-view-switch button {
+  padding: 0 11px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-2);
+  font: 560 12px var(--font);
+  cursor: pointer;
+}
+
+.stage-view-switch button:hover {
+  color: var(--text);
+}
+
+.stage-view-switch button.on {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* Whose mode and intensity this is, under the intensity. */
+.feel-for {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.feel-for .seg {
+  width: 100%;
+}
+
+.feel-for .seg button {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

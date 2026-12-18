@@ -711,22 +711,34 @@ fn copy_picture(request: tauri::ipc::Request<'_>) -> CmdResult<()> {
     if !png.starts_with(b"\x89PNG") {
         return Err("That isn't a picture.".into());
     }
-    #[cfg(target_os = "macos")]
-    {
-        use objc2::{class, msg_send, rc::Retained, runtime::AnyObject};
-        // SAFETY: plain AppKit calls with the types they're declared with;
-        // NSData copies the bytes, and the string ends in 0.
-        let done: bool = unsafe {
-            let data: Retained<AnyObject> =
-                msg_send![class!(NSData), dataWithBytes: png.as_ptr().cast::<std::ffi::c_void>(), length: png.len()];
-            let kind: Retained<AnyObject> = msg_send![class!(NSString), stringWithUTF8String: c"public.png".as_ptr()];
-            let board: Retained<AnyObject> = msg_send![class!(NSPasteboard), generalPasteboard];
-            let _: isize = msg_send![&*board, clearContents];
-            msg_send![&*board, setData: &*data, forType: &*kind]
-        };
-        if done { Ok(()) } else { Err("The clipboard didn't take the picture.".into()) }
-    }
-    #[cfg(not(target_os = "macos"))]
+    to_clipboard(c"public.png", png)
+}
+
+/// Put a text on the clipboard.
+#[tauri::command]
+fn copy_text(text: String) -> CmdResult<()> {
+    to_clipboard(c"public.utf8-plain-text", text.as_bytes())
+}
+
+/// The Mac's web view refuses to copy, so the app does it there.
+#[cfg(target_os = "macos")]
+fn to_clipboard(kind: &std::ffi::CStr, bytes: &[u8]) -> CmdResult<()> {
+    use objc2::{class, msg_send, rc::Retained, runtime::AnyObject};
+    // SAFETY: plain AppKit calls with the types they're declared with;
+    // NSData copies the bytes, and the string ends in 0.
+    let done: bool = unsafe {
+        let data: Retained<AnyObject> =
+            msg_send![class!(NSData), dataWithBytes: bytes.as_ptr().cast::<std::ffi::c_void>(), length: bytes.len()];
+        let kind: Retained<AnyObject> = msg_send![class!(NSString), stringWithUTF8String: kind.as_ptr()];
+        let board: Retained<AnyObject> = msg_send![class!(NSPasteboard), generalPasteboard];
+        let _: isize = msg_send![&*board, clearContents];
+        msg_send![&*board, setData: &*data, forType: &*kind]
+    };
+    if done { Ok(()) } else { Err("The clipboard didn't take it. Try again.".into()) }
+}
+
+#[cfg(not(target_os = "macos"))]
+fn to_clipboard(_: &std::ffi::CStr, _: &[u8]) -> CmdResult<()> {
     Err("Copying is done by the window here.".into())
 }
 
@@ -2114,7 +2126,7 @@ pub fn run() {
             playlist_import,
             playlist_export,
             save_shared,
-            copy_picture,
+            copy_picture,            copy_text,
             playlist_share,
             storage_info,
             storage_clear,

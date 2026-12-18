@@ -139,30 +139,56 @@ pub struct Report {
     folder: Option<PathBuf>,
 }
 
+/// What's known of the controller, in words.
+fn controller(d: &engine::device::DeviceStatus) -> String {
+    if !d.connected {
+        return match &d.error {
+            Some(e) => format!("not connected, {e}"),
+            None => "not connected".into(),
+        };
+    }
+    let mut s = format!("{} over {}", d.product.as_deref().unwrap_or("?"), d.link.map_or("?".into(), |l| format!("{l:?}")));
+    let mut add = |name: &str, what: Option<String>| {
+        if let Some(w) = what {
+            s += &format!(", {name} {w}");
+        }
+    };
+    add("battery", d.battery.map(|b| format!("{b}%")));
+    add("charging", d.charging.clone());
+    add("firmware", d.firmware.clone());
+    add("sound device", d.audio_device.as_ref().map(|a| format!("{a} with {} channels", d.audio_channels)));
+    add("path", Some(format!("{:?}", d.path)));
+    add("full haptics", Some(if d.haptic_stream { "yes" } else { "no" }.into()));
+    add("reports a second", Some(format!("{:.0}", d.reports_per_sec)));
+    add("problem", d.error.clone());
+    s
+}
+
 pub fn make(st: &AppState) -> Report {
     let s = st.settings.lock().clone();
     let p = st.engine.status();
-    let models: Vec<String> = std::fs::read_dir(&st.engine.models_dir)
+    let mut models: Vec<String> = std::fs::read_dir(&st.engine.models_dir)
         .into_iter()
         .flatten()
         .flatten()
-        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .map(|e| format!("  {} ({:.1} MB)", e.file_name().to_string_lossy(), e.metadata().map_or(0, |m| m.len()) as f64 / 1e6))
         .collect();
+    models.sort();
     let mut parts = vec![
         format!(
-            "PalmSong {}{}\n{}\nController: {:?}\nMode: {:?} at {:.0}%, sync {} ms, sound to {}\nPlaying: {}, {} songs in the library\nModels: {}",
+            "PalmSong {}{}\n{}\nController: {}\nMode: {:?} at {:.0}%, sync {} ms, sound to {}\nPlaying: {}, {} songs in the library\nModels:\n{}",
             env!("CARGO_PKG_VERSION"),
             if cfg!(debug_assertions) { " (debug)" } else { "" },
             system(),
-            st.engine.device_status(),
+            controller(&st.engine.device_status()),
             s.params.mode,
             s.params.master * 100.0,
             s.offset_ms,
             s.outputs.get(&s.output).map(|o| o.name.as_str()).unwrap_or("?"),
             // The file's kind, not its name.
-            p.track.as_ref().map(|t| format!("{:?} {:?} Hz", t.codec, t.sample_rate)).unwrap_or_else(|| "nothing".into()),
+            p.track.as_ref().map(|t| format!("{}, {} Hz", t.codec.as_deref().unwrap_or("?"), t.sample_rate.unwrap_or_default())).unwrap_or_else(|| "nothing".into()),
             st.library.lock().tracks.len(),
-            models.join(", "),
+            if models.is_empty() { "  none".into() } else { models.join("\n") },
         ),
     ];
     if let Some(c) = last_crash() {

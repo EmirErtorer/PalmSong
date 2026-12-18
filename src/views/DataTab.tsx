@@ -162,7 +162,7 @@ function ReportCard() {
   const load = useCallback(() => api.bugReport().then(setR, (e) => toast(String(e), "error")), []);
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(r!.text);
+      await api.copyText(r!.text);
       toast("Copied. Paste it into your bug report.");
     } catch (e) {
       toast(String(e), "error");

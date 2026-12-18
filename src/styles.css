@@ -4924,10 +4924,22 @@ button.lyrics-delay-value:hover {
   flex: 1;
 }
 
+/* Album rows: the track number, which turns into the play button on
+   hover or selection (the cover's button, without the dimming). */
 .album-no {
-  text-align: center;
+  display: grid;
+  place-items: center;
   color: var(--text-3);
   font-size: 12.5px;
+}
+.album-no .song-cover-play:not(.on) {
+  background: transparent;
+  color: var(--text);
+}
+.lib-row:hover .album-no-n,
+.lib-row.selected .album-no-n,
+.album-no:has(.song-cover-play.on) .album-no-n {
+  visibility: hidden;
 }
 
 .lib-empty {

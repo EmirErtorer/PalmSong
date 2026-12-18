@@ -236,25 +236,21 @@ export function SongTable({
               data-id={t.id}
               aria-selected={sel.has(k)}
             >
-              {albumView ? (
-                <div className="album-no tabular">{current && playing ? <span className="eq" /> : (t.track_number ?? "")}</div>
-              ) : (
-                <div className="song-cover" style={{ width: 36, height: 36 }}>
-                  <Cover path={t.cover} />
-                  {!t.error && (
-                    <button
-                      className={`song-cover-play ${current ? "on" : ""}`}
-                      title={`Play ${t.title}`}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        play(t);
-                      }}
-                    >
-                      {current && playing ? <span className="eq" /> : <IconPlay />}
-                    </button>
-                  )}
-                </div>
-              )}
+              <div className={`song-cover ${albumView ? "album-no tabular" : ""}`} style={{ width: 36, height: 36 }}>
+                {albumView ? <span className="album-no-n">{t.track_number ?? ""}</span> : <Cover path={t.cover} />}
+                {!t.error && (
+                  <button
+                    className={`song-cover-play ${current ? "on" : ""}`}
+                    title={`Play ${t.title}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      play(t);
+                    }}
+                  >
+                    {current && playing ? <span className="eq" /> : <IconPlay />}
+                  </button>
+                )}
+              </div>
               <div className="lib-title">
                 <div style={{ minWidth: 0 }}>
                   <div className="ellipsis" style={{ fontWeight: 560 }}>

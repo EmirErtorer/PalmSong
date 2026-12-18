@@ -113,7 +113,7 @@ pub fn dev_reply(id: u64, value: String) {
 /// Hold these buttons (as in `MeterFrame`) as if on a controller, with the
 /// window in front.
 #[tauri::command]
-pub fn dev_hold(st: tauri::State<'_, crate::AppState>, buttons: u32) {
+pub fn dev_hold(st: tauri::State<'_, crate::state::AppState>, buttons: u32) {
     use std::sync::atomic::Ordering;
     st.front.store(1, Ordering::Relaxed);
     st.engine.player.shared.meters.buttons.store(buttons, Ordering::Relaxed);

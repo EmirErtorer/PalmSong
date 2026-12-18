@@ -8,7 +8,7 @@ use engine::analysis::ANALYSIS_VERSION;
 use engine::song::{FIRST_KEPT, SONG_VERSION};
 use serde::{Deserialize, Serialize};
 
-use crate::{AppState, covers};
+use crate::{covers, state::AppState};
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]

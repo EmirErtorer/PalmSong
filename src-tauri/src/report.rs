@@ -9,7 +9,7 @@ use std::sync::OnceLock;
 use parking_lot::Mutex;
 use serde::Serialize;
 
-use crate::AppState;
+use crate::state::AppState;
 
 const NOW: &str = "palmsong.log";
 const LAST: &str = "palmsong-last.log";

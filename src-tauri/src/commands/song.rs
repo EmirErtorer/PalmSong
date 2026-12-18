@@ -1,0 +1,43 @@
+//! Preparing songs for Song mode.
+
+use std::path::PathBuf;
+
+use engine::prepare::PrepareStatus;
+use serde::Serialize;
+use tauri::State;
+
+use crate::state::AppState;
+
+/// Try building the current song's map again (after a failure).
+#[tauri::command]
+pub fn song_retry(st: State<'_, AppState>) {
+    st.engine.prepare_song();
+}
+
+#[derive(Serialize)]
+pub struct Prepared {
+    pub status: PrepareStatus,
+    /// Files in the library that are ready for Song mode.
+    pub ready: Vec<PathBuf>,
+}
+
+/// What's prepared for Song mode and what's being prepared.
+#[tauri::command(async)]
+pub fn prepared(st: State<'_, AppState>) -> Prepared {
+    let paths: Vec<PathBuf> = st.library.lock().tracks.iter().map(|t| t.path.clone()).collect();
+    Prepared { ready: st.engine.prepared(&paths), status: st.engine.prepare_status() }
+}
+
+/// Prepare these songs in the background, in this order. Progress comes as
+/// `engine-event`s; ready songs are skipped.
+#[tauri::command(async)]
+pub fn prepare_all(st: State<'_, AppState>, ids: Vec<String>) {
+    let tracks = st.library.lock().by_ids(&ids);
+    let paths = tracks.into_iter().filter(|t| t.error.is_none()).map(|t| t.path);
+    st.engine.prepare_all(paths.collect());
+}
+
+#[tauri::command]
+pub fn prepare_stop(st: State<'_, AppState>) {
+    st.engine.prepare_stop();
+}

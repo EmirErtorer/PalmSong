@@ -352,7 +352,7 @@ fn seconds_now() -> u64 {
 
 /// Where PalmSong's data is, and whether early versions count.
 fn here(app: &AppHandle) -> (PathBuf, bool) {
-    let st = app.state::<crate::AppState>();
+    let st = app.state::<crate::state::AppState>();
     let data = st.library.lock().data_dir().to_path_buf();
     let early = st.settings.lock().early_versions;
     (data, early)
@@ -518,7 +518,7 @@ async fn download(app: &AppHandle, f: &Found) -> tauri_plugin_updater::Result<(t
         // whole download takes.
         .configure_client(|c| c.connect_timeout(Duration::from_secs(20)).read_timeout(Duration::from_secs(40)))
         // Windows: the installer closes PalmSong without the usual goodbye.
-        .on_before_exit(move || crate::leave(&leaving))
+        .on_before_exit(move || crate::state::leave(&leaving))
         .build()?
         .check()
         .await?
@@ -542,14 +542,14 @@ async fn download(app: &AppHandle, f: &Found) -> tauri_plugin_updater::Result<(t
 
 /// Puts the downloaded version in place of this one and starts it. `page`:
 /// what the window keeps, for the backup.
-pub fn install(app: &AppHandle, page: crate::Page) -> Result<(), String> {
+pub fn install(app: &AppHandle, page: crate::commands::data::Page) -> Result<(), String> {
     let up = app.state::<Updates>();
     let Some((update, bytes)) = up.ready.lock().take() else { return Err("Download the update first.".into()) };
     step(app, Step::Installing);
     let (data, _) = here(app);
     let swap = || -> Result<(), String> {
         back_up(app, &data, &update.version, page)?;
-        app.state::<crate::AppState>().engine.prepare_stop();
+        app.state::<crate::state::AppState>().engine.prepare_stop();
         let mut a = last(&data);
         a.coming = version_of(&update.version);
         write(&data, &a).map_err(|e| format!("Couldn't write in PalmSong's data folder: {e}"))?;
@@ -588,15 +588,18 @@ fn stay_behind(app: &AppHandle) {
     if let Ok(exe) = std::env::current_exe() {
         let _ = std::process::Command::new("sh").arg("-c").arg("sleep 2; exec \"$0\"").arg(exe).spawn();
     }
-    crate::leave(app);
+    crate::state::leave(app);
     std::process::exit(0);
 }
 
 /// Everything that can't be made again, as it was before the update.
-fn back_up(app: &AppHandle, data: &Path, to: &str, page: crate::Page) -> Result<(), String> {
+fn back_up(app: &AppHandle, data: &Path, to: &str, page: crate::commands::data::Page) -> Result<(), String> {
     let dir = data.join("update-backups");
     std::fs::create_dir_all(&dir).map_err(|e| format!("Couldn't keep a backup before updating: {e}"))?;
-    let b = crate::backup::Backup::make(&crate::backup_places(app, &app.state::<crate::AppState>())?, page);
+    let b = crate::backup::Backup::make(
+        &crate::commands::data::backup_places(app, &app.state::<crate::state::AppState>())?,
+        page,
+    );
     b.save(&dir.join(format!("{} before {} to {to}.palmsong", seconds_now(), running())))?;
     prune(&dir);
     Ok(())

@@ -16,7 +16,7 @@ use parking_lot::Mutex;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 
-use crate::AppState;
+use crate::state::AppState;
 
 /// Each pass gets a number; a pass stops when a newer one is asked for.
 static RUN: AtomicU64 = AtomicU64::new(0);
@@ -158,7 +158,7 @@ fn tidy(app: &AppHandle, run: u64) {
         };
         st.engine.retarget_covers(&moved);
         let _ = app.emit("library", st.library.lock().tracks.clone());
-        crate::emit_queue(app, &st);
+        crate::commands::playback::emit_queue(app, &st);
         for old in moved.keys().filter(|o| !referenced.contains(*o)) {
             let _ = std::fs::remove_file(old);
         }

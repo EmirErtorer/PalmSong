@@ -12,7 +12,7 @@ use engine::PlayerStatus;
 use engine::player::PlayState;
 use tauri::AppHandle;
 
-use crate::Do;
+use crate::state::Do;
 
 /// One song as the system is told about it.
 struct Song<'a> {

@@ -9,7 +9,7 @@ use std::time::Duration;
 use crossbeam_channel::{Sender, unbounded};
 use tauri::{AppHandle, Emitter, Manager};
 
-use crate::AppState;
+use crate::state::AppState;
 
 static WAKE: OnceLock<Sender<()>> = OnceLock::new();
 

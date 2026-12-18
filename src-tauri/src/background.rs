@@ -1,0 +1,154 @@
+//! The threads that keep the windows, the menu bar and the settings up to date.
+
+use std::sync::atomic::Ordering;
+use std::time::{Duration, Instant};
+
+use crossbeam_channel::{Receiver, Sender};
+use engine::PlayerStatus;
+use tauri::{AppHandle, Emitter, Manager};
+
+use crate::commands::library::{refresh_tags, rescan_folders};
+use crate::commands::playback::emit_queue;
+use crate::state::{AppState, Do, status_payload};
+use crate::{covers, facts, media, remote, tray};
+
+/// Streams meters at display rate and status a few times a second.
+pub fn spawn_emitter(app: AppHandle, todo: Sender<Do>) {
+    std::thread::Builder::new()
+        .name("ui-emitter".into())
+        .spawn(move || {
+            let st = app.state::<AppState>();
+            let events = st.engine.events();
+            let mut tick = 0u64;
+            let mut pulse = tray::Pulse::default();
+            let mut remote = remote::Remote::default();
+            let mut keys = media::MediaKeys::new(todo.clone(), &app);
+            loop {
+                std::thread::sleep(Duration::from_millis(8));
+                tick += 1;
+                let m = st.engine.meters();
+                let _ = app.emit("meters", m);
+                if let Some(p) = remote.step(m.buttons, Instant::now())
+                    && st.front.load(Ordering::Relaxed) != 0
+                {
+                    let remote = !st.engine.busy() && st.settings.lock().controller_remote;
+                    if st.touring.load(Ordering::Relaxed) || (remote && st.pads.load(Ordering::Relaxed)) {
+                        let _ = app.emit("pad", p.name());
+                    } else if remote {
+                        let _ = todo.send(Do::Press(p));
+                    }
+                }
+                if tick.is_multiple_of(30) {
+                    // A song from the library also ends the listening.
+                    if st.now.on() && !st.engine.listening() {
+                        st.now.stop();
+                    }
+                    let now = status_payload(&st);
+                    follow_song(&app, &st, &now.player);
+                    keys.update(&now.player, now.player.listening.is_none() && !st.engine.busy());
+                    let _ = app.emit("status", now);
+                }
+                while let Ok(ev) = events.try_recv() {
+                    let queue_changed = matches!(ev, engine::EngineEvent::TrackChanged { .. });
+                    if matches!(
+                        ev,
+                        engine::EngineEvent::AnalysisReady { .. }
+                            | engine::EngineEvent::SongReady { .. }
+                            | engine::EngineEvent::LyricsReady { .. }
+                    ) {
+                        facts::refresh();
+                    }
+                    let _ = app.emit("engine-event", ev);
+                    if queue_changed {
+                        emit_queue(&app, &st);
+                        let now = status_payload(&st);
+                        follow_song(&app, &st, &now.player);
+                        let _ = app.emit("status", now);
+                    }
+                }
+                let enabled =
+                    st.settings.lock().tray_pulse && st.engine.player.state() == engine::player::PlayState::Playing;
+                pulse.update(&app, enabled, m.kick.max(m.sub * 0.8));
+            }
+        })
+        .expect("spawn emitter");
+}
+
+/// Each song feels the way it's kept for it. Sound from other apps feels the
+/// way all songs do, and a game has its own.
+pub fn follow_song(app: &AppHandle, st: &AppState, p: &PlayerStatus) {
+    if st.engine.busy() {
+        return;
+    }
+    let song = p.track.as_ref().filter(|_| p.listening.is_none());
+    let mut s = st.settings.lock().clone();
+    let was = s.feel_of.clone();
+    s.use_feel(song);
+    if s.feel_of != was {
+        st.change(app, |s| s.use_feel(song));
+    }
+}
+
+/// Does what media keys and the controller ask for.
+pub fn spawn_doer(app: AppHandle, todo: Receiver<Do>) {
+    std::thread::Builder::new()
+        .name("buttons".into())
+        .spawn(move || {
+            let st = app.state::<AppState>();
+            for d in todo {
+                match d {
+                    Do::Act(what) => st.act(what),
+                    Do::Seek(secs) if !st.engine.busy() => st.seek(secs),
+                    Do::Seek(_) => {}
+                    Do::Press(p) => st.press(&app, p),
+                }
+                let _ = app.emit("status", status_payload(&st));
+            }
+        })
+        .expect("spawn buttons");
+}
+
+/// Once a second: is the sound coming out somewhere else now? And now and
+/// then, remember where the song is.
+pub fn spawn_caretaker(app: AppHandle) {
+    std::thread::Builder::new()
+        .name("caretaker".into())
+        .spawn(move || {
+            let st = app.state::<AppState>();
+            loop {
+                for _ in 0..15 {
+                    std::thread::sleep(Duration::from_secs(1));
+                    follow_output(&app, &st);
+                }
+                st.resume.save(&st.engine);
+            }
+        })
+        .expect("spawn caretaker");
+}
+
+pub fn follow_output(app: &AppHandle, st: &AppState) {
+    let Some((id, name)) = engine::tap::Output::current().and_then(|o| o.who()) else {
+        return;
+    };
+    // The music never goes to the controller.
+    if st.settings.lock().output != id && !engine::player::is_controller_name(&name) {
+        log::info!("sound output: {name}");
+        st.change(app, |s| s.use_output(&id, &name));
+    }
+}
+
+/// The library catches up: older tags, then new files in its folders, again
+/// every ten minutes.
+pub fn spawn_library_watch(app: AppHandle) {
+    std::thread::Builder::new()
+        .name("library-watch".into())
+        .spawn(move || {
+            covers::tidy_now(&app);
+            refresh_tags(&app);
+            loop {
+                rescan_folders(&app);
+                std::thread::sleep(Duration::from_secs(600));
+            }
+        })
+        .expect("spawn library watch");
+}

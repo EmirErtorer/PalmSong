@@ -20,6 +20,13 @@ pub struct ScanProgress {
     pub finished: bool,
 }
 
+/// Tell the windows about new or changed songs, and ones that left the library.
+fn emit_songs(app: &AppHandle, put: Vec<Track>, gone: &[String]) {
+    if !put.is_empty() || !gone.is_empty() {
+        let _ = app.emit("songs", (put, gone));
+    }
+}
+
 /// Add files or folders in the background, with `library` and `scan-progress` events. With
 /// `play`, the first new track starts once it's scanned.
 #[tauri::command]
@@ -30,14 +37,15 @@ pub fn library_add(app: AppHandle, st: State<'_, AppState>, paths: Vec<String>, 
     let paths: Vec<PathBuf> = paths.into_iter().map(PathBuf::from).collect();
     std::thread::spawn(move || {
         let mut started = !play;
-        // The whole list goes to the window at most once a second: a big
-        // folder would otherwise resend thousands of songs every few files.
+        // New songs go to the windows about once a second.
         let mut sent = std::time::Instant::now();
+        let mut unsent: Vec<Track> = Vec::new();
         let added = library::scan_into(&lib, paths, true, |done, total, batch| {
             let _ = app.emit("scan-progress", ScanProgress { done, total, finished: done >= total });
-            if sent.elapsed() >= std::time::Duration::from_secs(1) {
+            unsent.extend_from_slice(batch);
+            if sent.elapsed() >= std::time::Duration::from_secs(1) || done >= total {
                 sent = std::time::Instant::now();
-                let _ = app.emit("library", lib.lock().tracks.clone());
+                emit_songs(&app, std::mem::take(&mut unsent), &[]);
             }
             if !started && let Some(first) = batch.iter().find(|t| t.error.is_none()) {
                 started = true;
@@ -53,22 +61,19 @@ pub fn library_add(app: AppHandle, st: State<'_, AppState>, paths: Vec<String>, 
                 engine.add_to_queue(rest);
             }
         }
-        let _ = app.emit("library", lib.lock().tracks.clone());
-        let (q, i) = engine.queue();
-        let _ = app.emit("queue", (q, i));
+        emit_queue(&app, &app.state::<AppState>());
         relink_playlists(&app);
     });
 }
 
-/// Pick up new files in the library's folders and mark ones that went away. A missing song that
-/// turns up elsewhere stays in its playlists.
-pub fn rescan_folders(app: &AppHandle) {
-    let st = app.state::<AppState>();
-    let folders: Vec<PathBuf> = st.settings.lock().folders.iter().map(PathBuf::from).filter(|p| p.is_dir()).collect();
-    // Files that went away or came back.
+/// Marks songs whose files went away, and ones that came back. True if there were any.
+fn find_missing(st: &AppState) -> bool {
+    // Looked for without holding the library: a drive that has to wake up takes seconds.
     let mut changed = false;
+    let paths: HashSet<PathBuf> = st.library.lock().tracks.iter().map(|t| t.path.clone()).collect();
+    let here: HashMap<PathBuf, bool> = paths.into_iter().map(|p| (p.clone(), p.exists())).collect();
     for t in st.library.lock().tracks.iter_mut() {
-        let there = t.path.exists();
+        let Some(&there) = here.get(&t.path) else { continue };
         if !there && t.error.is_none() {
             t.error = Some("file not found".into());
             changed = true;
@@ -77,6 +82,23 @@ pub fn rescan_folders(app: &AppHandle) {
             changed = true;
         }
     }
+    changed
+}
+
+/// The first look at the library's files, as PalmSong starts.
+pub fn check_files(app: &AppHandle) {
+    let st = app.state::<AppState>();
+    if find_missing(&st) {
+        let _ = app.emit("library", st.library.lock().tracks.clone());
+    }
+}
+
+/// Pick up new files in the library's folders and mark ones that went away. A missing song that
+/// turns up elsewhere stays in its playlists.
+pub fn rescan_folders(app: &AppHandle) {
+    let st = app.state::<AppState>();
+    let folders: Vec<PathBuf> = st.settings.lock().folders.iter().map(PathBuf::from).filter(|p| p.is_dir()).collect();
+    let mut changed = find_missing(&st);
     let added =
         if folders.is_empty() { Vec::new() } else { library::scan_into(&st.library, folders, false, |_, _, _| {}) };
     let mut moved: Vec<(String, String)> = Vec::new();
@@ -262,18 +284,17 @@ pub fn change_tracks(app: &AppHandle, st: &AppState, ids: &[String], change: imp
             })
             .collect();
         lib.save();
-        let _ = app.emit("library", lib.tracks.clone());
         changed
     };
     st.engine.refresh_tracks(&changed);
-    emit_queue(app, st);
+    emit_songs(app, changed.into_values().collect(), &[]);
     let _ = app.emit("status", status_payload(st));
     covers::tidy_chosen(st);
 }
 
 /// Keep one copy of songs that are there twice: each `[gone, kept]` pair is
 /// swapped in the playlists, and the first leaves the library.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn library_merge(app: AppHandle, st: State<'_, AppState>, pairs: Vec<(String, String)>) {
     let (gone, kept): (Vec<String>, Vec<String>) = pairs.into_iter().unzip();
     let kept = st.library.lock().by_ids(&kept);
@@ -291,7 +312,7 @@ pub fn library_merge(app: AppHandle, st: State<'_, AppState>, pairs: Vec<(String
     library_remove(app.clone(), app.state(), gone);
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn library_remove(app: AppHandle, st: State<'_, AppState>, ids: Vec<String>) {
     let mut lib = st.library.lock();
     let mut gone: HashSet<PathBuf> = lib.by_ids(&ids).into_iter().map(|t| t.path).collect();
@@ -302,7 +323,8 @@ pub fn library_remove(app: AppHandle, st: State<'_, AppState>, ids: Vec<String>)
         gone.remove(&t.path);
     }
     st.engine.prepare_forget(&gone);
-    let _ = app.emit("library", lib.tracks.clone());
+    drop(lib);
+    emit_songs(&app, Vec::new(), &ids);
 }
 
 /// Look in the library's folders again now.

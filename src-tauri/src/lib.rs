@@ -72,6 +72,7 @@ pub fn run() {
                 playlists: Mutex::new(Playlists::load(&data)),
                 settings: Mutex::new(settings.clone()),
                 store,
+                queue_sent: Default::default(),
                 now: NowPlaying::new(cache.join("now"), {
                     let app = app.handle().clone();
                     move || {

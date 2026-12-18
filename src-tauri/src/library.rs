@@ -3,6 +3,7 @@
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use engine::library::{Track, expand_paths, scan_file};
 use parking_lot::Mutex;
@@ -19,15 +20,8 @@ pub struct Library {
 impl Library {
     pub fn load(data_dir: &Path, cache_dir: &Path) -> Library {
         let file = data_dir.join("library.json");
-        let mut tracks: Vec<Track> = crate::keep::read_list(&file);
-        // Files deleted since last run show as errors instead of vanishing.
-        for t in &mut tracks {
-            if !t.path.exists() {
-                t.error = Some("file not found".into());
-            }
-        }
         Library {
-            tracks,
+            tracks: crate::keep::read_list(&file),
             removed: crate::keep::read_list(&data_dir.join("removed.json")).into_iter().collect(),
             file,
             cover_dir: cache_dir.join("covers"),
@@ -105,32 +99,79 @@ pub fn scan_into(
         (lib.cover_dir.clone(), known)
     };
     let total = files.len();
+    let new: Vec<&PathBuf> = files.iter().filter(|f| !known.contains(*f)).collect();
+    let before = total - new.len();
     let mut added_all = Vec::new();
     let mut batch = Vec::new();
-    for (i, f) in files.iter().enumerate() {
-        if known.contains(f) {
-            continue;
-        }
-        let tracks = scan_file(f, &cover_dir);
-        batch.extend(tracks);
-        if batch.len() >= 8 || i + 1 == total {
-            lib.lock().tracks.extend(batch.iter().cloned());
-            progress(i + 1, total, &batch);
-            added_all.append(&mut batch);
-        }
-    }
-    if !batch.is_empty() {
-        lib.lock().tracks.extend(batch.iter().cloned());
-        added_all.append(&mut batch);
-    }
+    in_order(
+        &new,
+        |f| scan_file(f, &cover_dir),
+        |i, tracks| {
+            batch.extend(tracks);
+            if batch.len() >= 8 || i + 1 == new.len() {
+                lib.lock().tracks.extend(batch.iter().cloned());
+                progress(before + i + 1, total, &batch);
+                added_all.append(&mut batch);
+            }
+        },
+    );
     progress(total, total, &[]);
-    lib.lock().save();
+    if !added_all.is_empty() {
+        lib.lock().save();
+    }
     added_all
+}
+
+/// Does `work` on a few items at a time, and gives the results to `then` in the items' order.
+fn in_order<T: Sync, R: Send>(items: &[T], work: impl Fn(&T) -> R + Sync, mut then: impl FnMut(usize, R)) {
+    let next = AtomicUsize::new(0);
+    // Little room, so that one slow file doesn't let the others pile up.
+    let (tx, rx) = crossbeam_channel::bounded(32);
+    std::thread::scope(|s| {
+        for _ in 0..engine::work::few_threads().min(items.len()) {
+            let (tx, next, work) = (tx.clone(), &next, &work);
+            s.spawn(move || {
+                loop {
+                    let i = next.fetch_add(1, Ordering::Relaxed);
+                    let Some(x) = items.get(i) else { break };
+                    if tx.send((i, work(x))).is_err() {
+                        break;
+                    }
+                }
+            });
+        }
+        drop(tx);
+        let mut early = HashMap::new();
+        let mut turn = 0;
+        for (i, r) in rx {
+            early.insert(i, r);
+            while let Some(r) = early.remove(&turn) {
+                then(turn, r);
+                turn += 1;
+            }
+        }
+    });
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn results_come_in_order() {
+        let items: Vec<u64> = (0..100).collect();
+        let mut got = Vec::new();
+        in_order(
+            &items,
+            |&x| {
+                std::thread::sleep(std::time::Duration::from_micros(x * 37 % 11 * 50));
+                x * 2
+            },
+            |i, r| got.push((i as u64, r)),
+        );
+        assert_eq!(got, items.iter().map(|&x| (x, x * 2)).collect::<Vec<_>>());
+        in_order(&[] as &[u64], |&x| x, |_, _| panic!("nothing to do"));
+    }
 
     #[test]
     fn removed_songs_stay_away_until_added_again() {

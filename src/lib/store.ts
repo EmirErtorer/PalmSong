@@ -239,6 +239,17 @@ function showHud(hud: Hud) {
 
 export const setStatus = ({ player, other, device }: Status) => setState({ player, other, device, statusAt: performance.now() });
 
+/** New and changed songs take their place in the library and the queue; gone ones leave the library. */
+function putSongs(s: AppState, put: Track[], gone: Set<string>): Pick<AppState, "library" | "queue"> {
+  const changed = new Map(put.map((t) => [t.id, t]));
+  const known = new Set(s.library.map((t) => t.id));
+  const now = (t: Track) => changed.get(t.id) ?? t;
+  return {
+    library: [...s.library.filter((t) => !gone.has(t.id)).map(now), ...put.filter((t) => !known.has(t.id))],
+    queue: s.queue.some((t) => changed.has(t.id)) ? s.queue.map(now) : s.queue,
+  };
+}
+
 export async function connect() {
   startFrames(() => songPlaying(state.player) || !!state.other?.playing);
   onFrame(stepMeters);
@@ -279,6 +290,11 @@ export async function connect() {
     setState({ library });
     loadPreparedSoon();
   });
+  await on.songs(([put, gone]) => {
+    setState(putSongs(state, put, new Set(gone)));
+    loadPreparedSoon();
+  });
+  await on.queueAt((queueIndex) => setState({ queueIndex }));
   await on.queue(([queue, queueIndex]) => setState({ queue, queueIndex }));
   await on.settings((settings) => {
     // Our own change echoed back while still dragging would snap sliders back.

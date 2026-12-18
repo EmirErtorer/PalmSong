@@ -7,7 +7,7 @@ use crossbeam_channel::{Receiver, Sender};
 use engine::PlayerStatus;
 use tauri::{AppHandle, Emitter, Manager};
 
-use crate::commands::library::{refresh_tags, rescan_folders};
+use crate::commands::library::{check_files, refresh_tags, rescan_folders};
 use crate::commands::playback::emit_queue;
 use crate::feed::Feed;
 use crate::state::{AppState, Do, status_payload};
@@ -154,6 +154,7 @@ pub fn spawn_library_watch(app: AppHandle) {
     std::thread::Builder::new()
         .name("library-watch".into())
         .spawn(move || {
+            check_files(&app);
             covers::tidy_now(&app);
             refresh_tags(&app);
             loop {

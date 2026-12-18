@@ -1,5 +1,8 @@
 //! The queue, the player and listening to other apps.
 
+use std::hash::{Hash, Hasher};
+use std::sync::atomic::Ordering;
+
 use engine::listen::ListenSettings;
 use engine::tap::SoundApp;
 use tauri::{AppHandle, Emitter, State};
@@ -10,7 +13,14 @@ use crate::state::{AppState, CmdResult, status_payload};
 
 pub fn emit_queue(app: &AppHandle, st: &AppState) {
     let (q, i) = st.engine.queue();
-    let _ = app.emit("queue", (q, i));
+    // The songs only when they aren't the ones sent last: a queue can be thousands long.
+    let mut h = std::hash::DefaultHasher::new();
+    q.iter().for_each(|t| (&t.id, &t.title, &t.artist, &t.album, &t.cover).hash(&mut h));
+    let songs = h.finish();
+    let _ = match st.queue_sent.swap(songs, Ordering::AcqRel) == songs {
+        true => app.emit("queue-at", i),
+        false => app.emit("queue", (q, i)),
+    };
     st.resume.save(&st.engine);
 }
 

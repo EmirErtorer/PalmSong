@@ -162,6 +162,8 @@ export const on = {
     own<Status>("status", (e) => f(e.payload)),
   library: (f: (t: Track[]) => void) => listen<Track[]>("library", (e) => f(e.payload)),
   playlists: (f: (p: Playlist[]) => void) => listen<Playlist[]>("playlists", (e) => f(e.payload)),
+  songs: (f: (changed: [put: Track[], gone: string[]]) => void) => listen<[Track[], string[]]>("songs", (e) => f(e.payload)),
+  queueAt: (f: (index: number | null) => void) => listen<number | null>("queue-at", (e) => f(e.payload)),
   queue: (f: (q: [Track[], number | null]) => void) => listen<[Track[], number | null]>("queue", (e) => f(e.payload)),
   settings: (f: (s: Settings) => void) => listen<Settings>("settings", (e) => f(e.payload)),
   engine: (f: (e: EngineEvent) => void) => listen<EngineEvent>("engine-event", (e) => f(e.payload)),

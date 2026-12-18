@@ -284,7 +284,7 @@ pub struct Engine {
     events_rx: Receiver<EngineEvent>,
     songs: Songs,
     song_cache: Arc<SongCache>,
-    file_keys: Arc<FileKeys>,
+    file_keys: FileKeys,
     song_jobs: Arc<SongJobs>,
     song_request: Arc<SongRequest>,
     /// A song held paused until its song map is ready; it starts by itself.
@@ -316,7 +316,7 @@ impl Engine {
             device,
             facts: crate::facts::FactsStore::load(cache_dir.join("facts.bin")),
             song_cache: Arc::new(SongCache::new(cache_dir.clone())),
-            file_keys: Arc::new(FileKeys::load(cache_dir.join("file-keys.bin"))),
+            file_keys: FileKeys::load(cache_dir.join("file-keys.bin")),
             cache: Arc::new(AnalysisCache::new(cache_dir)),
             queue: Arc::new(Mutex::new(Queue::default())),
             held: Mutex::new(None),
@@ -361,6 +361,11 @@ impl Engine {
             .analysis_for(path)
             .or_else(|| self.file_keys.known(path).and_then(|k| self.cache.load(&k)).map(Arc::new));
         crate::picture::build(map.as_deref(), analysis.as_deref(), offset)
+    }
+
+    /// Write what's still waiting to be, before PalmSong closes.
+    pub fn flush(&self) {
+        self.file_keys.flush();
     }
 
     /// What's known about each song, by file.

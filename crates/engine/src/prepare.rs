@@ -11,7 +11,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::UNIX_EPOCH;
+use std::time::{Duration, UNIX_EPOCH};
 
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
@@ -283,15 +283,22 @@ struct Entry {
 
 /// Remembers each file's content hash, so telling which songs are prepared doesn't read them all
 /// again. A changed size or date means a new hash.
-pub struct FileKeys {
+pub struct FileKeys(Arc<Keys>);
+
+struct Keys {
     file: PathBuf,
     map: Mutex<HashMap<PathBuf, Entry>>,
+    /// The map has keys the file doesn't, and a thread is about to write it.
+    unsaved: AtomicBool,
 }
+
+/// Keys found within this long of each other are written together.
+const KEYS_TOGETHER: Duration = Duration::from_secs(1);
 
 impl FileKeys {
     pub fn load(file: PathBuf) -> FileKeys {
         let map = fs::read(&file).ok().and_then(|b| postcard::from_bytes(&b).ok()).unwrap_or_default();
-        FileKeys { file, map: Mutex::new(map) }
+        FileKeys(Arc::new(Keys { file, map: Mutex::new(map), unsaved: AtomicBool::new(false) }))
     }
 
     fn stamp(path: &Path) -> io::Result<(u64, u128)> {
@@ -303,7 +310,7 @@ impl FileKeys {
     /// The key if the file was hashed before and hasn't changed since.
     pub fn known(&self, path: &Path) -> Option<String> {
         let (size, modified) = Self::stamp(path).ok()?;
-        let map = self.map.lock();
+        let map = self.0.map.lock();
         let e = map.get(path)?;
         (e.size == size && e.modified == modified).then(|| e.key.clone())
     }
@@ -314,9 +321,30 @@ impl FileKeys {
         }
         let (size, modified) = Self::stamp(path)?;
         let key = crate::cache::file_key(path)?;
-        let mut map = self.map.lock();
-        map.insert(path.to_path_buf(), Entry { size, modified, key: key.clone() });
-        // Only a shortcut: if it can't be saved, files are hashed again.
+        self.0.map.lock().insert(path.to_path_buf(), Entry { size, modified, key: key.clone() });
+        if !self.0.unsaved.swap(true, Ordering::AcqRel) {
+            let keys = self.0.clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(KEYS_TOGETHER);
+                keys.save();
+            });
+        }
+        Ok(key)
+    }
+
+    /// Write keys still waiting to be, before PalmSong closes.
+    pub fn flush(&self) {
+        self.0.save();
+    }
+}
+
+impl Keys {
+    /// Only a shortcut: if it can't be saved, files are hashed again.
+    fn save(&self) {
+        let map = self.map.lock();
+        if !self.unsaved.swap(false, Ordering::AcqRel) {
+            return;
+        }
         if let Ok(b) = postcard::to_stdvec(&*map) {
             let tmp = self.file.with_extension("tmp");
             let _ = self.file.parent().map(fs::create_dir_all);
@@ -324,7 +352,6 @@ impl FileKeys {
                 let _ = fs::rename(tmp, &self.file);
             }
         }
-        Ok(key)
     }
 }
 
@@ -549,6 +576,7 @@ mod tests {
         assert_eq!(keys.known(&song), None);
         let k = keys.key(&song).unwrap();
         assert_eq!(k, crate::cache::file_key(&song).unwrap());
+        keys.flush();
         let again = FileKeys::load(index);
         assert_eq!(again.known(&song), Some(k.clone()));
         fs::write(&song, b"three").unwrap();

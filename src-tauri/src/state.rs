@@ -1,7 +1,7 @@
 //! What PalmSong has open while it runs, and what the buttons do to it.
 
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, AtomicU8};
+use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64};
 use std::time::Duration;
 
 use engine::device::{DeviceCmd, DeviceStatus};
@@ -25,6 +25,8 @@ pub struct AppState {
     pub playlists: Mutex<Playlists>,
     pub settings: Mutex<Settings>,
     pub store: SettingsStore,
+    /// Which songs the windows were last told are queued, as a hash.
+    pub queue_sent: AtomicU64,
     pub now: NowPlaying,
     pub resume: Resume,
     /// Which windows are in front: 1 the main one, 2 the panel.
@@ -250,6 +252,7 @@ pub type CmdResult<T> = Result<T, String>;
 pub fn leave(app: &AppHandle) {
     let st = app.state::<AppState>();
     st.store.flush();
+    st.engine.flush();
     st.resume.save(&st.engine);
     st.now.stop();
     // A rumble level stays until the next one comes.

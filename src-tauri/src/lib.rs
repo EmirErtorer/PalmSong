@@ -21,6 +21,7 @@ mod resume;
 mod settings;
 mod state;
 mod storage;
+mod thumbs;
 mod tray;
 mod updates;
 
@@ -53,6 +54,9 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_positioner::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .register_asynchronous_uri_scheme_protocol("thumb", |ctx, request, answer| {
+            thumbs::serve(ctx.app_handle(), &request, answer)
+        })
         .manage(updates::Updates::default())
         .setup(|app| {
             report::keep_log(&app.path().app_log_dir()?);

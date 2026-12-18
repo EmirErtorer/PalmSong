@@ -91,6 +91,38 @@ fn write_shrunk(dir: &Path, key: &str, data: &[u8]) -> Option<PathBuf> {
     Some(p)
 }
 
+/// Where the small copies of the covers in `dir` are.
+pub fn small_dir(dir: &Path) -> PathBuf {
+    dir.join("small")
+}
+
+/// The cover this small copy was made from, by its name without the ending.
+pub fn small_of(small: &Path) -> Option<String> {
+    Some(small.file_stem()?.to_str()?.rsplit_once('-')?.0.to_string())
+}
+
+/// A cover at most `side` across, as a file's bytes: kept once it's made. A cover that's small
+/// already, or can't be read as an image, comes as it is.
+pub fn small(cover: &Path, side: u32) -> Option<Vec<u8>> {
+    let dir = small_dir(cover.parent()?);
+    let name = |ext: &str| dir.join(format!("{}-{side}.{ext}", cover.file_stem().unwrap_or_default().to_string_lossy()));
+    if let Some(b) = ["jpg", "png"].iter().find_map(|e| std::fs::read(name(e)).ok()) {
+        return Some(b);
+    }
+    let data = std::fs::read(cover).ok()?;
+    let made = || {
+        let (w, h) = ImageReader::new(std::io::Cursor::new(&data)).with_guessed_format().ok()?.into_dimensions().ok()?;
+        if w.max(h) <= side {
+            return None;
+        }
+        encode(&image::load_from_memory(&data).ok()?.resize(side, side, FilterType::CatmullRom))
+    };
+    let Some((bytes, ext)) = made() else { return Some(data) };
+    let _ = std::fs::create_dir_all(&dir);
+    let _ = write_atomic(&name(ext), &bytes);
+    Some(bytes)
+}
+
 fn encode(img: &DynamicImage) -> Option<(Vec<u8>, &'static str)> {
     let mut buf = Vec::new();
     let see_through = img.color().has_alpha() && img.to_rgba8().pixels().any(|p| p.0[3] < 255);
@@ -229,6 +261,21 @@ mod tests {
         assert!(is_shrunk(&s));
         assert!(shrink_file(&c).is_none(), "small art stays");
         assert!(shrink_file(&s).is_none(), "shrunk art isn't shrunk again");
+    }
+
+    #[test]
+    fn small_copies() {
+        let d = dir("small");
+        let p = save_as(&d, &jpeg(1000), "image/jpeg", false).unwrap();
+        let s = small(&p, 120).unwrap();
+        assert_eq!(image::load_from_memory(&s).unwrap().width(), 120);
+        let kept: Vec<_> = std::fs::read_dir(small_dir(&d)).unwrap().flatten().map(|e| e.path()).collect();
+        assert_eq!(kept.len(), 1);
+        assert_eq!(small_of(&kept[0]).unwrap(), p.file_stem().unwrap().to_str().unwrap());
+        assert_eq!(small(&p, 120).unwrap(), s, "read back");
+        assert_eq!(small(&p, 2000).unwrap(), std::fs::read(&p).unwrap(), "never bigger");
+        let junk = save_as(&d, b"not a picture", "image/jpeg", false).unwrap();
+        assert_eq!(small(&junk, 120).unwrap(), b"not a picture");
     }
 
     #[test]

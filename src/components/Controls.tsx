@@ -1,7 +1,7 @@
 // Small interactive controls: slider, segmented control, toggle, cover.
 import { motion, useReducedMotion, useSpring } from "motion/react";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
-import { coverUrl } from "../lib/api";
+import { coverUrl, smallCoverUrl } from "../lib/api";
 import { IconBack, IconEyeOff, IconNote } from "./Icons";
 
 /** Makes a plain element work like a button, with the keyboard too. */
@@ -141,19 +141,22 @@ export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boo
   );
 }
 
-export function Cover({ path, size, radius }: { path: string | null | undefined; size?: number; radius?: number }) {
-  const [failed, setFailed] = useState(false);
-  useLayoutEffect(() => setFailed(false), [path]);
-  const url = coverUrl(path);
+/** A cover. Sized ones, and those marked `small`, load a small copy that's sharp at their size. */
+export function Cover({ path, size, radius, small = size }: { path: string | null | undefined; size?: number; radius?: number; small?: number }) {
+  // The small copy, then the cover itself, then a note.
+  const [step, setStep] = useState(0);
+  useLayoutEffect(() => setStep(0), [path]);
+  const urls = path ? [...(small ? [smallCoverUrl(path, small <= 60 ? 120 : 500)] : []), coverUrl(path)!] : [];
+  const url = urls[step];
   const style = size ? { width: size, height: size, borderRadius: radius } : undefined;
-  if (!url || failed) {
+  if (!url) {
     return (
       <div className="cover" style={style}>
         <IconNote />
       </div>
     );
   }
-  return <img className="cover" style={style} src={url} onError={() => setFailed(true)} draggable={false} />;
+  return <img className="cover" style={style} src={url} onError={() => setStep(step + 1)} draggable={false} decoding="async" />;
 }
 
 /** Whether a part of the page is hidden, remembered under `key`. */

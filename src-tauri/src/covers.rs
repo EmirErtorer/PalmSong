@@ -45,17 +45,12 @@ pub struct CoverInfo {
 static KEPT_SMALL: AtomicUsize = AtomicUsize::new(0);
 
 pub fn info(dir: &Path) -> CoverInfo {
-    let (mut bytes, mut files) = (0, 0);
-    if let Ok(rd) = std::fs::read_dir(dir) {
-        for e in rd.flatten() {
-            if let Ok(m) = e.metadata()
-                && m.is_file()
-            {
-                bytes += m.len();
-                files += 1;
-            }
-        }
-    }
+    let size = |dir: &Path| {
+        let files = std::fs::read_dir(dir).into_iter().flatten().flatten();
+        files.filter_map(|e| e.metadata().ok()).filter(|m| m.is_file()).fold((0, 0), |(b, n), m| (b + m.len(), n + 1))
+    };
+    let (bytes, files) = size(dir);
+    let bytes = bytes + size(&covers::small_dir(dir)).0;
     CoverInfo {
         bytes,
         files,
@@ -185,6 +180,20 @@ fn remove_unused(st: &AppState, dir: &Path) {
     let n = sweep(dir, &used, ORPHAN_AGE);
     if n > 0 {
         log::info!("covers: removed {n} no song uses");
+    }
+    remove_unused_small(dir, &used);
+    remove_unused_small(&chosen_dir(st), &self::used(st));
+}
+
+/// Small copies of covers that are gone.
+fn remove_unused_small(dir: &Path, used: &HashSet<PathBuf>) {
+    let names: HashSet<String> =
+        used.iter().filter_map(|p| Some(p.file_stem()?.to_string_lossy().into_owned())).collect();
+    for e in std::fs::read_dir(covers::small_dir(dir)).into_iter().flatten().flatten() {
+        let p = e.path();
+        if covers::small_of(&p).is_none_or(|n| !names.contains(&n)) {
+            let _ = std::fs::remove_file(p);
+        }
     }
 }
 

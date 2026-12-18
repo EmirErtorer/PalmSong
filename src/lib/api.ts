@@ -195,3 +195,6 @@ export function formatBadge(t: Track): string {
   const bits = t.bits ? `${t.bits}/` : "";
   return [codec, `${bits}${rate}`].filter(Boolean).join(" ");
 }
+
+/** A small copy of a cover, `side` pixels across at most (see thumbs.rs). */
+export const smallCoverUrl = (path: string, side: number) => convertFileSrc(`${side}/${path}`, "thumb");

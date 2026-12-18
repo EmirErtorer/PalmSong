@@ -29,7 +29,7 @@ function Mosaic({ songs, size = 168 }: { songs: Track[]; size?: number }) {
   return (
     <div className="mosaic" style={{ width: size, height: size }}>
       {covers.map((c) => (
-        <Cover key={c} path={c} />
+        <Cover key={c} path={c} small={size / 2} />
       ))}
     </div>
   );

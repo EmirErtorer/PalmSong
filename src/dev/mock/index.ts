@@ -162,7 +162,10 @@ export function installMock() {
   // Mock pictures are data URLs: shown as they are.
   const internals = (window as unknown as { __TAURI_INTERNALS__: { convertFileSrc: (p: string, protocol?: string) => string } }).__TAURI_INTERNALS__;
   const toAsset = internals.convertFileSrc;
-  internals.convertFileSrc = (p, protocol) => (p.startsWith("data:") ? p : toAsset(p, protocol));
+  internals.convertFileSrc = (p, protocol) => {
+    const path = protocol === "thumb" ? p.replace(/^\d+\//, "") : p;
+    return path.startsWith("data:") ? path : toAsset(path);
+  };
   mockIPC(
     (cmd, args) => {
       const a = (args ?? {}) as Record<string, unknown>;

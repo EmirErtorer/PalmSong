@@ -4,7 +4,7 @@ import { useState } from "react";
 import ReactDOM from "react-dom/client";
 import * as THREE from "three";
 import { Controller3D } from "../components/Controller3D";
-import { BODY_COLOURS } from "../components/controller/bodyColours";
+import { READY_PAINTS } from "../components/controller/bodyColours";
 import { meters } from "../lib/store";
 import "../styles/index.css";
 
@@ -63,9 +63,9 @@ function Lab() {
         <label style={{ display: "flex", flexDirection: "column", fontSize: 11 }}>
           colour
           <select id="lab-colour" value={colour} onChange={(e) => setColour(e.target.value)}>
-            {Object.entries(BODY_COLOURS).map(([code, b]) => (
-              <option key={code} value={code}>
-                {code} {b.name}
+            {READY_PAINTS.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.id} {p.name}
               </option>
             ))}
           </select>

@@ -4,6 +4,7 @@
 import { emit } from "@tauri-apps/api/event";
 import { mockConvertFileSrc, mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import type { Difficulty } from "../../lib/game";
+import type { Looks } from "../../lib/looks";
 import { PRESETS, type DeviceStatus, type ListenSettings, type ListenStatus, type OtherSong, type Playlist, type PlayerStatus, type Settings, type Track, type Update } from "../../lib/types";
 import { game, simulateGame } from "./game";
 import { art, library } from "./library";
@@ -35,6 +36,9 @@ let playlists: Playlist[] = params.has("empty")
       },
       { id: "pl2", name: "Josh", entries: [], smart: { text: "josh", field: "artist", ready: false, recent: null } },
     ];
+
+// How the controller looks, kept for the page's life.
+let looks: Looks = { looks: [], current: "", pictures: [], controllers: {} };
 
 let settings: Settings = {
   params: { mode: "subwoofer", master: 0.8, sub: { ...PRESETS.punchy }, beat: { kick: 1, snare: 0.7, hat: 0.35, intensity: 0.85 }, hybrid_bed: 0.4 },
@@ -314,6 +318,17 @@ export function installMock() {
           const { file, song } = (args as { from: { file?: string; song?: string } }).from;
           if (song) return library.find((t) => t.id === song)?.cover ?? Promise.reject("That song has no cover art.");
           return /\.(png|jpe?g)$/i.test(file ?? "") ? art(280) : Promise.reject("That file isn't a JPEG or PNG picture.");
+        }
+        case "looks_get":
+          return { looks, folder: "" };
+        case "looks_put":
+          looks = a.looks as Looks;
+          return null;
+        case "picture_read":
+          return fetch(params.get("pick") ?? art(280)).then((r) => r.arrayBuffer());
+        case "sticker_save": {
+          const png = args as unknown as Uint8Array;
+          return `data:image/png;base64,${btoa(Array.from(png, (b) => String.fromCharCode(b)).join(""))}`;
         }
         case "library_merge": {
           const gone = new Set((args as { pairs: [string, string][] }).pairs.map((p) => p[0]));

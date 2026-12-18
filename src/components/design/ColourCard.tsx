@@ -1,0 +1,77 @@
+// The controller's colour: the real one's, a ready-made one, or one's own.
+import { useState, type CSSProperties } from "react";
+import { asLight } from "../../lib/colour";
+import { changeLook, lookOn, tryLook, type Paint } from "../../lib/looks";
+import { updateSettings, useStore } from "../../lib/store";
+import { READY_PAINTS, bodyColourCode, paintById, paintOf } from "../controller/bodyColours";
+import { ColourPicker } from "./ColourPicker";
+
+const PARTS: { key: keyof Paint; name: string }[] = [
+  { key: "shell", name: "Shell" },
+  { key: "centre", name: "Centre" },
+  { key: "buttons", name: "Buttons" },
+  { key: "back", name: "Back" },
+];
+
+const dab = (p: Paint) => ({ "--shell": p.shell, "--centre": p.centre }) as CSSProperties;
+
+/** A light that matches the shell goes on matching it. */
+function followShell(was: string, now: string) {
+  updateSettings((s) => (asLight(was).join() === s.lights.color.join() ? { ...s, lights: { ...s.lights, color: asLight(now) } } : s));
+}
+
+export function ColourCard() {
+  const look = useStore(lookOn);
+  const device = useStore((s) => s.device);
+  const [part, setPart] = useState<keyof Paint | null>(null);
+  const code = device?.colour?.code;
+  const { paint } = paintOf(look.colour, code);
+  const own = typeof look.colour !== "string";
+  const known = bodyColourCode(code);
+
+  const use = (colour: string | Paint) => {
+    const next = paintOf(colour, code).paint;
+    changeLook((l) => ({ ...l, colour }));
+    followShell(paint.shell, next.shell);
+  };
+  const set = (key: keyof Paint, hex: string) => {
+    // The back goes with the shell until it's given a colour of its own.
+    const with_ = key === "shell" && paint.back === paint.shell ? { back: hex } : {};
+    tryLook((l) => ({ ...l, colour: { ...paint, ...with_, [key]: hex } }));
+    if (key === "shell") followShell(paint.shell, hex);
+  };
+  const matched = !device?.connected ? (known ? "The last one that was connected." : "Connect it once, and its colour shows here.") : device.colour ? "The colour of the one that's connected." : known ? "This one doesn't say its colour, so it's the last one known." : "This one doesn't say its colour. Pick one below.";
+  const name = look.colour === "match" ? "Your controller's own" : own ? "Your own" : READY_PAINTS.find((p) => p.id === look.colour)?.name;
+
+  return (
+    <div className="card">
+      <div className="card-head">
+        <h3>Colour</h3>
+        <span className="faint">{name}</span>
+      </div>
+      <button className={`paint-match ${look.colour === "match" ? "on" : ""}`} aria-pressed={look.colour === "match"} onClick={() => look.colour !== "match" && use("match")}>
+        <i className="paint-dab" style={dab(paintOf("match", code).paint)} />
+        <span>
+          <b>Match my controller</b>
+          <span className="faint">{matched}</span>
+        </span>
+      </button>
+      <div className="paints">
+        {READY_PAINTS.map((p) => (
+          <button key={p.id} className={`paint ${look.colour === p.id ? "on" : ""}`} title={p.name} aria-label={p.name} aria-pressed={look.colour === p.id} onClick={() => look.colour !== p.id && use(p.id)}>
+            <i className="paint-dab" style={dab(paintById(p.id))} />
+          </button>
+        ))}
+      </div>
+      <div className="paint-parts">
+        {PARTS.map((p) => (
+          <button key={p.key} className={part === p.key ? "on" : ""} aria-expanded={part === p.key} title={`Change the ${p.name.toLowerCase()}'s colour`} onClick={() => setPart(part === p.key ? null : p.key)}>
+            <i style={{ background: paint[p.key] }} />
+            {p.name}
+          </button>
+        ))}
+      </div>
+      {part && <ColourPicker key={part + look.id} name={PARTS.find((p) => p.key === part)!.name} value={paint[part]} onChange={(hex) => set(part, hex)} />}
+    </div>
+  );
+}

@@ -7,6 +7,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { addVibration, vibeUniforms, type ControllerModel } from "./build";
+import type { SkinPart } from "./skin";
 
 const MODEL_URL = "/models/dualsense.glb";
 
@@ -40,6 +41,8 @@ function toFloat(src: THREE.BufferGeometry) {
 const NO_DOTS = new Set(["1001"]);
 /** This file's back shell, which some editions have in another colour. */
 const BACK_SHELL = "1002";
+/** The touchpad's part id. */
+const PAD = 14;
 
 /** Which control a piece of the model is, by where it sits: the button bits of
  *  MeterFrame.buttons plus one (1 square ... 15 mute), then 16..19 for the D-pad up, right,
@@ -47,7 +50,7 @@ const BACK_SHELL = "1002";
 function partOf(material: string, c: number[], size: number[]): number {
   const [x, y, z] = c;
   const ax = Math.abs(x);
-  if (material === "1011") return size[0] > 50 && size[0] < 80 && z < -25 ? 14 : 0;
+  if (material === "1011") return size[0] > 50 && size[0] < 80 && z < -25 ? PAD : 0;
   if (material !== "1001") return 0;
   if (Math.abs(x + 50) <= 10 && Math.abs(z + 25) <= 10 && y > 12) {
     const dx = x + 50, dz = z + 25;
@@ -140,6 +143,7 @@ export async function loadControllerModel(url = MODEL_URL): Promise<ControllerMo
   const uniforms = vibeUniforms();
   const group = new THREE.Group();
   const geoms: THREE.BufferGeometry[] = [];
+  const skin: SkinPart[] = [];
   const mats = new Map<THREE.Material, THREE.MeshStandardMaterial>();
   const lightbar: THREE.MeshStandardMaterial[] = [];
 
@@ -194,6 +198,7 @@ export async function loadControllerModel(url = MODEL_URL): Promise<ControllerMo
     const name = Array.isArray(mesh.material) ? "" : mesh.material.name;
     tagParts(g, name);
     geoms.push(g);
+    skin.push(NO_DOTS.has(name) ? { geometry: g, is: "control" } : name === BACK_SHELL ? { geometry: g, is: "back" } : { geometry: g, is: "front", pad: PAD });
     const material = Array.isArray(mesh.material) ? mesh.material.map(convert) : convert(mesh.material);
     group.add(new THREE.Mesh(g, material));
   });
@@ -203,7 +208,7 @@ export async function loadControllerModel(url = MODEL_URL): Promise<ControllerMo
   for (const g of geoms) {
     const part = g.attributes.aPart;
     const p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) if (part.getX(i) === 14) pad.expandByPoint(new THREE.Vector3().fromBufferAttribute(p, i));
+    for (let i = 0; i < p.count; i++) if (part.getX(i) === PAD) pad.expandByPoint(new THREE.Vector3().fromBufferAttribute(p, i));
   }
   if (!pad.isEmpty()) uniforms.uPadBox.value.set(pad.min.x + 1, pad.max.x - 1, pad.min.z + 1, pad.max.z - 1);
 
@@ -212,6 +217,7 @@ export async function loadControllerModel(url = MODEL_URL): Promise<ControllerMo
     uniforms,
     lightbar,
     playerLed: null,
+    skin,
     dispose: () => {
       geoms.forEach((g) => g.dispose());
       mats.forEach((m) => {

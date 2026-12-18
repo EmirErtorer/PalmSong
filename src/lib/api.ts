@@ -4,6 +4,7 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import type { Best, Difficulty, GameEvent, Over } from "./game";
 import type { FactsMap } from "./facts";
+import type { Looks } from "./looks";
 import { isMac } from "./os";
 import type {
   Details, CoverInfo,
@@ -110,6 +111,12 @@ export const api = {
   /** Change songs' details in the library (never in their files). */
   detailsEdit: (ids: string[], details: Details, cover?: { file?: string; song?: string } | null) => invoke<void>("details_edit", { ids, details, cover }),
   detailsReset: (ids: string[]) => invoke<void>("details_reset", { ids }),
+  looks: () => invoke<{ looks: Looks; folder: string }>("looks_get"),
+  looksPut: (looks: Looks) => invoke<void>("looks_put", { looks }),
+  /** What's in a picture file someone chose. */
+  pictureRead: (path: string) => invoke<ArrayBuffer>("picture_read", { path }),
+  /** Keeps a sticker's picture (a PNG); returns its name. */
+  stickerSave: (png: Uint8Array) => invoke<string>("sticker_save", png),
   playlistDelete: (id: string) => invoke<void>("playlist_delete", { id }),
   playlistImport: (path: string) => invoke<string>("playlist_import", { path }),
   /** A folder with the list and its songs' lyrics; how many have some. */
@@ -162,6 +169,9 @@ export const on = {
     own<Status>("status", (e) => f(e.payload)),
   library: (f: (t: Track[]) => void) => listen<Track[]>("library", (e) => f(e.payload)),
   playlists: (f: (p: Playlist[]) => void) => listen<Playlist[]>("playlists", (e) => f(e.payload)),
+  /** Changed in another window. */
+  looks: (f: (l: Looks) => void) =>
+    listen<{ from: string; looks: Looks }>("looks", (e) => e.payload.from !== getCurrentWebviewWindow().label && f(e.payload.looks)),
   songs: (f: (changed: [put: Track[], gone: string[]]) => void) => listen<[Track[], string[]]>("songs", (e) => f(e.payload)),
   queueAt: (f: (index: number | null) => void) => listen<number | null>("queue-at", (e) => f(e.payload)),
   queue: (f: (q: [Track[], number | null]) => void) => listen<[Track[], number | null]>("queue", (e) => f(e.payload)),

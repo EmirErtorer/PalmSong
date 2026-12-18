@@ -41,12 +41,20 @@ function fixed(s: AppState): Command[] {
     { name: "Play along", also: "page game", hint: key("5"), icon: I.IconGame, run: () => go("game") },
     ...(
       [
-        ["general", "Settings", "page preferences lightbar triggers lyrics translation language"],
+        ["Controller", "page look skin customise customize appearance"],
+        ["Controller colour", "color shell paint skin"],
+        ["Stickers", "controller decorate picture"],
+        ["Lightbar", "controller light colour color brightness flash led"],
+      ] as [string, string][]
+    ).map(([name, also], i) => ({ name, also, hint: i ? undefined : key("6"), icon: I.IconController, run: () => go("controller") })),
+    ...(
+      [
+        ["general", "Settings", "page preferences triggers lyrics translation language"],
         ["sync", "Sync settings", "delay bluetooth late early"],
         ["check", "Controller check", "test buttons settings"],
         ["data", "Storage and backup", "space clear cache restore bug report log settings"],
       ] as [SettingsTab, string, string][]
-    ).map(([settingsTab, name, also]) => ({ name, also, hint: settingsTab === "general" ? key("6") : undefined, icon: I.IconSliders, run: () => go("settings", { settingsTab }) })),
+    ).map(([settingsTab, name, also]) => ({ name, also, hint: settingsTab === "general" ? key("7") : undefined, icon: I.IconSliders, run: () => go("settings", { settingsTab }) })),
     { name: "Shuffle everything", also: "play all random mix", icon: I.IconShuffle, run: () => playShuffled(getState().library) },
     { name: "Queue", also: "up next", hint: key("L"), icon: I.IconQueue, run: () => setState({ queueOpen: true }) },
     { name: "Add files", also: "songs music import", icon: I.IconPlus, run: () => pickFiles(false) },

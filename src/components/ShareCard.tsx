@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api, coverUrl } from "../lib/api";
 import { calm } from "../lib/motion";
 import { SIZES, film, loadImage, painter, pick, videoType, type Shape } from "../lib/shareCard";
-import { isMac } from "../lib/os";
+import { isMac, safeName } from "../lib/os";
 import { getState, livePosition, setState, toast, useStore } from "../lib/store";
 import type { Lyrics, Picture, Track } from "../lib/types";
 import { Segmented, Toggle } from "./Controls";
@@ -23,7 +23,7 @@ export function ShareCardHost() {
   return t ? <ShareCard key={t.id} t={t} /> : null;
 }
 
-const fileName = (t: Track) => `${t.title} - ${t.artist ?? "PalmSong"}`.replace(/[/\\:*?"<>|]/g, "-");
+const fileName = (t: Track) => safeName(`${t.title} - ${t.artist ?? "PalmSong"}`);
 
 function ShareCard({ t }: { t: Track }) {
   const [lyrics, setLyrics] = useState<Lyrics | null | undefined>(undefined);

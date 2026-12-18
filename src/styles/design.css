@@ -1,0 +1,443 @@
+/* The Controller page: the controller to turn and stick things on, and the cards beside it. */
+
+.design {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 14px 22px;
+  flex: 1;
+  min-height: 0;
+}
+
+.design-head {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.looks-name {
+  max-width: 180px;
+}
+
+.design-stage {
+  position: relative;
+  padding: 0;
+  overflow: hidden;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) 102px;
+}
+
+.design-canvas {
+  position: relative;
+  cursor: grab;
+  touch-action: none;
+}
+
+.design-canvas.over {
+  cursor: move;
+}
+
+.design-canvas.holding {
+  cursor: grabbing;
+}
+
+/* A picture dragged in from another app will land here. */
+.design-stage.cover-drop {
+  border-color: var(--accent);
+}
+
+.controller-3d-none {
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+}
+
+.design-outline {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.design-outline path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+.design-handle {
+  position: absolute;
+  top: -11px;
+  left: -11px;
+  width: 22px;
+  height: 22px;
+  border: 5px solid transparent;
+  border-radius: 50%;
+  background: var(--accent) padding-box;
+  box-shadow: inset 0 0 0 2px var(--bg-solid);
+  cursor: nwse-resize;
+  touch-action: none;
+  visibility: hidden;
+}
+
+.design-tools {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.design-tools > * {
+  pointer-events: auto;
+}
+
+.design-tools .seg,
+.design-tools .btn:not(.primary) {
+  background: var(--surface);
+}
+
+.design-tools .btn {
+  height: var(--control-h);
+  margin-left: auto;
+}
+
+.design-zoom {
+  gap: 2px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+}
+
+/* Under the controller: what can be done with the picked sticker, or how to turn it. */
+.design-strip {
+  display: grid;
+  align-items: center;
+  border-top: 1px solid var(--line);
+}
+
+.design-hint {
+  text-align: center;
+  font-size: 12px;
+}
+
+.design-side {
+  gap: 16px;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+  margin-right: -4px;
+}
+
+.design-side > .card {
+  flex: none;
+}
+
+/* The last card ends where the stage does. */
+.design-side > .card:last-child {
+  flex: 1 0 auto;
+}
+
+.design-side .card-head h3 {
+  flex: none;
+}
+
+/* Colours: each one a small controller of its own, shell, centre and buttons. */
+.paint-dab {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  background: linear-gradient(135deg, var(--shell) 62%, var(--centre) 62.5%);
+}
+
+.paints {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 6px;
+  margin: 12px 0;
+}
+
+.paint {
+  padding: 2px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+}
+
+.paint:hover {
+  border-color: var(--line-strong);
+}
+
+.paint.on {
+  border-color: var(--accent);
+}
+
+.paint-match {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  text-align: left;
+}
+
+.paint-match:hover {
+  background: var(--surface-2);
+}
+
+.paint-match.on {
+  border-color: var(--accent);
+}
+
+.paint-match .paint-dab {
+  flex: none;
+  width: 30px;
+}
+
+.paint-match b {
+  display: block;
+  font-weight: 560;
+}
+
+.paint-match .faint {
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.paint-parts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.paint-parts button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 2px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.paint-parts button:hover {
+  background: var(--surface-2);
+}
+
+.paint-parts button.on {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.paint-parts i {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+}
+
+.picker {
+  display: grid;
+  grid-template-columns: 1fr 92px;
+  gap: 10px;
+  align-items: center;
+  margin-top: 12px;
+}
+
+.picker-field {
+  grid-column: 1 / -1;
+  position: relative;
+  height: 120px;
+  border-radius: var(--radius-sm);
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.picker-hue {
+  position: relative;
+  height: 14px;
+  border-radius: 7px;
+  background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+  cursor: pointer;
+  touch-action: none;
+}
+
+.picker i {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+
+.picker-hue i {
+  top: 50%;
+}
+
+.picker-code {
+  width: 100%;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+/* Stickers. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+
+.tiles.off {
+  opacity: 0.4;
+}
+
+.tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  padding: 6px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  cursor: pointer;
+  touch-action: none;
+}
+
+.tile:hover {
+  background: var(--surface-hover);
+}
+
+.tile img,
+.stuck img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.tile.add {
+  border-style: dashed;
+  border-color: var(--line-strong);
+  background: none;
+  color: var(--text-2);
+}
+
+.tile.add svg {
+  width: 18px;
+  height: 18px;
+}
+
+.tile-x {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--text);
+  color: var(--bg-solid);
+  opacity: 0;
+}
+
+.tile:hover .tile-x,
+.tile-x:focus-visible {
+  opacity: 1;
+}
+
+.tile-x svg {
+  width: 10px;
+  height: 10px;
+}
+
+.stickers-about,
+.light-about {
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.stickers-about {
+  margin-top: 12px;
+}
+
+.stuck {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.stuck button {
+  aspect-ratio: 1;
+  padding: 4px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.stuck button:hover {
+  background: var(--surface-2);
+}
+
+.stuck button.on {
+  border-color: var(--accent);
+}
+
+.sticker-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 16px;
+}
+
+.sticker-sliders {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
+.sticker-shape {
+  justify-content: space-between;
+}
+
+.sticker-acts {
+  gap: 2px;
+}
+
+/* Light. */
+.swatch.shell {
+  box-shadow: inset 0 0 0 2px var(--surface);
+}
+
+.swatch.any {
+  background: conic-gradient(#f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+}
+
+@media (max-width: 1140px) {
+  .design {
+    grid-template-columns: minmax(0, 1fr) 310px;
+  }
+}

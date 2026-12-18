@@ -4,6 +4,8 @@
 // The body's shader paints the two-tone shell and the vibrations: dots that fill outwards through
 // each grip with that hand's strength, and rings on drum hits.
 import * as THREE from "three";
+import type { SkinPart } from "./skin";
+import { STICKER_GLSL, stickerUniforms, type StickerUniforms } from "./stickers";
 import { BODY_BOUNDS, LAYOUT, body, surfaceNets, topAt, type MeshData } from "./sdf";
 
 export const COLOURS = {
@@ -18,7 +20,7 @@ export const COLOURS = {
 };
 
 /** What the frame loop drives every frame. */
-type VibeUniforms = {
+type VibeUniforms = StickerUniforms & {
   uHandL: { value: THREE.Vector4 };
   uHandR: { value: THREE.Vector4 };
   uColL: { value: THREE.Color };
@@ -65,6 +67,8 @@ export type ControllerModel = {
   /** Materials that glow with the light bar. */
   lightbar: THREE.MeshStandardMaterial[];
   playerLed: THREE.MeshStandardMaterial | null;
+  /** What stickers lie on, and what sticks out of it. */
+  skin: SkinPart[];
   dispose: () => void;
 };
 
@@ -201,13 +205,23 @@ export function addVibration(mat: THREE.MeshStandardMaterial, uniforms: VibeUnif
   diffuseColor.rgb = mix(uShell, uCore, dark);`
       : /* glsl */ `
   float dark = 1.0 - smoothstep(0.25, 0.45, dot(diffuseColor.rgb, vec3(0.3333)));`;
+    // Stickers lie on the paint and under the dots, so what the hands feel always shows. The
+    // touchpad is part of the front shell and stays clean.
+    const stuck =
+      kind === "parts"
+        ? ""
+        : /* glsl */ `
+  vec4 stuck = stickers(vLocal, ln.y, ${kind === "back" ? "true" : kind === "shell" ? "false" : "ln.y < 0.0"});${kind === "shell" ? "\n  if (vPad > 0.5) stuck.a = 0.0;" : ""}
+  diffuseColor.rgb = mix(diffuseColor.rgb, stuck.rgb, stuck.a);
+  dark = mix(dark, 1.0 - smoothstep(0.25, 0.45, dot(stuck.rgb, vec3(0.3333))), stuck.a);`;
     sh.fragmentShader =
       SHELL_GLSL +
+      (kind === "parts" ? "" : STICKER_GLSL) +
       sh.fragmentShader
         .replace(
           "#include <color_fragment>",
           /* glsl */ `#include <color_fragment>
-  vec3 ln = normalize(vLocalN);${tint}${shell}
+  vec3 ln = normalize(vLocalN);${tint}${shell}${stuck}
   // Vibration dots, laid on a grid across whichever axis the surface
   // faces most, so they stay round on the grips' steep sides.
   float cellSize = 2.7;
@@ -241,6 +255,8 @@ export function addVibration(mat: THREE.MeshStandardMaterial, uniforms: VibeUnif
     if (controls)
       sh.fragmentShader =
         `uniform vec3 uPressGlow;\nuniform vec3 uTouch[${2 * TOUCH_TRAIL}];\nvarying float vPress;\nvarying float vPad;\n` + sh.fragmentShader;
+    if (kind !== "parts")
+      sh.fragmentShader = sh.fragmentShader.replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n  roughnessFactor = mix(roughnessFactor, 0.5, stuck.a);");
     // The file's buttons are glossy and partly metallic, which reads as chrome once tinted dark;
     // tinted ones are satin plastic.
     if (kind === "parts")
@@ -263,6 +279,7 @@ function shellMaterial(uniforms: VibeUniforms) {
 /** The uniforms the frame loop drives, with the actuators in place. */
 export function vibeUniforms(): VibeUniforms {
   return {
+    ...stickerUniforms(),
     uHandL: { value: new THREE.Vector4(LAYOUT.actuatorL[0], LAYOUT.actuatorL[1], 0, 9) },
     uHandR: { value: new THREE.Vector4(LAYOUT.actuatorR[0], LAYOUT.actuatorR[1], 0, 9) },
     uColL: { value: new THREE.Color("#d3162f") },
@@ -634,6 +651,10 @@ export function buildController(): ControllerModel {
     uniforms,
     lightbar: [lightbar],
     playerLed,
+    skin: [
+      { geometry: bg, is: "front" },
+      { geometry: bg, is: "back" },
+    ],
     dispose: () => {
       geoms.forEach((g) => g.dispose());
       mats.forEach((m) => m.dispose());

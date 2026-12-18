@@ -205,13 +205,13 @@
 
 /* The Feel page fills the window exactly: no page scroll, the left side
    stretches to the bottom, and only the controls column scrolls. */
-.view:has(.feel) {
+.view:has(.feel, .design) {
   overflow: hidden;
   display: flex;
   flex-direction: column;
 }
 
-.view:has(.feel) > div {
+.view:has(.feel, .design) > div {
   flex: 1;
   min-height: 0 !important;
   display: flex;

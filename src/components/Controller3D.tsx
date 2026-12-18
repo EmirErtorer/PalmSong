@@ -2,7 +2,7 @@
 // dots spreading through that grip in the layer's colour, with rings on drum hits, and shakes a
 // little. It has the real one's body colour, and its buttons, sticks and triggers move as you
 // press them. "Hold still" freezes it face-on.
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useFrame } from "../lib/frames";
 import { useStore } from "../lib/store";
 import type { Scene } from "./controller/scene";
@@ -14,25 +14,42 @@ type Stage = typeof import("./controller/scene");
 const load = () => import("./controller/scene");
 
 /** Gets the controller ready before a page shows it. */
-export const prepareController = () => load().then((m) => void m.prepare());
+export const prepareController = () =>
+  load()
+    .then((m) => void m.prepare())
+    // Said where it's shown.
+    .catch(() => {});
 
-export function Controller3D({ live = false, bodyColour = null, head = null }: { live?: boolean; bodyColour?: string | null; head?: ReactNode }) {
-  const host = useRef<HTMLDivElement>(null);
-  const [scene, setScene] = useState<{ s: Scene; frame: Stage["frame"]; recentre: Stage["recentre"] } | null>(null);
+export type Shown = Stage & { s: Scene };
+
+/** Shows the controller in an element. Null until it's there; "failed" where 3D can't be drawn. */
+export function useController(host: RefObject<HTMLElement | null>): Shown | "failed" | null {
+  const [shown, setShown] = useState<Shown | "failed" | null>(null);
   useEffect(() => {
     let gone = false;
     let stop = () => {};
-    load().then((m) => {
-      if (gone) return;
-      const shown = m.show(host.current!);
-      stop = shown.stop;
-      setScene({ ...m, s: shown.scene });
-    });
+    load()
+      .then((m) => {
+        if (gone) return;
+        const { scene, stop: out } = m.show(host.current!);
+        stop = out;
+        setShown({ ...m, s: scene });
+      })
+      .catch(() => gone || setShown("failed"));
     return () => {
       gone = true;
       stop();
     };
-  }, []);
+  }, [host]);
+  return shown;
+}
+
+export const No3D = () => <div className="controller-3d-none muted">The controller can't be drawn in 3D on this computer.</div>;
+
+export function Controller3D({ live = false, bodyColour = null, head = null }: { live?: boolean; bodyColour?: string | null; head?: ReactNode }) {
+  const host = useRef<HTMLDivElement>(null);
+  const shown = useController(host);
+  const scene = shown === "failed" ? null : shown;
   const [still, setStill] = useState(() => {
     try {
       return localStorage.getItem(STILL_KEY) === "1";
@@ -59,6 +76,7 @@ export function Controller3D({ live = false, bodyColour = null, head = null }: {
   const connected = useStore((st) => !!st.device?.connected) || live;
   return (
     <div ref={host} className="controller-3d" onDoubleClick={() => scene?.recentre(scene.s)}>
+      {shown === "failed" && <No3D />}
       {/* One row, top left: the link status (head) then the view tools, so
           the space around the controller stays free. */}
       <div className="controller-3d-tools">

@@ -3,6 +3,8 @@
 import { useSyncExternalStore } from "react";
 import { api, on, type Status } from "./api";
 import { onFrame, startFrames, wake } from "./frames";
+import { connectLooks } from "./looks";
+import type { Looks } from "./looks";
 import type { DeviceStatus, EngineEvent, Hud, MeterFrame, ModelStatus, OtherSong, LyricsModelStatus, PlayerStatus, TranslationDownload, Playlist, PrepareStatus, Settings, Track, Update } from "./types";
 
 interface Toast {
@@ -20,6 +22,8 @@ export interface AppState {
   settings: Settings | null;
   library: Track[];
   playlists: Playlist[];
+  /** How the controller looks (see looks.ts); null until it's loaded. */
+  looks: Looks | null;
   queue: Track[];
   queueIndex: number | null;
   player: PlayerStatus | null;
@@ -78,7 +82,7 @@ export type LibraryAt =
   | { tab: "album"; key: string }
   | { tab: "artist"; name: string };
 
-export type ViewId = "feel" | "lyrics" | "library" | "playlists" | "game" | "settings";
+export type ViewId = "feel" | "lyrics" | "library" | "playlists" | "game" | "controller" | "settings";
 export type SettingsTab = "general" | "sync" | "check" | "data";
 
 let state: AppState = {
@@ -88,6 +92,7 @@ let state: AppState = {
   settings: null,
   library: [],
   playlists: [],
+  looks: null,
   queue: [],
   queueIndex: null,
   player: null,
@@ -284,6 +289,7 @@ export async function connect() {
   await on.hud(showHud);
   api.playlists().then((playlists) => setState({ playlists }));
   await on.playlists((playlists) => setState({ playlists }));
+  await connectLooks();
   await on.lyricsModel((lyricsModel) => setState({ lyricsModel }));
   await on.translation((translationDl) => setState({ translationDl }));
   await on.library((library) => {

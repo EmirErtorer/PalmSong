@@ -5,9 +5,13 @@ import { wake } from "../../lib/frames";
 import { feltMode } from "../../lib/listen";
 import { calm } from "../../lib/motion";
 import { getState, meters } from "../../lib/store";
-import { BODY_COLOURS, bodyColourCode } from "./bodyColours";
-import { COLOURS, PARTS, TOUCH_TRAIL, buildController, type ControllerModel } from "./build";
+import { lookOn, type Look, type Paint, type Sticker } from "../../lib/looks";
+import { paintOf } from "./bodyColours";
+import { PARTS, TOUCH_TRAIL, buildController, type ControllerModel } from "./build";
+import { lightOf } from "./light";
 import { loadControllerModel } from "./loadModel";
+import { Stickers } from "./stickers";
+import { Turn } from "./turn";
 
 /** How the controller sits when there's no motion data: held in front of
  * you, face tilted towards you. */
@@ -34,9 +38,25 @@ export type Scene = {
   drumPrev: number;
   ringAge: number;
   kick: number;
-  colours: { at: number; voice: string; inst: string; bass: string; drums: string; ink: string; accent: string; body: string | null };
-  /** A body colour code to show instead of the controller's (the lab). */
+  colours: { at: number; voice: string; inst: string; bass: string; drums: string; ink: string; accent: string };
+  /** The look it wears, and what that comes to: its colours (see `paintOf`). */
+  look: Look | null;
+  body: { paint: Paint; own: boolean } | null;
+  /** A body colour to show instead of the look's (the lab). */
   bodyOverride: string | null;
+  stickers: Stickers | null;
+  /** The sticker that's being moved. */
+  live: Sticker | null;
+  /** Set while the person turns it, on its own page. It ignores the real one's motion then, and
+   *  shows the vibration only with `feel`. */
+  turn: Turn | null;
+  feel: boolean;
+  /** Told after every frame that's drawn. */
+  onDrawn: (() => void) | null;
+  /** Seconds left of the pulses that show how it feels without any music. */
+  demo: number;
+  /** How much is going on in the music, for the light. */
+  energy: number;
   /** Frozen face-on, ignoring motion and the shake. */
   still: boolean;
   /** Smoothed press per part, so presses ease in and out. */
@@ -94,8 +114,17 @@ function createScene(): Scene {
     drumPrev: 0,
     ringAge: 9,
     kick: 0,
-    colours: { at: -1e9, voice: "", inst: "", bass: "", drums: "", ink: "", accent: "", body: null },
+    colours: { at: -1e9, voice: "", inst: "", bass: "", drums: "", ink: "", accent: "" },
+    look: null,
+    body: null,
     bodyOverride: null,
+    stickers: null,
+    live: null,
+    turn: null,
+    feel: false,
+    onDrawn: null,
+    demo: 0,
+    energy: 0,
     still: false,
     press: new Array(PARTS).fill(0),
     trails: [[], []],
@@ -108,9 +137,11 @@ function createScene(): Scene {
       camera.aspect = w / h;
       // Fit about 215 x 165 mm, leaving room for the readouts and labels.
       const t = Math.tan((FOV * Math.PI) / 360);
-      const d = Math.max(92 / t, 112 / (t * camera.aspect));
+      const [high, wide] = s.turn ? [73, 92] : [92, 112];
+      const d = Math.max(high / t, wide / (t * camera.aspect));
       camera.position.set(0, Math.sin(ELEVATION) * d, Math.cos(ELEVATION) * d);
-      camera.lookAt(0, -4, 0);
+      // On its own page it sits a little lower, clear of the buttons over it.
+      camera.lookAt(0, s.turn ? 2 : -4, 0);
       camera.updateProjectionMatrix();
       wake();
     },
@@ -149,6 +180,9 @@ async function addModel(s: Scene) {
     source.data = null;
   }
   await quiet(s);
+  const stickers = new Stickers(s.renderer, model.uniforms, model.skin);
+  if (s.turn) stickers.edit(true);
+  s.stickers = stickers;
   await s.renderer.compileAsync(model.group, s.camera, s.scene);
   s.pivot.add(model.group);
   s.model = model;
@@ -182,6 +216,8 @@ function addSoon(s: Scene) {
 
 function dropModel(s: Scene) {
   s.model?.dispose();
+  s.stickers?.dispose();
+  s.stickers = null;
   s.pivot.clear();
   s.model = null;
 }
@@ -222,24 +258,33 @@ function readColours(s: Scene, now: number) {
   if (now - s.colours.at < 1000) return;
   const css = getComputedStyle(document.documentElement);
   const v = (n: string) => css.getPropertyValue(n).trim();
-  const body = s.bodyOverride ?? bodyColourCode(getState().device?.colour?.code);
-  s.colours = { at: now, voice: v("--c-voice"), inst: v("--c-inst"), bass: v("--c-bass"), drums: v("--c-drums"), ink: "#2a1216", accent: v("--accent"), body };
+  s.body = paintOf(s.bodyOverride ?? s.look?.colour ?? "match", getState().device?.colour?.code);
+  s.colours = { at: now, voice: v("--c-voice"), inst: v("--c-inst"), bass: v("--c-bass"), drums: v("--c-drums"), ink: "#2a1216", accent: v("--accent") };
 }
 
-/** Paint the model in the controller's own colours (white is the model's
- * own look, so it needs no tint). */
-function applyBody(model: ControllerModel, code: string | null) {
-  const b = code && code !== "00" ? BODY_COLOURS[code] : undefined;
+/** Paints the model in the look's colours. */
+function applyBody(model: ControllerModel, { paint, own }: { paint: Paint; own: boolean }) {
   const U = model.uniforms;
-  U.uTint.value = b ? 1 : 0;
-  U.uShell.value.set(b?.wing ?? COLOURS.shell);
-  U.uCore.value.set(b?.core ?? COLOURS.core);
-  if (b) {
-    U.uWing.value.set(b.wing);
-    U.uWingCore.value.set(b.core);
-    U.uButtons.value.set(b.buttons);
-    U.uBack.value.set(b.back ?? b.wing);
-  }
+  U.uTint.value = own ? 0 : 1;
+  U.uShell.value.set(paint.shell);
+  U.uCore.value.set(paint.centre);
+  U.uWing.value.set(paint.shell);
+  U.uWingCore.value.set(paint.centre);
+  U.uButtons.value.set(paint.buttons);
+  U.uBack.value.set(paint.back);
+}
+
+/** Shows two pulses a second in both hands, like the test on the real one. */
+export function demo(s: Scene, secs: number) {
+  s.demo = secs;
+  wake();
+}
+function demoLevel(s: Scene, dt: number): number {
+  const was = s.demo;
+  s.demo = Math.max(0, was - dt);
+  if (Math.ceil(was * 2) !== Math.ceil(s.demo * 2)) s.ringAge = 0;
+  const since = 1 - ((s.demo * 2) % 1);
+  return s.demo ? Math.exp(-since * 2.6) : 0;
 }
 
 /** Pose from the controller: the sensor quaternion (w, x, y, z) with the
@@ -252,22 +297,31 @@ function livePose(s: Scene, o: readonly number[]) {
 export function frame(s: Scene, dt: number, now: number, live: boolean) {
   const model = s.model;
   if (!model) return;
-  readColours(s, now);
   const st = getState();
+  const look = lookOn(st);
+  if (look !== s.look) {
+    s.look = look;
+    s.colours.at = -1e9;
+  }
+  readColours(s, now);
+  s.stickers?.want(look.stickers, s.live);
+  s.stickers?.update();
   const connected = live || !!st.device?.connected;
   const o = meters.raw.orient;
-  const target = s.still ? FACE_ON : connected && o && o.length === 4 ? livePose(s, o) : HELD;
+  if (s.turn && s.host) s.turn.step(dt, s.camera, s.host.clientWidth || 1, s.host.clientHeight || 1);
+  const target = s.turn ? FACE_ON.clone().multiply(s.turn.rotation()) : s.still ? FACE_ON : connected && o && o.length === 4 ? livePose(s, o) : HELD;
   // Ease towards the pose a touch to hide the gap between meter frames.
   s.shown.slerp(target, 1 - Math.exp(-dt / 0.025));
 
   const m = meters.smooth;
-  const playing = live || st.player?.state === "playing";
+  const sounding = live || st.player?.state === "playing";
+  const playing = sounding && (!s.turn || s.feel);
   const song = feltMode(st) === "song";
   const hand = st.settings?.params.song?.melody_hand ?? "right";
   const c = s.colours;
   const melody = m.instrument > m.voice * 1.2 ? c.inst : c.voice;
   const U = model.uniforms;
-  applyBody(model, c.body);
+  if (s.body) applyBody(model, s.body);
   // With both hands carrying everything, each shows whichever is stronger.
   const both = m.voice + m.instrument >= m.bass * 0.8 ? melody : c.bass;
   U.uColL.value.set(!song ? c.bass : hand === "both" ? both : hand === "left" ? melody : c.bass);
@@ -275,8 +329,9 @@ export function frame(s: Scene, dt: number, now: number, live: boolean) {
   U.uDrumLight.value.set(c.drums);
   U.uDrumDark.value.set(c.ink);
   const level = (x: number) => (playing ? Math.min(1, x * 1.7) : 0);
-  U.uHandL.value.z = level(m.out_l);
-  U.uHandR.value.z = level(m.out_r);
+  const pulse = s.demo > 0 ? demoLevel(s, dt) : 0;
+  U.uHandL.value.z = pulse || level(m.out_l);
+  U.uHandR.value.z = pulse || level(m.out_r);
 
   // A ring runs out from both actuators on each drum hit.
   const drum = playing ? (song ? meters.raw.drums : meters.raw.kick) : 0;
@@ -291,18 +346,33 @@ export function frame(s: Scene, dt: number, now: number, live: boolean) {
 
   // A small shake with the haptics' strength, a bigger one on drum hits.
   s.kick *= Math.exp(-dt / 0.06);
-  const amp = playing && !s.still && !calm.matches ? 0.22 * Math.max(U.uHandL.value.z, U.uHandR.value.z) + 0.9 * s.kick : 0;
+  const amp = (playing || s.demo > 0) && !s.still && !calm.matches ? 0.22 * Math.max(U.uHandL.value.z, U.uHandR.value.z) + 0.9 * s.kick : 0;
   s.pivot.position.set((Math.random() - 0.5) * amp, (Math.random() - 0.5) * amp, (Math.random() - 0.5) * amp * 0.5);
   s.pivot.quaternion.copy(s.shown);
 
   showControls(s, model, dt, connected);
 
+  s.energy += (Math.max(m.out_l, m.out_r) - s.energy) * Math.min(1, dt / 0.25);
+  const lights = st.settings?.lights;
   for (const m of model.lightbar) {
-    m.emissive.set(c.accent || "#ff3d7f");
-    m.emissiveIntensity = connected ? 0.55 + 0.9 * s.kick : 0.12;
+    const bright = lights ? lightOf(lights, sounding ? s.energy : null, m.emissive) : 0;
+    m.emissiveIntensity = (connected || s.turn ? 1.2 * bright : 0.35 * bright) + 0.9 * s.kick * Math.min(1, bright);
   }
   if (model.playerLed) model.playerLed.emissiveIntensity = connected ? 0.9 : 0;
   s.renderer.render(s.scene, s.camera);
+  s.onDrawn?.();
+}
+
+/** Lets the person turn it, or gives it back to the real one's motion. */
+export function turnByHand(s: Scene, on: boolean) {
+  if (on === !!s.turn) return;
+  s.turn = on ? new Turn() : null;
+  s.camera.clearViewOffset();
+  s.stickers?.edit(on);
+  s.live = null;
+  s.feel = false;
+  s.demo = 0;
+  s.fit();
 }
 
 const X = new THREE.Vector3(1, 0, 0);

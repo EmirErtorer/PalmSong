@@ -24,4 +24,7 @@ export const bluetoothSettings = isMac
     ? "Settings, under Bluetooth & devices"
     : "your Bluetooth settings";
 
+/** A title as a file's name, on every system. */
+export const safeName = (title: string) => title.replace(/[/\\:*?"<>|]/g, "-");
+
 if (typeof document !== "undefined") document.documentElement.dataset.os = os;

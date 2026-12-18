@@ -1,48 +1,82 @@
-// What each DualSense edition looks like, by the colour code in its serial (see
-// crates/dualsense/src/colour.rs). Wing: what's white on the standard one; core: the middle round
-// the sticks; buttons: face buttons and D-pad; back: the underside where it differs. Printed
-// special editions get a close base colour.
-
-type BodyColour = { name: string; wing: string; core: string; buttons: string; back?: string };
+// What each DualSense looks like, by the colour code in its serial (see
+// crates/dualsense/src/colour.rs), and the colours to choose from. Printed special editions get a
+// close base colour, and no name or choice of their own.
+import type { Look, Paint } from "../../lib/looks";
 
 const BLACK_CORE = "#17161b";
 
-export const BODY_COLOURS: Record<string, BodyColour> = {
-  "00": { name: "White", wing: "#ece9ef", core: BLACK_CORE, buttons: "#ece9ef" },
-  "01": { name: "Midnight Black", wing: "#2a2a30", core: "#151519", buttons: "#3a3a42" },
-  "02": { name: "Cosmic Red", wing: "#8a1a24", core: BLACK_CORE, buttons: "#2c2b31", back: "#1d1c21" },
-  "03": { name: "Nova Pink", wing: "#ec9fc0", core: BLACK_CORE, buttons: "#f3c9da" },
-  "04": { name: "Galactic Purple", wing: "#5b3f92", core: BLACK_CORE, buttons: "#8a76b8" },
-  "05": { name: "Starlight Blue", wing: "#93bfe8", core: BLACK_CORE, buttons: "#cadff4" },
-  "06": { name: "Grey Camouflage", wing: "#8e9196", core: "#2d2f33", buttons: "#b4b6ba" },
-  "07": { name: "Volcanic Red", wing: "#a3141f", core: BLACK_CORE, buttons: "#2c2b31" },
-  "08": { name: "Sterling Silver", wing: "#c3c6cc", core: "#3a3c42", buttons: "#d8dadf" },
-  "09": { name: "Cobalt Blue", wing: "#21409a", core: BLACK_CORE, buttons: "#4a64b5" },
-  "10": { name: "Chroma Teal", wing: "#36a19f", core: "#16302f", buttons: "#7cc6c3" },
-  "11": { name: "Chroma Indigo", wing: "#3d4291", core: "#17183a", buttons: "#7377b8" },
-  "12": { name: "Chroma Pearl", wing: "#ebe4ee", core: "#c9c2d0", buttons: "#f2edf4" },
-  "30": { name: "30th Anniversary", wing: "#b9b7b3", core: "#5d5f66", buttons: "#cfcdc9" },
-  Z1: { name: "God of War Ragnarök", wing: "#a9bdcc", core: "#1d2633", buttons: "#cdd9e2" },
-  Z2: { name: "Spider-Man 2", wing: "#b3161f", core: BLACK_CORE, buttons: "#2c2b31", back: "#1d1c21" },
-  Z3: { name: "Astro Bot", wing: "#ece9ef", core: "#2a5fcf", buttons: "#ece9ef" },
-  Z4: { name: "Fortnite", wing: "#5671d6", core: "#2b2763", buttons: "#9aa9ea" },
-  Z6: { name: "The Last of Us", wing: "#57574d", core: BLACK_CORE, buttons: "#7c7c71" },
-  ZB: { name: "Icon Blue", wing: "#2e66d6", core: BLACK_CORE, buttons: "#7ea1e6" },
-  ZE: { name: "Genshin Impact", wing: "#efe8d6", core: "#33477a", buttons: "#f5f0e3" },
+/** Shell, the middle round the sticks, face buttons and D-pad, and the underside where it differs. */
+const paint = (shell: string, centre: string, buttons: string, back = shell): Paint => ({ shell, centre, buttons, back });
+
+/** The model's own look, which needs no tint. */
+const WHITE = "00";
+
+const PAINTS: Record<string, Paint> = {
+  [WHITE]: paint("#ece9ef", BLACK_CORE, "#ece9ef"),
+  "01": paint("#2a2a30", "#151519", "#3a3a42"),
+  "02": paint("#8a1a24", BLACK_CORE, "#2c2b31", "#1d1c21"),
+  "03": paint("#ec9fc0", BLACK_CORE, "#f3c9da"),
+  "04": paint("#5b3f92", BLACK_CORE, "#8a76b8"),
+  "05": paint("#93bfe8", BLACK_CORE, "#cadff4"),
+  "06": paint("#8e9196", "#2d2f33", "#b4b6ba"),
+  "07": paint("#a3141f", BLACK_CORE, "#2c2b31"),
+  "08": paint("#c3c6cc", "#3a3c42", "#d8dadf"),
+  "09": paint("#21409a", BLACK_CORE, "#4a64b5"),
+  "10": paint("#36a19f", "#16302f", "#7cc6c3"),
+  "11": paint("#3d4291", "#17183a", "#7377b8"),
+  "12": paint("#ebe4ee", "#c9c2d0", "#f2edf4"),
+  "30": paint("#b9b7b3", "#5d5f66", "#cfcdc9"),
+  Z1: paint("#a9bdcc", "#1d2633", "#cdd9e2"),
+  Z2: paint("#b3161f", BLACK_CORE, "#2c2b31", "#1d1c21"),
+  Z3: paint("#ece9ef", "#2a5fcf", "#ece9ef"),
+  Z4: paint("#5671d6", "#2b2763", "#9aa9ea"),
+  Z6: paint("#57574d", BLACK_CORE, "#7c7c71"),
+  ZB: paint("#2e66d6", BLACK_CORE, "#7ea1e6"),
+  ZE: paint("#efe8d6", "#33477a", "#f5f0e3"),
+  palmsong: paint("#2a1418", "#120c0d", "#ff3d7f", "#c0122a"),
 };
+
+/** The colours to choose from, under PalmSong's own names. */
+export const READY_PAINTS: { id: string; name: string }[] = [
+  { id: WHITE, name: "Snow" },
+  { id: "12", name: "Shell" },
+  { id: "08", name: "Moonlight" },
+  { id: "30", name: "Pebble" },
+  { id: "06", name: "Smoke" },
+  { id: "01", name: "Ink" },
+  { id: "palmsong", name: "PalmSong" },
+  { id: "02", name: "Cherry" },
+  { id: "07", name: "Ember" },
+  { id: "03", name: "Blossom" },
+  { id: "04", name: "Plum" },
+  { id: "11", name: "Dusk" },
+  { id: "09", name: "Deep sea" },
+  { id: "ZB", name: "Lagoon" },
+  { id: "05", name: "Sky" },
+  { id: "10", name: "Palm" },
+];
+
+export const paintById = (id: string): Paint => PAINTS[id] ?? PAINTS[WHITE];
 
 const KEY = "palmsong.bodyColour";
 
-/** The colour code to show: what the plugged-in controller says, or the
- * last one it said (so the model still matches while it's unplugged). */
+/** The colour code of the plugged-in controller, or of the last one (so the model still matches
+ *  while it's unplugged). */
 export function bodyColourCode(reported: string | null | undefined): string | null {
   try {
     if (reported) {
-      localStorage.setItem(KEY, reported);
+      if (localStorage.getItem(KEY) !== reported) localStorage.setItem(KEY, reported);
       return reported;
     }
     return localStorage.getItem(KEY);
   } catch {
     return reported ?? null;
   }
+}
+
+/** A look's colours. `own`: the model's own white look is all it takes. */
+export function paintOf(colour: Look["colour"], reported: string | null | undefined): { paint: Paint; own: boolean } {
+  if (typeof colour !== "string") return { paint: colour, own: false };
+  const id = colour === "match" ? (bodyColourCode(reported) ?? WHITE) : colour;
+  return { paint: paintById(id), own: !(id in PAINTS) || id === WHITE };
 }

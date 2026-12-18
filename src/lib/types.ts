@@ -438,7 +438,9 @@ export interface DeviceStatus {
   error: string | null;
   test_playing: string | null;
   /** Body colour from the factory serial, when the firmware reports it. */
-  colour?: { code: string; name: string | null } | null;
+  colour?: { code: string } | null;
+  /** Tells this controller from others, over the cable and Bluetooth. */
+  id?: string | null;
 }
 
 export interface MeterFrame {

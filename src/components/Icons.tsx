@@ -274,3 +274,43 @@ export const IconSpark = (p: P) => (
     <path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6" />
   </svg>
 );
+/** A controller seen from the front, with a spark of paint on it. */
+export const IconController = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M7 6h10c2 0 3.2 1.2 3.7 3l1.2 5.4c.6 3-2.6 4.6-4.3 2.2L16 14.4H8l-1.6 2.2c-1.7 2.4-4.9.8-4.3-2.2L3.3 9C3.8 7.2 5 6 7 6Z" />
+    <path d="M12 8.2 12.8 10l1.7.8-1.7.8-.8 1.7-.8-1.7-1.7-.8 1.7-.8Z" fill="currentColor" strokeWidth={0.6} />
+  </svg>
+);
+export const IconUndo = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M8 5 4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11h-3" />
+  </svg>
+);
+export const IconRedo = (p: P) => (
+  <svg {...base(p)}>
+    <path d="m16 5 4 4-4 4M20 9H10a5.5 5.5 0 0 0 0 11h3" />
+  </svg>
+);
+export const IconCopy = (p: P) => (
+  <svg {...base(p)}>
+    <rect x="9" y="9" width="11" height="11" rx="2" />
+    <path d="M15 5.5A1.5 1.5 0 0 0 13.5 4h-8A1.5 1.5 0 0 0 4 5.5v8A1.5 1.5 0 0 0 5.5 15" />
+  </svg>
+);
+export const IconTrash = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" />
+  </svg>
+);
+export const IconLayerUp = (p: P) => (
+  <svg {...base(p)}>
+    <path d="m12 4 8 4.5-8 4.5-8-4.5Z" fill="currentColor" />
+    <path d="m4 13 8 4.5 8-4.5M4 16.5 12 21l8-4.5" opacity=".6" />
+  </svg>
+);
+export const IconLayerDown = (p: P) => (
+  <svg {...base(p)}>
+    <path d="m12 11 8 4.5-8 4.5-8-4.5Z" fill="currentColor" />
+    <path d="m4 11 8-4.5L20 11M4 7.5 12 3l8 4.5" opacity=".6" />
+  </svg>
+);

@@ -1,6 +1,6 @@
 // App chrome: now-playing bar, drop overlay, toasts.
 import { dropCover } from "./EditDetails";
-import { isPicture } from "./PlaylistCover";
+import { isPicture, isSticker, stickerDrop } from "./PlaylistCover";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
@@ -318,6 +318,7 @@ export function DropTarget() {
   useEffect(() => {
     // One picture is meant for an album: the one under it lights up.
     let picture = false;
+    let stickers = false;
     let lit: Element | null = null;
     const light = (el: Element | null) => {
       if (el === lit) return;
@@ -325,16 +326,24 @@ export function DropTarget() {
       el?.classList.add("cover-drop");
       lit = el;
     };
-    const albumAt = (at: { x: number; y: number }) => {
+    const inPage = (at: { x: number; y: number }) => {
       // Called physical everywhere, but only Windows counts in pixels.
       const k = os === "windows" ? window.devicePixelRatio || 1 : 1;
-      return document.elementFromPoint(at.x / k, at.y / k)?.closest("[data-album]") ?? null;
+      return { clientX: at.x / k, clientY: at.y / k };
+    };
+    const under = (at: { x: number; y: number }, what: string) => {
+      const { clientX, clientY } = inPage(at);
+      return document.elementFromPoint(clientX, clientY)?.closest(what) ?? null;
     };
     const un = getCurrentWebview().onDragDropEvent((e) => {
       const p = e.payload;
-      if (p.type === "enter") picture = p.paths.length === 1 && isPicture(p.paths[0]);
+      if (p.type === "enter") {
+        // On the Controller page pictures are stickers.
+        stickers = !!stickerDrop.take && p.paths.length > 0 && p.paths.every(isSticker);
+        picture = stickers || (p.paths.length === 1 && isPicture(p.paths[0]));
+      }
       if (p.type === "enter" || p.type === "over") {
-        if (picture) light(albumAt(p.position));
+        if (picture) light(under(p.position, stickers ? "[data-stickers]" : "[data-album]"));
         else setOver(true);
       } else if (p.type === "leave") {
         setOver(false);
@@ -342,8 +351,9 @@ export function DropTarget() {
       } else if (p.type === "drop") {
         setOver(false);
         light(null);
+        if (stickers) return stickerDrop.take?.(p.paths, inPage(p.position));
         if (p.paths.length === 1 && isPicture(p.paths[0])) {
-          const key = albumAt(p.position)?.getAttribute("data-album");
+          const key = under(p.position, "[data-album]")?.getAttribute("data-album");
           if (key) dropCover(key, p.paths[0]);
           else toast("Drop a picture on an album in the Library to make it the cover");
           return;

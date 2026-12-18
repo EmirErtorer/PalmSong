@@ -11,13 +11,15 @@ import { linkDot, linkName, linkText } from "./components/LinkStatus";
 import { FlashWarning, Hud } from "./components/Overlays";
 import { SongPicker } from "./components/SongPicker";
 import { Welcome } from "./components/Welcome";
-import { IconBattery, IconCup, IconDownload, IconGame, IconLibrary, IconList, IconLyrics, IconSliders, IconWave } from "./components/Icons";
+import { IconBattery, IconController, IconCup, IconDownload, IconGame, IconLibrary, IconList, IconLyrics, IconSliders, IconWave } from "./components/Icons";
+import { ControllerView } from "./views/ControllerView";
 import { PlaylistsView } from "./views/PlaylistsView";
 import { DuplicatesHost } from "./components/Duplicates";
 import { ShareCardHost } from "./components/ShareCard";
 import { EditDetailsHost } from "./components/EditDetails";
 import { SongMenuHost } from "./components/SongMenu";
 import { QueuePanel } from "./components/QueuePanel";
+import { followController } from "./lib/looks";
 import { startPlayCounting } from "./lib/music";
 import { newerVersion, startLookingForUpdates } from "./lib/updates";
 import { LyricsView } from "./views/LyricsView";
@@ -32,6 +34,7 @@ const VIEWS: { id: ViewId; label: string; icon: ComponentType; view: ComponentTy
   { id: "library", label: "Library", icon: IconLibrary, view: LibraryView },
   { id: "playlists", label: "Playlists", icon: IconList, view: PlaylistsView },
   { id: "game", label: "Play", icon: IconGame, view: GameView },
+  { id: "controller", label: "Controller", icon: IconController, view: ControllerView },
   { id: "settings", label: "Settings", icon: IconSliders, view: SettingsView },
 ];
 
@@ -104,6 +107,8 @@ export function App() {
 
   // Plays are counted for Recently played and Most played.
   useEffect(() => startPlayCounting(), []);
+  // Each controller has the look it was last used with.
+  useEffect(() => followController(), []);
 
   // A newer version shows above Support.
   const newer = useStore(newerVersion);

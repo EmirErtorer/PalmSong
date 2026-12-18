@@ -12,6 +12,8 @@ import { IconPencil } from "./Icons";
 /** Picture types a cover can be made from (checked again after
  *  picking: the name alone doesn't make a file a picture). */
 const PICTURES = ["jpg", "jpeg", "png"];
+/** What a sticker can be made from. */
+const STICKER_PICTURES = [...PICTURES, "webp"];
 
 /** Asks for a picture on the computer. */
 export async function pickPicture(): Promise<{ file: string } | null> {
@@ -19,8 +21,19 @@ export async function pickPicture(): Promise<{ file: string } | null> {
   return typeof file === "string" ? { file } : null;
 }
 
+
 /** Whether a dropped file could be a cover. */
 export const isPicture = (path: string) => PICTURES.some((x) => path.toLowerCase().endsWith(`.${x}`));
+export const isSticker = (path: string) => STICKER_PICTURES.some((x) => path.toLowerCase().endsWith(`.${x}`));
+
+/** Asks for pictures to make stickers of. */
+export async function pickStickers(): Promise<string[]> {
+  const files = await open({ multiple: true, filters: [{ name: "Pictures", extensions: STICKER_PICTURES }] });
+  return Array.isArray(files) ? files : typeof files === "string" ? [files] : [];
+}
+
+/** Takes the pictures dropped on the window while the Controller page is open. */
+export const stickerDrop: { take: ((files: string[], at: { clientX: number; clientY: number }) => void) | null } = { take: null };
 
 /** Up to four different covers of the songs, in a square. */
 function Mosaic({ songs, size = 168 }: { songs: Track[]; size?: number }) {

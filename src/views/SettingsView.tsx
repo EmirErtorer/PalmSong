@@ -7,22 +7,12 @@ import { Row, Segmented, Slider, Toggle } from "../components/Controls";
 import { TriggerPicker } from "../components/Picks";
 import { IconDownload } from "../components/Icons";
 import { checkForUpdates } from "../lib/updates";
-import { switchFlash } from "../components/Overlays";
 import { ButtonGuide } from "../components/Welcome";
 import { CheckTab } from "./CheckTab";
 import { DataTab } from "./DataTab";
 import { SyncTab } from "./SyncTab";
 import { size } from "../lib/size";
 import { isMac, yourComputer } from "../lib/os";
-
-const SWATCHES: [number, number, number][] = [
-  [120, 60, 255],
-  [236, 72, 153],
-  [251, 146, 60],
-  [52, 211, 153],
-  [56, 189, 248],
-  [255, 255, 255],
-];
 
 export function SettingsView() {
   const ready = useStore((st) => !!st.settings);
@@ -59,69 +49,6 @@ function General() {
       <div className="col">
         <div className="card">
           <div className="card-head">
-            <h3>Lightbar</h3>
-          </div>
-          <div className="setting">
-            <div className="setting-text">
-              <div className="setting-title">Mode</div>
-              <div className="setting-sub">Energy: colour and brightness follow the music.</div>
-            </div>
-            <Segmented
-              id="light-mode"
-              value={s.lights.mode}
-              options={[
-                { value: "off", label: "Off" },
-                { value: "energy", label: "Energy" },
-                { value: "static", label: "Fixed colour" },
-              ]}
-              onChange={(mode) => updateSettings((x) => ({ ...x, lights: { ...x.lights, mode } }))}
-            />
-          </div>
-          {s.lights.mode === "static" && (
-            <div className="setting">
-              <div className="setting-text">
-                <div className="setting-title">Colour</div>
-              </div>
-              <div className="swatches">
-                {SWATCHES.map((c) => (
-                  <button
-                    key={c.join()}
-                    className={`swatch ${c.join() === s.lights.color.join() ? "on" : ""}`}
-                    style={{ background: `rgb(${c.join(",")})` }}
-                    onClick={() => updateSettings((x) => ({ ...x, lights: { ...x.lights, color: c } }))}
-                  />
-                ))}
-              </div>
-            </div>
-          )}
-          <div className="setting">
-            <div className="setting-text">
-              <Slider
-                label="Brightness"
-                value={s.lights.brightness}
-                min={0}
-                max={1}
-                onChange={(v) => updateSettings((x) => ({ ...x, lights: { ...x.lights, brightness: v } }))}
-              />
-            </div>
-          </div>
-          <div className="setting">
-            <div className="setting-text">
-              <div className="setting-title">Flash on beats</div>
-              <div className="setting-sub">Also on hits in the game. Flashing light can cause seizures in some people, so it's off until you turn it on.</div>
-            </div>
-            <Toggle label="Flash on beats" on={s.lights.flash_on_beats} onChange={switchFlash} />
-          </div>
-          <div className="setting">
-            <div className="setting-text">
-              <div className="setting-title">Player lights as level meter</div>
-            </div>
-            <Toggle label="Player lights as level meter" on={s.lights.led_meter} onChange={(v) => updateSettings((x) => ({ ...x, lights: { ...x.lights, led_meter: v } }))} />
-          </div>
-        </div>
-
-        <div className="card">
-          <div className="card-head">
             <h3>Adaptive triggers</h3>
           </div>
           <div className="setting">
@@ -142,6 +69,17 @@ function General() {
               />
             </div>
           </div>
+        </div>
+
+        <div className="card">
+          <div className="card-head">
+            <h3>Controller</h3>
+          </div>
+          <Row title="Colours, stickers and light" sub="How your controller looks, and what its light bar does, are set on the Controller page.">
+            <button className="btn" onClick={() => setState({ view: "controller" })}>
+              Open Controller
+            </button>
+          </Row>
         </div>
 
         <div className="card">

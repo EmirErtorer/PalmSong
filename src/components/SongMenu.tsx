@@ -9,6 +9,7 @@ import { addToPlaylist, createPlaylist, removeIndexes } from "../lib/playlists";
 import { askConfirm, playTrack, setState, toast, useStore } from "../lib/store";
 import type { Playlist, Track } from "../lib/types";
 import { isMac, os, yourComputer } from "../lib/os";
+import { alike, canFindAlike } from "../lib/alike";
 
 /** Where the songs came from, for the "remove" item. */
 export type SongPlace =
@@ -38,6 +39,7 @@ export function SongMenuHost() {
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   const [sub, setSub] = useState(false);
   const lists = useStore((s) => s.playlists).filter((p) => !p.smart);
+  const library = useStore((s) => s.library);
 
   useEffect(() => {
     if (open) setSub(false);
@@ -114,6 +116,20 @@ export function SongMenuHost() {
           <button onClick={act(() => (api.queueAddEnd(ids), toast(one ? `Added ${one.title} to the queue` : `Added ${ok.length} songs to the queue`)))}>
             Add to the queue
           </button>
+          {one && !one.error && (
+            <button
+              disabled={!canFindAlike(one)}
+              title={canFindAlike(one) ? undefined : "Known once the song has played in PalmSong"}
+              onClick={act(() => {
+                const more = alike(one, library);
+                if (more.length < 3) return toast("Too few songs are known well enough yet to find ones like it. Each song played adds to them.");
+                playTrack(one, [one, ...more]);
+                toast(`${one.title}, then ${more.length} songs that feel like it`);
+              })}
+            >
+              Play songs that feel like this
+            </button>
+          )}
           <i className="menu-sep" />
           <div className="song-menu-sub" onMouseEnter={() => setSub(true)} onMouseLeave={() => setSub(false)}>
             <button onClick={() => setSub(!sub)} aria-expanded={sub}>

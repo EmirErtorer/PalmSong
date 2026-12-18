@@ -3678,8 +3678,13 @@ kbd {
   flex: none;
 }
 
-.menu button:hover {
+.menu button:hover:not(:disabled) {
   background: var(--surface-hover);
+}
+
+.menu button:disabled {
+  color: var(--text-3);
+  cursor: default;
 }
 
 .menu-label {

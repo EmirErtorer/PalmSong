@@ -846,7 +846,10 @@ h3 {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 12px;
+  gap: 10px;
+  /* Lines up with the transport row, not the middle of the bar: the
+     centre column has the time line (14px + 4px gap) under its buttons. */
+  padding-bottom: 18px;
 }
 
 .lr-meter {
@@ -5489,10 +5492,6 @@ button.lyrics-delay-value:hover {
   font-variant-numeric: tabular-nums;
 }
 
-.np-right .icon-btn svg {
-  width: 16px;
-  height: 16px;
-}
 
 /* Watched folders in Settings. */
 .folder-strip {

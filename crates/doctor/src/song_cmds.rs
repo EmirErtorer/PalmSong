@@ -274,7 +274,7 @@ pub fn write_lyrics_cmd(path: &Path, model: &str, backend_name: &str) -> Result<
     let spans = sung_spans(&m.melody.notes, m.duration);
     let sung: f64 = spans.iter().map(|(a, b)| b - a).sum();
     let t2 = std::time::Instant::now();
-    let (lines, lang) = writer.write(voice.as_deref().unwrap_or(&[]), &spans, &|| false, |_| {})?;
+    let (lines, lang) = writer.write(voice.audio.as_deref().unwrap_or(&[]), &spans, &|| false, |_| {})?;
     let write = t2.elapsed().as_secs_f32();
     for l in &lines {
         println!("{}:{:05.2}  {}", (l.start / 60.0) as u32, l.start % 60.0, l.text);
@@ -288,6 +288,7 @@ pub fn write_lyrics_cmd(path: &Path, model: &str, backend_name: &str) -> Result<
         source: engine::lyrics::Source::Written,
         lang: lang.clone(),
         translation: None,
+        voices: Vec::new(),
     };
     SongCache::new(cache_dir()).store_lyrics(&key, &l)?;
     println!(
@@ -634,4 +635,86 @@ pub fn captions_cmd(dir: Option<std::path::PathBuf>, all: bool, songs: &[PathBuf
 
 fn dirs_home() -> std::path::PathBuf {
     std::env::var_os("HOME").map(std::path::PathBuf::from).unwrap_or_default()
+}
+
+/// For each song: its phrases grouped into voices, how clear the grouping
+/// is, and the turns as a strip (A, B, . for unknown).
+pub fn voices_cmd(songs: &[PathBuf], backend_name: &str) -> Result<()> {
+    let dir = model_dir()?;
+    let mut sep = Separator::load(&dir, chosen(), backend(backend_name))?;
+    for path in songs {
+        let t0 = Instant::now();
+        // Kept in a scratch cache of its own, so a second run is quick.
+        let scratch = SongCache::new(std::env::temp_dir().join("palmsong-voices"));
+        let key = engine::cache::file_key(path)?;
+        let (m, print) = match (scratch.load(&key), scratch.load_print(&key)) {
+            (Some(m), Some(p)) => (m, p),
+            _ => match engine::song::build_with_voice(path, &mut sep, false, |_, _| {}) {
+                Ok((m, parts)) => {
+                    scratch.store(&key, &m)?;
+                    scratch.store_print(&key, &parts.print)?;
+                    (m, parts.print)
+                }
+                Err(e) => {
+                    println!("{}: {e}", path.display());
+                    continue;
+                }
+            },
+        };
+        let build = t0.elapsed().as_secs_f32();
+        let spans = engine::voices::windows(&m.melody);
+        let t1 = Instant::now();
+        let tags = engine::decode::FileDecoder::open(path).map(|d| d.tags).unwrap_or_default();
+        let singers = engine::voices::credited(tags.title.as_deref(), tags.artist.as_deref());
+        let v = engine::voices::by_ear(&spans, &m.melody, Some(&print), singers);
+        let pitch_only = engine::voices::by_ear(&spans, &m.melody, None, singers);
+        let ms = t1.elapsed().as_secs_f64() * 1000.0;
+        // One letter per ~5 s of windows, by majority.
+        let strip: String = v
+            .groups
+            .chunks(5)
+            .map(|c| {
+                let b = c.iter().filter(|x| **x == Some(1)).count();
+                let a = c.iter().filter(|x| **x == Some(0)).count();
+                if a + b == 0 { '.' } else if b > a { 'B' } else { 'A' }
+            })
+            .collect();
+        println!(
+            "{}\n  {singers} credited, {} windows, {} | swaps {:.3}, silhouette {:.2}, apart {:.2}, pitch {:.1} / {:.1} | pitch only: {} | {:.1} s to build, {:.1} ms to group\n  {}",
+            path.file_stem().unwrap_or_default().to_string_lossy(),
+            spans.len(),
+            v.why,
+            v.swaps,
+            v.silhouette,
+            v.apart,
+            v.pitch[0],
+            v.pitch[1],
+            pitch_only.why,
+            build,
+            ms,
+            strip
+        );
+        if std::env::var_os("VOICES_SPANS").is_some() {
+            for (s, g) in spans.iter().zip(&v.groups) {
+                println!("    phrase {:6.1}-{:6.1} {:?}", s.0, s.1, g);
+            }
+        }
+        // The song's own lyrics lines, when it's prepared in the app's cache.
+        let real = SongCache::new(cache_dir());
+        if let Some(l) = real.load_lyrics(&format!("{key}{}", chosen().key_suffix())) {
+            let spans: Vec<(f64, f64)> = l.lines.iter().map(|x| (x.start, x.end)).collect();
+            let v = engine::voices::by_ear(&spans, &m.melody, Some(&print), singers);
+            let strip: String = v.groups.iter().map(|x| match x { Some(0) => 'A', Some(_) => 'B', None => '.' }).collect();
+            println!(
+                "  lyrics: {} lines, {} | silhouette {:.2}, apart {:.2}, pitch {:.1} / {:.1}\n  {strip}",
+                spans.len(),
+                v.why,
+                v.silhouette,
+                v.apart,
+                v.pitch[0],
+                v.pitch[1]
+            );
+        }
+    }
+    Ok(())
 }

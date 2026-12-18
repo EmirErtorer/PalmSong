@@ -614,10 +614,14 @@ impl Engine {
                 send(share * crate::prepare::overall(stage, p, model.split_share()), stage)
             })?;
             drop(sep);
+            // Kept even when the map can't be: it's small and stands alone.
+            if let Err(e) = self.song_cache.store_print(&key, &voice.print) {
+                log::warn!("voice print of {}: {e}", path.display());
+            }
             #[cfg(not(feature = "whisper"))]
             let _ = voice;
             #[cfg(feature = "whisper")]
-            if let (Some(lm), Some(voice)) = (write, voice) {
+            if let (Some(lm), Some(voice)) = (write, voice.audio) {
                 let r = self.write_lyrics(job, &key, lm, &m, &voice, |p| send(share + (end - share) * p, "lyrics"));
                 lyrics_step(r, path, "writing lyrics")?;
             }
@@ -684,6 +688,7 @@ impl Engine {
             source: crate::lyrics::Source::Written,
             lang,
             translation: None,
+            voices: Vec::new(),
         };
         self.song_cache.store_lyrics(key, &l)?;
         let _ = self.events.send(EngineEvent::LyricsReady { path: job.path.clone() });
@@ -1017,8 +1022,13 @@ impl Engine {
             Some(m) => Some(m.melody.clone()),
             None => self.known_key(path).and_then(|k| self.song_cache.load(&k)).map(|m| m.melody),
         };
-        let mut l = crate::lyrics::find(path, lyrics_tag(path).as_deref(), melody.as_ref(), self.written_lyrics(path), 0.0)?;
+        let tags = crate::decode::FileDecoder::open(path).map(|d| d.tags).unwrap_or_default();
+        let mut l = crate::lyrics::find(path, tags.lyrics.as_deref(), melody.as_ref(), self.written_lyrics(path), 0.0)?;
+        let print = self.known_key(path).and_then(|k| self.song_cache.load_print(&k));
+        let singers = crate::voices::credited(tags.title.as_deref(), tags.artist.as_deref());
+        // Translations are matched to the lines as written, names and all.
         l.translation = self.translation_of(path, &l);
+        crate::voices::label(&mut l, melody.as_ref(), print.as_ref(), singers);
         crate::lyrics::shift(&mut l, offset);
         Some(l)
     }

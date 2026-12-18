@@ -15,6 +15,7 @@ pub mod models;
 pub mod spleeter;
 #[cfg(feature = "stems")]
 pub mod stems;
+pub mod timbre;
 #[cfg(feature = "whisper")]
 pub mod whisper;
 
@@ -324,15 +325,23 @@ pub fn build(path: &Path, sep: &mut stems::Separator, progress: impl FnMut(&str,
     build_with_voice(path, sep, false, progress).map(|(m, _)| m)
 }
 
+/// What a build finds about the voice besides the map.
+pub struct VoiceParts {
+    /// The voice stem at 16 kHz mono, when asked for (to write lyrics).
+    pub audio: Option<Vec<f32>>,
+    /// The colour of the voice over time, to tell singers apart.
+    pub print: timbre::VoicePrint,
+}
+
 /// `build`, also giving the voice stem at 16 kHz mono when `keep_voice`,
-/// for writing lyrics.
+/// for writing lyrics, and the voice print.
 #[cfg(feature = "stems")]
 pub fn build_with_voice(
     path: &Path,
     sep: &mut stems::Separator,
     keep_voice: bool,
     mut progress: impl FnMut(&str, f32),
-) -> anyhow::Result<(SongMap, Option<Vec<f32>>)> {
+) -> anyhow::Result<(SongMap, VoiceParts)> {
     let t0 = std::time::Instant::now();
     progress("decode", 0.0);
     let mix = decode_planar(path, stems::RATE)?;
@@ -426,6 +435,7 @@ pub fn build_with_voice(
         rs.finish(&mut out);
         out
     });
+    let print = timbre::print(&vocals, stems::RATE);
     drop(vocals);
     let map = SongMap {
         version: SONG_VERSION,
@@ -441,7 +451,7 @@ pub fn build_with_voice(
         build_secs: t0.elapsed().as_secs_f32(),
         syllables: Vec::new(),
     };
-    Ok((map, voice))
+    Ok((map, VoiceParts { audio: voice, print }))
 }
 
 /// Song maps on disk, next to the analysis cache, keyed by file contents.
@@ -506,6 +516,22 @@ impl SongCache {
         let tmp = self.dir.join(format!("{key}.tr-{lang}.tmp"));
         fs::write(&tmp, serde_json::to_vec(t).map_err(io::Error::other)?)?;
         fs::rename(tmp, self.translation_path(key, lang))
+    }
+
+    fn print_path(&self, key: &str) -> PathBuf {
+        self.dir.join(format!("{key}.voice.v1.bin"))
+    }
+
+    /// The voice print of a prepared song, if it was made with one.
+    pub fn load_print(&self, key: &str) -> Option<timbre::VoicePrint> {
+        postcard::from_bytes(&fs::read(self.print_path(key)).ok()?).ok()
+    }
+
+    pub fn store_print(&self, key: &str, p: &timbre::VoicePrint) -> io::Result<()> {
+        fs::create_dir_all(&self.dir)?;
+        let tmp = self.dir.join(format!("{key}.voice.tmp"));
+        fs::write(&tmp, postcard::to_stdvec(p).map_err(io::Error::other)?)?;
+        fs::rename(tmp, self.print_path(key))
     }
 
     pub fn store(&self, key: &str, m: &SongMap) -> io::Result<()> {

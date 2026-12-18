@@ -23,6 +23,27 @@ function readDelays(): Record<string, number> {
   }
 }
 const STEP = 0.25;
+/** Singer colours there are (--singer-0..3); more singers reuse them. */
+const SINGERS = 4;
+
+/** Who sings, with each singer's colour: their names when the lyrics give
+ *  them, else "Two voices". Nothing for a song with one singer. */
+function Singers({ lyrics }: { lyrics: LyricsData }) {
+  const used = [...new Set(lyrics.lines.map((l) => l.voice).filter((v): v is number => v != null))].sort((a, b) => a - b);
+  if (used.length < 2) return null;
+  const names = lyrics.voices ?? [];
+  return (
+    <span className="lyrics-singers" title={names.length ? "Each singer's lines in their own colour" : "Two voices heard, each line in the colour of who sings it"}>
+      {used.map((v) => (
+        <span key={v} className={`singer-tag s${v % SINGERS}`}>
+          <i />
+          {names[v] ?? null}
+        </span>
+      ))}
+      {!names.length && <span>Two voices</span>}
+    </span>
+  );
+}
 
 /** All the lines in a column that rolls so the one being sung sits in the
  * middle. A translation hangs under its own line, so the pair reads as one;
@@ -82,7 +103,7 @@ function Roll({
           return (
             <div
               key={k}
-              className={`ly-line d${dist} ${on ? "on" : k < at.line ? "past" : ""}`}
+              className={`ly-line d${dist} ${on ? "on" : k < at.line ? "past" : ""} ${l.voice != null ? `singer s${l.voice % SINGERS}` : ""}`}
               onClick={() => api.seek(Math.max(0, l.start + delay - 0.2)).catch(() => {})}
               title="Go to this line"
             >
@@ -524,6 +545,7 @@ export function Lyrics({ page = false }: { page?: boolean }) {
       <span className="lyrics-by" title="Made by PalmSong on this computer; some words may be wrong">
         {marks.join(" · ")}
       </span>
+      <Singers lyrics={lyrics} />
       {tools}
     </div>
   );

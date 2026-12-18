@@ -26,6 +26,7 @@ pub mod picture;
 pub mod player;
 #[cfg(feature = "translate")]
 pub mod translate;
+pub mod voices;
 pub mod power;
 pub mod prepare;
 pub mod queue;

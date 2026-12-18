@@ -509,12 +509,16 @@ export function installMock() {
             const start = 2 + i * 4;
             const text = `Line ${i + 1} of the words, sung right here`;
             const words = text.split(" ").map((w, k, all) => ({ start: start + (k * 3) / all.length, end: start + ((k + 1) * 3) / all.length, text: w }));
-            return { start, end: start + 3, text, words };
+            // ?duet=1: two voices taking verses of four lines; ?duet=names: named.
+            const duet = new URLSearchParams(location.search).get("duet");
+            return { start, end: start + 3, text, words, ...(duet ? { voice: Math.floor(i / 4) % 2 } : {}) };
           });
+          const duet = new URLSearchParams(location.search).get("duet");
           return {
             lines,
             timing: "words",
             source: "written",
+            ...(duet === "names" ? { voices: ["Donna", "Sam"] } : {}),
             translation: { lang: "tr", lines: lines.map((_, k) => `Sözlerin ${k + 1}. satırı, tam burada söylendi`), edited: false },
           };
         }

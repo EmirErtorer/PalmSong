@@ -244,6 +244,7 @@ fn split_lines(words: Vec<Word>) -> Vec<Line> {
             end: ws[ws.len() - 1].end,
             text: ws.iter().map(|w| w.text.as_str()).collect::<Vec<_>>().join(" "),
             words: ws,
+            voice: None,
         })
         .collect()
 }

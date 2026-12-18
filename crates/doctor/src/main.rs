@@ -145,6 +145,14 @@ enum Cmd {
         #[arg(long, default_value = "cpu")]
         backend: String,
     },
+    /// Who sings which phrase: separates each song, makes its voice print
+    /// and groups the sung phrases into voices (duets) or leaves them one.
+    Voices {
+        #[arg(num_args = 1..)]
+        songs: Vec<std::path::PathBuf>,
+        #[arg(long, default_value = "cpu")]
+        backend: String,
+    },
     /// The sound captions of every song in a cache folder (the app's by
     /// default), with how long finding them took: a check over many songs.
     Captions {
@@ -348,6 +356,7 @@ fn main() -> Result<()> {
         Cmd::WriteLyrics { path, whisper, backend } => song_cmds::write_lyrics_cmd(&path, &whisper, &backend),
         Cmd::Translate { path, to, from } => song_cmds::translate_cmd(&path, &to, from.as_deref()),
         Cmd::PhotoData { path, out, backend } => song_cmds::photo_data_cmd(&path, &out, &backend),
+        Cmd::Voices { songs, backend } => song_cmds::voices_cmd(&songs, &backend),
         Cmd::Captions { dir, all, songs } => song_cmds::captions_cmd(dir, all, &songs),
         Cmd::Lyrics { path, backend, text, written } => song_cmds::lyrics_cmd(&path, &backend, text.as_deref(), written),
         Cmd::Song {

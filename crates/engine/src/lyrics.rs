@@ -24,6 +24,10 @@ pub struct Line {
     pub end: f64,
     pub text: String,
     pub words: Vec<Word>,
+    /// Who sings it, in duets: an index into `Lyrics::voices` when the
+    /// lyrics name the singers, else one of two voices told apart by ear.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub voice: Option<u8>,
 }
 
 /// How the times were found.
@@ -62,6 +66,9 @@ pub struct Lyrics {
     pub lang: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub translation: Option<Translation>,
+    /// The singers' names, when the lyrics give them (see `voices`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub voices: Vec<String>,
 }
 
 /// A machine translation as stored in the song cache: `from` is the
@@ -325,6 +332,7 @@ pub fn from_text(text: &str, source: Source, melody: Option<&Melody>) -> Option<
                 end,
                 text: l.text.clone(),
                 words,
+                voice: None,
             });
         }
         lines.retain(|l| !l.text.trim().is_empty());
@@ -332,7 +340,7 @@ pub fn from_text(text: &str, source: Source, melody: Option<&Melody>) -> Option<
             return None;
         }
         let timing = if words_timed { Timing::Words } else { Timing::Lines };
-        return Some(Lyrics { lines, timing, source, lang: None, translation: None });
+        return Some(Lyrics { lines, timing, source, lang: None, translation: None, voices: Vec::new() });
     }
     let plain: Vec<String> = text
         .lines()
@@ -354,6 +362,7 @@ pub fn from_text(text: &str, source: Source, melody: Option<&Melody>) -> Option<
                     end: line_notes[line_notes.len() - 1].end,
                     text: text.clone(),
                     words: words_on_notes(text, line_notes),
+                    voice: None,
                 }
             })
             .collect();
@@ -363,6 +372,7 @@ pub fn from_text(text: &str, source: Source, melody: Option<&Melody>) -> Option<
             source,
             lang: None,
             translation: None,
+            voices: Vec::new(),
         });
     }
     Some(Lyrics {
@@ -373,12 +383,14 @@ pub fn from_text(text: &str, source: Source, melody: Option<&Melody>) -> Option<
                 end: 0.0,
                 words: Vec::new(),
                 text,
+                voice: None,
             })
             .collect(),
         timing: Timing::None,
         lang: None,
         translation: None,
         source,
+        voices: Vec::new(),
     })
 }
 
@@ -651,7 +663,7 @@ pub fn by_transcript(text: &str, source: Source, heard: &Lyrics) -> Option<Lyric
     }
     let mut lines: Vec<Line> = plain
         .iter()
-        .map(|text| Line { start: 0.0, end: 0.0, text: text.clone(), words: Vec::new() })
+        .map(|text| Line { start: 0.0, end: 0.0, text: text.clone(), words: Vec::new(), voice: None })
         .collect();
     for (x, (line, w, _)) in ours.iter().enumerate() {
         let (s, e) = time[x]?;
@@ -662,7 +674,7 @@ pub fn by_transcript(text: &str, source: Source, heard: &Lyrics) -> Option<Lyric
         l.start = l.words[0].start;
         l.end = l.words[l.words.len() - 1].end;
     }
-    Some(Lyrics { lines, timing: Timing::Aligned, source, lang: None, translation: None })
+    Some(Lyrics { lines, timing: Timing::Aligned, source, lang: None, translation: None, voices: Vec::new() })
 }
 
 /// Silence that ends a sung phrase.
@@ -974,11 +986,13 @@ mod tests {
                     .iter()
                     .map(|(t, s)| Word { start: *s, end: s + 0.4, text: t.to_string() })
                     .collect(),
+                voice: None,
             }],
             timing: Timing::Words,
             source: Source::Written,
             lang: None,
             translation: None,
+            voices: Vec::new(),
         };
         let l = by_transcript("Brucie dreams, life's a highway\nToo many roads", Source::Tags, &heard).unwrap();
         assert_eq!(l.lines.len(), 2);
@@ -998,11 +1012,13 @@ mod tests {
                 end: 16.0,
                 text: "hello there world".into(),
                 words: Vec::new(),
+                voice: None,
             }],
             timing: Timing::Words,
             source: Source::Written,
             lang: None,
             translation: None,
+            voices: Vec::new(),
         };
         fit_to_voice(&mut l, &[note(12.0, 12.5), note(12.6, 13.0), note(13.2, 14.0), note(14.1, 15.5)]);
         let line = &l.lines[0];
@@ -1014,7 +1030,7 @@ mod tests {
 
     #[test]
     fn edited_translation_matches_lines_by_time() {
-        let line = |start: f64, text: &str| Line { start, end: start + 2.0, text: text.into(), words: Vec::new() };
+        let line = |start: f64, text: &str| Line { start, end: start + 2.0, text: text.into(), words: Vec::new(), voice: None };
         let lines = [line(1.0, "hello"), line(4.0, "world"), line(9.0, "again")];
         let lrc = "[00:01.10]merhaba\n[00:04.00]dünya\n";
         assert_eq!(match_translation(&lines, lrc), ["merhaba", "dünya", ""]);
@@ -1025,9 +1041,9 @@ mod tests {
     fn edited_lines_save_as_lrc_and_read_back() {
         let w = |s: f64, t: &str| Word { start: s, end: s + 0.4, text: t.into() };
         let lines = vec![
-            Line { start: 12.5, end: 14.0, text: "hold the line".into(), words: vec![w(12.5, "hold"), w(13.0, "the"), w(13.5, "line")] },
+            Line { start: 12.5, end: 14.0, text: "hold the line".into(), words: vec![w(12.5, "hold"), w(13.0, "the"), w(13.5, "line")], voice: None },
             // Edited to more words: only the line time is kept.
-            Line { start: 65.25, end: 67.0, text: "and now it reads well".into(), words: vec![w(65.25, "now"), w(66.0, "reads")] },
+            Line { start: 65.25, end: 67.0, text: "and now it reads well".into(), words: vec![w(65.25, "now"), w(66.0, "reads")], voice: None },
         ];
         let lrc = to_lrc(&lines, 0.0);
         assert_eq!(lrc, "[00:12.50]<00:12.50>hold <00:13.00>the <00:13.50>line\n[01:05.25]and now it reads well\n");

@@ -472,6 +472,9 @@ export interface LyricsLine {
   end: number;
   text: string;
   words: LyricsWord[];
+  /** Who sings it, in duets: an index into `Lyrics.voices` when the lyrics
+   *  name the singers, else one of two voices told apart by ear. */
+  voice?: number;
 }
 export interface Lyrics {
   lines: LyricsLine[];
@@ -481,6 +484,8 @@ export interface Lyrics {
   lang?: string;
   /** One line per lyrics line ("" where there's none). */
   translation?: { lang: string; lines: string[]; edited: boolean };
+  /** The singers' names, when the lyrics give them. */
+  voices?: string[];
 }
 
 /** A song in a playlist, kept by id and file so a missing one still shows. */

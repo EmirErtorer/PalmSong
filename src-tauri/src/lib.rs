@@ -657,6 +657,21 @@ fn queue_set(app: AppHandle, st: State<'_, AppState>, ids: Vec<String>, start: O
     emit_queue(&app, &st);
 }
 
+/// Play these songs shuffled.
+#[tauri::command]
+fn play_shuffled(app: AppHandle, st: State<'_, AppState>, ids: Vec<String>) {
+    let tracks = st.library.lock().by_ids(&ids);
+    st.hush();
+    st.engine.play_shuffled(tracks);
+    emit_queue(&app, &st);
+}
+
+/// The favourites (the pages keep them), which shuffle plays sooner.
+#[tauri::command]
+fn set_liked(st: State<'_, AppState>, ids: std::collections::HashSet<String>) {
+    st.engine.set_liked(ids);
+}
+
 #[tauri::command]
 fn queue_add(app: AppHandle, st: State<'_, AppState>, ids: Vec<String>) {
     let tracks = st.library.lock().by_ids(&ids);
@@ -1673,6 +1688,8 @@ pub fn run() {
             library_clear,
             queue_set,
             queue_add,
+            play_shuffled,
+            set_liked,
             queue_remove,
             play_index,
             transport,

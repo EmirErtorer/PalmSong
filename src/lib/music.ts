@@ -2,6 +2,7 @@
 // what you played, plus the library grouped into albums and artists and
 // sorted. Favourites and plays stay on this computer (local storage).
 import { useSyncExternalStore } from "react";
+import { api } from "./api";
 import { getState, subscribe } from "./store";
 import type { Track } from "./types";
 
@@ -22,6 +23,9 @@ let favs = new Set<string>(read<string[]>(FAV_KEY, []));
 let plays: Plays = read<Plays>(PLAYS_KEY, {});
 let version = 0;
 const listeners = new Set<() => void>();
+// The app shuffles, so it's told the favourites.
+const tellLiked = () => void api.setLiked([...favs]).catch(() => {});
+tellLiked();
 const changed = () => {
   version++;
   listeners.forEach((l) => l());
@@ -50,6 +54,7 @@ export const isFav = (id: string) => favs.has(id);
 export function setFav(ids: string[], on: boolean) {
   for (const id of ids) on ? favs.add(id) : favs.delete(id);
   localStorage.setItem(FAV_KEY, JSON.stringify([...favs]));
+  tellLiked();
   changed();
 }
 

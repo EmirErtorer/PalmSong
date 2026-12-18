@@ -118,7 +118,7 @@ function ShuffleButton() {
     <button
       className={`icon-btn switch ${on ? "on" : ""}`}
       aria-pressed={on}
-      title={on ? "Shuffle is on" : "Shuffle"}
+      title={on ? "Shuffle is on" : "Shuffle: artists and albums spread out, favourites a little sooner"}
       onClick={() => updateSettings((s) => ({ ...s, shuffle: !on }))}
     >
       <IconShuffle />

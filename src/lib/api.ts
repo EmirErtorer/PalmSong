@@ -45,6 +45,10 @@ export const api = {
   libraryAdd: (paths: string[], play = false) => invoke<void>("library_add", { paths, play }),
   libraryRemove: (ids: string[]) => invoke<void>("library_remove", { ids }),
   libraryClear: () => invoke<void>("library_clear"),
+  /** Play these songs in a shuffled order. */
+  playShuffled: (ids: string[]) => invoke<void>("play_shuffled", { ids }),
+  /** The favourites, which shuffle plays a little sooner. */
+  setLiked: (ids: string[]) => invoke<void>("set_liked", { ids }),
   queueSet: (ids: string[], start: number | null) => invoke<void>("queue_set", { ids, start }),
   queueAdd: (ids: string[]) => invoke<void>("queue_add", { ids }),
   queueRemove: (index: number) => invoke<void>("queue_remove", { index }),

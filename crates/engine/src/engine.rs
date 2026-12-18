@@ -1267,8 +1267,25 @@ impl Engine {
         self.start_queue(tracks, start);
     }
 
+    /// Play these songs in a shuffled order, whether or not shuffle is on.
+    pub fn play_shuffled(&self, tracks: Vec<Track>) {
+        *self.held.lock() = None;
+        let start = (!tracks.is_empty()).then_some(0);
+        self.queue.lock().set_shuffled(tracks);
+        self.queue_started(start);
+    }
+
+    /// Favourites, which shuffle plays a little sooner.
+    pub fn set_liked(&self, ids: std::collections::HashSet<String>) {
+        self.queue.lock().liked = ids;
+    }
+
     pub(crate) fn start_queue(&self, tracks: Vec<Track>, start: Option<usize>) {
         let start = self.queue.lock().set(tracks, start);
+        self.queue_started(start);
+    }
+
+    fn queue_started(&self, start: Option<usize>) {
         let paths: Vec<PathBuf> = self
             .queue
             .lock()

@@ -32,6 +32,7 @@ pub mod prepare;
 pub mod queue;
 pub mod resample;
 pub mod session;
+pub mod shuffle;
 pub mod song;
 pub mod source;
 pub mod stretch;

@@ -1,7 +1,7 @@
 // The open playlist's header (cover, name, actions) and the smart rule.
 import { useEffect, useMemo, useState } from "react";
 import type { Feel, Playlist, SmartRule, TempoBand, Track } from "../lib/types";
-import { playAll, playTrack, useStore } from "../lib/store";
+import { playAll, playShuffled, useStore } from "../lib/store";
 import { asksMusic, deletePlaylist, exportM3u, isBuiltIn, renamePlaylist, setRule, tempoOf } from "../lib/playlists";
 import { energyOf, langName, useFacts } from "../lib/facts";
 import { totalTime } from "../lib/music";
@@ -117,10 +117,6 @@ export function PlaylistHead({ p, songs, onGone, about }: { p: Playlist; songs: 
   const [adding, setAdding] = useState(false);
   useEffect(() => setSure(false), [p.id]);
   const playable = songs.filter((t) => !t.error);
-  const shuffle = () => {
-    const mixed = [...playable].sort(() => Math.random() - 0.5);
-    if (mixed.length) playTrack(mixed[0], mixed);
-  };
   return (
     <div className="pl-head">
       <div className="pl-head-art">
@@ -154,7 +150,7 @@ export function PlaylistHead({ p, songs, onGone, about }: { p: Playlist; songs: 
           <button className="btn primary" disabled={!playable.length} onClick={() => playAll(playable)}>
             <IconPlay /> Play
           </button>
-          <button className="btn" disabled={playable.length < 2} onClick={shuffle}>
+          <button className="btn" disabled={playable.length < 2} onClick={() => playShuffled(playable)}>
             <IconShuffle /> Shuffle
           </button>
           {!p.smart && (

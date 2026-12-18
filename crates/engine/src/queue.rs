@@ -1,5 +1,7 @@
 //! The songs that play next: their order, shuffle and repeat.
 
+use std::collections::HashSet;
+
 use serde::{Deserialize, Serialize};
 
 use crate::library::Track;
@@ -38,6 +40,8 @@ pub struct Queue {
     /// The order before shuffling.
     unshuffled: Option<Vec<Track>>,
     shuffle: bool,
+    /// Ids of favourites, which shuffle plays a little sooner.
+    pub liked: HashSet<String>,
     pub repeat: Repeat,
     /// After a restart: where in the current song to go on. It isn't opened
     /// before it's played.
@@ -195,10 +199,28 @@ impl Queue {
             let t = self.tracks.remove(i);
             self.tracks.insert(0, t);
         }
-        let from = usize::from(head.is_some());
-        for i in (from + 1..self.tracks.len()).rev() {
-            let j = from + (self.random() % (i - from + 1) as u64) as usize;
-            self.tracks.swap(i, j);
+        let rest = self.tracks.split_off(usize::from(head.is_some()));
+        let rest = self.arrange(rest);
+        self.tracks.extend(rest);
+    }
+
+    /// These songs in a shuffled order that goes on from the queue.
+    fn arrange(&mut self, tracks: Vec<Track>) -> Vec<Track> {
+        let after = self.tracks.last().cloned();
+        let liked = std::mem::take(&mut self.liked);
+        let out = crate::shuffle::arrange(tracks, after.as_ref(), &liked, || self.random() as f64 / (1u64 << 31) as f64);
+        self.liked = liked;
+        out
+    }
+
+    /// Replace everything with these songs in a shuffled order, whether or
+    /// not shuffle is on.
+    pub fn set_shuffled(&mut self, tracks: Vec<Track>) {
+        let on = std::mem::replace(&mut self.shuffle, true);
+        self.set(tracks, None);
+        self.shuffle = on;
+        if !on {
+            self.unshuffled = None;
         }
     }
 
@@ -213,10 +235,11 @@ impl Queue {
                 out.push(left.swap_remove(k));
             }
         }
-        self.index = cur.and_then(|c| out.iter().position(|t| t.id == c.id));
+        self.index = cur.as_ref().and_then(|c| out.iter().position(|t| t.id == c.id));
         let at = self.index.map_or(out.len(), |i| i + 1);
-        // The current song itself may have been added.
         out.splice(at..at, left);
+        // The current song itself may have been added.
+        self.index = self.index.or_else(|| cur.and_then(|c| out.iter().position(|t| t.id == c.id)));
         self.tracks = out;
     }
 
@@ -259,10 +282,10 @@ impl Queue {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
-    fn track(id: usize) -> Track {
+    pub(crate) fn track(id: usize) -> Track {
         Track {
             id: id.to_string(),
             path: format!("/{id}").into(),
@@ -355,6 +378,28 @@ mod tests {
         assert_eq!(q.set((0..30).map(track).collect(), None), None);
         assert_eq!(q.set(vec![], Some(0)), Some(0));
         assert_eq!(q.go(0), None);
+    }
+
+    #[test]
+    fn a_shuffled_list_comes_back_too() {
+        for on in [true, false] {
+            let mut q = Queue::default();
+            q.set_shuffle(on);
+            q.set_shuffled((0..30).map(track).collect());
+            assert_ne!(ids(&q), (0..30).collect::<Vec<_>>());
+            q.go(0);
+            let cur = q.current().unwrap().id.clone();
+            q.set_shuffle(false);
+            assert_eq!(q.current().unwrap().id, cur);
+            assert_eq!(ids(&q).is_sorted(), on);
+        }
+        // Playing a song that was added while shuffled.
+        let mut q = queue(9, 0);
+        q.set_shuffle(true);
+        q.add(vec![track(77)]);
+        q.go(1);
+        q.set_shuffle(false);
+        assert_eq!(q.current().unwrap().id, "77");
     }
 
     #[test]

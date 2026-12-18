@@ -372,6 +372,13 @@ export function playAll(list: Track[]) {
   if (pool.length) playTrack(pool[first], pool);
 }
 
+/** Play them all in a shuffled order: favourites a little sooner, and no
+ *  artist or album twice in a row. */
+export function playShuffled(list: Track[]) {
+  const ids = list.filter((t) => !t.error).map((t) => t.id);
+  if (ids.length) api.playShuffled(ids);
+}
+
 export function openPicker(open = true) {
   setState({ picker: open });
 }

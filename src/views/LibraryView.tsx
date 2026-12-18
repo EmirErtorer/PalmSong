@@ -2,7 +2,7 @@
 // played with a double-click (or Enter); right-click for everything else.
 import { useMemo, useState } from "react";
 import { albumsOf, artistsOf, byArtist, splitArtists, totalTime, useMusic, type Album } from "../lib/music";
-import { playAll, playTrack, setState, toast, updateSettings, useStore, type LibraryAt } from "../lib/store";
+import { playAll, playShuffled, setState, toast, updateSettings, useStore, type LibraryAt } from "../lib/store";
 import { api } from "../lib/api";
 import type { Track } from "../lib/types";
 import { BackButton, Cover } from "../components/Controls";
@@ -14,11 +14,6 @@ import { textMatches, useSongSearch } from "../lib/search";
 import { SearchShowcase } from "../components/SearchShowcase";
 
 const go = (libraryAt: LibraryAt) => setState({ libraryAt });
-
-function shuffleAll(list: Track[]) {
-  const mixed = list.filter((t) => !t.error).sort(() => Math.random() - 0.5);
-  if (mixed.length) playTrack(mixed[0], mixed);
-}
 
 function Tabs({ at }: { at: LibraryAt["tab"] }) {
   const tab = (id: "songs" | "albums" | "artists", label: string) => (
@@ -84,7 +79,7 @@ function AlbumPage({ a }: { a: Album }) {
             <button className="btn primary" onClick={() => playAll(a.songs)}>
               <IconPlay /> Play
             </button>
-            <button className="btn" disabled={a.songs.length < 2} onClick={() => shuffleAll(a.songs)}>
+            <button className="btn" disabled={a.songs.length < 2} onClick={() => playShuffled(a.songs)}>
               <IconShuffle /> Shuffle
             </button>
           </div>
@@ -113,7 +108,7 @@ function ArtistPage({ name, library }: { name: string; library: Track[] }) {
         <button className="btn primary" disabled={!songs.length} onClick={() => playAll(songs)}>
           <IconPlay /> Play
         </button>
-        <button className="btn" disabled={songs.length < 2} onClick={() => shuffleAll(songs)}>
+        <button className="btn" disabled={songs.length < 2} onClick={() => playShuffled(songs)}>
           <IconShuffle /> Shuffle
         </button>
       </div>
@@ -227,7 +222,7 @@ export function LibraryView() {
           {focused && !q && library.length > 0 && <SearchShowcase library={library} onPick={setQ} />}
         </div>
         {tab === "songs" && <PrepareButton list={playable} filtered={!!q} />}
-        <button className="btn" disabled={playable.length < 2} onClick={() => shuffleAll(playable)}>
+        <button className="btn" disabled={playable.length < 2} onClick={() => playShuffled(playable)}>
           <IconShuffle /> Shuffle
         </button>
         <button className="btn primary" disabled={!playable.length} onClick={() => playAll(playable)}>

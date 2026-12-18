@@ -126,10 +126,8 @@ fn loopback(pid: u32, include: bool) -> anyhow::Result<IAudioClient> {
     unsafe {
         let inner = &mut *pv.Anonymous.Anonymous;
         inner.vt = VT_BLOB;
-        inner.Anonymous.blob = BLOB {
-            cbSize: size_of::<AUDIOCLIENT_ACTIVATION_PARAMS>() as u32,
-            pBlobData: (&raw mut params).cast(),
-        };
+        inner.Anonymous.blob =
+            BLOB { cbSize: size_of::<AUDIOCLIENT_ACTIVATION_PARAMS>() as u32, pBlobData: (&raw mut params).cast() };
     }
     let (tx, rx) = sync_channel(1);
     let handler: IActivateAudioInterfaceCompletionHandler = Activated(tx).into();
@@ -180,7 +178,9 @@ impl Tap {
                 unsafe {
                     client.Initialize(
                         AUDCLNT_SHAREMODE_SHARED,
-                        AUDCLNT_STREAMFLAGS_LOOPBACK | AUDCLNT_STREAMFLAGS_EVENTCALLBACK | AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM,
+                        AUDCLNT_STREAMFLAGS_LOOPBACK
+                            | AUDCLNT_STREAMFLAGS_EVENTCALLBACK
+                            | AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM,
                         200_000,
                         0,
                         &format,
@@ -238,12 +238,7 @@ impl Tap {
             }
         })?;
         match ready_rx.recv() {
-            Ok(Ok(())) => Ok(Tap {
-                stop,
-                thread: Some(thread),
-                rate,
-                output,
-            }),
+            Ok(Ok(())) => Ok(Tap { stop, thread: Some(thread), rate, output }),
             Ok(Err(e)) => Err(e),
             Err(_) => bail!("the capture stopped while starting"),
         }
@@ -282,10 +277,7 @@ fn parents() -> Vec<(u32, u32)> {
         let Ok(snap) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else {
             return out;
         };
-        let mut e = PROCESSENTRY32W {
-            dwSize: size_of::<PROCESSENTRY32W>() as u32,
-            ..Default::default()
-        };
+        let mut e = PROCESSENTRY32W { dwSize: size_of::<PROCESSENTRY32W>() as u32, ..Default::default() };
         let mut more = Process32FirstW(snap, &mut e).is_ok();
         while more {
             out.push((e.th32ProcessID, e.th32ParentProcessID));

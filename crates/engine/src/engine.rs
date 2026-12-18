@@ -299,18 +299,12 @@ impl Engine {
             queue: Arc::new(Mutex::new(Queue::default())),
             held: Mutex::new(None),
             results: Arc::new(Mutex::new(HashMap::new())),
-            jobs: Arc::new(AnalysisJobs {
-                queue: Mutex::new(VecDeque::new()),
-                cv: Condvar::new(),
-            }),
+            jobs: Arc::new(AnalysisJobs { queue: Mutex::new(VecDeque::new()), cv: Condvar::new() }),
             running_job: Arc::new(Mutex::new(None)),
             events,
             events_rx,
             songs: Arc::new(Mutex::new(HashMap::new())),
-            song_jobs: Arc::new(SongJobs {
-                plan: Mutex::new(Plan::default()),
-                cv: Condvar::new(),
-            }),
+            song_jobs: Arc::new(SongJobs { plan: Mutex::new(Plan::default()), cv: Condvar::new() }),
             song_request: Arc::new(SongRequest::default()),
             song_autoplay: Mutex::new(None),
             #[cfg(feature = "stems")]
@@ -360,10 +354,7 @@ impl Engine {
                     let ev = eng.events.clone();
                     let p2 = path.clone();
                     let res = eng.cache.get_or_analyze(&path, |p| {
-                        let _ = ev.send(EngineEvent::AnalysisProgress {
-                            path: p2.clone(),
-                            progress: p,
-                        });
+                        let _ = ev.send(EngineEvent::AnalysisProgress { path: p2.clone(), progress: p });
                     });
                     *eng.running_job.lock() = None;
                     match res {
@@ -374,15 +365,10 @@ impl Engine {
                             if eng.current_path().as_deref() == Some(path.as_path()) {
                                 eng.player.set_analysis(Some(a));
                             }
-                            let _ = eng
-                                .events
-                                .send(EngineEvent::AnalysisReady { path, summary });
+                            let _ = eng.events.send(EngineEvent::AnalysisReady { path, summary });
                         }
                         Err(e) => {
-                            let _ = eng.events.send(EngineEvent::AnalysisFailed {
-                                path,
-                                message: e.to_string(),
-                            });
+                            let _ = eng.events.send(EngineEvent::AnalysisFailed { path, message: e.to_string() });
                         }
                     }
                 }
@@ -508,10 +494,7 @@ impl Engine {
         }
         match res {
             Ok(built) => {
-                let pace = built
-                    .as_ref()
-                    .filter(|m| m.duration > 1.0)
-                    .map(|m| m.build_secs / m.duration as f32);
+                let pace = built.as_ref().filter(|m| m.duration > 1.0).map(|m| m.build_secs / m.duration as f32);
                 let wanted = finish(Outcome::Ready { pace });
                 // Background songs stay on disk until they're played.
                 if wanted || self.current_path().as_deref() == Some(path.as_path()) {
@@ -653,11 +636,16 @@ impl Engine {
     /// name who sings them.
     #[cfg(feature = "stems")]
     pub fn print_wanted(&self, path: &Path, key: &str) -> bool {
-        if self.song_cache.has_print(key) || !self.song_cache.has(key) || !self.separation().installed(&self.models_dir) {
+        if self.song_cache.has_print(key) || !self.song_cache.has(key) || !self.separation().installed(&self.models_dir)
+        {
             return false;
         }
         let Ok(tags) = crate::decode::FileDecoder::open(path).map(|d| d.tags) else { return false };
-        let Some(mut l) = crate::lyrics::find(path, tags.lyrics.as_deref(), None, self.song_cache.load_lyrics(key), 0.0) else { return false };
+        let Some(mut l) =
+            crate::lyrics::find(path, tags.lyrics.as_deref(), None, self.song_cache.load_lyrics(key), 0.0)
+        else {
+            return false;
+        };
         crate::voices::label(&mut l, None, None, 2);
         !l.lines.is_empty() && l.voices.is_empty() && !l.singers_set
     }
@@ -695,7 +683,8 @@ impl Engine {
         // Songs without lyrics get them written; songs with plain lyrics (no
         // times) get a transcript too, which times their words.
         let tag = lyrics_tag(path);
-        (!crate::lyrics::has_own(path, tag.as_deref()) || crate::lyrics::own_untimed(path, tag.as_deref())).then_some(lm)
+        (!crate::lyrics::has_own(path, tag.as_deref()) || crate::lyrics::own_untimed(path, tag.as_deref()))
+            .then_some(lm)
     }
 
     #[cfg(feature = "whisper")]
@@ -841,7 +830,9 @@ impl Engine {
         // Made with the general model, and the song's own language model
         // has arrived since: again, better.
         let better = t.via.as_deref() == Some("mul")
-            && t.source.as_deref().is_some_and(|s| crate::translate::installed(&self.models_dir, crate::translate::Kind::From, s));
+            && t.source
+                .as_deref()
+                .is_some_and(|s| crate::translate::installed(&self.models_dir, crate::translate::Kind::From, s));
         (t.from != from || better).then_some(to)
     }
 
@@ -885,11 +876,8 @@ impl Engine {
         }
         let key = self.song_key(path).ok()?;
         let t = self.song_cache.load_translation(&key, &to)?;
-        (t.from == crate::lyrics::text_key(&l.lines) && t.lines.len() == l.lines.len()).then_some(crate::lyrics::Translation {
-            lines: t.lines,
-            lang: to,
-            edited: false,
-        })
+        (t.from == crate::lyrics::text_key(&l.lines) && t.lines.len() == l.lines.len())
+            .then_some(crate::lyrics::Translation { lines: t.lines, lang: to, edited: false })
     }
 
     /// Lyrics PalmSong wrote for a song, if any.
@@ -918,10 +906,7 @@ impl Engine {
             self.player.set_song(Some(m));
         }
         self.release_autoplay(path);
-        let _ = self.events.send(EngineEvent::SongReady {
-            path: path.to_path_buf(),
-            summary: Some(summary),
-        });
+        let _ = self.events.send(EngineEvent::SongReady { path: path.to_path_buf(), summary: Some(summary) });
     }
 
     // ---- preparing many songs --------------------------------------------
@@ -934,10 +919,7 @@ impl Engine {
         // Prepared songs still go through when something's missing for their
         // words.
         ready.retain(|p| !self.lyrics_work_wanted(p));
-        self.song_jobs
-            .plan
-            .lock()
-            .start_batch(paths.into_iter().filter(|p| !ready.contains(p)));
+        self.song_jobs.plan.lock().start_batch(paths.into_iter().filter(|p| !ready.contains(p)));
         self.song_jobs.cv.notify_one();
         self.send_prepare_status();
     }
@@ -972,9 +954,7 @@ impl Engine {
         paths
             .iter()
             .filter(|p| {
-                self.file_keys
-                    .known(p)
-                    .is_some_and(|k| self.song_cache.has(&format!("{k}{}", self.key_suffix())))
+                self.file_keys.known(p).is_some_and(|k| self.song_cache.has(&format!("{k}{}", self.key_suffix())))
             })
             .cloned()
             .collect()
@@ -1075,9 +1055,8 @@ impl Engine {
     /// What the UI needs to draw a song (see `picture`). `offset`: where
     /// the track starts in the file.
     pub fn picture_for(&self, path: &Path, offset: f64) -> Option<crate::picture::Picture> {
-        let map = self
-            .song_for(path)
-            .or_else(|| self.known_key(path).and_then(|k| self.song_cache.load(&k)).map(Arc::new));
+        let map =
+            self.song_for(path).or_else(|| self.known_key(path).and_then(|k| self.song_cache.load(&k)).map(Arc::new));
         // A song that isn't loaded is drawn from its cached analysis.
         let analysis = self
             .analysis_for(path)
@@ -1109,7 +1088,13 @@ impl Engine {
         self.facts.update(paths, fresh)
     }
 
-    fn facts_now(&self, p: &Path, raw: Option<&str>, suffix: &str, ls: &mut crate::facts::Listings) -> crate::facts::Facts {
+    fn facts_now(
+        &self,
+        p: &Path,
+        raw: Option<&str>,
+        suffix: &str,
+        ls: &mut crate::facts::Listings,
+    ) -> crate::facts::Facts {
         let mut f = crate::facts::Facts::default();
         let mut written = None;
         if let Some(k) = raw {
@@ -1136,7 +1121,9 @@ impl Engine {
             f.words_from = f.words.is_some().then_some(l.source);
             f.timed = matches!(l.timing, crate::lyrics::Timing::Words | crate::lyrics::Timing::Lines);
             let own = !matches!(l.source, crate::lyrics::Source::Written);
-            f.lang = if own { None } else { heard_lang.clone() }.or_else(|| f.words.as_deref().and_then(crate::facts::guess_lang)).or(heard_lang);
+            f.lang = if own { None } else { heard_lang.clone() }
+                .or_else(|| f.words.as_deref().and_then(crate::facts::guess_lang))
+                .or(heard_lang);
         }
         f.lrc_translations = ls.lrc_translations(p);
         f.lrc_translations.sort();
@@ -1152,7 +1139,11 @@ impl Engine {
 
     /// The parts of a song for a game, prepared first if needed. None if
     /// `stop` is set meanwhile.
-    pub(crate) fn parts_of(&self, path: &Path, stop: &AtomicBool) -> anyhow::Result<Option<(Arc<SongMap>, Arc<Analysis>)>> {
+    pub(crate) fn parts_of(
+        &self,
+        path: &Path,
+        stop: &AtomicBool,
+    ) -> anyhow::Result<Option<(Arc<SongMap>, Arc<Analysis>)>> {
         let key = self.song_key(path)?;
         let stored = || {
             let m = Arc::new(with_syllables(path, self.song_cache.load(&key)?, self.song_cache.load_lyrics(&key)));
@@ -1189,7 +1180,12 @@ impl Engine {
     }
 
     /// Open a song for a game, paused at its start. Its queue is put aside.
-    pub(crate) fn load_for_game(&self, track: &Track, map: Arc<SongMap>, analysis: Arc<Analysis>) -> anyhow::Result<()> {
+    pub(crate) fn load_for_game(
+        &self,
+        track: &Track,
+        map: Arc<SongMap>,
+        analysis: Arc<Analysis>,
+    ) -> anyhow::Result<()> {
         let src = LocalFileSource::open_range(&track.path, track.start, track.end)?;
         let index = self.queue.lock().set(vec![track.clone()], Some(0));
         self.player.load(Box::new(src), track.start, false);
@@ -1206,10 +1202,7 @@ impl Engine {
         let (cur, next) = {
             let q = self.queue.lock();
             let cur = q.index.and_then(|i| q.tracks.get(i)).map(|t| t.path.clone());
-            let next = q
-                .next(true)
-                .and_then(|i| q.tracks.get(i))
-                .map(|t| t.path.clone());
+            let next = q.next(true).and_then(|i| q.tracks.get(i)).map(|t| t.path.clone());
             (cur, next)
         };
         let Some(cur) = cur else { return };
@@ -1279,9 +1272,7 @@ impl Engine {
 
     pub fn current_path(&self) -> Option<PathBuf> {
         let q = self.queue.lock();
-        q.index
-            .and_then(|i| q.tracks.get(i))
-            .map(|t| t.path.clone())
+        q.index.and_then(|i| q.tracks.get(i)).map(|t| t.path.clone())
     }
 
     pub fn cache(&self) -> &AnalysisCache {
@@ -1319,13 +1310,7 @@ impl Engine {
     }
 
     fn queue_started(&self, start: Option<usize>) {
-        let paths: Vec<PathBuf> = self
-            .queue
-            .lock()
-            .tracks
-            .iter()
-            .map(|t| t.path.clone())
-            .collect();
+        let paths: Vec<PathBuf> = self.queue.lock().tracks.iter().map(|t| t.path.clone()).collect();
         for p in paths.iter().take(30) {
             self.analyze_soon(p, false);
         }
@@ -1470,9 +1455,7 @@ impl Engine {
             (t, resume.unwrap_or(0.0))
         };
         if let Some(e) = &track.error {
-            let _ = self.events.send(EngineEvent::PlaybackError {
-                message: format!("{}: {e}", track.title),
-            });
+            let _ = self.events.send(EngineEvent::PlaybackError { message: format!("{}: {e}", track.title) });
             return false;
         }
         let opened = LocalFileSource::open_range(&track.path, track.start, track.end);
@@ -1496,15 +1479,11 @@ impl Engine {
                     self.analyze_soon(&track.path, true);
                 }
                 self.prepare_song();
-                let _ = self
-                    .events
-                    .send(EngineEvent::TrackChanged { index: Some(index) });
+                let _ = self.events.send(EngineEvent::TrackChanged { index: Some(index) });
                 true
             }
             Err(e) => {
-                let _ = self.events.send(EngineEvent::PlaybackError {
-                    message: format!("{}: {e}", track.title),
-                });
+                let _ = self.events.send(EngineEvent::PlaybackError { message: format!("{}: {e}", track.title) });
                 false
             }
         }
@@ -1513,11 +1492,7 @@ impl Engine {
     /// Play a click track (for latency calibration) outside the queue.
     pub fn play_click_track(&self, bpm: f64) {
         self.take_over();
-        self.player.load(
-            Box::new(crate::source::ClickSource::new(bpm, 600.0)),
-            0.0,
-            true,
-        );
+        self.player.load(Box::new(crate::source::ClickSource::new(bpm, 600.0)), 0.0, true);
         let _ = self.events.send(EngineEvent::TrackChanged { index: None });
     }
 
@@ -1616,9 +1591,7 @@ impl Engine {
                 q.resume = Some(secs.max(0.0));
                 return;
             }
-            q.index
-                .and_then(|i| q.tracks.get(i))
-                .map_or(0.0, |t| t.start)
+            q.index.and_then(|i| q.tracks.get(i)).map_or(0.0, |t| t.start)
         };
         self.player.seek(start + secs.max(0.0));
     }
@@ -1648,7 +1621,15 @@ impl Engine {
 
     /// Put lines tapped by hand on the singing (see `lyrics::place_tapped`).
     /// Times are the track's own, which starts at `offset` of its file.
-    pub fn place_tapped(&self, path: &Path, offset: f64, lines: &mut [crate::lyrics::Line], tapped: &[usize], timed: bool, end: f64) {
+    pub fn place_tapped(
+        &self,
+        path: &Path,
+        offset: f64,
+        lines: &mut [crate::lyrics::Line],
+        tapped: &[usize],
+        timed: bool,
+        end: f64,
+    ) {
         let mut notes = self.melody_of(path).map(|m| m.notes).unwrap_or_default();
         for n in &mut notes {
             n.start -= offset;
@@ -1696,34 +1677,18 @@ impl Engine {
             (q.current().cloned(), q.index, q.resume)
         };
         let start = track.as_ref().map_or(0.0, |t| t.start);
-        let duration = track
-            .as_ref()
-            .and_then(|t| t.duration)
-            .unwrap_or_else(|| sh.duration.get() - start);
+        let duration = track.as_ref().and_then(|t| t.duration).unwrap_or_else(|| sh.duration.get() - start);
         let listening = Some(self.listener.status()).filter(|l| l.state != ListenState::Off);
         let position = match (&listening, resume) {
             (_, Some(at)) => at,
             (Some(_), _) => *self.parked_at.lock(),
             _ => (self.player.position() - start).clamp(0.0, duration.max(0.0)),
         };
-        let analysis = track.as_ref().and_then(|t| {
-            self.results
-                .lock()
-                .get(&t.path)
-                .map(|(a, c)| AnalysisSummary::of(a, *c))
-        });
-        let analyzing = track
-            .as_ref()
-            .is_some_and(|t| self.running_job.lock().as_deref() == Some(t.path.as_path()));
-        let song = track.as_ref().and_then(|t| {
-            self.songs
-                .lock()
-                .get(&t.path)
-                .map(|(m, c)| SongSummary::of(m, *c))
-        });
-        let song_building = track
-            .as_ref()
-            .is_some_and(|t| self.song_jobs.plan.lock().building(&t.path));
+        let analysis =
+            track.as_ref().and_then(|t| self.results.lock().get(&t.path).map(|(a, c)| AnalysisSummary::of(a, *c)));
+        let analyzing = track.as_ref().is_some_and(|t| self.running_job.lock().as_deref() == Some(t.path.as_path()));
+        let song = track.as_ref().and_then(|t| self.songs.lock().get(&t.path).map(|(m, c)| SongSummary::of(m, *c)));
+        let song_building = track.as_ref().is_some_and(|t| self.song_jobs.plan.lock().building(&t.path));
         let st = &sh.stats;
         PlayerStatus {
             state: self.player.state(),

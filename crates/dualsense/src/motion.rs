@@ -72,11 +72,7 @@ impl MotionCalibration {
         let mut acc = [Axis { bias: 0, numer: 0, denom: 0 }; 3];
         for i in 0..3 {
             let range_2g = acc_plus[i] - acc_minus[i];
-            acc[i] = Axis {
-                bias: acc_plus[i] - range_2g / 2,
-                numer: 2 * ACC_RES_PER_G as i32,
-                denom: range_2g,
-            };
+            acc[i] = Axis { bias: acc_plus[i] - range_2g / 2, numer: 2 * ACC_RES_PER_G as i32, denom: range_2g };
         }
         let sane = gyro.iter().all(|a| a.denom > 0 && a.numer > 0) && acc.iter().all(|a| a.denom > 0);
         sane.then_some(MotionCalibration { gyro, acc })

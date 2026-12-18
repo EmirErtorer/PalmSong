@@ -128,7 +128,8 @@ fn two_means(pts: &[Vec<f32>]) -> (Vec<u8>, f32) {
             g[i] = k;
         }
         for (k, ck) in c.iter_mut().enumerate() {
-            let members: Vec<&Vec<f32>> = pts.iter().zip(&g).filter(|(_, x)| **x as usize == k).map(|(p, _)| p).collect();
+            let members: Vec<&Vec<f32>> =
+                pts.iter().zip(&g).filter(|(_, x)| **x as usize == k).map(|(p, _)| p).collect();
             if !members.is_empty() {
                 *ck = (0..dim).map(|d| members.iter().map(|p| p[d]).sum::<f32>() / members.len() as f32).collect();
             }
@@ -140,7 +141,9 @@ fn two_means(pts: &[Vec<f32>]) -> (Vec<u8>, f32) {
     let sil = (0..n)
         .map(|i| {
             let avg = |k: u8| {
-                let (s, m) = (0..n).filter(|&j| j != i && g[j] == k).fold((0.0, 0), |(s, m), j| (s + dist(&pts[i], &pts[j]), m + 1));
+                let (s, m) = (0..n)
+                    .filter(|&j| j != i && g[j] == k)
+                    .fold((0.0, 0), |(s, m), j| (s + dist(&pts[i], &pts[j]), m + 1));
                 if m == 0 { 0.0 } else { s / m as f32 }
             };
             let (own, other) = (avg(g[i]), avg(1 - g[i]));
@@ -230,7 +233,12 @@ pub fn by_ear(spans: &[(f64, f64)], melody: &Melody, print: Option<&VoicePrint>,
     let raw: Vec<&Vec<f32>> = known.iter().map(|&i| feats[i].as_ref().unwrap()).collect();
     let pts: Vec<Vec<f32>> = raw
         .iter()
-        .map(|p| p.iter().enumerate().map(|(d, &x)| if d == 0 { x / PITCH_STEP } else { x / (TIMBRE_STEP * (COEFFS as f32).sqrt()) }).collect())
+        .map(|p| {
+            p.iter()
+                .enumerate()
+                .map(|(d, &x)| if d == 0 { x / PITCH_STEP } else { x / (TIMBRE_STEP * (COEFFS as f32).sqrt()) })
+                .collect()
+        })
         .collect();
     let (g, sil) = two_means(&pts);
     v.silhouette = sil;
@@ -240,7 +248,8 @@ pub fn by_ear(spans: &[(f64, f64)], melody: &Melody, print: Option<&VoicePrint>,
     };
     v.apart = dist(&centre(0), &centre(1));
     let pitch = |k: u8| {
-        let p: Vec<f32> = known.iter().zip(&g).filter(|(_, x)| **x == k).map(|(&i, _)| feats[i].as_ref().unwrap()[0]).collect();
+        let p: Vec<f32> =
+            known.iter().zip(&g).filter(|(_, x)| **x == k).map(|(&i, _)| feats[i].as_ref().unwrap()[0]).collect();
         p.iter().sum::<f32>() / p.len().max(1) as f32
     };
     v.pitch = [pitch(0), pitch(1)];
@@ -387,7 +396,8 @@ fn smooth(spans: &[(f64, f64)], groups: &[Option<u8>]) -> Vec<Option<u8>> {
     (0..spans.len())
         .map(|i| {
             let g = groups[i]?;
-            let near = (i.saturating_sub(2)..(i + 3).min(spans.len())).filter(|&j| (spans[j].0 - spans[i].0).abs() <= 2.5 * HOP);
+            let near = (i.saturating_sub(2)..(i + 3).min(spans.len()))
+                .filter(|&j| (spans[j].0 - spans[i].0).abs() <= 2.5 * HOP);
             let (mut a, mut b) = (0, 0);
             for j in near {
                 match groups[j] {
@@ -446,14 +456,23 @@ mod tests {
     }
 
     fn lyrics(lines: Vec<Line>) -> Lyrics {
-        Lyrics { lines, timing: Timing::Lines, source: Source::File, lang: None, translation: None, voices: vec![], singers_set: false }
+        Lyrics {
+            lines,
+            timing: Timing::Lines,
+            source: Source::File,
+            lang: None,
+            translation: None,
+            voices: vec![],
+            singers_set: false,
+        }
     }
 
     /// A melody singing `pitch(t)` for 3 s of every 4, and a voice print
     /// whose colour follows `colour(t)`.
     fn sung(secs: f64, pitch: impl Fn(f64) -> f32, colour: impl Fn(f64) -> f32) -> (Melody, VoicePrint) {
         let n = (secs * FRAME_RATE as f64) as usize;
-        let midi: Vec<f32> = (0..n).map(|i| i as f64 / FRAME_RATE as f64).map(|t| if t % 4.0 < 3.0 { pitch(t) } else { 0.0 }).collect();
+        let midi: Vec<f32> =
+            (0..n).map(|i| i as f64 / FRAME_RATE as f64).map(|t| if t % 4.0 < 3.0 { pitch(t) } else { 0.0 }).collect();
         let m = Melody { level: vec![0.8; n], midi, notes: vec![], low: 50.0, high: 70.0 };
         let frames = (0..(secs * 10.0) as usize)
             .map(|i| {
@@ -462,7 +481,8 @@ mod tests {
                 let mut f = [0i8; COEFFS];
                 for (k, x) in f.iter_mut().enumerate() {
                     // A little wobble so lines aren't identical.
-                    *x = ((c * (k as f32 + 1.0) + ((i * 7 + k * 3) % 5) as f32 - 2.0).clamp(-120.0, 120.0) as i8).max(1);
+                    *x =
+                        ((c * (k as f32 + 1.0) + ((i * 7 + k * 3) % 5) as f32 - 2.0).clamp(-120.0, 120.0) as i8).max(1);
                 }
                 f
             })
@@ -522,7 +542,8 @@ mod tests {
         let her = |t: f64| ((t / 16.0) as usize) % 2 == 1;
         let (m, p) = sung(128.0, |t| if her(t) { 67.0 } else { 55.0 }, |t| if her(t) { 9.0 } else { 3.0 });
         // Two short lines per sung phrase, and one in a gap.
-        let mut lines: Vec<Line> = (0..32).flat_map(|i| [line("a b", i as f64 * 4.0), line("c d", i as f64 * 4.0 + 1.5)]).collect();
+        let mut lines: Vec<Line> =
+            (0..32).flat_map(|i| [line("a b", i as f64 * 4.0), line("c d", i as f64 * 4.0 + 1.5)]).collect();
         for x in lines.iter_mut() {
             x.end = x.start + 1.4;
         }
@@ -543,7 +564,8 @@ mod tests {
     fn set_by_hand_beats_what_is_heard() {
         let her = |t: f64| ((t / 16.0) as usize) % 2 == 1;
         let (m, p) = sung(128.0, |t| if her(t) { 67.0 } else { 55.0 }, |t| if her(t) { 9.0 } else { 3.0 });
-        let lines: Vec<Line> = (0..32).map(|i| Line { end: i as f64 * 4.0 + 3.0, ..line("a b", i as f64 * 4.0) }).collect();
+        let lines: Vec<Line> =
+            (0..32).map(|i| Line { end: i as f64 * 4.0 + 3.0, ..line("a b", i as f64 * 4.0) }).collect();
         let who = |x: &Lyrics| x.lines.iter().map(|l| l.voice).collect::<Vec<_>>();
         let mut heard = lyrics(lines.clone());
         label(&mut heard, Some(&m), Some(&p), 2);
@@ -567,7 +589,10 @@ mod tests {
         assert_eq!(credited(Some("Like Him (feat. Lola Young)"), Some("Tyler, The Creator")), 2);
         assert_eq!(credited(Some("Home"), Some("Edward Sharpe & The Magnetic Zeros")), 1);
         assert_eq!(credited(Some("Go Down Deh (feat. Sean Paul & Shaggy)"), Some("Spice")), 2);
-        assert_eq!(credited(Some("The Girl Is Mine (with Paul McCartney)"), Some("Michael Jackson, Paul McCartney")), 2);
+        assert_eq!(
+            credited(Some("The Girl Is Mine (with Paul McCartney)"), Some("Michael Jackson, Paul McCartney")),
+            2
+        );
         assert_eq!(credited(Some("Hey, That's No Way to Say Goodbye"), Some("Leonard Cohen")), 1);
         assert_eq!(credited(None, None), 0);
     }

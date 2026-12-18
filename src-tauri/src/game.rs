@@ -105,14 +105,7 @@ pub fn spawn_forwarder(app: AppHandle, rx: Receiver<GameEvent>) {
                                 best = prev;
                             }
                         }
-                        let _ = app.emit(
-                            "game-over",
-                            OverPayload {
-                                results: results.clone(),
-                                best,
-                                new_best,
-                            },
-                        );
+                        let _ = app.emit("game-over", OverPayload { results: results.clone(), best, new_best });
                         *gs.session.lock() = None;
                     }
                     GameEvent::Learned { offset_ms } => {
@@ -140,23 +133,13 @@ pub fn game_start(
     if let Some(old) = gs.session.lock().take() {
         old.stop();
     }
-    let track = st
-        .library
-        .lock()
-        .by_ids(&[track_id])
-        .into_iter()
-        .next()
-        .ok_or("track not found")?;
+    let track = st.library.lock().by_ids(&[track_id]).into_iter().next().ok_or("track not found")?;
     st.hush();
     let (offset_ms, flashes, buttons) = {
         let s = st.settings.lock();
         (s.game.timing_ms, s.lights.flash_on_beats, s.game.buttons)
     };
-    let tuning = GameTuning {
-        offset_ms,
-        flashes,
-        buttons,
-    };
+    let tuning = GameTuning { offset_ms, flashes, buttons };
     let ctl = session::start_game(st.engine.clone(), track, difficulty, tuning, gs.tx.clone());
     *gs.session.lock() = Some(ctl);
     Ok(())
@@ -186,11 +169,7 @@ pub fn game_pause(gs: State<'_, GameState>, paused: bool) {
 
 /// Best scores for a track, per difficulty.
 #[tauri::command]
-pub fn game_scores(
-    st: State<'_, AppState>,
-    gs: State<'_, GameState>,
-    track_id: String,
-) -> HashMap<String, Best> {
+pub fn game_scores(st: State<'_, AppState>, gs: State<'_, GameState>, track_id: String) -> HashMap<String, Best> {
     let Some(t) = st.library.lock().by_ids(&[track_id]).into_iter().next() else {
         return HashMap::new();
     };

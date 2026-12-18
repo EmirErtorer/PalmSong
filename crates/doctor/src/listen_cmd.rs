@@ -30,24 +30,11 @@ pub enum ListenCmd {
 }
 
 pub fn run(cmd: ListenCmd) -> Result<()> {
-    println!(
-        "process taps: {}",
-        if tap::supported() {
-            "available"
-        } else {
-            "need macOS 14.2"
-        }
-    );
+    println!("process taps: {}", if tap::supported() { "available" } else { "need macOS 14.2" });
     match cmd {
         ListenCmd::Apps => {
             for a in tap::sound_apps() {
-                println!(
-                    "{} {:<28} {:?} {}",
-                    if a.playing { "▶" } else { " " },
-                    a.name,
-                    a.objects,
-                    a.path.display()
-                );
+                println!("{} {:<28} {:?} {}", if a.playing { "▶" } else { " " }, a.name, a.objects, a.path.display());
             }
             Ok(())
         }
@@ -62,9 +49,7 @@ fn levels(secs: u64, app: Option<String>) -> Result<()> {
         None => Target::Everything,
         Some(n) => {
             let n = n.to_lowercase();
-            let a = tap::sound_apps()
-                .into_iter()
-                .find(|a| a.name.to_lowercase().contains(&n));
+            let a = tap::sound_apps().into_iter().find(|a| a.name.to_lowercase().contains(&n));
             Target::Only(a.context("no such app has sound open")?.objects)
         }
     };
@@ -93,15 +78,9 @@ fn levels(secs: u64, app: Option<String>) -> Result<()> {
 }
 
 fn timing() -> Result<()> {
-    let dev = cpal::default_host()
-        .default_output_device()
-        .context("no output device")?;
+    let dev = cpal::default_host().default_output_device().context("no output device")?;
     let rate = dev.default_output_config()?.sample_rate();
-    let cfg = cpal::StreamConfig {
-        channels: 2,
-        sample_rate: rate,
-        buffer_size: cpal::BufferSize::Default,
-    };
+    let cfg = cpal::StreamConfig { channels: 2, sample_rate: rate, buffer_size: cpal::BufferSize::Default };
     let played = Arc::new(Mutex::new(Vec::<u64>::new()));
     let on = played.clone();
     let mut n = 0u64;
@@ -114,9 +93,7 @@ fn timing() -> Result<()> {
                 let k = n % every;
                 f.fill(if k < 48 { 0.5 } else { 0.0 });
                 if k == 0 {
-                    on.lock()
-                        .unwrap()
-                        .push(at + i as u64 * 1_000_000_000 / rate as u64);
+                    on.lock().unwrap().push(at + i as u64 * 1_000_000_000 / rate as u64);
                 }
                 n += 1;
             }
@@ -141,11 +118,7 @@ fn timing() -> Result<()> {
             for (i, f) in s.chunks(2).enumerate() {
                 if f[0].abs() > 0.1 {
                     if quiet > 500 {
-                        h.lock().unwrap().push((
-                            at + i as u64 * 1_000_000_000 / r,
-                            now,
-                            s.len() / 2,
-                        ));
+                        h.lock().unwrap().push((at + i as u64 * 1_000_000_000 / r, now, s.len() / 2));
                     }
                     quiet = 0;
                 } else {
@@ -164,16 +137,8 @@ fn timing() -> Result<()> {
     }
     let ms = |a: u64, b: u64| (a as f64 - b as f64) / 1e6;
     for (stamp, arrived, n) in heard.iter() {
-        let p = played
-            .iter()
-            .min_by_key(|p| p.abs_diff(*stamp))
-            .copied()
-            .unwrap_or(0);
-        println!(
-            "time − heard {:+7.2} ms   arrival − heard {:+7.2} ms   {n} frames",
-            ms(*stamp, p),
-            ms(*arrived, p)
-        );
+        let p = played.iter().min_by_key(|p| p.abs_diff(*stamp)).copied().unwrap_or(0);
+        println!("time − heard {:+7.2} ms   arrival − heard {:+7.2} ms   {n} frames", ms(*stamp, p), ms(*arrived, p));
     }
     Ok(())
 }
@@ -189,23 +154,13 @@ struct Score {
 }
 
 impl Score {
-    fn add(
-        &mut self,
-        got: &[engine::analysis::Onset],
-        truth: &[engine::analysis::Onset],
-        kind: u8,
-    ) {
+    fn add(&mut self, got: &[engine::analysis::Onset], truth: &[engine::analysis::Onset], kind: u8) {
         let of = |v: &[engine::analysis::Onset]| -> Vec<(f64, f64)> {
-            v.iter()
-                .filter(|o| o.is(kind))
-                .map(|o| (o.time, 0.4 + 0.6 * o.strength as f64))
-                .collect()
+            v.iter().filter(|o| o.is(kind)).map(|o| (o.time, 0.4 + 0.6 * o.strength as f64)).collect()
         };
         let near = |v: &[(f64, f64)], t: f64| {
             let i = v.partition_point(|x| x.0 < t);
-            [i.wrapping_sub(1), i]
-                .iter()
-                .any(|i| v.get(*i).is_some_and(|x| (x.0 - t).abs() < 0.04))
+            [i.wrapping_sub(1), i].iter().any(|i| v.get(*i).is_some_and(|x| (x.0 - t).abs() < 0.04))
         };
         let (got, truth) = (of(got), of(truth));
         for g in &got {
@@ -219,10 +174,7 @@ impl Score {
     }
 
     fn line(&self) -> String {
-        let (p, r) = (
-            self.right / self.found.max(1e-9),
-            self.caught / self.real.max(1e-9),
-        );
+        let (p, r) = (self.right / self.found.max(1e-9), self.caught / self.real.max(1e-9));
         format!("P{p:.2} R{r:.2} F{:.2}", 2.0 * p * r / (p + r).max(1e-9))
     }
 }
@@ -230,17 +182,10 @@ impl Score {
 /// The reference is the drum hits of prepared songs; others are skipped.
 fn hits(paths: &[std::path::PathBuf]) -> Result<()> {
     use engine::analysis::{HAT, KICK, Onset, RATE, SNARE};
-    let dir = std::path::PathBuf::from(std::env::var("HOME")?)
-        .join("Library/Caches/dev.emir.palmsong/analysis");
-    let (songs, analyses) = (
-        engine::song::SongCache::new(&dir),
-        engine::cache::AnalysisCache::new(&dir),
-    );
+    let dir = std::path::PathBuf::from(std::env::var("HOME")?).join("Library/Caches/dev.emir.palmsong/analysis");
+    let (songs, analyses) = (engine::song::SongCache::new(&dir), engine::cache::AnalysisCache::new(&dir));
     let mut total = [[Score::default(); 3]; 2];
-    println!(
-        "{:<30} | whole-song analysis: kick, snare, hat | live: kick, snare, hat",
-        ""
-    );
+    println!("{:<30} | whole-song analysis: kick, snare, hat | live: kick, snare, hat", "");
     for path in paths {
         let Some(map) = songs.load(&engine::cache::file_key(path)?) else {
             continue;
@@ -264,10 +209,7 @@ fn hits(paths: &[std::path::PathBuf]) -> Result<()> {
             }
         }
         late.sort_by(f64::total_cmp);
-        print!(
-            "{:<30.30}",
-            path.file_stem().unwrap_or_default().to_string_lossy()
-        );
+        print!("{:<30.30}", path.file_stem().unwrap_or_default().to_string_lossy());
         for (w, found) in [&song.onsets, &live].into_iter().enumerate() {
             for (k, kind) in [KICK, SNARE, HAT].into_iter().enumerate() {
                 let mut s = Score::default();
@@ -286,12 +228,7 @@ fn hits(paths: &[std::path::PathBuf]) -> Result<()> {
         );
     }
     for (w, t) in ["whole-song", "live"].iter().zip(total) {
-        println!(
-            "{w:<10} kick {}   snare {}   hat {}",
-            t[0].line(),
-            t[1].line(),
-            t[2].line()
-        );
+        println!("{w:<10} kick {}   snare {}   hat {}", t[0].line(), t[1].line(), t[2].line());
     }
     Ok(())
 }

@@ -76,35 +76,23 @@ fn spectrogram(x: &[f32], rate: f32) -> (Rows, Vec<f32>) {
     let edges = band_edges(rate);
     let bands = edges.len() - 1;
     let fft = FftPlanner::<f32>::new().plan_fft_forward(FFT_LEN);
-    let window: Vec<f32> = (0..FFT_LEN)
-        .map(|i| 0.5 - 0.5 * (std::f32::consts::TAU * i as f32 / FFT_LEN as f32).cos())
-        .collect();
+    let window: Vec<f32> =
+        (0..FFT_LEN).map(|i| 0.5 - 0.5 * (std::f32::consts::TAU * i as f32 / FFT_LEN as f32).cos()).collect();
     let hops = x.len() / HOP + 1;
     let mut v = vec![vec![0.0f32; hops]; bands];
     let mut buf = vec![Complex32::default(); FFT_LEN];
     let mut scratch = vec![Complex32::default(); fft.get_inplace_scratch_len()];
     for t in 0..hops {
         for (i, (b, w)) in buf.iter_mut().zip(&window).enumerate() {
-            let s = (t * HOP + i)
-                .checked_sub(FFT_LEN / 2)
-                .and_then(|j| x.get(j))
-                .copied()
-                .unwrap_or(0.0);
+            let s = (t * HOP + i).checked_sub(FFT_LEN / 2).and_then(|j| x.get(j)).copied().unwrap_or(0.0);
             *b = Complex32::new(s * w, 0.0);
         }
         fft.process_with_scratch(&mut buf, &mut scratch);
         for (row, e) in v.iter_mut().zip(edges.windows(2)) {
-            row[t] = buf[e[0]..e[1]]
-                .iter()
-                .map(|z| z.norm_sqr())
-                .sum::<f32>()
-                .sqrt();
+            row[t] = buf[e[0]..e[1]].iter().map(|z| z.norm_sqr()).sum::<f32>().sqrt();
         }
     }
-    let hz = edges
-        .windows(2)
-        .map(|e| 0.5 * (e[0] + e[1]) as f32 * rate / FFT_LEN as f32)
-        .collect();
+    let hz = edges.windows(2).map(|e| 0.5 * (e[0] + e[1]) as f32 * rate / FFT_LEN as f32).collect();
     (v, hz)
 }
 
@@ -112,9 +100,7 @@ fn spectrogram(x: &[f32], rate: f32) -> (Rows, Vec<f32>) {
 /// thump with a short click, a snare a body near 200 Hz with noise that
 /// lasts, a hat only high noise.
 fn generic_shapes(hz: &[f32], hop_s: f32) -> Vec<Rows> {
-    let bump = |f: f32, centre: f32, octaves: f32| {
-        (-(f / centre).log2().powi(2) / (2.0 * octaves * octaves)).exp()
-    };
+    let bump = |f: f32, centre: f32, octaves: f32| (-(f / centre).log2().powi(2) / (2.0 * octaves * octaves)).exp();
     let above = |f: f32, corner: f32| 1.0 / (1.0 + (corner / f).powi(4));
     let level = |drum: usize, f: f32, t: f32| {
         let fade = |tau: f32| (-t / tau).exp();
@@ -126,14 +112,8 @@ fn generic_shapes(hz: &[f32], hop_s: f32) -> Vec<Rows> {
     };
     (0..DRUMS)
         .map(|d| {
-            let mut w: Rows = hz
-                .iter()
-                .map(|&f| {
-                    (0..SHAPE)
-                        .map(|t| level(d, f, t as f32 * hop_s) + 1e-4)
-                        .collect()
-                })
-                .collect();
+            let mut w: Rows =
+                hz.iter().map(|&f| (0..SHAPE).map(|t| level(d, f, t as f32 * hop_s) + 1e-4).collect()).collect();
             let sum: f32 = w.iter().flatten().sum();
             w.iter_mut().flatten().for_each(|x| *x /= sum);
             w
@@ -173,9 +153,7 @@ fn separate(x: &[f32], rate: f32) -> (Rows, Rows) {
                     r[tau..].iter_mut().zip(hd).for_each(|(o, a)| *o += c * a);
                 }
             }
-            r.iter_mut()
-                .zip(&v[b])
-                .for_each(|(o, x)| *o = (x + eps) / *o);
+            r.iter_mut().zip(&v[b]).for_each(|(o, x)| *o = (x + eps) / *o);
         }
     };
     for it in 0..ITERATIONS {
@@ -184,9 +162,7 @@ fn separate(x: &[f32], rate: f32) -> (Rows, Rows) {
             let mut gain = vec![0.0f32; hops];
             for (wb, r) in wd.iter().zip(&ratio) {
                 for (tau, &c) in wb.iter().enumerate() {
-                    gain.iter_mut()
-                        .zip(&r[tau..])
-                        .for_each(|(o, r)| *o += c * r);
+                    gain.iter_mut().zip(&r[tau..]).for_each(|(o, r)| *o += c * r);
                 }
             }
             hd.iter_mut().zip(&gain).for_each(|(a, g)| *a *= g);
@@ -217,9 +193,7 @@ fn separate(x: &[f32], rate: f32) -> (Rows, Rows) {
         .iter()
         .map(|wd| {
             let weight: Vec<f32> = wd.iter().map(|b| b.iter().sum()).collect();
-            (0..hops)
-                .map(|t| weight.iter().zip(&v).map(|(c, b)| c * b[t]).sum())
-                .collect()
+            (0..hops).map(|t| weight.iter().zip(&v).map(|(c, b)| c * b[t]).sum()).collect()
         })
         .collect();
     (h, own)
@@ -258,17 +232,11 @@ pub fn detect(l: &[f32], r: &[f32], rate: u32) -> Vec<Onset> {
     // A hit can split over neighbouring hops, so add those up.
     let s: Rows = used
         .iter()
-        .map(|a| {
-            (0..hops)
-                .map(|t| a[t.saturating_sub(1)..(t + 2).min(hops)].iter().sum())
-                .collect()
-        })
+        .map(|a| (0..hops).map(|t| a[t.saturating_sub(1)..(t + 2).min(hops)].iter().sum()).collect())
         .collect();
     let near = |d: usize, t: usize| max_of(&s[d][t.saturating_sub(3)..(t + 4).min(hops)]);
     let pk: Vec<Vec<usize>> = s.iter().map(|a| peaks(a)).collect();
-    let top: Vec<f32> = (0..DRUMS)
-        .map(|d| loud(&pk[d].iter().map(|&t| s[d][t]).collect::<Vec<_>>()))
-        .collect();
+    let top: Vec<f32> = (0..DRUMS).map(|d| loud(&pk[d].iter().map(|&t| s[d][t]).collect::<Vec<_>>())).collect();
 
     // What each of kick and snare leaks into the other in this song.
     let leak = |from: usize, to: usize| -> f32 {
@@ -292,13 +260,8 @@ pub fn detect(l: &[f32], r: &[f32], rate: u32) -> Vec<Onset> {
     let refs: Vec<f32> = (0..DRUMS)
         .map(|d| {
             // Hats by those played alone: a snare's noise isn't a loud hat.
-            let alone =
-                |t: usize| near(KICKS, t) < 0.2 * top[KICKS] && near(SNARES, t) < 0.2 * top[SNARES];
-            let levels: Vec<f32> = pk[d]
-                .iter()
-                .filter(|&&t| d != HATS || alone(t))
-                .map(|&t| level(d, t))
-                .collect();
+            let alone = |t: usize| near(KICKS, t) < 0.2 * top[KICKS] && near(SNARES, t) < 0.2 * top[SNARES];
+            let levels: Vec<f32> = pk[d].iter().filter(|&&t| d != HATS || alone(t)).map(|&t| level(d, t)).collect();
             loud(&levels).max(1e-9)
         })
         .collect();
@@ -356,10 +319,7 @@ fn merge(hits: &[(usize, usize, f32)], l: &[f32], r: &[f32], rate: u32) -> Vec<O
     let mut groups: Vec<(usize, [f32; DRUMS])> = Vec::new();
     for &(t, d, a) in hits {
         let a = a / typical[d];
-        match groups
-            .last_mut()
-            .filter(|g| t - g.0 <= together && g.1[d] == 0.0)
-        {
+        match groups.last_mut().filter(|g| t - g.0 <= together && g.1[d] == 0.0) {
             Some(g) => {
                 if a > max_of(&g.1) && d != HATS {
                     g.0 = t;
@@ -403,11 +363,7 @@ fn merge(hits: &[(usize, usize, f32)], l: &[f32], r: &[f32], rate: u32) -> Vec<O
                 low: lv[KICKS],
                 mid: lv[SNARES],
                 high: lv[HATS],
-                pan: if el + er > 1e-12 {
-                    (er - el) / (el + er)
-                } else {
-                    0.0
-                },
+                pan: if el + er > 1e-12 { (er - el) / (el + er) } else { 0.0 },
             }
         })
         .collect()
@@ -441,14 +397,10 @@ mod tests {
         (std::f32::consts::TAU * f * t).sin()
     }
     fn kick(x: &mut [f32], at: f64, crack: f32) {
-        add(x, at, |t, w, _| {
-            0.8 * sine(58.0, t) * (-t / 0.1).exp() + crack * w * (-t / 0.004).exp()
-        });
+        add(x, at, |t, w, _| 0.8 * sine(58.0, t) * (-t / 0.1).exp() + crack * w * (-t / 0.004).exp());
     }
     fn snare(x: &mut [f32], at: f64) {
-        add(x, at, |t, w, _| {
-            (0.35 * sine(190.0, t) + 0.35 * w) * (-t / 0.07).exp()
-        });
+        add(x, at, |t, w, _| (0.35 * sine(190.0, t) + 0.35 * w) * (-t / 0.07).exp());
     }
     fn hat(x: &mut [f32], at: f64) {
         add(x, at, |t, _, h| 0.15 * h * (-t / 0.03).exp());
@@ -475,11 +427,7 @@ mod tests {
         for (i, o) in on.iter().enumerate() {
             let want = [KICK, HAT, SNARE, HAT][i % 4];
             assert_eq!(o.kinds, want, "hit {i} at {:.3}", o.time);
-            assert!(
-                (o.time - (0.25 + i as f64 * 0.25)).abs() < 0.012,
-                "hit {i} at {:.3}",
-                o.time
-            );
+            assert!((o.time - (0.25 + i as f64 * 0.25)).abs() < 0.012, "hit {i} at {:.3}", o.time);
         }
         assert_eq!(on.len(), 4 * (x.len() / RATE as usize - 1));
     }
@@ -510,11 +458,7 @@ mod tests {
         for i in 0..8 {
             // A gated snare: the noise holds for 0.2 s, then stops.
             add(&mut x, 0.5 + i as f64, |t, w, _| {
-                if t < 0.2 {
-                    0.35 * sine(190.0, t) * (-t / 0.07).exp() + 0.3 * w
-                } else {
-                    0.0
-                }
+                if t < 0.2 { 0.35 * sine(190.0, t) * (-t / 0.07).exp() + 0.3 * w } else { 0.0 }
             });
         }
         let on = detect(&x, &x, RATE);

@@ -121,7 +121,9 @@ impl Separator {
         let open = |coreml: bool| -> Result<Nets> {
             let files = model.files();
             Ok(match model {
-                Model::HtDemucs => Nets::Demucs(Box::new(Self::session(&env, &dir.join(files[0].file), coreml, threads, "mix")?)),
+                Model::HtDemucs => {
+                    Nets::Demucs(Box::new(Self::session(&env, &dir.join(files[0].file), coreml, threads, "mix")?))
+                }
                 Model::Spleeter => {
                     let s = |i: usize| Self::session(&env, &dir.join(files[i].file), coreml, threads, "x");
                     Nets::Spleeter(Box::new([s(0)?, s(1)?, s(2)?, s(3)?]))
@@ -131,22 +133,12 @@ impl Separator {
         if backend == Backend::CoreMl {
             match open(true) {
                 Ok(nets) => {
-                    return Ok(Separator {
-                        nets,
-                        model,
-                        backend,
-                        cancel: None,
-                    });
+                    return Ok(Separator { nets, model, backend, cancel: None });
                 }
                 Err(e) => log::warn!("Core ML can't run the separation model, using the CPU: {e}"),
             }
         }
-        Ok(Separator {
-            nets: open(false)?,
-            model,
-            backend: Backend::Cpu,
-            cancel: None,
-        })
+        Ok(Separator { nets: open(false)?, model, backend: Backend::Cpu, cancel: None })
     }
 
     fn session(
@@ -170,14 +162,10 @@ impl Separator {
             .map_err(err)?;
         if coreml {
             b = b
-                .with_execution_providers([CoreML::default()
-                    .with_model_format(ModelFormat::MLProgram)
-                    .build()])
+                .with_execution_providers([CoreML::default().with_model_format(ModelFormat::MLProgram).build()])
                 .map_err(err)?;
         }
-        let session = b
-            .commit_from_file(model)
-            .with_context(|| format!("loading {}", model.display()))?;
+        let session = b.commit_from_file(model).with_context(|| format!("loading {}", model.display()))?;
         let names: Vec<&str> = session.inputs().iter().map(|i| i.name()).collect();
         if names != [input] {
             bail!("unexpected model inputs {names:?}");
@@ -186,9 +174,7 @@ impl Separator {
     }
 
     pub fn cancelled(&self) -> bool {
-        self.cancel
-            .as_ref()
-            .is_some_and(|c| c.load(std::sync::atomic::Ordering::Relaxed))
+        self.cancel.as_ref().is_some_and(|c| c.load(std::sync::atomic::Ordering::Relaxed))
     }
 
     /// Run HT-Demucs on one window (`WINDOW` samples per channel, planar).
@@ -210,8 +196,7 @@ impl Separator {
     /// stem in memory. `progress` gets 0..1.
     pub fn separate(&mut self, mix: &Planar, progress: impl FnMut(f32)) -> Result<Stems> {
         let total = mix[0].len();
-        let mut stems: [Planar; 4] =
-            std::array::from_fn(|_| [Vec::with_capacity(total), Vec::with_capacity(total)]);
+        let mut stems: [Planar; 4] = std::array::from_fn(|_| [Vec::with_capacity(total), Vec::with_capacity(total)]);
         self.separate_streaming(
             mix,
             |block| {
@@ -276,11 +261,7 @@ impl Separator {
             }
             let n = (start + WINDOW).min(total) - start;
             for i in 0..WINDOW {
-                let (a, b) = if i < n {
-                    (mix[0][start + i], mix[1][start + i])
-                } else {
-                    (mean, mean)
-                };
+                let (a, b) = if i < n { (mix[0][start + i], mix[1][start + i]) } else { (mean, mean) };
                 l[i] = (a - mean) * scale;
                 r[i] = (b - mean) * scale;
             }
@@ -374,9 +355,7 @@ mod tests {
         let w = fade_window();
         let stride = WINDOW - OVERLAP;
         let sums: Vec<f32> = (0..OVERLAP).map(|i| w[stride + i] + w[i]).collect();
-        let (lo, hi) = sums
-            .iter()
-            .fold((f32::MAX, f32::MIN), |(lo, hi), &s| (lo.min(s), hi.max(s)));
+        let (lo, hi) = sums.iter().fold((f32::MAX, f32::MIN), |(lo, hi), &s| (lo.min(s), hi.max(s)));
         assert!((hi - lo) < 1e-4, "{lo}..{hi}");
     }
 

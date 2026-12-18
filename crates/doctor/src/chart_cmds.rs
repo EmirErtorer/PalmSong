@@ -13,9 +13,7 @@ use crate::song_cmds::cache_dir;
 /// A song that Song mode has prepared.
 fn load(path: &Path) -> Result<(SongMap, Analysis)> {
     let key = engine::cache::file_key(path)?;
-    let map = engine::song::SongCache::new(cache_dir())
-        .load(&key)
-        .context("not prepared for Song mode yet")?;
+    let map = engine::song::SongCache::new(cache_dir()).load(&key).context("not prepared for Song mode yet")?;
     let (_, a, _) = engine::cache::AnalysisCache::new(cache_dir()).get_or_analyze(path, |_| {})?;
     Ok((map, a))
 }
@@ -60,9 +58,8 @@ pub fn chart(paths: &[PathBuf], svg: Option<&Path>, from: f64, secs: f64) -> Res
 fn summary(c: &Chart) -> String {
     let total = c.notes.len().max(1);
     let share = |n: usize| format!("{:2}", 100 * n / total);
-    let lanes: Vec<String> = (0..LANES)
-        .map(|l| share(c.notes.iter().filter(|n| n.lane as usize == l).count()))
-        .collect();
+    let lanes: Vec<String> =
+        (0..LANES).map(|l| share(c.notes.iter().filter(|n| n.lane as usize == l).count())).collect();
     let part = |p: Part| share(c.notes.iter().filter(|n| n.part == p).count());
     let mut times: Vec<f64> = c.notes.iter().map(|n| n.time).collect();
     times.dedup();
@@ -98,9 +95,8 @@ fn picture(map: &SongMap, a: &Analysis, from: f64, secs: f64) -> String {
         let bar = a.downbeats.iter().any(|d| (d - b).abs() < 0.02);
         let _ = write!(s, "<path d='M{:.1} 10V880' stroke='{}'/>", x(*b), if bar { "#776666" } else { "#332222" });
     }
-    for (row, (label, stem)) in [("drums", STEM_DRUMS), ("other", STEM_OTHER), ("vocals", STEM_VOCALS)]
-        .into_iter()
-        .enumerate()
+    for (row, (label, stem)) in
+        [("drums", STEM_DRUMS), ("other", STEM_OTHER), ("vocals", STEM_VOCALS)].into_iter().enumerate()
     {
         let y = 100.0 + row as f64 * 95.0;
         let _ = write!(s, "<text x='4' y='{y}' fill='#aaa'>{label}</text><polyline fill='none' stroke='#b98' points='");
@@ -150,11 +146,7 @@ pub fn game(path: &Path, difficulty: &str, secs: f32) -> Result<()> {
     std::thread::sleep(Duration::from_millis(2500));
     let track = engine::library::scan_file(path, &std::env::temp_dir()).remove(0);
     let (tx, rx) = crossbeam_channel::unbounded();
-    let tuning = GameTuning {
-        offset_ms: 0.0,
-        flashes: false,
-        buttons: engine::session::DEFAULT_BUTTONS,
-    };
+    let tuning = GameTuning { offset_ms: 0.0, flashes: false, buttons: engine::session::DEFAULT_BUTTONS };
     let ctl = start_game(eng.clone(), track, d, tuning, tx);
     let mut t0 = Instant::now();
     let mut last = None;
@@ -167,10 +159,9 @@ pub fn game(path: &Path, difficulty: &str, secs: f32) -> Result<()> {
                 let first: Vec<f64> = notes.iter().take(3).map(|n| n.time).collect();
                 println!("{} notes at {tempo:.1} BPM, starts at {start:.2} s, first notes at {first:.2?}", notes.len());
             }
-            GameEvent::Judgment { hit, score } => println!(
-                "{:?} on button {} {:+.0} ms, combo {}",
-                hit.judgment, hit.lane, hit.error_ms, score.combo
-            ),
+            GameEvent::Judgment { hit, score } => {
+                println!("{:?} on button {} {:+.0} ms, combo {}", hit.judgment, hit.lane, hit.error_ms, score.combo)
+            }
             GameEvent::Learned { offset_ms } => println!("timing learned: {offset_ms:+.0} ms"),
             GameEvent::Paused { paused, no_controller } => println!("paused {paused}, no controller {no_controller}"),
             GameEvent::State { time, score, .. } => last = Some((time, score)),

@@ -298,10 +298,7 @@ fn main() -> Result<()> {
         Cmd::Report => report(),
         Cmd::Led { r, g, b } => with_controller(|c| {
             prepare_lightbar(c)?;
-            c.send(&OutputState {
-                lightbar: Some((r, g, b)),
-                ..Default::default()
-            })?;
+            c.send(&OutputState { lightbar: Some((r, g, b)), ..Default::default() })?;
             println!("lightbar set to {r},{g},{b}");
             Ok(())
         }),
@@ -311,12 +308,7 @@ fn main() -> Result<()> {
             audio_report()?;
             Ok(())
         }
-        Cmd::Haptics {
-            signal,
-            path,
-            gain,
-            lowpass,
-        } => haptics(&signal, path, gain, lowpass),
+        Cmd::Haptics { signal, path, gain, lowpass } => haptics(&signal, path, gain, lowpass),
         Cmd::Trigger { effect, strength } => with_controller(|c| {
             let e = match effect {
                 TriggerArg::Off => triggers::off(),
@@ -324,60 +316,28 @@ fn main() -> Result<()> {
                 TriggerArg::Vibration => triggers::vibration(2, strength, 30),
                 TriggerArg::Weapon => triggers::weapon(3, 6, strength),
             };
-            c.send(&OutputState {
-                left_trigger: Some(e),
-                right_trigger: Some(e),
-                ..Default::default()
-            })?;
-            println!(
-                "triggers: {effect:?} (mode 0x{:02x}, params {:02x?})",
-                e.mode, e.params
-            );
+            c.send(&OutputState { left_trigger: Some(e), right_trigger: Some(e), ..Default::default() })?;
+            println!("triggers: {effect:?} (mode 0x{:02x}, params {:02x?})", e.mode, e.params);
             Ok(())
         }),
         Cmd::Bt { action } => bt_cmd::run(action),
         Cmd::Input { secs } => input(secs),
         Cmd::Motion { secs } => motion(secs),
         Cmd::Model { action } => song_cmds::model(&action),
-        Cmd::Palette {
-            action,
-            arg,
-            trials,
-            gain,
-        } => palette_cmd::run(&action, arg.as_deref(), trials, gain),
+        Cmd::Palette { action, arg, trials, gain } => palette_cmd::run(&action, arg.as_deref(), trials, gain),
         Cmd::Melody { path, out } => song_cmds::melody_cmd(&path, &out),
-        Cmd::Stems {
-            path,
-            out,
-            start,
-            secs,
-            backend,
-        } => song_cmds::stems_cmd(&path, &out, start, secs, &backend),
+        Cmd::Stems { path, out, start, secs, backend } => song_cmds::stems_cmd(&path, &out, start, secs, &backend),
         Cmd::WriteLyrics { path, whisper, backend } => song_cmds::write_lyrics_cmd(&path, &whisper, &backend),
         Cmd::Translate { path, to, from } => song_cmds::translate_cmd(&path, &to, from.as_deref()),
         Cmd::PhotoData { path, out, backend } => song_cmds::photo_data_cmd(&path, &out, &backend),
         Cmd::Voices { songs, backend } => song_cmds::voices_cmd(&songs, &backend),
         Cmd::Captions { dir, all, songs } => song_cmds::captions_cmd(dir, all, &songs),
-        Cmd::Lyrics { path, backend, text, written } => song_cmds::lyrics_cmd(&path, &backend, text.as_deref(), written),
-        Cmd::Song {
-            path,
-            backend,
-            rebuild,
-            plot_from,
-            plot_secs,
-            export,
-            melody_hand,
-            focus,
-            rich,
-        } => {
+        Cmd::Lyrics { path, backend, text, written } => {
+            song_cmds::lyrics_cmd(&path, &backend, text.as_deref(), written)
+        }
+        Cmd::Song { path, backend, rebuild, plot_from, plot_secs, export, melody_hand, focus, rich } => {
             let mut sp = engine::feel::SongParams::default();
-            SongOpts {
-                melody_hand,
-                focus,
-                rich,
-                offset_ms: 0.0,
-            }
-            .apply(&mut sp);
+            SongOpts { melody_hand, focus, rich, offset_ms: 0.0 }.apply(&mut sp);
             song_cmds::song_cmd(&path, &backend, rebuild, plot_from, plot_secs, export.as_deref(), sp)
         }
         Cmd::File { path } => file_info(&path),
@@ -395,20 +355,11 @@ fn main() -> Result<()> {
             volume,
             path_mode,
         } => {
-            let song = SongOpts {
-                melody_hand,
-                focus,
-                rich,
-                offset_ms,
-            };
+            let song = SongOpts { melody_hand, focus, rich, offset_ms };
             play(&path, secs, start, &mode, &song, !no_prebuild, &preset, volume, &path_mode)
         }
         Cmd::Chart { paths, svg, from, secs } => chart_cmds::chart(&paths, svg.as_deref(), from, secs),
-        Cmd::Game {
-            path,
-            difficulty,
-            secs,
-        } => chart_cmds::game(&path, &difficulty, secs),
+        Cmd::Game { path, difficulty, secs } => chart_cmds::game(&path, &difficulty, secs),
         Cmd::Analyze { paths } => {
             for p in paths {
                 analyze(&p)?;
@@ -535,9 +486,7 @@ fn play(
             eng.player.shared.meters.voice.get(),
             m.auto_gain_db,
             m.limiter_db,
-            s.analysis
-                .map(|a| format!("{:.1} BPM", a.tempo))
-                .unwrap_or("analysing".into()),
+            s.analysis.map(|a| format!("{:.1} BPM", a.tempo)).unwrap_or("analysing".into()),
             match (&s.song, s.song_building) {
                 (Some(_), _) => " | song map ready",
                 (None, true) => " | building song map",
@@ -578,10 +527,7 @@ fn analyze(path: &std::path::Path) -> Result<()> {
         count(HAT),
         a.bass_loudness,
         a.loudness,
-        a.drops
-            .iter()
-            .map(|d| (d * 10.0).round() / 10.0)
-            .collect::<Vec<_>>(),
+        a.drops.iter().map(|d| (d * 10.0).round() / 10.0).collect::<Vec<_>>(),
         a.sections.len()
     );
     Ok(())
@@ -625,10 +571,7 @@ fn with_controller(f: impl FnOnce(&mut UsbHid) -> Result<()>) -> Result<()> {
 /// USB starts with the lightbar off; fade out the firmware default so our
 /// colour takes over (Linux `dualsense_reset_leds`).
 fn prepare_lightbar(c: &mut UsbHid) -> Result<()> {
-    c.send(&OutputState {
-        lightbar_setup_fade_out: true,
-        ..Default::default()
-    })?;
+    c.send(&OutputState { lightbar_setup_fade_out: true, ..Default::default() })?;
     std::thread::sleep(Duration::from_millis(20));
     Ok(())
 }
@@ -689,9 +632,7 @@ fn report() -> Result<()> {
                     }
                 }
                 if !got {
-                    println!(
-                        "no input report within 500 ms (Input Monitoring permission may be needed)"
-                    );
+                    println!("no input report within 500 ms (Input Monitoring permission may be needed)");
                 }
             }
             Err(e) => println!("open failed: {e}"),
@@ -718,16 +659,10 @@ pub(crate) fn audio_devices(print: bool) -> Result<Vec<AudioDev>> {
         println!("== Core Audio outputs ==");
     }
     let host = cpal::default_host();
-    let default_name = host
-        .default_output_device()
-        .and_then(|d| d.description().ok())
-        .map(|d| d.name().to_string());
+    let default_name = host.default_output_device().and_then(|d| d.description().ok()).map(|d| d.name().to_string());
     let mut out = Vec::new();
     for d in host.output_devices()? {
-        let name = d
-            .description()
-            .map(|x| x.name().to_string())
-            .unwrap_or_else(|_| "?".into());
+        let name = d.description().map(|x| x.name().to_string()).unwrap_or_else(|_| "?".into());
         let mut max_channels = 0;
         let mut lines = Vec::new();
         if let Ok(cfgs) = d.supported_output_configs() {
@@ -743,11 +678,7 @@ pub(crate) fn audio_devices(print: bool) -> Result<Vec<AudioDev>> {
             }
         }
         lines.dedup();
-        let mark = if Some(&name) == default_name.as_ref() {
-            " (default)"
-        } else {
-            ""
-        };
+        let mark = if Some(&name) == default_name.as_ref() { " (default)" } else { "" };
         if print {
             println!("- {name}{mark}: max {max_channels} ch");
         }
@@ -756,11 +687,7 @@ pub(crate) fn audio_devices(print: bool) -> Result<Vec<AudioDev>> {
                 println!("    {l}");
             }
         }
-        out.push(AudioDev {
-            device: d,
-            name,
-            max_channels,
-        });
+        out.push(AudioDev { device: d, name, max_channels });
     }
     Ok(out)
 }
@@ -773,18 +700,10 @@ pub(crate) fn is_controller_audio(name: &str) -> bool {
 fn blink() -> Result<()> {
     with_controller(|c| {
         prepare_lightbar(c)?;
-        let steps: [(u8, u8, u8, u8); 4] = [
-            (255, 0, 0, 0b00100),
-            (0, 255, 0, 0b01010),
-            (0, 0, 255, 0b10101),
-            (255, 0, 255, 0b11111),
-        ];
+        let steps: [(u8, u8, u8, u8); 4] =
+            [(255, 0, 0, 0b00100), (0, 255, 0, 0b01010), (0, 0, 255, 0b10101), (255, 0, 255, 0b11111)];
         for (r, g, b, leds) in steps {
-            c.send(&OutputState {
-                lightbar: Some((r, g, b)),
-                player_leds: Some(leds),
-                ..Default::default()
-            })?;
+            c.send(&OutputState { lightbar: Some((r, g, b)), player_leds: Some(leds), ..Default::default() })?;
             println!("lightbar {r},{g},{b} leds {leds:05b}");
             std::thread::sleep(Duration::from_millis(600));
         }
@@ -809,7 +728,15 @@ fn motion(secs: f32) -> Result<()> {
                 println!(
                     "{:5.1}s gyro {:+7.1} {:+7.1} {:+7.1} deg/s | accel {:+5.2} {:+5.2} {:+5.2} g (|a| {:.2}) | raw g {:?} a {:?}",
                     t0.elapsed().as_secs_f32(),
-                    g[0], g[1], g[2], a[0], a[1], a[2], mag, s.gyro, s.accel
+                    g[0],
+                    g[1],
+                    g[2],
+                    a[0],
+                    a[1],
+                    a[2],
+                    mag,
+                    s.gyro,
+                    s.accel
                 );
             }
         }
@@ -864,23 +791,15 @@ fn haptics(signal: &str, path: Path, gain: f32, lowpass: bool) -> Result<()> {
                 .into_iter()
                 .find(|d| is_controller_audio(&d.name))
                 .ok_or_else(|| anyhow!("controller audio device not found in Core Audio"))?;
-            println!(
-                "\nusing audio device '{}' ({} ch max)",
-                dev.name, dev.max_channels
-            );
+            println!("\nusing audio device '{}' ({} ch max)", dev.name, dev.max_channels);
             if path == Path::Audio && dev.max_channels < 4 {
-                bail!(
-                    "device exposes {} channels; haptics need channels 3/4",
-                    dev.max_channels
-                );
+                bail!("device exposes {} channels; haptics need channels 3/4", dev.max_channels);
             }
             let mut on = OutputState::audio_haptics();
             on.haptic_low_pass = Some(lowpass);
             on.lightbar = Some((120, 0, 255));
             hid.send(&on)?;
-            println!(
-                "HID: audio haptics enabled (rumble bits clear, haptics powered, lowpass={lowpass})"
-            );
+            println!("HID: audio haptics enabled (rumble bits clear, haptics powered, lowpass={lowpass})");
             for s in signals {
                 play_audio(&dev, s, path, gain, &mut hid, &on)?;
             }
@@ -892,10 +811,7 @@ fn haptics(signal: &str, path: Path, gain: f32, lowpass: bool) -> Result<()> {
             hid.send(&OutputState::audio_haptics())?;
         }
     }
-    hid.send(&OutputState {
-        lightbar: Some((0, 40, 120)),
-        ..Default::default()
-    })?;
+    hid.send(&OutputState { lightbar: Some((0, 40, 120)), ..Default::default() })?;
     Ok(())
 }
 
@@ -924,26 +840,13 @@ pub(crate) fn play_samples(
     quiet: bool,
 ) -> Result<()> {
     let samples = Arc::new(samples);
-    let channels = if path == Path::Audio {
-        dev.max_channels
-    } else {
-        2
-    };
-    let cfg = cpal::StreamConfig {
-        channels,
-        sample_rate: RATE,
-        buffer_size: cpal::BufferSize::Default,
-    };
+    let channels = if path == Path::Audio { dev.max_channels } else { 2 };
+    let cfg = cpal::StreamConfig { channels, sample_rate: RATE, buffer_size: cpal::BufferSize::Default };
     let (lc, rc) = if path == Path::Audio { (2, 3) } else { (0, 1) };
     let pos = Arc::new(AtomicUsize::new(0));
     let done = Arc::new(AtomicBool::new(false));
     let callbacks = Arc::new(AtomicUsize::new(0));
-    let (s2, p2, d2, c2) = (
-        samples.clone(),
-        pos.clone(),
-        done.clone(),
-        callbacks.clone(),
-    );
+    let (s2, p2, d2, c2) = (samples.clone(), pos.clone(), done.clone(), callbacks.clone());
     let ch = channels as usize;
     let stream = dev.device.build_output_stream::<f32, _, _>(
         cfg,
@@ -967,13 +870,7 @@ pub(crate) fn play_samples(
     )?;
     stream.play()?;
     if !quiet {
-        println!(
-            "playing {} ({:.1}s) on channels {}/{}",
-            name,
-            samples.len() as f32 / RATE as f32,
-            lc + 1,
-            rc + 1
-        );
+        println!("playing {} ({:.1}s) on channels {}/{}", name, samples.len() as f32 / RATE as f32, lc + 1, rc + 1);
     }
     let t0 = Instant::now();
     let mut last_assert = Instant::now();
@@ -1004,22 +901,13 @@ pub(crate) fn play_samples(
 fn play_rumble(hid: &mut UsbHid, signal: TestSignal, gain: f32, v2: bool) -> Result<()> {
     let samples = signal.render();
     let hop = (RATE / 100) as usize;
-    println!(
-        "rumble {} ({:.1}s) at 100 Hz, v2={v2}",
-        signal.name(),
-        samples.len() as f32 / RATE as f32
-    );
+    println!("rumble {} ({:.1}s) at 100 Hz, v2={v2}", signal.name(), samples.len() as f32 / RATE as f32);
     let t0 = Instant::now();
     for (i, block) in samples.chunks(hop).enumerate() {
-        let rms =
-            |c: usize| (block.iter().map(|f| f[c] * f[c]).sum::<f32>() / block.len() as f32).sqrt();
+        let rms = |c: usize| (block.iter().map(|f| f[c] * f[c]).sum::<f32>() / block.len() as f32).sqrt();
         let to_motor = |x: f32| ((x * 1.414 * gain).clamp(0.0, 1.0) * 255.0) as u8;
         hid.send(&OutputState {
-            vibration: Some(VibrationMode::Rumble {
-                left: to_motor(rms(0)),
-                right: to_motor(rms(1)),
-                v2,
-            }),
+            vibration: Some(VibrationMode::Rumble { left: to_motor(rms(0)), right: to_motor(rms(1)), v2 }),
             ..Default::default()
         })?;
         let due = Duration::from_millis(10 * (i as u64 + 1));
@@ -1027,13 +915,6 @@ fn play_rumble(hid: &mut UsbHid, signal: TestSignal, gain: f32, v2: bool) -> Res
             std::thread::sleep(wait);
         }
     }
-    hid.send(&OutputState {
-        vibration: Some(VibrationMode::Rumble {
-            left: 0,
-            right: 0,
-            v2,
-        }),
-        ..Default::default()
-    })?;
+    hid.send(&OutputState { vibration: Some(VibrationMode::Rumble { left: 0, right: 0, v2 }), ..Default::default() })?;
     Ok(())
 }

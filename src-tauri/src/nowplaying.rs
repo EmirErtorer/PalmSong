@@ -100,11 +100,7 @@ impl Line {
 
     fn song(&self, now: f64) -> OtherSong {
         let word = |s: &str| Some(s.trim().to_owned()).filter(|s| !s.is_empty());
-        let since = if self.playing && self.at > 0.0 {
-            (now - self.at).max(0.0) * self.rate
-        } else {
-            0.0
-        };
+        let since = if self.playing && self.at > 0.0 { (now - self.at).max(0.0) * self.rate } else { 0.0 };
         let end = if self.duration > 0.0 { self.duration } else { f64::MAX };
         OtherSong {
             app: self.app.clone(),
@@ -291,11 +287,7 @@ impl NowPlaying {
                 now.lock().set(None);
             })
             .ok()?;
-        Some(Helper {
-            child: Some(child),
-            tell,
-            running: Arc::default(),
-        })
+        Some(Helper { child: Some(child), tell, running: Arc::default() })
     }
 
     /// A thread that follows the system's media sessions.
@@ -321,11 +313,7 @@ impl NowPlaying {
                 on.store(false, Ordering::Release);
             })
             .ok()?;
-        Some(Helper {
-            child: None,
-            tell: Box::new(Tell(tx, Vec::new())),
-            running,
-        })
+        Some(Helper { child: None, tell: Box::new(Tell(tx, Vec::new())), running })
     }
 }
 
@@ -386,25 +374,16 @@ fn film_song() -> Option<OtherSong> {
 
 /// Seconds since 1970.
 fn unix() -> f64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0.0, |d| d.as_secs_f64())
+    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64())
 }
 
 /// In the app's Frameworks folder, or where the build put it.
 #[cfg(target_os = "macos")]
 fn library() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
-    let bundled = exe
-        .parent()?
-        .parent()?
-        .join("Frameworks/libpalmsong_nowplaying.dylib");
+    let bundled = exe.parent()?.parent()?.join("Frameworks/libpalmsong_nowplaying.dylib");
     let built = option_env!("PALMSONG_NOWPLAYING").filter(|_| cfg!(debug_assertions));
-    [Some(bundled.as_path()), built.map(Path::new)]
-        .into_iter()
-        .flatten()
-        .find(|p| p.exists())
-        .map(Path::to_owned)
+    [Some(bundled.as_path()), built.map(Path::new)].into_iter().flatten().find(|p| p.exists()).map(Path::to_owned)
 }
 
 #[cfg(test)]

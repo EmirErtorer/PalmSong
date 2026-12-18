@@ -72,8 +72,9 @@ fn each(st: &AppState, mut f: impl FnMut(Kind, &Path, u64)) {
 }
 
 pub fn info(st: &AppState) -> Vec<Space> {
-    let mut all: Vec<Space> =
-        [Kind::Models, Kind::Prepared, Kind::Covers, Kind::Words, Kind::Leftovers].map(|kind| Space { kind, bytes: 0, files: 0 }).into();
+    let mut all: Vec<Space> = [Kind::Models, Kind::Prepared, Kind::Covers, Kind::Words, Kind::Leftovers]
+        .map(|kind| Space { kind, bytes: 0, files: 0 })
+        .into();
     each(st, |k, _, n| {
         let s = all.iter_mut().find(|s| s.kind == k).expect("every kind is listed");
         s.bytes += n;
@@ -93,7 +94,11 @@ pub fn clear(st: &AppState, kind: Kind) {
     let mut gone = HashSet::new();
     each(st, |k, p, _| {
         // A file made this minute may still be written to or about to be used.
-        let fresh = || p.metadata().and_then(|m| m.modified()).is_ok_and(|t| t.elapsed().unwrap_or_default() < Duration::from_secs(60));
+        let fresh = || {
+            p.metadata()
+                .and_then(|m| m.modified())
+                .is_ok_and(|t| t.elapsed().unwrap_or_default() < Duration::from_secs(60))
+        };
         if k == kind && !(k == Kind::Leftovers && fresh()) {
             gone.insert(p.to_path_buf());
         }

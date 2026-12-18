@@ -26,7 +26,14 @@ const HEARD_AFTER_NS: u64 = 20_000_000;
 pub fn supported() -> bool {
     static OK: OnceLock<bool> = OnceLock::new();
     *OK.get_or_init(|| {
-        let runs = |c: &str| Command::new(c).arg("--version").stdout(Stdio::null()).stderr(Stdio::null()).status().is_ok_and(|s| s.success());
+        let runs = |c: &str| {
+            Command::new(c)
+                .arg("--version")
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status()
+                .is_ok_and(|s| s.success())
+        };
         runs("pactl") && runs("parec")
     })
 }
@@ -50,10 +57,7 @@ impl Output {
         if name.is_empty() {
             return None;
         }
-        let description = sinks()
-            .into_iter()
-            .find(|(n, _)| *n == name)
-            .map_or_else(|| name.clone(), |(_, d)| d);
+        let description = sinks().into_iter().find(|(n, _)| *n == name).map_or_else(|| name.clone(), |(_, d)| d);
         Some(Output { name, description })
     }
 
@@ -124,12 +128,7 @@ impl Tap {
                 f(&frames, first + HEARD_AFTER_NS);
             }
         })?;
-        Ok(Tap {
-            child,
-            reader: Some(reader),
-            rate: RATE,
-            output,
-        })
+        Ok(Tap { child, reader: Some(reader), rate: RATE, output })
     }
 }
 
@@ -161,16 +160,16 @@ fn pactl(args: &[&str]) -> Option<String> {
 fn json(args: &[&str]) -> Vec<serde_json::Value> {
     let mut a = vec!["-f", "json"];
     a.extend_from_slice(args);
-    pactl(&a)
-        .and_then(|s| serde_json::from_str::<Vec<serde_json::Value>>(&s).ok())
-        .unwrap_or_default()
+    pactl(&a).and_then(|s| serde_json::from_str::<Vec<serde_json::Value>>(&s).ok()).unwrap_or_default()
 }
 
 /// (name, description) of every output.
 fn sinks() -> Vec<(String, String)> {
     json(&["list", "sinks"])
         .iter()
-        .filter_map(|s| Some((s["name"].as_str()?.to_string(), s["description"].as_str().unwrap_or_default().to_string())))
+        .filter_map(|s| {
+            Some((s["name"].as_str()?.to_string(), s["description"].as_str().unwrap_or_default().to_string()))
+        })
         .collect()
 }
 

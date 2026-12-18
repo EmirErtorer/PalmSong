@@ -163,7 +163,8 @@ mod tests {
 
     #[test]
     fn slower_is_longer_at_the_same_pitch() {
-        let x: Vec<f32> = (0..RATE * 4).map(|i| (std::f32::consts::TAU * 440.0 * i as f32 / RATE as f32).sin() * 0.5).collect();
+        let x: Vec<f32> =
+            (0..RATE * 4).map(|i| (std::f32::consts::TAU * 440.0 * i as f32 / RATE as f32).sin() * 0.5).collect();
         for speed in [0.5, 0.75, 0.9] {
             let (m, h) = run(&x, speed);
             let want = x.len() as f64 / speed;

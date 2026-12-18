@@ -6,8 +6,8 @@ use hidapi::{BusType, HidApi, HidDevice};
 use serde::Serialize;
 
 use crate::protocol::{
-    self, FEATURE_FIRMWARE_INFO, FEATURE_PAIRING_INFO, InputState, OutputState, PID_DUALSENSE,
-    PID_DUALSENSE_EDGE, VID_SONY,
+    self, FEATURE_FIRMWARE_INFO, FEATURE_PAIRING_INFO, InputState, OutputState, PID_DUALSENSE, PID_DUALSENSE_EDGE,
+    VID_SONY,
 };
 
 #[derive(Debug, thiserror::Error)]
@@ -55,10 +55,7 @@ pub trait Transport: Send {
 pub fn enumerate(api: &HidApi) -> Vec<ControllerInfo> {
     let mut out: Vec<ControllerInfo> = api
         .device_list()
-        .filter(|d| {
-            d.vendor_id() == VID_SONY
-                && matches!(d.product_id(), PID_DUALSENSE | PID_DUALSENSE_EDGE)
-        })
+        .filter(|d| d.vendor_id() == VID_SONY && matches!(d.product_id(), PID_DUALSENSE | PID_DUALSENSE_EDGE))
         .map(|d| ControllerInfo {
             path: d.path().to_string_lossy().into_owned(),
             product_id: d.product_id(),
@@ -97,19 +94,9 @@ pub(crate) fn motion_calibration(dev: &HidDevice) -> crate::MotionCalibration {
 pub(crate) fn firmware(dev: &HidDevice) -> Result<FirmwareInfo> {
     let d = feature(dev, FEATURE_FIRMWARE_INFO, 64)?;
     let text = |r: std::ops::Range<usize>| {
-        d.get(r)
-            .map(|b| {
-                String::from_utf8_lossy(b)
-                    .trim_end_matches('\0')
-                    .to_string()
-            })
-            .unwrap_or_default()
+        d.get(r).map(|b| String::from_utf8_lossy(b).trim_end_matches('\0').to_string()).unwrap_or_default()
     };
-    let u16_at = |i: usize| {
-        d.get(i..i + 2)
-            .map(|b| u16::from_le_bytes([b[0], b[1]]))
-            .unwrap_or(0)
-    };
+    let u16_at = |i: usize| d.get(i..i + 2).map(|b| u16::from_le_bytes([b[0], b[1]])).unwrap_or(0);
     Ok(FirmwareInfo {
         build_date: text(1..12),
         build_time: text(12..20),
@@ -133,10 +120,7 @@ impl UsbHid {
         }
         let path = CString::new(info.path.clone()).map_err(|_| Error::NotFound)?;
         let dev = api.open_path(&path)?;
-        Ok(UsbHid {
-            dev,
-            info: info.clone(),
-        })
+        Ok(UsbHid { dev, info: info.clone() })
     }
 
     /// Open the first USB controller.
@@ -197,10 +181,7 @@ impl UsbHid {
         if d.len() < 7 {
             return Ok(String::new());
         }
-        Ok(format!(
-            "{:02X}:{:02X}:{:02X}:{:02X}:{:02X}:{:02X}",
-            d[6], d[5], d[4], d[3], d[2], d[1]
-        ))
+        Ok(format!("{:02X}:{:02X}:{:02X}:{:02X}:{:02X}:{:02X}", d[6], d[5], d[4], d[3], d[2], d[1]))
     }
 }
 

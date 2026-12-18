@@ -24,8 +24,8 @@ struct Coils {
 impl Coils {
     fn open(gain: f32) -> Result<Coils> {
         let api = HidApi::new().context("hidapi init")?;
-        let mut hid = UsbHid::open_first(&api)
-            .context("no controller found over USB (plug it in with a data cable)")?;
+        let mut hid =
+            UsbHid::open_first(&api).context("no controller found over USB (plug it in with a data cable)")?;
         let dev = audio_devices(false)?
             .into_iter()
             .find(|d| is_controller_audio(&d.name))
@@ -36,26 +36,11 @@ impl Coils {
         let mut on = OutputState::audio_haptics();
         on.lightbar = Some((40, 160, 90));
         hid.send(&on)?;
-        Ok(Coils {
-            hid,
-            dev,
-            on,
-            gain,
-            quiet: false,
-        })
+        Ok(Coils { hid, dev, on, gain, quiet: false })
     }
 
     fn play(&mut self, name: &str, v: Vec<[f32; 2]>) -> Result<()> {
-        play_samples(
-            &self.dev,
-            v,
-            name,
-            Path::Audio,
-            self.gain,
-            &mut self.hid,
-            &self.on,
-            self.quiet,
-        )
+        play_samples(&self.dev, v, name, Path::Audio, self.gain, &mut self.hid, &self.on, self.quiet)
     }
 }
 
@@ -124,10 +109,8 @@ pub fn run(action: &str, arg: Option<&str>, trials: usize, gain: f32) -> Result<
         }
         "play" => {
             let which = arg.unwrap_or("all");
-            let list: Vec<_> = SENSATIONS
-                .iter()
-                .filter(|s| which == "all" || s.name == which || s.group == which)
-                .collect();
+            let list: Vec<_> =
+                SENSATIONS.iter().filter(|s| which == "all" || s.name == which || s.group == which).collect();
             if list.is_empty() {
                 bail!("no sensation or group called {which}; see `doctor palette list`");
             }
@@ -158,7 +141,8 @@ fn test(kind: &str, trials: usize, gain: f32) -> Result<()> {
             println!("Each round shows the choices first, counts down 3-2-1, then plays one sensation.");
             println!("Answer by typing its NUMBER (or its name) and pressing Enter.");
             println!("Type a to feel it again.\n");
-            let learn = ask("First, feel each sensation once with its name. Press Enter to begin (or type s to skip) > ")?;
+            let learn =
+                ask("First, feel each sensation once with its name. Press Enter to begin (or type s to skip) > ")?;
             if learn != "s" {
                 for g in groups {
                     println!("\n-- {g} --");
@@ -231,7 +215,9 @@ fn test(kind: &str, trials: usize, gain: f32) -> Result<()> {
         // Two melody-voice notes: which one was higher? The step size
         // shrinks as you get them right, to find your smallest step.
         "pitch" => {
-            println!("You'll feel two notes. Type 1 if the first was higher, 2 if the second was, s if they felt the same.");
+            println!(
+                "You'll feel two notes. Type 1 if the first was higher, 2 if the second was, s if they felt the same."
+            );
             let mut ratio: f32 = 2.0; // start with an octave
             for t in 0..trials {
                 let base = 70.0 + rng.below(80) as f32;
@@ -239,18 +225,17 @@ fn test(kind: &str, trials: usize, gain: f32) -> Result<()> {
                 c.play("1", palette_note(f1))?;
                 std::thread::sleep(Duration::from_millis(400));
                 c.play("2", palette_note(f2))?;
-                let ans = ask(&format!(
-                    "[{}/{}] which was higher? (1/2, or s if they felt the same) > ",
-                    t + 1,
-                    trials
-                ))?;
+                let ans =
+                    ask(&format!("[{}/{}] which was higher? (1/2, or s if they felt the same) > ", t + 1, trials))?;
                 // Only a correct 1 or 2 counts; "same" (or anything else)
                 // means the step wasn't felt.
                 let ok = (ans == "1" && f1 > f2) || (ans == "2" && f2 > f1);
                 right += ok as usize;
                 let semis = 12.0 * ratio.log2();
                 println!("  {} (step {:.1} semitones of vibration)", if ok { "right" } else { "not quite" }, semis);
-                log.push(serde_json::json!({"low_hz": base, "ratio": ratio, "semitones": semis, "answer": ans, "right": ok}));
+                log.push(
+                    serde_json::json!({"low_hz": base, "ratio": ratio, "semitones": semis, "answer": ans, "right": ok}),
+                );
                 // Two-down one-up staircase in ratio (converges near 71%).
                 ratio = if ok { 1.0 + (ratio - 1.0) * 0.7 } else { 1.0 + (ratio - 1.0) * 1.4 };
                 ratio = ratio.clamp(1.02, 2.0);
@@ -261,10 +246,7 @@ fn test(kind: &str, trials: usize, gain: f32) -> Result<()> {
     println!("\n{right} of {trials} right");
     let dir = results_dir();
     std::fs::create_dir_all(&dir)?;
-    let stamp = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0);
+    let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
     let p = dir.join(format!("{kind}-{stamp}.json"));
     std::fs::write(&p, serde_json::to_string_pretty(&serde_json::json!({"test": kind, "gain": gain, "trials": log}))?)?;
     println!("saved {}", p.display());

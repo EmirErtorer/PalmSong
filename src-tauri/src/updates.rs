@@ -178,7 +178,9 @@ fn way_on_mac(exe: &Path) -> Way {
 fn new_enough(least: &str, have: &str) -> bool {
     let parts = |s: &str| s.trim().split('.').map(|p| p.parse::<u32>().ok()).collect::<Option<Vec<_>>>();
     match (parts(least), parts(have)) {
-        (Some(l), Some(h)) => h >= l || (h.len() < l.len() && l.starts_with(&h) && l[h.len()..].iter().all(|x| *x == 0)),
+        (Some(l), Some(h)) => {
+            h >= l || (h.len() < l.len() && l.starts_with(&h) && l[h.len()..].iter().all(|x| *x == 0))
+        }
         _ => true,
     }
 }
@@ -243,7 +245,11 @@ fn releases_url() -> String {
 
 /// The text at `url`; None when there's nothing there.
 fn fetch(url: &str) -> anyhow::Result<Option<String>> {
-    let agent = ureq::Agent::config_builder().timeout_global(Some(Duration::from_secs(20))).user_agent("PalmSong").build().new_agent();
+    let agent = ureq::Agent::config_builder()
+        .timeout_global(Some(Duration::from_secs(20)))
+        .user_agent("PalmSong")
+        .build()
+        .new_agent();
     match agent.get(url).call() {
         Ok(mut r) => Ok(Some(r.body_mut().with_config().limit(LONGEST).read_to_string()?)),
         Err(ureq::Error::StatusCode(404)) => Ok(None),
@@ -624,7 +630,10 @@ mod tests {
     }
 
     fn release(tag: &str, prerelease: bool, files: &[&str]) -> Release {
-        let assets = files.iter().map(|n| Asset { name: n.to_string(), browser_download_url: format!("https://x/{tag}/{n}"), size: 7 }).collect();
+        let assets = files
+            .iter()
+            .map(|n| Asset { name: n.to_string(), browser_download_url: format!("https://x/{tag}/{n}"), size: 7 })
+            .collect();
         Release { tag_name: tag.into(), draft: false, prerelease, assets }
     }
 
@@ -644,7 +653,8 @@ mod tests {
             release("v1.1.0", false, &m),
         ];
         all.push(Release { draft: true, ..release("v9.0.0", false, &m) });
-        let got: Vec<(String, bool)> = candidates(all, &v("1.1.0")).into_iter().map(|(v, s, _)| (v.to_string(), s)).collect();
+        let got: Vec<(String, bool)> =
+            candidates(all, &v("1.1.0")).into_iter().map(|(v, s, _)| (v.to_string(), s)).collect();
         let want = [("2.0.0-beta.2", false), ("1.11.0", false), ("1.10.0", true), ("1.2.0", true)];
         assert_eq!(got, want.map(|(v, s)| (v.to_string(), s)));
     }
@@ -671,21 +681,31 @@ mod tests {
         let m = |text: &str| serde_json::from_str::<Manifest>(text).unwrap();
         let r = release("v1.0.0", false, &[MANIFEST, "mac.tar.gz"]);
         let t = ["darwin-aarch64-app".to_string(), "darwin-aarch64".to_string()];
-        let good = format!(r#"{{"version":"1.0.0","notes":"- x","platforms":{{"darwin-aarch64":{{"url":"https://x/v1.0.0/mac.tar.gz","signature":"s"}}}},"minimum":{{"{os}":"13.4"}},"songs":99}}"#);
+        let good = format!(
+            r#"{{"version":"1.0.0","notes":"- x","platforms":{{"darwin-aarch64":{{"url":"https://x/v1.0.0/mac.tar.gz","signature":"s"}}}},"minimum":{{"{os}":"13.4"}},"songs":99}}"#
+        );
         let f = fits(&v("1.0.0"), &r, &m(&good), &t, Some("14.1")).unwrap();
         assert_eq!((f.size, f.songs, f.manifest.as_str()), (7, 99, "https://x/v1.0.0/latest.json"));
         assert!(fits(&v("1.0.0"), &r, &m(&good), &t, Some("13.3")).is_none());
         assert!(fits(&v("1.0.0"), &r, &m(&good), &["windows-x86_64".into()], None).is_none());
         // A manifest of another version isn't this release's.
         assert!(fits(&v("1.0.1"), &r, &m(&good), &t, None).is_none());
-        assert!(new_enough("13.4", "13.4") && new_enough("13.4", "26.0.1") && new_enough("14.0", "14") && !new_enough("14.1", "14"));
+        assert!(
+            new_enough("13.4", "13.4")
+                && new_enough("13.4", "26.0.1")
+                && new_enough("14.0", "14")
+                && !new_enough("14.1", "14")
+        );
         assert!(new_enough("13.4", "odd"));
     }
 
     #[test]
     fn where_it_can_swap_itself() {
         assert_eq!(way_on_mac(Path::new("/Applications/PalmSong.app/Contents/MacOS/palmsong")), Way::Here);
-        assert_eq!(way_on_mac(Path::new("/private/var/folders/x/T/AppTranslocation/1/d/PalmSong.app/Contents/MacOS/palmsong")), Way::Move);
+        assert_eq!(
+            way_on_mac(Path::new("/private/var/folders/x/T/AppTranslocation/1/d/PalmSong.app/Contents/MacOS/palmsong")),
+            Way::Move
+        );
         assert_eq!(way_on_mac(Path::new("/code/target/debug/palmsong")), Way::Page);
     }
 
@@ -711,9 +731,13 @@ mod tests {
         }
         std::fs::write(d.join("notes.txt"), "").unwrap();
         prune(&d);
-        let mut left: Vec<String> = std::fs::read_dir(&d).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+        let mut left: Vec<String> =
+            std::fs::read_dir(&d).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
         left.sort();
-        assert_eq!(left, ["1800000003 before.palmsong", "1800000004 before.palmsong", "1800000005 before.palmsong", "notes.txt"]);
+        assert_eq!(
+            left,
+            ["1800000003 before.palmsong", "1800000004 before.palmsong", "1800000005 before.palmsong", "notes.txt"]
+        );
         std::fs::remove_dir_all(d).unwrap();
     }
 

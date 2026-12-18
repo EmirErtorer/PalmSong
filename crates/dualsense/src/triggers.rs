@@ -9,10 +9,7 @@ pub const MODE_WEAPON: u8 = 0x25;
 pub const MODE_VIBRATION: u8 = 0x26;
 
 pub fn off() -> TriggerEffect {
-    TriggerEffect {
-        mode: MODE_OFF,
-        params: [0; 10],
-    }
+    TriggerEffect { mode: MODE_OFF, params: [0; 10] }
 }
 
 /// Pack ten zone strengths (0 = no force, 1..=8) the way the firmware wants:
@@ -85,10 +82,7 @@ pub fn weapon(start: u8, end: u8, strength: u8) -> TriggerEffect {
     params[0] = (zones & 0xFF) as u8;
     params[1] = (zones >> 8) as u8;
     params[2] = strength.clamp(1, 8) - 1;
-    TriggerEffect {
-        mode: MODE_WEAPON,
-        params,
-    }
+    TriggerEffect { mode: MODE_WEAPON, params }
 }
 
 #[cfg(test)]

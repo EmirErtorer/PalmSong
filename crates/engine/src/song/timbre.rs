@@ -66,7 +66,8 @@ pub fn print(voice: &[f32], rate: u32) -> VoicePrint {
     let n = voice.len() / hop.max(1);
     let fft: Arc<dyn Fft<f32>> = FftPlanner::new().plan_fft_forward(WINDOW);
     let bank = filters(rate);
-    let hann: Vec<f32> = (0..WINDOW).map(|i| 0.5 - 0.5 * (std::f32::consts::TAU * i as f32 / WINDOW as f32).cos()).collect();
+    let hann: Vec<f32> =
+        (0..WINDOW).map(|i| 0.5 - 0.5 * (std::f32::consts::TAU * i as f32 / WINDOW as f32).cos()).collect();
     // Quiet frames (bleed, breaths) are left out against the part's loud ones.
     let rms: Vec<f32> = (0..n)
         .map(|i| {
@@ -120,7 +121,13 @@ mod tests {
 
     fn tone(hz: &[f32], secs: f32, rate: u32) -> Vec<f32> {
         (0..(secs * rate as f32) as usize)
-            .map(|i| hz.iter().enumerate().map(|(k, h)| (std::f32::consts::TAU * h * i as f32 / rate as f32).sin() / (k + 1) as f32).sum::<f32>() * 0.3)
+            .map(|i| {
+                hz.iter()
+                    .enumerate()
+                    .map(|(k, h)| (std::f32::consts::TAU * h * i as f32 / rate as f32).sin() / (k + 1) as f32)
+                    .sum::<f32>()
+                    * 0.3
+            })
             .collect()
     }
 

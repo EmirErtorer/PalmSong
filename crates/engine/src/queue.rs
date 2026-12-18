@@ -80,10 +80,7 @@ impl Queue {
     /// Add songs to play next.
     pub fn add(&mut self, tracks: Vec<Track>) {
         let len = self.tracks.len();
-        let at = self
-            .next_insert
-            .unwrap_or_else(|| self.index.map_or(len, |i| i + 1))
-            .min(len);
+        let at = self.next_insert.unwrap_or_else(|| self.index.map_or(len, |i| i + 1)).min(len);
         self.next_insert = Some(at + tracks.len());
         self.tracks.splice(at..at, tracks);
     }
@@ -220,7 +217,8 @@ impl Queue {
     fn arrange(&mut self, tracks: Vec<Track>) -> Vec<Track> {
         let after = self.tracks.last().cloned();
         let liked = std::mem::take(&mut self.liked);
-        let out = crate::shuffle::arrange(tracks, after.as_ref(), &liked, || self.random() as f64 / (1u64 << 31) as f64);
+        let out =
+            crate::shuffle::arrange(tracks, after.as_ref(), &liked, || self.random() as f64 / (1u64 << 31) as f64);
         self.liked = liked;
         out
     }
@@ -257,10 +255,9 @@ impl Queue {
 
     fn random(&mut self) -> u64 {
         if self.seed == 0 {
-            self.seed = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map_or(1, |d| d.as_nanos() as u64)
-                | 1;
+            self.seed =
+                std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(1, |d| d.as_nanos() as u64)
+                    | 1;
         }
         // xorshift64*
         self.seed ^= self.seed >> 12;

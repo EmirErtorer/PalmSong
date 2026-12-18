@@ -48,4 +48,3 @@ pub struct SoundApp {
     #[serde(skip)]
     pub objects: Vec<ObjectId>,
 }
-

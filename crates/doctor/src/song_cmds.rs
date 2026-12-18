@@ -104,11 +104,7 @@ pub fn stems_cmd(path: &Path, out: &Path, start: f64, secs: f64, backend_name: &
     println!("{} loaded on {:?} in {:.1} s", chosen().name(), sep.backend, t.elapsed().as_secs_f32());
     let mut mix = engine::song::decode_planar(path, stems::RATE)?;
     let a = ((start * stems::RATE as f64) as usize).min(mix[0].len());
-    let b = if secs > 0.0 {
-        (a + (secs * stems::RATE as f64) as usize).min(mix[0].len())
-    } else {
-        mix[0].len()
-    };
+    let b = if secs > 0.0 { (a + (secs * stems::RATE as f64) as usize).min(mix[0].len()) } else { mix[0].len() };
     for ch in mix.iter_mut() {
         *ch = ch[a..b].to_vec();
     }
@@ -117,12 +113,7 @@ pub fn stems_cmd(path: &Path, out: &Path, start: f64, secs: f64, backend_name: &
     let st = sep.separate(&mix, |p| eprint!("\r  separating {:3.0}%", p * 100.0))?;
     let el = t.elapsed().as_secs_f64();
     eprintln!();
-    println!(
-        "separated {:.1} s of audio in {:.1} s ({:.2}x realtime)",
-        dur,
-        el,
-        dur / el
-    );
+    println!("separated {:.1} s of audio in {:.1} s ({:.2}x realtime)", dur, el, dur / el);
     std::fs::create_dir_all(out)?;
     // How well the stems add back up to the mix (a sanity check).
     let mut err = 0.0f64;
@@ -134,10 +125,7 @@ pub fn stems_cmd(path: &Path, out: &Path, start: f64, secs: f64, backend_name: &
             sig += (x as f64).powi(2);
         }
     }
-    println!(
-        "stems sum back to the mix within {:.1} dB",
-        10.0 * (err / sig.max(1e-12)).log10()
-    );
+    println!("stems sum back to the mix within {:.1} dB", 10.0 * (err / sig.max(1e-12)).log10());
     for (s, name) in stems::STEM_NAMES.iter().enumerate() {
         let p = out.join(format!("{name}.wav"));
         let [l, r] = &st.stems[s];
@@ -190,7 +178,11 @@ pub fn lyrics_cmd(path: &Path, backend_name: &str, text: Option<&Path>, written:
         None => {
             let tag = engine::decode::FileDecoder::open(path)?.tags.lyrics;
             let key = format!("{}{}", engine::cache::file_key(path)?, chosen().key_suffix());
-            let heard = if std::env::var_os("NOHEARD").is_some() { None } else { SongCache::new(cache_dir()).load_lyrics(&key) };
+            let heard = if std::env::var_os("NOHEARD").is_some() {
+                None
+            } else {
+                SongCache::new(cache_dir()).load_lyrics(&key)
+            };
             lyrics::find(path, tag.as_deref(), Some(&map.melody), heard, 0.0)
         }
     };
@@ -198,7 +190,13 @@ pub fn lyrics_cmd(path: &Path, backend_name: &str, text: Option<&Path>, written:
         println!("no lyrics: no .lrc next to it and no lyrics tag");
         return Ok(());
     };
-    println!("{:?} lyrics from {:?}, {} lines, {} sung notes", l.timing, l.source, l.lines.len(), map.melody.notes.len());
+    println!(
+        "{:?} lyrics from {:?}, {} lines, {} sung notes",
+        l.timing,
+        l.source,
+        l.lines.len(),
+        map.melody.notes.len()
+    );
     for line in &l.lines {
         let m = |t: f64| format!("{}:{:05.2}", (t / 60.0) as u32, t % 60.0);
         println!("{} - {}  {}", m(line.start), m(line.end), line.text);
@@ -245,7 +243,13 @@ pub fn lyrics_cmd(path: &Path, backend_name: &str, text: Option<&Path>, written:
                 let p = &loud[start..i];
                 let a = p.iter().filter(|x| x.attack).count();
                 if p[0].start < 120.0 {
-                    println!("  phrase {:6.2}-{:6.2} {:3} notes {:3} attacks", p[0].start, p[p.len() - 1].end, p.len(), a);
+                    println!(
+                        "  phrase {:6.2}-{:6.2} {:3} notes {:3} attacks",
+                        p[0].start,
+                        p[p.len() - 1].end,
+                        p.len(),
+                        a
+                    );
                 }
                 start = i;
             }
@@ -310,7 +314,9 @@ pub fn translate_cmd(path: &Path, to: &str, from: Option<&str>) -> Result<()> {
     for (kind, code) in std::iter::once((Kind::To, to)).chain(from.map(|f| (Kind::From, f))) {
         if !engine::translate::installed(&dir, kind, code) {
             eprintln!("downloading the {kind:?} model for {code}");
-            engine::translate::ensure(&dir, kind, code, |got, total| eprint!("\r  {:3.0}%", got as f64 / total as f64 * 100.0))?;
+            engine::translate::ensure(&dir, kind, code, |got, total| {
+                eprint!("\r  {:3.0}%", got as f64 / total as f64 * 100.0)
+            })?;
             eprintln!();
         }
     }
@@ -353,7 +359,8 @@ pub fn photo_data_cmd(path: &Path, out: &Path, backend_name: &str) -> Result<()>
     let bass: Vec<f32> = (0..frames)
         .map(|i| {
             let s = &map.bass[(i * step).min(map.bass.len())..((i + 1) * step).min(map.bass.len())];
-            let ms = s.iter().map(|&x| (x as f32 / 32767.0 * map.bass_scale).powi(2)).sum::<f32>() / s.len().max(1) as f32;
+            let ms =
+                s.iter().map(|&x| (x as f32 / 32767.0 * map.bass_scale).powi(2)).sum::<f32>() / s.len().max(1) as f32;
             (ms.sqrt() / map.bass_loudness.max(1e-6)).min(2.0)
         })
         .collect();
@@ -380,7 +387,13 @@ pub fn photo_data_cmd(path: &Path, out: &Path, backend_name: &str) -> Result<()>
         "beats": a.downbeats.iter().map(|&x| r(x)).collect::<Vec<_>>(),
     });
     std::fs::write(out, serde_json::to_vec(&json)?)?;
-    println!("wrote {} ({} notes, {} drum hits, {} drops)", out.display(), map.melody.notes.len(), map.drums.len(), a.drops.len());
+    println!(
+        "wrote {} ({} notes, {} drum hits, {} drops)",
+        out.display(),
+        map.melody.notes.len(),
+        map.drums.len(),
+        a.drops.len()
+    );
     Ok(())
 }
 
@@ -435,11 +448,8 @@ pub fn song_cmd(
         note_name(inst.high)
     );
     // Octave jumps between neighbouring notes are a typical tracking error.
-    let jumps = mel
-        .notes
-        .windows(2)
-        .filter(|w| (w[1].start - w[0].end) < 0.05 && (w[1].midi - w[0].midi).abs() > 10.0)
-        .count();
+    let jumps =
+        mel.notes.windows(2).filter(|w| (w[1].start - w[0].end) < 0.05 && (w[1].midi - w[0].midi).abs() > 10.0).count();
     println!("  big leaps (> 10 semitones, legato): {jumps}");
     use engine::analysis::{HAT, KICK, SNARE};
     let count = |k: u8| m.drums.iter().filter(|o| o.is(k)).count();
@@ -542,11 +552,7 @@ fn plot(mel: &melody::Melody, from: f64, secs: f64) {
                     ch = '#';
                 }
             }
-            if ch == '#'
-                && mel
-                    .notes
-                    .iter()
-                    .any(|n| n.start >= t && n.start < t + 0.1 && n.midi.round() as i32 == row)
+            if ch == '#' && mel.notes.iter().any(|n| n.start >= t && n.start < t + 0.1 && n.midi.round() as i32 == row)
             {
                 ch = '|';
             }
@@ -561,9 +567,7 @@ fn plot(mel: &melody::Melody, from: f64, secs: f64) {
 /// is one: counts per kind, the slowest song, and anything odd.
 pub fn captions_cmd(dir: Option<std::path::PathBuf>, all: bool, songs: &[PathBuf]) -> Result<()> {
     use std::collections::BTreeMap;
-    let dir = dir.unwrap_or_else(|| {
-        dirs_home().join("Library/Caches/dev.emir.palmsong/analysis")
-    });
+    let dir = dir.unwrap_or_else(|| dirs_home().join("Library/Caches/dev.emir.palmsong/analysis"));
     let analyses = engine::cache::AnalysisCache::new(&dir);
     let maps = engine::song::SongCache::new(&dir);
     let mut keys: Vec<String> = std::fs::read_dir(&dir)?
@@ -677,7 +681,13 @@ pub fn voices_cmd(songs: &[PathBuf], backend_name: &str) -> Result<()> {
             .map(|c| {
                 let b = c.iter().filter(|x| **x == Some(1)).count();
                 let a = c.iter().filter(|x| **x == Some(0)).count();
-                if a + b == 0 { '.' } else if b > a { 'B' } else { 'A' }
+                if a + b == 0 {
+                    '.'
+                } else if b > a {
+                    'B'
+                } else {
+                    'A'
+                }
             })
             .collect();
         println!(
@@ -711,7 +721,15 @@ pub fn voices_cmd(songs: &[PathBuf], backend_name: &str) -> Result<()> {
         if let Some(l) = real.load_lyrics(&real_key) {
             let spans: Vec<(f64, f64)> = l.lines.iter().map(|x| (x.start, x.end)).collect();
             let v = engine::voices::by_ear(&spans, &m.melody, Some(&print), singers);
-            let strip: String = v.groups.iter().map(|x| match x { Some(0) => 'A', Some(_) => 'B', None => '.' }).collect();
+            let strip: String = v
+                .groups
+                .iter()
+                .map(|x| match x {
+                    Some(0) => 'A',
+                    Some(_) => 'B',
+                    None => '.',
+                })
+                .collect();
             println!(
                 "  lyrics: {} lines, {} | silhouette {:.2}, apart {:.2}, pitch {:.1} / {:.1}\n  {strip}",
                 spans.len(),

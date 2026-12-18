@@ -7,9 +7,7 @@
 //! real drum hits are known from their separated drum track (`doctor listen
 //! hits`): looking back only, everything looks a bit more like a hit.
 
-use crate::analysis::{
-    Analyzer, FFT_LAG_S, FPS, HAT, Hop, KICK, LOW_LAG_S, Onset, SNARE, classify, pan_of,
-};
+use crate::analysis::{Analyzer, FFT_LAG_S, FPS, HAT, Hop, KICK, LOW_LAG_S, Onset, SNARE, classify, pan_of};
 
 /// How far back the running statistics look.
 const MEMORY: usize = (8.0 * FPS) as usize;
@@ -30,11 +28,7 @@ struct Past {
 
 impl Past {
     fn new(n: usize) -> Past {
-        Past {
-            v: vec![0.0; n],
-            at: 0,
-            len: 0,
-        }
+        Past { v: vec![0.0; n], at: 0, len: 0 }
     }
 
     fn push(&mut self, x: f32) {
@@ -220,10 +214,8 @@ impl Ear {
         self.low.push(rise * h.low_e.sqrt().min(1.0).powf(0.25));
         self.mid_flux.push(h.mid_flux);
         self.high_flux.push(h.high_flux);
-        self.mid
-            .push((h.mid_flux - 0.5 * self.mid_flux.mean(TREND)).max(0.0));
-        self.high
-            .push((h.high_flux - 0.5 * self.high_flux.mean(TREND)).max(0.0));
+        self.mid.push((h.mid_flux - 0.5 * self.mid_flux.mean(TREND)).max(0.0));
+        self.high.push((h.high_flux - 0.5 * self.high_flux.mean(TREND)).max(0.0));
         self.recent.iter_mut().for_each(Recent::fade);
         // At first there's little to compare with: renew at every hop.
         if self.hop < 4 * RENEW as u64 || self.hop.is_multiple_of(RENEW as u64) {
@@ -232,11 +224,7 @@ impl Ear {
         // A peak is only known one hop later. By then the other bands have had
         // time to react as well.
         let prev = self.hop - 1;
-        let peaks = [
-            self.low.peak(prev),
-            self.mid.peak(prev),
-            self.high.peak(prev),
-        ];
+        let peaks = [self.low.peak(prev), self.mid.peak(prev), self.high.peak(prev)];
         if h.rms < 1e-4 || peaks == [false; 3] {
             return None;
         }
@@ -275,13 +263,8 @@ impl Ear {
         if kinds == SNARE && mid < 0.55 * high {
             kinds = if peaks[2] { HAT } else { 0 };
         }
-        for (i, (kind, v, frac)) in [
-            (KICK, low, 0.5),
-            (SNARE, mid.min(high * 1.5), 0.45),
-            (HAT, high, 0.4),
-        ]
-        .into_iter()
-        .enumerate()
+        for (i, (kind, v, frac)) in
+            [(KICK, low, 0.5), (SNARE, mid.min(high * 1.5), 0.45), (HAT, high, 0.4)].into_iter().enumerate()
         {
             if kinds & kind != 0 && !self.recent[i].accept(v, frac) {
                 kinds &= !kind;
@@ -333,18 +316,10 @@ mod tests {
         for bpm in [90.0, 128.0, 170.0] {
             let t = drum_track(bpm, 16, 0.5);
             let (hits, late) = listen(&mut Ear::new(), &t.audio);
-            let of =
-                |k: u8| -> Vec<f64> { hits.iter().filter(|o| o.is(k)).map(|o| o.time).collect() };
-            for (name, kind, truth) in [
-                ("kick", KICK, &t.kicks),
-                ("snare", SNARE, &t.snares),
-                ("hat", HAT, &t.hats),
-            ] {
+            let of = |k: u8| -> Vec<f64> { hits.iter().filter(|o| o.is(k)).map(|o| o.time).collect() };
+            for (name, kind, truth) in [("kick", KICK, &t.kicks), ("snare", SNARE, &t.snares), ("hat", HAT, &t.hats)] {
                 let (recall, precision, err) = score(&of(kind), truth, 0.03);
-                assert!(
-                    recall > 0.9 && precision > 0.9,
-                    "{name} at {bpm}: {recall:.2} {precision:.2}"
-                );
+                assert!(recall > 0.9 && precision > 0.9, "{name} at {bpm}: {recall:.2} {precision:.2}");
                 assert!(err < 0.012, "{name} at {bpm}: {err} s off");
             }
             assert!(late < 0.025, "{late} s late");

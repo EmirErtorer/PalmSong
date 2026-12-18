@@ -121,11 +121,8 @@ impl SongMap {
 /// Decode a file to planar stereo at `rate` (the music downmix).
 pub fn decode_planar(path: &Path, rate: u32) -> Result<[Vec<f32>; 2], DecodeError> {
     let mut dec = FileDecoder::open(path)?;
-    let cap = dec
-        .info
-        .frames
-        .map(|f| (f as f64 * rate as f64 / dec.info.sample_rate as f64) as usize + 4096)
-        .unwrap_or(0);
+    let cap =
+        dec.info.frames.map(|f| (f as f64 * rate as f64 / dec.info.sample_rate as f64) as usize + 4096).unwrap_or(0);
     let mut rs = StreamResampler::new(dec.info.sample_rate, rate, 2);
     let (mut music, mut haptic, mut out) = (Vec::new(), Vec::new(), Vec::new());
     let mut l = Vec::with_capacity(cap);
@@ -149,9 +146,7 @@ pub fn decode_planar(path: &Path, rate: u32) -> Result<[Vec<f32>; 2], DecodeErro
 
 /// RMS per frame of `hop` samples.
 fn rms_frames(x: &[f32], hop: usize) -> Vec<f32> {
-    x.chunks(hop)
-        .map(|c| (c.iter().map(|v| v * v).sum::<f32>() / c.len() as f32).sqrt())
-        .collect()
+    x.chunks(hop).map(|c| (c.iter().map(|v| v * v).sum::<f32>() / c.len() as f32).sqrt()).collect()
 }
 
 fn percentile(v: &[f32], p: f32) -> f32 {
@@ -169,10 +164,7 @@ fn percentile(v: &[f32], p: f32) -> f32 {
 fn activity(rms: &[f32], mix_loud: f32) -> (Vec<u8>, f32) {
     let loud = percentile(rms, 0.95);
     let reference = loud.max(mix_loud * 0.1).max(1e-6);
-    let v = rms
-        .iter()
-        .map(|r| ((r / reference).min(1.0) * 255.0).round() as u8)
-        .collect();
+    let v = rms.iter().map(|r| ((r / reference).min(1.0) * 255.0).round() as u8).collect();
     (v, loud)
 }
 
@@ -192,9 +184,7 @@ fn gate_drums(drums: Vec<Onset>, activity: &[u8], stem_loud: f32, mix_loud: f32)
         .filter(|o| {
             let at = (o.time * ACTIVITY_RATE as f64).max(0.0) as usize;
             let b = (at + reach).min(activity.len());
-            activity
-                .get(at.saturating_sub(reach)..b)
-                .is_some_and(|w| w.iter().any(|&v| v >= 64))
+            activity.get(at.saturating_sub(reach)..b).is_some_and(|w| w.iter().any(|&v| v >= 64))
         })
         .collect()
 }
@@ -271,10 +261,7 @@ fn accent_drums(drums: Vec<Onset>, beats: &[f64]) -> Vec<Onset> {
     // stronger neighbour off the beat). Off-beat accents crowding a pulse
     // hit (closer than 90 ms) give way to it.
     for &b in beats {
-        let best = drums
-            .iter()
-            .filter(|o| (o.time - b).abs() <= 0.07)
-            .max_by(|x, y| x.strength.total_cmp(&y.strength));
+        let best = drums.iter().filter(|o| (o.time - b).abs() <= 0.07).max_by(|x, y| x.strength.total_cmp(&y.strength));
         let Some(best) = best else { continue };
         kept.retain(|o| o.time == best.time || o.kinds & BEAT != 0 || (o.time - best.time).abs() >= WINDOW);
         match kept.iter_mut().find(|o| o.time == best.time) {
@@ -321,11 +308,9 @@ impl Collector {
         }
         let n = block.len();
         let base = self.stem_mono[0].len() - n;
-        self.vocals
-            .extend_from_slice(&self.stem_mono[STEM_VOCALS][base..]);
+        self.vocals.extend_from_slice(&self.stem_mono[STEM_VOCALS][base..]);
         self.out.clear();
-        self.bass_rs
-            .process(&self.stem_mono[STEM_BASS][base..], &mut self.out);
+        self.bass_rs.process(&self.stem_mono[STEM_BASS][base..], &mut self.out);
         self.bass.extend_from_slice(&self.out);
         for (ch, d) in self.drums.iter_mut().enumerate() {
             d.extend(block.iter().map(|f| f[2 * STEM_DRUMS + ch]));
@@ -351,11 +336,19 @@ pub struct VoiceParts {
 /// Only the voice print of a file, for a song that's prepared without one:
 /// the split is needed again, but not the melody, the drums or the bass.
 #[cfg(feature = "stems")]
-pub fn voice_print(path: &Path, sep: &mut stems::Separator, progress: impl FnMut(f32)) -> anyhow::Result<timbre::VoicePrint> {
+pub fn voice_print(
+    path: &Path,
+    sep: &mut stems::Separator,
+    progress: impl FnMut(f32),
+) -> anyhow::Result<timbre::VoicePrint> {
     let mix = decode_planar(path, stems::RATE)?;
     let mut vocals = Vec::with_capacity(mix[0].len());
     let voice = 2 * STEM_VOCALS;
-    sep.separate_streaming(&mix, |block| vocals.extend(block.iter().map(|f| 0.5 * (f[voice] + f[voice + 1]))), progress)?;
+    sep.separate_streaming(
+        &mix,
+        |block| vocals.extend(block.iter().map(|f| 0.5 * (f[voice] + f[voice + 1]))),
+        progress,
+    )?;
     Ok(timbre::print(&vocals, stems::RATE))
 }
 
@@ -416,12 +409,7 @@ pub fn build_with_voice(
     // Drum hits from the drum stem.
     let [dl, dr] = std::mem::take(&mut col.drums);
     let drums = accent_drums(
-        gate_drums(
-            drums::detect(&dl, &dr, stems::RATE),
-            &act[STEM_DRUMS],
-            stem_loudness[STEM_DRUMS],
-            mix_loud,
-        ),
+        gate_drums(drums::detect(&dl, &dr, stems::RATE), &act[STEM_DRUMS], stem_loudness[STEM_DRUMS], mix_loud),
         &mix_beats,
     );
 
@@ -430,18 +418,11 @@ pub fn build_with_voice(
     col.bass_rs.finish(&mut col.out);
     col.bass.extend_from_slice(&col.out);
     // Hats don't reach the bass, and cutting at each one would eat real notes.
-    let low_hits: Vec<Onset> = drums
-        .iter()
-        .filter(|o| o.kinds & (crate::analysis::KICK | crate::analysis::SNARE) != 0)
-        .copied()
-        .collect();
+    let low_hits: Vec<Onset> =
+        drums.iter().filter(|o| o.kinds & (crate::analysis::KICK | crate::analysis::SNARE) != 0).copied().collect();
     remove_bass_bursts(&mut col.bass, &low_hits);
     let bass_peak = col.bass.iter().fold(0.0f32, |m, v| m.max(v.abs())).max(1e-6);
-    let bass: Vec<i16> = col
-        .bass
-        .iter()
-        .map(|v| (v / bass_peak * 32767.0).round() as i16)
-        .collect();
+    let bass: Vec<i16> = col.bass.iter().map(|v| (v / bass_peak * 32767.0).round() as i16).collect();
     let bass_win = (BASS_RATE as f32 * 0.05) as usize;
     let bass_loudness = percentile(&rms_frames(&col.bass, bass_win), 0.9);
 
@@ -609,7 +590,15 @@ mod tests {
     fn prepared_songs_outlive_updates() {
         let note = Note { start: 0.5, end: 1.25, midi: 64.5, level: 0.75, attack: true };
         let melody = Melody { level: vec![0.0, 0.5], midi: vec![0.0, 64.5], notes: vec![note], low: 60.0, high: 70.0 };
-        let hit = Onset { time: 1.5, strength: 0.75, kinds: crate::analysis::KICK | BEAT, low: 1.0, mid: 0.5, high: 0.25, pan: -0.5 };
+        let hit = Onset {
+            time: 1.5,
+            strength: 0.75,
+            kinds: crate::analysis::KICK | BEAT,
+            low: 1.0,
+            mid: 0.5,
+            high: 0.25,
+            pan: -0.5,
+        };
         let was = SongMap {
             version: 13,
             duration: 2.5,
@@ -634,8 +623,12 @@ mod tests {
         let m = cache.load("k").expect("a song prepared with 0.1.0 can't be read any more");
         // In a newer form new fields may be there; what was known still is.
         assert_eq!((m.duration, m.melody, m.instrument, m.bass), (was.duration, was.melody, was.instrument, was.bass));
-        assert_eq!((m.drums, m.activity, m.stem_loudness, m.bass_scale), (was.drums, was.activity, was.stem_loudness, was.bass_scale));
-        let p: timbre::VoicePrint = postcard::from_bytes(include_bytes!("testdata/voice.v1.bin")).expect("a voice print from 0.1.0 can't be read any more");
+        assert_eq!(
+            (m.drums, m.activity, m.stem_loudness, m.bass_scale),
+            (was.drums, was.activity, was.stem_loudness, was.bass_scale)
+        );
+        let p: timbre::VoicePrint = postcard::from_bytes(include_bytes!("testdata/voice.v1.bin"))
+            .expect("a voice print from 0.1.0 can't be read any more");
         assert_eq!(p.frames, vec![[7i8; timbre::COEFFS], [-3; timbre::COEFFS]]);
         let _ = fs::remove_dir_all(dir);
     }
@@ -664,7 +657,15 @@ mod tests {
 
     #[test]
     fn drum_hits_need_a_playing_drum_stem() {
-        let hit = |t: f64| Onset { time: t, strength: 1.0, kinds: crate::analysis::KICK, low: 1.0, mid: 0.0, high: 0.0, pan: 0.0 };
+        let hit = |t: f64| Onset {
+            time: t,
+            strength: 1.0,
+            kinds: crate::analysis::KICK,
+            low: 1.0,
+            mid: 0.0,
+            high: 0.0,
+            pan: 0.0,
+        };
         let mut act = vec![0u8; 800];
         act[300..310].fill(200); // drums play around 3.0 s only
         let kept = gate_drums(vec![hit(1.0), hit(2.2), hit(2.99), hit(6.0)], &act, 0.2, 0.3);
@@ -676,11 +677,18 @@ mod tests {
 
     #[test]
     fn drum_rolls_thin_to_accents_and_the_pulse() {
-        let hit = |t: f64, s: f32| Onset { time: t, strength: s, kinds: crate::analysis::KICK, low: 1.0, mid: 0.0, high: 0.0, pan: 0.0 };
+        let hit = |t: f64, s: f32| Onset {
+            time: t,
+            strength: s,
+            kinds: crate::analysis::KICK,
+            low: 1.0,
+            mid: 0.0,
+            high: 0.0,
+            pan: 0.0,
+        };
         // A 16th-note roll at 120 BPM (every 0.125 s) with accents on beats.
-        let roll: Vec<Onset> = (0..32)
-            .map(|k| hit(k as f64 * 0.125, if k % 4 == 0 { 1.0 } else { 0.5 + 0.01 * k as f32 }))
-            .collect();
+        let roll: Vec<Onset> =
+            (0..32).map(|k| hit(k as f64 * 0.125, if k % 4 == 0 { 1.0 } else { 0.5 + 0.01 * k as f32 })).collect();
         let beats: Vec<f64> = (0..8).map(|k| k as f64 * 0.5).collect();
         let mut roll = roll;
         // A stronger hit 100 ms after a beat (outside its window) must not
@@ -689,7 +697,11 @@ mod tests {
         roll.sort_by(|a, b| a.time.total_cmp(&b.time));
         let d = accent_drums(roll, &beats);
         // Never two hits closer than 90 ms.
-        assert!(d.windows(2).all(|w| w[1].time - w[0].time >= 0.09), "{:?}", d.iter().map(|o| o.time).collect::<Vec<_>>());
+        assert!(
+            d.windows(2).all(|w| w[1].time - w[0].time >= 0.09),
+            "{:?}",
+            d.iter().map(|o| o.time).collect::<Vec<_>>()
+        );
         // Every beat has its accent marked as the pulse, and only those.
         let pulse: Vec<f64> = d.iter().filter(|o| o.kinds & BEAT != 0).map(|o| o.time).collect();
         assert_eq!(pulse, beats);
@@ -707,7 +719,15 @@ mod tests {
                 *x = 0.5 * s;
             }
         }
-        let kick = |t: f64| Onset { time: t, strength: 1.0, kinds: crate::analysis::KICK, low: 1.0, mid: 0.0, high: 0.0, pan: 0.0 };
+        let kick = |t: f64| Onset {
+            time: t,
+            strength: 1.0,
+            kinds: crate::analysis::KICK,
+            low: 1.0,
+            mid: 0.0,
+            high: 0.0,
+            pan: 0.0,
+        };
         let mut lone = bass.clone();
         remove_bass_bursts(&mut bass, &[kick(1.2)]);
         let rms = |a: f32, b: f32| {
@@ -727,9 +747,8 @@ mod tests {
         // A soft, continuous bass line (well under the loud level) with one
         // loud note: the soft part must stay.
         let r = BASS_RATE as usize;
-        let mut bass: Vec<f32> = (0..r * 2)
-            .map(|k| 0.05 * (std::f32::consts::TAU * 55.0 * k as f32 / r as f32).sin())
-            .collect();
+        let mut bass: Vec<f32> =
+            (0..r * 2).map(|k| 0.05 * (std::f32::consts::TAU * 55.0 * k as f32 / r as f32).sin()).collect();
         for x in bass[r / 2..r / 2 + r / 5].iter_mut() {
             *x *= 12.0;
         }
@@ -741,7 +760,15 @@ mod tests {
 
     #[test]
     fn a_fast_roll_thins_but_doubles_survive() {
-        let hit = |t: f64, s: f32| Onset { time: t, strength: s, kinds: crate::analysis::KICK, low: 1.0, mid: 0.0, high: 0.0, pan: 0.0 };
+        let hit = |t: f64, s: f32| Onset {
+            time: t,
+            strength: s,
+            kinds: crate::analysis::KICK,
+            low: 1.0,
+            mid: 0.0,
+            high: 0.0,
+            pan: 0.0,
+        };
         // A 32nd-note roll (every 62.5 ms) thins to about half.
         let roll: Vec<Onset> = (0..16).map(|k| hit(k as f64 * 0.0625, 0.5 + 0.03 * (k % 3) as f32)).collect();
         assert!(accent_drums(roll, &[]).len() <= 9);

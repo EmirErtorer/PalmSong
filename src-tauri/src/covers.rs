@@ -107,10 +107,8 @@ fn tidy(app: &AppHandle, run: u64) {
         (lib.cover_dir.clone(), uses)
     };
     // What needs doing: covers in the wrong form, and covers that are gone.
-    let mut todo: Vec<(&PathBuf, &Vec<PathBuf>)> = uses
-        .iter()
-        .filter(|(c, _)| !c.exists() || covers::is_shrunk(c) != shrink)
-        .collect();
+    let mut todo: Vec<(&PathBuf, &Vec<PathBuf>)> =
+        uses.iter().filter(|(c, _)| !c.exists() || covers::is_shrunk(c) != shrink).collect();
     todo.sort();
     if !shrink {
         KEPT_SMALL.store(0, Ordering::Relaxed);
@@ -216,10 +214,8 @@ fn sweep(dir: &Path, used: &HashSet<PathBuf>, age: Duration) -> usize {
     let mut n = 0;
     for e in rd.flatten() {
         let p = e.path();
-        let old = e
-            .metadata()
-            .and_then(|m| m.modified())
-            .is_ok_and(|t| now.duration_since(t).unwrap_or_default() > age);
+        let old =
+            e.metadata().and_then(|m| m.modified()).is_ok_and(|t| now.duration_since(t).unwrap_or_default() > age);
         if old && !used.contains(&p) && std::fs::remove_file(&p).is_ok() {
             n += 1;
         }

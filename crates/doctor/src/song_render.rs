@@ -14,13 +14,7 @@ use engine::song::SongMap;
 const RATE: u32 = 48_000;
 
 /// Render a stretch of the song through the haptic engine, offline.
-pub fn render(
-    path: &Path,
-    m: &SongMap,
-    params: &FeelParams,
-    from: f64,
-    secs: f64,
-) -> Result<(Vec<f32>, Vec<f32>)> {
+pub fn render(path: &Path, m: &SongMap, params: &FeelParams, from: f64, secs: f64) -> Result<(Vec<f32>, Vec<f32>)> {
     let analysis = engine::analysis::analyze_file(path, |_| {})?;
     let [ml, mr] = engine::song::decode_planar(path, RATE)?;
     let a = ((from * RATE as f64) as usize).min(ml.len());
@@ -80,11 +74,7 @@ pub fn export(path: &Path, m: &SongMap, dir: &Path, from: f64, secs: f64, song: 
     }
     std::fs::write(dir.join("drums.csv"), csv)?;
 
-    let song_params = FeelParams {
-        mode: FeelMode::Song,
-        song: *song,
-        ..Default::default()
-    };
+    let song_params = FeelParams { mode: FeelMode::Song, song: *song, ..Default::default() };
     let (l, r) = render(path, m, &song_params, from, secs)?;
     engine::wav::write_stereo(&dir.join("haptics-song.wav"), RATE, &l, &r)?;
     let sub = FeelParams::default();

@@ -1,17 +1,17 @@
 //! Tauri shell: owns the engine, exposes commands, streams meters and status
 //! to the windows, and runs the menu-bar extra.
 
+mod backup;
+mod covers;
 #[cfg(debug_assertions)]
 mod devbridge;
-mod backup;
-mod game;
-mod covers;
 mod facts;
+mod game;
 mod keep;
 mod library;
-mod playlists;
 mod media;
 mod nowplaying;
+mod playlists;
 mod remote;
 mod report;
 mod resume;
@@ -42,11 +42,11 @@ use parking_lot::Mutex;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
 
-use library::Library;
 use engine::song::whisper::LyricsModel;
 use engine::translate::Kind as TranslateKind;
-use playlists::{Entry, Playlist, Playlists};
+use library::Library;
 use nowplaying::{NowPlaying, OtherSong};
+use playlists::{Entry, Playlist, Playlists};
 use remote::Press;
 use resume::Resume;
 use settings::{Settings, SettingsStore};
@@ -288,11 +288,7 @@ struct Bootstrap {
 type CmdResult<T> = Result<T, String>;
 
 fn status_payload(st: &AppState) -> StatusPayload {
-    StatusPayload {
-        player: st.engine.status(),
-        other: st.other(),
-        device: st.engine.device_status(),
-    }
+    StatusPayload { player: st.engine.status(), other: st.other(), device: st.engine.device_status() }
 }
 
 #[tauri::command]
@@ -338,14 +334,7 @@ fn library_add(app: AppHandle, st: State<'_, AppState>, paths: Vec<String>, play
         // folder would otherwise resend thousands of songs every few files.
         let mut sent = std::time::Instant::now();
         let added = library::scan_into(&lib, paths, true, |done, total, batch| {
-            let _ = app.emit(
-                "scan-progress",
-                ScanProgress {
-                    done,
-                    total,
-                    finished: done >= total,
-                },
-            );
+            let _ = app.emit("scan-progress", ScanProgress { done, total, finished: done >= total });
             if sent.elapsed() >= std::time::Duration::from_secs(1) {
                 sent = std::time::Instant::now();
                 let _ = app.emit("library", lib.lock().tracks.clone());
@@ -360,10 +349,7 @@ fn library_add(app: AppHandle, st: State<'_, AppState>, paths: Vec<String>, play
             // Queue everything that was added, keeping the started track first.
             let (queue, idx) = engine.queue();
             if let Some(cur) = idx.and_then(|i| queue.get(i)).cloned() {
-                let rest: Vec<Track> = added
-                    .into_iter()
-                    .filter(|t| t.id != cur.id && t.error.is_none())
-                    .collect();
+                let rest: Vec<Track> = added.into_iter().filter(|t| t.id != cur.id && t.error.is_none()).collect();
                 engine.add_to_queue(rest);
             }
         }
@@ -392,15 +378,21 @@ fn rescan_folders(app: &AppHandle) {
             changed = true;
         }
     }
-    let added = if folders.is_empty() { Vec::new() } else { library::scan_into(&st.library, folders, false, |_, _, _| {}) };
+    let added =
+        if folders.is_empty() { Vec::new() } else { library::scan_into(&st.library, folders, false, |_, _, _| {}) };
     let mut moved: Vec<(String, String)> = Vec::new();
     if !added.is_empty() {
         let mut lib = st.library.lock();
-        let gone: Vec<Track> = lib.tracks.iter().filter(|t| t.error.as_deref() == Some("file not found")).cloned().collect();
+        let gone: Vec<Track> =
+            lib.tracks.iter().filter(|t| t.error.as_deref() == Some("file not found")).cloned().collect();
         for g in gone {
             let same = added.iter().find(|n| {
                 // Details changed in PalmSong aren't in the file: go by its name.
-                let named = if g.edited { n.path.file_name() == g.path.file_name() } else { n.title == g.title && n.artist == g.artist };
+                let named = if g.edited {
+                    n.path.file_name() == g.path.file_name()
+                } else {
+                    n.title == g.title && n.artist == g.artist
+                };
                 n.error.is_none()
                     && named
                     && match (n.duration, g.duration) {
@@ -584,7 +576,13 @@ fn playlist_cover_make(st: State<'_, AppState>, from: CoverFrom) -> CmdResult<Pa
 
 /// Change songs' details in the library; their files stay as they are.
 #[tauri::command(async)]
-fn details_edit(app: AppHandle, st: State<'_, AppState>, ids: Vec<String>, details: engine::library::Details, cover: Option<CoverFrom>) -> CmdResult<()> {
+fn details_edit(
+    app: AppHandle,
+    st: State<'_, AppState>,
+    ids: Vec<String>,
+    details: engine::library::Details,
+    cover: Option<CoverFrom>,
+) -> CmdResult<()> {
     let cover = cover.map(|c| choose_cover(&st, c)).transpose()?;
     change_tracks(&app, &st, &ids, |t| t.edit(&details, cover.as_deref()));
     Ok(())
@@ -662,7 +660,9 @@ fn playlist_import(app: AppHandle, st: State<'_, AppState>, path: String) -> Cmd
     let mut entries = Vec::new();
     for it in items {
         let mut matched: Vec<Entry> = tracks.iter().filter(|t| t.path == it.path).map(Entry::of).collect();
-        if matched.is_empty() && let Some(t) = it.title.as_deref().and_then(|n| names.find(n)) {
+        if matched.is_empty()
+            && let Some(t) = it.title.as_deref().and_then(|n| names.find(n))
+        {
             take_lyrics(&st, t, &it.path.with_extension("lrc"));
             matched.push(Entry::of(t));
         }
@@ -773,7 +773,10 @@ fn playlist_share(st: State<'_, AppState>, path: String, entries: Vec<Entry>) ->
         .iter()
         .map(|e| {
             let name = playlists::file_name(&playlists::name_of(e, &tracks));
-            (1..).map(|n| if n == 1 { name.clone() } else { format!("{name} ({n})") }).find(|n| seen.insert(n.to_lowercase())).unwrap_or(name.clone())
+            (1..)
+                .map(|n| if n == 1 { name.clone() } else { format!("{name} ({n})") })
+                .find(|n| seen.insert(n.to_lowercase()))
+                .unwrap_or(name.clone())
         })
         .collect();
     std::fs::create_dir_all(&dir).map_err(cant)?;
@@ -1140,12 +1143,8 @@ fn open_update() -> CmdResult<()> {
 #[tauri::command(async)]
 fn lyrics(st: State<'_, AppState>, id: String) -> Option<engine::lyrics::Lyrics> {
     let ids = [id];
-    let track = st
-        .library
-        .lock()
-        .by_ids(&ids)
-        .pop()
-        .or_else(|| st.engine.queue().0.into_iter().find(|t| t.id == ids[0]))?;
+    let track =
+        st.library.lock().by_ids(&ids).pop().or_else(|| st.engine.queue().0.into_iter().find(|t| t.id == ids[0]))?;
     st.engine.lyrics_for(&track.path, track.start)
 }
 
@@ -1165,12 +1164,8 @@ fn song_facts_refresh() {
 #[tauri::command(async)]
 fn picture(st: State<'_, AppState>, id: String) -> Option<engine::picture::Picture> {
     let ids = [id];
-    let track = st
-        .library
-        .lock()
-        .by_ids(&ids)
-        .pop()
-        .or_else(|| st.engine.queue().0.into_iter().find(|t| t.id == ids[0]))?;
+    let track =
+        st.library.lock().by_ids(&ids).pop().or_else(|| st.engine.queue().0.into_iter().find(|t| t.id == ids[0]))?;
     st.engine.picture_for(&track.path, track.start)
 }
 
@@ -1496,7 +1491,8 @@ fn translation_download(app: AppHandle, st: State<'_, AppState>, kind: Translate
         if g.as_ref().is_some_and(|d| d.downloading) {
             return;
         }
-        *g = Some(TranslationDownload { kind: Some(kind), lang: lang.clone(), downloading: true, ..Default::default() });
+        *g =
+            Some(TranslationDownload { kind: Some(kind), lang: lang.clone(), downloading: true, ..Default::default() });
     }
     let engine = st.engine.clone();
     std::thread::spawn(move || {
@@ -1553,10 +1549,7 @@ struct Prepared {
 #[tauri::command(async)]
 fn prepared(st: State<'_, AppState>) -> Prepared {
     let paths: Vec<PathBuf> = st.library.lock().tracks.iter().map(|t| t.path.clone()).collect();
-    Prepared {
-        ready: st.engine.prepared(&paths),
-        status: st.engine.prepare_status(),
-    }
+    Prepared { ready: st.engine.prepared(&paths), status: st.engine.prepare_status() }
 }
 
 /// Prepare these songs in the background, in this order. Progress comes as
@@ -1716,17 +1709,11 @@ fn diagnostics_blocking(st: &AppState) -> Diagnostics {
         Err(_) => hid_error = Some("the controller thread didn't answer".into()),
     }
     let host = cpal::default_host();
-    let default_name = host
-        .default_output_device()
-        .and_then(|d| d.description().ok())
-        .map(|d| d.name().to_string());
+    let default_name = host.default_output_device().and_then(|d| d.description().ok()).map(|d| d.name().to_string());
     let mut audio = Vec::new();
     if let Ok(devs) = host.output_devices() {
         for d in devs {
-            let name = d
-                .description()
-                .map(|x| x.name().to_string())
-                .unwrap_or_default();
+            let name = d.description().map(|x| x.name().to_string()).unwrap_or_default();
             let mut max_channels = 0;
             let mut rates = Vec::new();
             if let Ok(cfgs) = d.supported_output_configs() {
@@ -1751,13 +1738,7 @@ fn diagnostics_blocking(st: &AppState) -> Diagnostics {
             });
         }
     }
-    Diagnostics {
-        hid,
-        audio,
-        device: st.engine.device_status(),
-        player: st.engine.status(),
-        hid_error,
-    }
+    Diagnostics { hid, audio, device: st.engine.device_status(), player: st.engine.status(), hid_error }
 }
 
 #[tauri::command]
@@ -1858,7 +1839,9 @@ fn spawn_emitter(app: AppHandle, todo: Sender<Do>) {
                     let queue_changed = matches!(ev, engine::EngineEvent::TrackChanged { .. });
                     if matches!(
                         ev,
-                        engine::EngineEvent::AnalysisReady { .. } | engine::EngineEvent::SongReady { .. } | engine::EngineEvent::LyricsReady { .. }
+                        engine::EngineEvent::AnalysisReady { .. }
+                            | engine::EngineEvent::SongReady { .. }
+                            | engine::EngineEvent::LyricsReady { .. }
                     ) {
                         facts::refresh();
                     }
@@ -1870,8 +1853,8 @@ fn spawn_emitter(app: AppHandle, todo: Sender<Do>) {
                         let _ = app.emit("status", now);
                     }
                 }
-                let enabled = st.settings.lock().tray_pulse
-                    && st.engine.player.state() == engine::player::PlayState::Playing;
+                let enabled =
+                    st.settings.lock().tray_pulse && st.engine.player.state() == engine::player::PlayState::Playing;
                 pulse.update(&app, enabled, m.kick.max(m.sub * 0.8));
             }
         })
@@ -1958,9 +1941,8 @@ pub fn run() {
     // A debug build started with PALMSONG_BACKGROUND stays behind the
     // windows in use (for recording and tests that must not take focus).
     #[cfg(target_os = "macos")]
-    let builder = builder.activate_ignoring_other_apps(
-        !(cfg!(debug_assertions) && std::env::var_os("PALMSONG_BACKGROUND").is_some()),
-    );
+    let builder = builder
+        .activate_ignoring_other_apps(!(cfg!(debug_assertions) && std::env::var_os("PALMSONG_BACKGROUND").is_some()));
     builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_positioner::init())
@@ -2015,16 +1997,14 @@ pub fn run() {
             // folders, again every ten minutes.
             {
                 let app = app.handle().clone();
-                std::thread::Builder::new()
-                    .name("library-watch".into())
-                    .spawn(move || {
-                        covers::tidy_now(&app);
-                        refresh_tags(&app);
-                        loop {
-                            rescan_folders(&app);
-                            std::thread::sleep(Duration::from_secs(600));
-                        }
-                    })?;
+                std::thread::Builder::new().name("library-watch".into()).spawn(move || {
+                    covers::tidy_now(&app);
+                    refresh_tags(&app);
+                    loop {
+                        rescan_folders(&app);
+                        std::thread::sleep(Duration::from_secs(600));
+                    }
+                })?;
             }
             #[cfg(debug_assertions)]
             devbridge::start(app.handle().clone());
@@ -2126,7 +2106,8 @@ pub fn run() {
             playlist_import,
             playlist_export,
             save_shared,
-            copy_picture,            copy_text,
+            copy_picture,
+            copy_text,
             playlist_share,
             storage_info,
             storage_clear,

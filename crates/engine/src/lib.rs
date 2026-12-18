@@ -18,15 +18,12 @@ pub mod game;
 pub mod library;
 pub mod lights;
 pub mod listen;
-pub mod lyrics;
 pub mod live;
+pub mod lyrics;
 pub mod motion;
 pub mod palette;
 pub mod picture;
 pub mod player;
-#[cfg(feature = "translate")]
-pub mod translate;
-pub mod voices;
 pub mod power;
 pub mod prepare;
 pub mod queue;
@@ -37,8 +34,11 @@ pub mod song;
 pub mod source;
 pub mod stretch;
 pub mod tap;
-pub mod tour;
 pub mod testsignals;
+pub mod tour;
+#[cfg(feature = "translate")]
+pub mod translate;
+pub mod voices;
 pub mod wav;
 
 pub use engine::{Engine, EngineEvent, MeterFrame, PlayerStatus};

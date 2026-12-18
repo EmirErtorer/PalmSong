@@ -197,11 +197,7 @@ fn hex(bytes: &[u8]) -> String {
 
 /// Make sure the model is present and intact, downloading it if needed.
 /// `progress` gets (bytes so far, total). Returns the model path.
-pub fn ensure(
-    dir: &Path,
-    spec: &ModelSpec,
-    mut progress: impl FnMut(u64, u64),
-) -> anyhow::Result<PathBuf> {
+pub fn ensure(dir: &Path, spec: &ModelSpec, mut progress: impl FnMut(u64, u64)) -> anyhow::Result<PathBuf> {
     let path = dir.join(spec.file);
     if installed(dir, spec).is_some() {
         if sha256_file(&path)? == spec.sha256 {

@@ -52,7 +52,11 @@ fn json(p: &Path) -> Option<Value> {
 
 /// The files in `dir`, by name.
 fn each(dir: &Path) -> impl Iterator<Item = (String, PathBuf)> {
-    std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| (e.file_name().to_string_lossy().into_owned(), e.path()))
+    std::fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|e| (e.file_name().to_string_lossy().into_owned(), e.path()))
 }
 
 fn is_words(name: &str) -> bool {
@@ -66,12 +70,15 @@ fn plain_name(name: &str) -> bool {
 
 fn write(p: &Path, bytes: &[u8]) -> Result<(), String> {
     let tmp = p.with_extension("restoring");
-    std::fs::write(&tmp, bytes).and_then(|_| std::fs::rename(&tmp, p)).map_err(|e| format!("Couldn't write {}: {e}", p.display()))
+    std::fs::write(&tmp, bytes)
+        .and_then(|_| std::fs::rename(&tmp, p))
+        .map_err(|e| format!("Couldn't write {}: {e}", p.display()))
 }
 
 impl Backup {
     pub fn make(at: &Places, page: BTreeMap<String, String>) -> Backup {
-        let mut files: BTreeMap<String, Value> = FILES.iter().filter_map(|f| Some((f.to_string(), json(&at.data.join(f))?))).collect();
+        let mut files: BTreeMap<String, Value> =
+            FILES.iter().filter_map(|f| Some((f.to_string(), json(&at.data.join(f))?))).collect();
         files.extend(json(&at.config.join(SETTINGS)).map(|s| (SETTINGS.to_string(), s)));
         Backup {
             palmsong: VERSION,
@@ -110,7 +117,11 @@ impl Backup {
         Contents {
             songs: tracks.len(),
             here: tracks.iter().filter(|t| t.path.is_file()).count(),
-            playlists: self.files.get("playlists.json").and_then(|p| p.get("playlists")?.as_array().map(Vec::len)).unwrap_or(0),
+            playlists: self
+                .files
+                .get("playlists.json")
+                .and_then(|p| p.get("playlists")?.as_array().map(Vec::len))
+                .unwrap_or(0),
         }
     }
 
@@ -163,7 +174,9 @@ impl Backup {
             }
             write(&at.data.join(name), v.to_string().as_bytes())?;
         }
-        if let Some(s) = self.files.get(SETTINGS).and_then(|s| serde_json::from_value::<crate::settings::Settings>(s.clone()).ok()) {
+        if let Some(s) =
+            self.files.get(SETTINGS).and_then(|s| serde_json::from_value::<crate::settings::Settings>(s.clone()).ok())
+        {
             // The sound output and its sync belong to this computer.
             let s = s.on_this_computer(now);
             write(&at.config.join(SETTINGS), &serde_json::to_vec_pretty(&s).map_err(|e| e.to_string())?)?;
@@ -180,7 +193,13 @@ mod tests {
     fn places(name: &str) -> Places {
         let root = std::env::temp_dir().join(format!("palmsong-backup-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
-        let p = Places { data: root.join("data"), config: root.join("config"), covers: root.join("covers"), chosen: root.join("data/chosen-covers"), analysis: root.join("analysis") };
+        let p = Places {
+            data: root.join("data"),
+            config: root.join("config"),
+            covers: root.join("covers"),
+            chosen: root.join("data/chosen-covers"),
+            analysis: root.join("analysis"),
+        };
         for d in [&p.data, &p.config, &p.covers, &p.chosen, &p.analysis] {
             std::fs::create_dir_all(d).unwrap();
         }
@@ -210,11 +229,15 @@ mod tests {
         std::fs::write(b.data.join("scores.json"), "{}").unwrap();
         let now = Settings { output: "new speakers".into(), offset_ms: 5.0, ..Default::default() };
         r.restore(&b, &now).unwrap();
-        let t: Vec<engine::library::Track> = serde_json::from_value(json(&b.data.join("library.json")).unwrap()).unwrap();
+        let t: Vec<engine::library::Track> =
+            serde_json::from_value(json(&b.data.join("library.json")).unwrap()).unwrap();
         assert_eq!((t[0].cover.clone(), t[0].edited), (Some(b.chosen.join("mine.jpg")), true));
         assert_eq!((t[1].cover.clone(), t[1].tags), (None, 0));
         assert_eq!(std::fs::read(b.chosen.join("mine.jpg")).unwrap(), b"a picture");
-        assert_eq!(json(&b.data.join("playlists.json")).unwrap()["playlists"][0]["cover"], serde_json::json!(b.chosen.join("mine.jpg")));
+        assert_eq!(
+            json(&b.data.join("playlists.json")).unwrap()["playlists"][0]["cover"],
+            serde_json::json!(b.chosen.join("mine.jpg"))
+        );
         assert!(b.analysis.join("k.lyrics.json").exists() && !b.analysis.join("k.song.v13.bin").exists());
         // What wasn't there before isn't there after.
         assert!(!b.data.join("scores.json").exists());
@@ -232,7 +255,10 @@ mod tests {
         };
         assert!(say("{}").contains("isn't a PalmSong backup"));
         assert!(say(r#"{"palmsong":9,"files":{},"covers":{},"words":{},"page":{}}"#).contains("newer"));
-        assert!(say(r#"{"palmsong":1,"files":{"library.json":[{"a":1}]},"covers":{},"words":{},"page":{}}"#).contains("library"));
+        assert!(
+            say(r#"{"palmsong":1,"files":{"library.json":[{"a":1}]},"covers":{},"words":{},"page":{}}"#)
+                .contains("library")
+        );
         assert!(!plain_name("../x") && !plain_name("a/b") && !plain_name(".x") && plain_name("a.jpg"));
     }
 }

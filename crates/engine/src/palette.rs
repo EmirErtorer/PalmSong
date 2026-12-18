@@ -38,7 +38,11 @@ pub const SENSATIONS: &[Sensation] = &[
     Sensation { name: "steps-up", group: "melody", description: "Five notes going up (Song mode voice)" },
     Sensation { name: "steps-down", group: "melody", description: "Five notes going down" },
     Sensation { name: "glide-up", group: "melody", description: "One note sliding up" },
-    Sensation { name: "phrase", group: "melody", description: "A short sung phrase: up, hold, down, with syllable accents" },
+    Sensation {
+        name: "phrase",
+        group: "melody",
+        description: "A short sung phrase: up, hold, down, with syllable accents",
+    },
 ];
 
 pub fn find(name: &str) -> Option<&'static Sensation> {
@@ -99,7 +103,8 @@ fn voice(notes: &[(f32, f32, f32, bool)], secs: f32) -> Vec<[f32; 2]> {
     let up = crate::dsp::coef(RATE, 0.008);
     let down = crate::dsp::coef(RATE, 0.06);
     let accent_decay = (-1.0 / (0.03 * RATE)).exp();
-    let (mut log_f, mut gate, mut accent, mut phase) = (notes.first().map_or(7.0, |n| n.2.log2()), 0.0f32, 0.0f32, 0.0f32);
+    let (mut log_f, mut gate, mut accent, mut phase) =
+        (notes.first().map_or(7.0, |n| n.2.log2()), 0.0f32, 0.0f32, 0.0f32);
     let mut cur = usize::MAX;
     for (i, o) in out.iter_mut().enumerate() {
         let t = i as f32 / RATE;
@@ -131,9 +136,7 @@ fn voice(notes: &[(f32, f32, f32, bool)], secs: f32) -> Vec<[f32; 2]> {
 /// Frequencies of the Song mode voice for an evenly spaced scale over its
 /// default tactile range (70-280 Hz).
 fn scale(steps: usize) -> Vec<f32> {
-    (0..steps)
-        .map(|k| 70.0 * 4f32.powf(k as f32 / (steps - 1) as f32))
-        .collect()
+    (0..steps).map(|k| 70.0 * 4f32.powf(k as f32 / (steps - 1) as f32)).collect()
 }
 
 /// Render a sensation by name (None if unknown).
@@ -258,13 +261,8 @@ mod tests {
 
     #[test]
     fn steady_tones_have_similar_strength() {
-        let levels: Vec<f32> = ["thud", "hum", "buzz", "smooth"]
-            .iter()
-            .map(|n| rms(&render(n).unwrap(), 0))
-            .collect();
-        let (lo, hi) = levels
-            .iter()
-            .fold((f32::MAX, 0.0f32), |(a, b), &x| (a.min(x), b.max(x)));
+        let levels: Vec<f32> = ["thud", "hum", "buzz", "smooth"].iter().map(|n| rms(&render(n).unwrap(), 0)).collect();
+        let (lo, hi) = levels.iter().fold((f32::MAX, 0.0f32), |(a, b), &x| (a.min(x), b.max(x)));
         assert!(hi / lo < 1.1, "{levels:?}");
     }
 
@@ -283,8 +281,7 @@ mod tests {
     #[test]
     fn steps_up_rise_and_steps_down_fall() {
         let crossings = |v: &[[f32; 2]]| {
-            v.windows(2).filter(|w| w[0][0] <= 0.0 && w[1][0] > 0.0).count() as f32
-                / (v.len() as f32 / RATE)
+            v.windows(2).filter(|w| w[0][0] <= 0.0 && w[1][0] > 0.0).count() as f32 / (v.len() as f32 / RATE)
         };
         let up = render("steps-up").unwrap();
         let first = crossings(&up[len(0.15)..len(0.35)]);

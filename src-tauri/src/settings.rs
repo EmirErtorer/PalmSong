@@ -6,8 +6,8 @@ use std::path::{Path, PathBuf};
 use engine::device::HapticsPath;
 use engine::feel::{FeelMode, FeelParams};
 use engine::library::Track;
-use engine::listen::ListenSettings;
 use engine::lights::{LightSettings, TriggerSettings};
+use engine::listen::ListenSettings;
 use engine::queue::Repeat;
 use serde::{Deserialize, Serialize};
 
@@ -109,7 +109,9 @@ pub enum FeelFor {
 fn feel_key(what: FeelFor, t: &Track) -> Option<String> {
     match what {
         FeelFor::All => None,
-        FeelFor::Genre => t.genre.as_ref().map(|g| g.trim().to_lowercase()).filter(|g| !g.is_empty()).map(|g| format!("genre:{g}")),
+        FeelFor::Genre => {
+            t.genre.as_ref().map(|g| g.trim().to_lowercase()).filter(|g| !g.is_empty()).map(|g| format!("genre:{g}"))
+        }
         FeelFor::Song => Some(format!("song:{}", t.id)),
     }
 }
@@ -176,7 +178,10 @@ impl Settings {
     pub fn use_feel(&mut self, t: Option<&Track>) {
         self.remember_feel();
         let key = t.and_then(|t| {
-            [FeelFor::Song, FeelFor::Genre].into_iter().filter_map(|w| feel_key(w, t)).find(|k| self.feels.contains_key(k))
+            [FeelFor::Song, FeelFor::Genre]
+                .into_iter()
+                .filter_map(|w| feel_key(w, t))
+                .find(|k| self.feels.contains_key(k))
         });
         if key == self.feel_of {
             return;
@@ -203,7 +208,9 @@ impl Settings {
         if what != FeelFor::Song {
             self.feels.remove(&format!("song:{}", t.id));
         }
-        if what == FeelFor::All && let Some(k) = feel_key(FeelFor::Genre, t) {
+        if what == FeelFor::All
+            && let Some(k) = feel_key(FeelFor::Genre, t)
+        {
             self.feels.remove(&k);
         }
         if let Some(k) = feel_key(what, t) {
@@ -266,10 +273,7 @@ impl Default for Settings {
     fn default() -> Self {
         Settings {
             // New installs start in Song mode: the app is built around it.
-            params: FeelParams {
-                mode: engine::feel::FeelMode::Song,
-                ..FeelParams::default()
-            },
+            params: FeelParams { mode: engine::feel::FeelMode::Song, ..FeelParams::default() },
             lights: LightSettings::default(),
             triggers: TriggerSettings::default(),
             haptics_path: HapticsPath::Audio,
@@ -309,9 +313,7 @@ pub struct SettingsStore {
 
 impl SettingsStore {
     pub fn new(dir: &Path) -> SettingsStore {
-        SettingsStore {
-            path: dir.join("settings.json"),
-        }
+        SettingsStore { path: dir.join("settings.json") }
     }
 
     pub fn load(&self) -> Settings {
@@ -370,7 +372,10 @@ mod tests {
     #[test]
     fn songs_and_genres_keep_their_feel() {
         let song = |id: &str, genre: &str| -> Track {
-            serde_json::from_value(serde_json::json!({"id": id, "path": format!("/{id}"), "title": id, "start": 0.0, "genre": genre})).unwrap()
+            serde_json::from_value(
+                serde_json::json!({"id": id, "path": format!("/{id}"), "title": id, "start": 0.0, "genre": genre}),
+            )
+            .unwrap()
         };
         let (a, b, c) = (song("a", "Rock"), song("b", "rock "), song("c", ""));
         let mut s = Settings::default();

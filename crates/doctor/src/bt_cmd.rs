@@ -9,11 +9,11 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
+use crate::bt_limits::GameMode;
 use anyhow::{Context, Result, bail};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use dualsense::bt::{self, BtHid, HAPTIC_RATE};
 use dualsense::{ControllerInfo, HidApi, Link, OutputState, Transport, VibrationMode, enumerate};
-use crate::bt_limits::GameMode;
 use engine::bt::{BtConfig, SendLog, encode, schedule, stream};
 use engine::clock::now_ns;
 use engine::feel::{FeelMode, FeelParams};
@@ -100,10 +100,8 @@ impl Settings {
     }
 
     fn load() -> Settings {
-        let v: serde_json::Value = std::fs::read(Self::file())
-            .ok()
-            .and_then(|b| serde_json::from_slice(&b).ok())
-            .unwrap_or_default();
+        let v: serde_json::Value =
+            std::fs::read(Self::file()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
         let d = BtConfig::default();
         Settings {
             cfg: BtConfig {
@@ -148,11 +146,7 @@ pub(crate) fn find(api: &HidApi) -> Result<ControllerInfo> {
 }
 
 pub(crate) fn setup() -> OutputState {
-    OutputState {
-        lightbar_setup_fade_out: true,
-        lightbar: Some((0, 60, 200)),
-        ..OutputState::audio_haptics()
-    }
+    OutputState { lightbar_setup_fade_out: true, lightbar: Some((0, 60, 200)), ..OutputState::audio_haptics() }
 }
 
 // ---- measuring ------------------------------------------------------------
@@ -339,9 +333,8 @@ pub(crate) fn send(
     // Its own thread: real-time priority is for sending only.
     let (log, packets) = std::thread::scope(|s| {
         s.spawn(move || {
-            let log = stream(samples, cfg, start_ns, &mut packets, lights, &AtomicBool::new(false), |r| {
-                dev.write_raw(r)
-            });
+            let log =
+                stream(samples, cfg, start_ns, &mut packets, lights, &AtomicBool::new(false), |r| dev.write_raw(r));
             (log, packets)
         })
         .join()
@@ -447,7 +440,10 @@ fn check(windowed: bool) -> Result<()> {
         bail!("macOS or the controller refused every vibration message");
     }
     if let Some(p) = drift_ppm(&everything) {
-        println!("\nThe controller's clock runs {p:+.0} ppm against the Mac's: {:.1} ms apart after 4 minutes.", p.abs() * 0.24);
+        println!(
+            "\nThe controller's clock runs {p:+.0} ppm against the Mac's: {:.1} ms apart after 4 minutes.",
+            p.abs() * 0.24
+        );
     }
     let Some(best) = best(&results) else {
         println!("\nThe messages went out, but the sensors felt nothing. Try `doctor bt feel` and hold it.");
@@ -455,7 +451,11 @@ fn check(windowed: bool) -> Result<()> {
     };
     let set = Settings { cfg: best.cfg, delay_ms: best.delay };
     set.save()?;
-    println!("\nBest: {}. It's felt {:.0} ms after its planned time, so it's sent that much earlier.", name(&best.cfg), best.delay);
+    println!(
+        "\nBest: {}. It's felt {:.0} ms after its planned time, so it's sent that much earlier.",
+        name(&best.cfg),
+        best.delay
+    );
     println!("Saved for `doctor bt feel`.");
     Ok(())
 }
@@ -590,11 +590,7 @@ impl Clip {
         let music = self.music.clone();
         let rate = self.rate as f64;
         let mut next: Option<i64> = None;
-        let cfg = cpal::StreamConfig {
-            channels: 2,
-            sample_rate: self.rate,
-            buffer_size: cpal::BufferSize::Default,
-        };
+        let cfg = cpal::StreamConfig { channels: 2, sample_rate: self.rate, buffer_size: cpal::BufferSize::Default };
         let s = self.device.build_output_stream::<f32, _, _>(
             cfg,
             move |data: &mut [f32], info: &cpal::OutputCallbackInfo| {

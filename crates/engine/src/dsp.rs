@@ -17,43 +17,21 @@ pub struct Biquad {
 
 impl Biquad {
     fn from_coefs(b0: f32, b1: f32, b2: f32, a0: f32, a1: f32, a2: f32) -> Biquad {
-        Biquad {
-            b0: b0 / a0,
-            b1: b1 / a0,
-            b2: b2 / a0,
-            a1: a1 / a0,
-            a2: a2 / a0,
-            z1: 0.0,
-            z2: 0.0,
-        }
+        Biquad { b0: b0 / a0, b1: b1 / a0, b2: b2 / a0, a1: a1 / a0, a2: a2 / a0, z1: 0.0, z2: 0.0 }
     }
 
     pub fn lowpass(fs: f32, f: f32, q: f32) -> Biquad {
         let w = TAU * f / fs;
         let (s, c) = w.sin_cos();
         let alpha = s / (2.0 * q);
-        Biquad::from_coefs(
-            (1.0 - c) / 2.0,
-            1.0 - c,
-            (1.0 - c) / 2.0,
-            1.0 + alpha,
-            -2.0 * c,
-            1.0 - alpha,
-        )
+        Biquad::from_coefs((1.0 - c) / 2.0, 1.0 - c, (1.0 - c) / 2.0, 1.0 + alpha, -2.0 * c, 1.0 - alpha)
     }
 
     pub fn highpass(fs: f32, f: f32, q: f32) -> Biquad {
         let w = TAU * f / fs;
         let (s, c) = w.sin_cos();
         let alpha = s / (2.0 * q);
-        Biquad::from_coefs(
-            (1.0 + c) / 2.0,
-            -(1.0 + c),
-            (1.0 + c) / 2.0,
-            1.0 + alpha,
-            -2.0 * c,
-            1.0 - alpha,
-        )
+        Biquad::from_coefs((1.0 + c) / 2.0, -(1.0 + c), (1.0 + c) / 2.0, 1.0 + alpha, -2.0 * c, 1.0 - alpha)
     }
 
     /// Constant 0 dB peak gain band-pass.
@@ -69,14 +47,7 @@ impl Biquad {
         let w = TAU * f / fs;
         let (s, c) = w.sin_cos();
         let alpha = s / (2.0 * q);
-        Biquad::from_coefs(
-            1.0 + alpha * a,
-            -2.0 * c,
-            1.0 - alpha * a,
-            1.0 + alpha / a,
-            -2.0 * c,
-            1.0 - alpha / a,
-        )
+        Biquad::from_coefs(1.0 + alpha * a, -2.0 * c, 1.0 - alpha * a, 1.0 + alpha / a, -2.0 * c, 1.0 - alpha / a)
     }
 
     /// Replace the coefficients, keeping the filter state (for live changes).
@@ -166,12 +137,7 @@ pub struct Crossover {
 
 impl Crossover {
     pub fn new(fs: f32, f: f32) -> Crossover {
-        Crossover {
-            lp: Lr4::lowpass(fs, f),
-            hp: Lr4::highpass(fs, f),
-            fs,
-            f,
-        }
+        Crossover { lp: Lr4::lowpass(fs, f), hp: Lr4::highpass(fs, f), fs, f }
     }
 
     pub fn set_freq(&mut self, f: f32) {
@@ -201,11 +167,7 @@ impl Crossover {
 /// One-pole smoothing coefficient for a time constant in seconds.
 #[inline]
 pub fn coef(fs: f32, seconds: f32) -> f32 {
-    if seconds <= 0.0 {
-        0.0
-    } else {
-        (-1.0 / (seconds * fs)).exp()
-    }
+    if seconds <= 0.0 { 0.0 } else { (-1.0 / (seconds * fs)).exp() }
 }
 
 /// Peak envelope follower with separate attack and release.
@@ -218,11 +180,7 @@ pub struct Envelope {
 
 impl Envelope {
     pub fn new(fs: f32, attack: f32, release: f32) -> Envelope {
-        Envelope {
-            att: coef(fs, attack),
-            rel: coef(fs, release),
-            value: 0.0,
-        }
+        Envelope { att: coef(fs, attack), rel: coef(fs, release), value: 0.0 }
     }
 
     pub fn set_times(&mut self, fs: f32, attack: f32, release: f32) {
@@ -249,11 +207,7 @@ pub struct Smoothed {
 
 impl Smoothed {
     pub fn new(fs: f32, value: f32, seconds: f32) -> Smoothed {
-        Smoothed {
-            value,
-            target: value,
-            c: coef(fs, seconds),
-        }
+        Smoothed { value, target: value, c: coef(fs, seconds) }
     }
 
     pub fn set(&mut self, target: f32) {
@@ -329,11 +283,7 @@ impl Compressor {
         self.ms = detector * detector + self.rms_c * (self.ms - detector * detector);
         let level_db = 10.0 * self.ms.max(1e-12).log10();
         let target = self.static_curve(level_db);
-        let c = if target > self.gr_db {
-            self.att
-        } else {
-            self.rel
-        };
+        let c = if target > self.gr_db { self.att } else { self.rel };
         self.gr_db = target + c * (self.gr_db - target);
         db_to_gain(self.makeup_db - self.gr_db)
     }
@@ -385,11 +335,7 @@ impl Limiter {
         for &p in &self.peaks[..self.lookahead] {
             window_peak = window_peak.max(p);
         }
-        let need = if window_peak > self.ceiling {
-            self.ceiling / window_peak
-        } else {
-            1.0
-        };
+        let need = if window_peak > self.ceiling { self.ceiling / window_peak } else { 1.0 };
         if need < self.gain {
             // Reach the needed gain by the time the peak leaves the delay.
             self.gain = need.min(self.gain - (self.gain - need) / self.lookahead as f32 * 4.0);
@@ -401,10 +347,7 @@ impl Limiter {
         let [ol, or] = self.buf[out_idx];
         self.pos = out_idx;
         // The hard clamp only engages if the ramp above was too slow.
-        (
-            (ol * self.gain).clamp(-self.ceiling, self.ceiling),
-            (or * self.gain).clamp(-self.ceiling, self.ceiling),
-        )
+        ((ol * self.gain).clamp(-self.ceiling, self.ceiling), (or * self.gain).clamp(-self.ceiling, self.ceiling))
     }
 
     pub fn gain(&self) -> f32 {
@@ -441,11 +384,7 @@ pub struct Fade {
 
 impl Fade {
     pub fn new(fs: f32, seconds: f32) -> Fade {
-        Fade {
-            pos: 0.0,
-            step: 1.0 / (seconds * fs).max(1.0),
-            dir: 0.0,
-        }
+        Fade { pos: 0.0, step: 1.0 / (seconds * fs).max(1.0), dir: 0.0 }
     }
 
     pub fn fade_in(&mut self) {
@@ -525,9 +464,7 @@ mod tests {
     fn limiter_is_transparent_below_ceiling() {
         let mut lim = Limiter::new(FS, 0.9, 0.002, 0.08);
         let d = lim.latency();
-        let input: Vec<f32> = (0..4800)
-            .map(|i| (TAU * 50.0 * i as f32 / FS).sin() * 0.5)
-            .collect();
+        let input: Vec<f32> = (0..4800).map(|i| (TAU * 50.0 * i as f32 / FS).sin() * 0.5).collect();
         let out: Vec<f32> = input.iter().map(|&s| lim.process(s, s).0).collect();
         for i in d..input.len() {
             assert!((out[i] - input[i - d + 1]).abs() < 1e-6);

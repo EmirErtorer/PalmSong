@@ -15,7 +15,13 @@ use crate::lyrics::{Line, Word};
 pub const RATE: u32 = 16_000;
 
 /// Both files from the whisper.cpp model repository at one fixed revision.
-const fn spec(file: &'static str, url: &'static str, size: u64, sha256: &'static str, description: &'static str) -> ModelSpec {
+const fn spec(
+    file: &'static str,
+    url: &'static str,
+    size: u64,
+    sha256: &'static str,
+    description: &'static str,
+) -> ModelSpec {
     ModelSpec { file, url, size, sha256, description }
 }
 
@@ -135,12 +141,19 @@ impl Writer {
         silence_logs();
         let params = WhisperContextParameters::default();
         let path = model.to_str().ok_or_else(|| anyhow::anyhow!("model path isn't text"))?;
-        let ctx = WhisperContext::new_with_params(path, params).map_err(|e| anyhow::anyhow!("couldn't load the lyrics model: {e}"))?;
+        let ctx = WhisperContext::new_with_params(path, params)
+            .map_err(|e| anyhow::anyhow!("couldn't load the lyrics model: {e}"))?;
         Ok(Writer { ctx })
     }
 
     /// The language most heard in the telling stretches of `voice`.
-    fn language(&self, state: &mut whisper_rs::WhisperState, voice: &[f32], spans: &[(f64, f64)], threads: usize) -> Option<String> {
+    fn language(
+        &self,
+        state: &mut whisper_rs::WhisperState,
+        voice: &[f32],
+        spans: &[(f64, f64)],
+        threads: usize,
+    ) -> Option<String> {
         let mut heard: Vec<f32> = Vec::new();
         for (a, b) in telling(spans) {
             let at = |t: f64| ((t * RATE as f64) as usize).min(voice.len());
@@ -148,7 +161,9 @@ impl Writer {
             if audio.len() < RATE as usize {
                 continue;
             }
-            let Ok((_, probs)) = state.pcm_to_mel(audio, threads).and_then(|_| state.lang_detect(0, threads)) else { continue };
+            let Ok((_, probs)) = state.pcm_to_mel(audio, threads).and_then(|_| state.lang_detect(0, threads)) else {
+                continue;
+            };
             heard.resize(probs.len().max(heard.len()), 0.0);
             // A longer stretch says more.
             heard.iter_mut().zip(&probs).for_each(|(h, p)| *h += p * (b - a) as f32);

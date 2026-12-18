@@ -149,9 +149,7 @@ fn beta_cdf(x: f64, a: f64, b: f64) -> f64 {
 
 /// Probability mass of each of the `N_THRESHOLDS` thresholds.
 fn threshold_prior() -> (Vec<f32>, Vec<f32>) {
-    let thresholds: Vec<f64> = (0..=N_THRESHOLDS)
-        .map(|i| i as f64 / N_THRESHOLDS as f64)
-        .collect();
+    let thresholds: Vec<f64> = (0..=N_THRESHOLDS).map(|i| i as f64 / N_THRESHOLDS as f64).collect();
     let cdf: Vec<f64> = thresholds.iter().map(|&t| beta_cdf(t, BETA_A, BETA_B)).collect();
     let probs = cdf.windows(2).map(|w| (w[1] - w[0]) as f32).collect();
     let upper = thresholds[1..].iter().map(|&t| t as f32).collect();
@@ -229,11 +227,7 @@ impl Yin {
             let r = self.buf[tau].re * inv; // conj of the result: real part unchanged
             let d = (e0 + e_tau - 2.0 * r).max(0.0);
             running += d;
-            self.cmnd[tau] = if running > 0.0 {
-                d * tau as f32 / running
-            } else {
-                1.0
-            };
+            self.cmnd[tau] = if running > 0.0 { d * tau as f32 / running } else { 1.0 };
         }
     }
 
@@ -255,10 +249,7 @@ impl Yin {
         if troughs.is_empty() {
             return Vec::new();
         }
-        let global = *troughs
-            .iter()
-            .min_by(|a, b| c[**a].total_cmp(&c[**b]))
-            .unwrap();
+        let global = *troughs.iter().min_by(|a, b| c[**a].total_cmp(&c[**b])).unwrap();
         let nt = troughs.len();
         let mut probs = vec![0.0f32; nt];
         let norm = |n: usize| {
@@ -288,11 +279,7 @@ impl Yin {
                 // Parabolic interpolation for sub-sample lag.
                 let (a, b, cc) = (c[tau - 1], c[tau], c[tau + 1]);
                 let den = a - 2.0 * b + cc;
-                let shift = if den.abs() > 1e-9 {
-                    (0.5 * (a - cc) / den).clamp(-1.0, 1.0)
-                } else {
-                    0.0
-                };
+                let shift = if den.abs() > 1e-9 { (0.5 * (a - cc) / den).clamp(-1.0, 1.0) } else { 0.0 };
                 (self.rate / (tau as f32 + shift), p)
             })
             .collect()
@@ -372,12 +359,10 @@ pub fn track(x: &[f32], rate: u32, mut progress: impl FnMut(f32)) -> Melody {
         let b = (12.0 * BINS_PER_SEMITONE as f32 * (f / FMIN).log2()).round();
         (b >= 0.0 && (b as usize) < n_bins).then_some(b as usize)
     };
-    let max_step = ((MAX_OCTAVES_PER_S * 12.0 / FRAME_RATE).round() as usize).max(1)
-        * BINS_PER_SEMITONE;
+    let max_step = ((MAX_OCTAVES_PER_S * 12.0 / FRAME_RATE).round() as usize).max(1) * BINS_PER_SEMITONE;
     // Triangular transition weights over [-max_step, max_step], normalised.
-    let tri: Vec<f32> = (0..=2 * max_step)
-        .map(|k| (max_step + 1) as f32 - (k as f32 - max_step as f32).abs())
-        .collect();
+    let tri: Vec<f32> =
+        (0..=2 * max_step).map(|k| (max_step + 1) as f32 - (k as f32 - max_step as f32).abs()).collect();
     let tri_sum: f32 = tri.iter().sum();
     let log_tri: Vec<f32> = tri.iter().map(|w| (w / tri_sum).ln()).collect();
     let log_stay = (1.0 - SWITCH_PROB).ln();
@@ -459,26 +444,19 @@ pub fn track(x: &[f32], rate: u32, mut progress: impl FnMut(f32)) -> Melody {
         }
     }
     // Backtrack.
-    let mut state = (0..n_states)
-        .max_by(|a, b| prev[*a].total_cmp(&prev[*b]))
-        .unwrap();
+    let mut state = (0..n_states).max_by(|a, b| prev[*a].total_cmp(&prev[*b])).unwrap();
     let mut path = vec![0usize; frames];
     for f in (0..frames).rev() {
         path[f] = state;
         state = back[f * n_states + state] as usize;
     }
     let bin_midi = |b: usize| hz_to_midi(FMIN) + b as f32 / BINS_PER_SEMITONE as f32;
-    let mut midi: Vec<f32> = path
-        .iter()
-        .map(|&s| if s < n_bins { bin_midi(s) } else { 0.0 })
-        .collect();
+    let mut midi: Vec<f32> = path.iter().map(|&s| if s < n_bins { bin_midi(s) } else { 0.0 }).collect();
     // Refine each voiced frame to its nearest candidate (sub-bin accuracy).
     for (f, m) in midi.iter_mut().enumerate() {
         if *m > 0.0 {
-            let best = cands[f]
-                .iter()
-                .map(|&(fr, _)| hz_to_midi(fr))
-                .min_by(|a, b| (a - *m).abs().total_cmp(&(b - *m).abs()));
+            let best =
+                cands[f].iter().map(|&(fr, _)| hz_to_midi(fr)).min_by(|a, b| (a - *m).abs().total_cmp(&(b - *m).abs()));
             if let Some(c) = best
                 && (c - *m).abs() < 0.5
             {
@@ -491,13 +469,7 @@ pub fn track(x: &[f32], rate: u32, mut progress: impl FnMut(f32)) -> Melody {
     prune_outliers(&mut notes, &mut midi);
     let (low, high) = range(&notes);
     progress(1.0);
-    Melody {
-        midi,
-        level,
-        notes,
-        low,
-        high,
-    }
+    Melody { midi, level, notes, low, high }
 }
 
 /// Remove voiced runs shorter than 50 ms and median-filter each run over
@@ -561,10 +533,7 @@ fn segment(midi: &[f32], level: &[f32]) -> Vec<Note> {
                 let peak = level[k.saturating_sub(8)..k].iter().copied().fold(0.0, f32::max);
                 let dip = level[k];
                 let next = level[k..(k + 8).min(j)].iter().copied().fold(0.0, f32::max);
-                let local_min = level[k - 3..(k + 4).min(j)]
-                    .iter()
-                    .copied()
-                    .fold(f32::MAX, f32::min);
+                let local_min = level[k - 3..(k + 4).min(j)].iter().copied().fold(f32::MAX, f32::min);
                 dip < peak * 0.5 && next > dip * 2.0 && dip <= local_min
             };
             if (held || reattack) && k - start >= 6 {
@@ -601,9 +570,7 @@ fn segment(midi: &[f32], level: &[f32]) -> Vec<Note> {
             let next_ok = k + 1 < notes.len() && (notes[k + 1].start - notes[k].end).abs() < 1e-6;
             let target = match (prev_ok, next_ok) {
                 (true, true) => {
-                    if (notes[k - 1].midi - notes[k].midi).abs()
-                        <= (notes[k + 1].midi - notes[k].midi).abs()
-                    {
+                    if (notes[k - 1].midi - notes[k].midi).abs() <= (notes[k + 1].midi - notes[k].midi).abs() {
                         Some(k - 1)
                     } else {
                         Some(k + 1)
@@ -743,9 +710,7 @@ pub fn sustain(mel: &mut Melody) {
             let touches_prev = k > 0 && (notes[k].start - notes[k - 1].end).abs() < 1e-6;
             let touches_next = k + 1 < notes.len() && (notes[k + 1].start - notes[k].end).abs() < 1e-6;
             let into_prev = match (touches_prev, touches_next) {
-                (true, true) => {
-                    (notes[k - 1].midi - notes[k].midi).abs() <= (notes[k + 1].midi - notes[k].midi).abs()
-                }
+                (true, true) => (notes[k - 1].midi - notes[k].midi).abs() <= (notes[k + 1].midi - notes[k].midi).abs(),
                 (true, false) => true,
                 (false, true) => false,
                 _ => {
@@ -857,13 +822,7 @@ mod tests {
     #[test]
     fn a_melody_becomes_the_right_notes() {
         // C4 D4 E4 G4, rest, A3 with vibrato: like a sung phrase.
-        let truth = [
-            (0.2, 0.6, 60.0),
-            (0.6, 1.0, 62.0),
-            (1.0, 1.4, 64.0),
-            (1.4, 2.0, 67.0),
-            (2.4, 3.0, 57.0),
-        ];
+        let truth = [(0.2, 0.6, 60.0), (0.6, 1.0, 62.0), (1.0, 1.4, 64.0), (1.4, 2.0, 67.0), (2.4, 3.0, 57.0)];
         let x = sing(&truth, 0.3);
         let mel = track(&x, SR, |_| {});
         assert_eq!(mel.notes.len(), truth.len(), "{:#?}", mel.notes);
@@ -915,8 +874,8 @@ mod tests {
                 note(0.0, 0.5, 55.0),
                 note(0.6, 0.68, 62.0), // 80 ms fragment after a 100 ms gap
                 note(0.68, 1.2, 56.0),
-                note(1.3, 2.0, 57.0),  // 100 ms gap: bridged, no new attack
-                note(2.5, 3.0, 55.0),  // after a real rest: an attack
+                note(1.3, 2.0, 57.0), // 100 ms gap: bridged, no new attack
+                note(2.5, 3.0, 55.0), // after a real rest: an attack
             ],
             low: 55.0,
             high: 57.0,
@@ -970,11 +929,7 @@ mod tests {
 
     #[test]
     fn midi_at_interpolates_and_respects_silence() {
-        let mel = Melody {
-            midi: vec![0.0, 60.0, 62.0, 0.0],
-            level: vec![0.0, 1.0, 1.0, 0.0],
-            ..Default::default()
-        };
+        let mel = Melody { midi: vec![0.0, 60.0, 62.0, 0.0], level: vec![0.0, 1.0, 1.0, 0.0], ..Default::default() };
         assert!((mel.midi_at(0.015) - 61.0).abs() < 1e-4);
         assert_eq!(mel.midi_at(0.005), 0.0);
         assert_eq!(mel.midi_at(10.0), 0.0);

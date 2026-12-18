@@ -26,10 +26,7 @@ fn media_keys() {
         .arg(SOURCE)
         .arg("-o")
         .arg(&object));
-    run(Command::new("libtool")
-        .args(["-static", "-o"])
-        .arg(out.join("libpalmsong_mediakeys.a"))
-        .arg(&object));
+    run(Command::new("libtool").args(["-static", "-o"]).arg(out.join("libpalmsong_mediakeys.a")).arg(&object));
     println!("cargo:rustc-link-search=native={}", out.display());
     println!("cargo:rustc-link-lib=static=palmsong_mediakeys");
     println!("cargo:rustc-link-lib=framework=MediaPlayer");

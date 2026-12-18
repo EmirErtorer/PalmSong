@@ -34,14 +34,15 @@ pub fn now_ns() -> u64 {
 /// Sleep until the host clock reads `ns`.
 #[cfg(not(windows))]
 pub fn sleep_until_ns(ns: u64) {
-    let ts = libc::timespec {
-        tv_sec: (ns / 1_000_000_000) as libc::time_t,
-        tv_nsec: (ns % 1_000_000_000) as libc::c_long,
-    };
+    let ts =
+        libc::timespec { tv_sec: (ns / 1_000_000_000) as libc::time_t, tv_nsec: (ns % 1_000_000_000) as libc::c_long };
     // An absolute wait on the same clock: a deadline in the past returns at
     // once, and a signal just means waiting again.
     // SAFETY: the timespec outlives the call.
-    while now_ns() < ns && unsafe { libc::clock_nanosleep(libc::CLOCK_MONOTONIC, libc::TIMER_ABSTIME, &ts, std::ptr::null_mut()) } == libc::EINTR {}
+    while now_ns() < ns
+        && unsafe { libc::clock_nanosleep(libc::CLOCK_MONOTONIC, libc::TIMER_ABSTIME, &ts, std::ptr::null_mut()) }
+            == libc::EINTR
+    {}
 }
 
 /// Sleep until the host clock reads `ns`. A high-resolution waitable timer
@@ -68,7 +69,9 @@ pub fn sleep_until_ns(ns: u64) {
         let due = -(((ns - now - SPIN_NS) / 100) as i64);
         let waited = TIMER.with(|&t| {
             // SAFETY: the timer handle lives as long as this thread.
-            !t.is_null() && unsafe { SetWaitableTimer(t, &due, 0, None, std::ptr::null(), 0) } != 0 && unsafe { WaitForSingleObject(t, INFINITE) } == 0
+            !t.is_null()
+                && unsafe { SetWaitableTimer(t, &due, 0, None, std::ptr::null(), 0) } != 0
+                && unsafe { WaitForSingleObject(t, INFINITE) } == 0
         });
         if !waited {
             std::thread::sleep(std::time::Duration::from_nanos(ns.saturating_sub(now_ns()).saturating_sub(SPIN_NS)));

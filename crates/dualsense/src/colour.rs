@@ -64,21 +64,11 @@ pub fn serial_request() -> [u8; TEST_REPORT_LEN] {
 /// The serial from a 0x81 answer, or None while it's not ready (or the
 /// answer is to some other request).
 pub fn parse_serial_reply(r: &[u8]) -> Option<String> {
-    let r = if r.first() == Some(&FEATURE_TEST_RECV) {
-        &r[1..]
-    } else {
-        r
-    };
-    if r.len() < 4 || r[0] != DEVICE_SYSTEM || r[1] != ACTION_READ_SERIAL || r[2] != STATUS_COMPLETE
-    {
+    let r = if r.first() == Some(&FEATURE_TEST_RECV) { &r[1..] } else { r };
+    if r.len() < 4 || r[0] != DEVICE_SYSTEM || r[1] != ACTION_READ_SERIAL || r[2] != STATUS_COMPLETE {
         return None;
     }
-    let text: String = r[3..]
-        .iter()
-        .take(32)
-        .take_while(|&&b| b != 0)
-        .map(|&b| b as char)
-        .collect();
+    let text: String = r[3..].iter().take(32).take_while(|&&b| b != 0).map(|&b| b as char).collect();
     (text.len() >= 6 && text.is_ascii()).then_some(text)
 }
 

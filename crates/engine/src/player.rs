@@ -33,13 +33,13 @@ use crossbeam_channel::{Receiver, Sender, select};
 use rtrb::{Consumer, Producer, RingBuffer};
 
 use crate::analysis::{Analysis, Onset};
-use crate::song::SongMap;
 use crate::clock::{AtomicF32, AtomicF64, MusicClock, now_ns};
 use crate::dsp::{Fade, soft_clip};
 use crate::feel::{FeelEngine, FeelMeters, FeelParams, FxKind};
 use crate::listen::{Feed, HeldSource};
 use crate::live::Ear;
 use crate::resample::StreamResampler;
+use crate::song::SongMap;
 use crate::source::AudioSource;
 use crate::stretch::Stretch;
 
@@ -210,10 +210,7 @@ impl Shared {
             params: ArcSwap::from_pointee(FeelParams::default()),
             analysis: ArcSwapOption::empty(),
             song: ArcSwapOption::empty(),
-            meters: Meters {
-                buttons: AtomicU32::new(NONE_HELD),
-                ..Default::default()
-            },
+            meters: Meters { buttons: AtomicU32::new(NONE_HELD), ..Default::default() },
             stats: Stats::default(),
             music_rate: AtomicU32::new(48_000),
             controller_active: AtomicBool::new(false),
@@ -256,9 +253,7 @@ impl Shared {
 
     /// Track time audible right now.
     pub fn position(&self) -> f64 {
-        self.clock
-            .time_at(now_ns())
-            .unwrap_or_else(|| self.base_secs.get())
+        self.clock.time_at(now_ns()).unwrap_or_else(|| self.base_secs.get())
     }
 
     pub fn ended(&self) -> bool {
@@ -357,12 +352,10 @@ impl MusicCallback {
         }
         let base = sh.base_secs.get();
         let running = self.frames > start;
-        sh.clock
-            .publish(base + start as f64 / self.rate * sh.clock.speed.get(), playback_ns, running);
+        sh.clock.publish(base + start as f64 / self.rate * sh.clock.speed.get(), playback_ns, running);
         sh.meters.music_l.set(pl);
         sh.meters.music_r.set(pr);
-        sh.music_silent
-            .store(self.fade.is_silent(), Ordering::Release);
+        sh.music_silent.store(self.fade.is_silent(), Ordering::Release);
         if eof && self.cons.slots() == 0 && playing && self.frames > 0 {
             sh.ended.store(true, Ordering::Release);
         }
@@ -372,11 +365,7 @@ impl MusicCallback {
 /// Pick the music output: the system default, unless that is the
 /// controller itself (then the first other output).
 fn music_device(host: &cpal::Host) -> Option<cpal::Device> {
-    let is_ctrl = |d: &cpal::Device| {
-        d.description()
-            .map(|x| is_controller_name(x.name()))
-            .unwrap_or(false)
-    };
+    let is_ctrl = |d: &cpal::Device| d.description().map(|x| is_controller_name(x.name())).unwrap_or(false);
     let def = host.default_output_device()?;
     if !is_ctrl(&def) {
         return Some(def);
@@ -398,15 +387,8 @@ pub struct MusicOutput {
 fn start_music(shared: Arc<Shared>, cons: Consumer<f32>, rate: u32) -> anyhow::Result<MusicOutput> {
     let host = cpal::default_host();
     let dev = music_device(&host).ok_or_else(|| anyhow::anyhow!("no audio output device"))?;
-    let device_name = dev
-        .description()
-        .map(|d| d.name().to_string())
-        .unwrap_or_default();
-    let cfg = cpal::StreamConfig {
-        channels: 2,
-        sample_rate: rate,
-        buffer_size: cpal::BufferSize::Default,
-    };
+    let device_name = dev.description().map(|d| d.name().to_string()).unwrap_or_default();
+    let cfg = cpal::StreamConfig { channels: 2, sample_rate: rate, buffer_size: cpal::BufferSize::Default };
     let mut cb = MusicCallback {
         cons,
         shared,
@@ -425,11 +407,7 @@ fn start_music(shared: Arc<Shared>, cons: Consumer<f32>, rate: u32) -> anyhow::R
         None,
     )?;
     stream.play()?;
-    Ok(MusicOutput {
-        _stream: stream,
-        rate,
-        device_name,
-    })
+    Ok(MusicOutput { _stream: stream, rate, device_name })
 }
 
 // --------------------------------------------------------------- haptic core
@@ -538,9 +516,7 @@ impl HapticCore {
             }
         }
         *desired -= self.behind;
-        self.shared
-            .live_late_ms
-            .set((self.behind / HAPTIC_RATE as f64 * 1000.0) as f32);
+        self.shared.live_late_ms.set((self.behind / HAPTIC_RATE as f64 * 1000.0) as f32);
         moved
     }
 
@@ -594,14 +570,7 @@ impl HapticCore {
 
     /// Render `frames` frames. `out` is interleaved with `channels` channels;
     /// haptics go to `ch_l`/`ch_r`, all other channels are zeroed.
-    pub fn render(
-        &mut self,
-        out: &mut [f32],
-        channels: usize,
-        ch_l: usize,
-        ch_r: usize,
-        playback_ns: u64,
-    ) {
+    pub fn render(&mut self, out: &mut [f32], channels: usize, ch_l: usize, ch_r: usize, playback_ns: u64) {
         let sh = self.shared.clone();
         sh.stats.haptic_callbacks.fetch_add(1, Ordering::Relaxed);
         out.fill(0.0);
@@ -644,8 +613,7 @@ impl HapticCore {
         while let Ok(fx) = self.fx.pop() {
             self.feel.trigger_fx(fx.kind, fx.amp, fx.pan);
         }
-        self.feel
-            .set_game_bed(sh.game_bed.get());
+        self.feel.set_game_bed(sh.game_bed.get());
         // Core Audio sends nothing while no app plays.
         let since = now_ns().saturating_sub(sh.captured_ns.load(Ordering::Acquire));
         let quiet = live == Live::Direct && since > LIVE_IDLE_NS;
@@ -669,10 +637,7 @@ impl HapticCore {
         let mut ratio = 1.0;
         if let Some(t) = sh.clock.time_at(playback_ns) {
             let mut desired = (t - base - offset) * rate;
-            if live == Live::Direct
-                && playing
-                && self.stay_behind(&mut desired, frames, since < LIVE_LATE_NS)
-            {
+            if live == Live::Direct && playing && self.stay_behind(&mut desired, frames, since < LIVE_LATE_NS) {
                 self.locked = false;
             }
             // Not before the music runs: starting early would take seconds to
@@ -723,10 +688,7 @@ impl HapticCore {
                     let off = (i - self.fifo_start) as usize;
                     let x0 = self.fifo_get(off);
                     let x1 = self.fifo_get(off + 1);
-                    [
-                        x0[0] + (x1[0] - x0[0]) * frac,
-                        x0[1] + (x1[1] - x0[1]) * frac,
-                    ]
+                    [x0[0] + (x1[0] - x0[0]) * frac, x0[1] + (x1[1] - x0[1]) * frac]
                 } else {
                     underrun |= playing && !eof;
                     [0.0, 0.0]
@@ -759,8 +721,7 @@ impl HapticCore {
             sh.stats.haptic_underruns.fetch_add(1, Ordering::Relaxed);
         }
         self.show_meters(self.feel.meters(), playback_ns, now_ns());
-        sh.haptic_silent
-            .store(self.feel.fade.is_silent(), Ordering::Release);
+        sh.haptic_silent.store(self.feel.fade.is_silent(), Ordering::Release);
     }
 
     /// Publish the levels when they're felt, not when they're rendered.
@@ -831,20 +792,13 @@ fn virtual_sink(core: HapticCoreHandle, shared: Arc<Shared>, stop: Arc<AtomicBoo
 // ------------------------------------------------------------------- feeder
 
 enum FeederCmd {
-    Load {
-        source: Box<dyn AudioSource>,
-        start: f64,
-        play: bool,
-    },
+    Load { source: Box<dyn AudioSource>, start: f64, play: bool },
     Seek(f64),
     Speed(f64),
     Play,
     Pause,
     Stop,
-    Listen {
-        feed: Feed,
-        held: bool,
-    },
+    Listen { feed: Feed, held: bool },
     StopListening,
 }
 
@@ -920,13 +874,8 @@ impl Feeder {
         let sh = self.shared.clone();
         if sh.state() == PlayState::Playing {
             sh.set_state(PlayState::Paused);
-            let ok = self.wait(
-                |s| {
-                    s.music_silent.load(Ordering::Acquire)
-                        && s.haptic_silent.load(Ordering::Acquire)
-                },
-                120,
-            );
+            let ok =
+                self.wait(|s| s.music_silent.load(Ordering::Acquire) && s.haptic_silent.load(Ordering::Acquire), 120);
             if !ok {
                 log::debug!("fade-out wait timed out");
             }
@@ -952,31 +901,21 @@ impl Feeder {
         sh.eof.store(false, Ordering::Release);
         sh.ended.store(false, Ordering::Release);
         let g = sh.generation.fetch_add(1, Ordering::AcqRel) + 1;
-        let acked = self.wait(
-            |s| {
-                s.music_ack.load(Ordering::Acquire) == g
-                    && s.haptic_ack.load(Ordering::Acquire) == g
-            },
-            400,
-        );
+        let acked =
+            self.wait(|s| s.music_ack.load(Ordering::Acquire) == g && s.haptic_ack.load(Ordering::Acquire) == g, 400);
         if !acked {
             log::warn!("output callbacks did not acknowledge the flush");
         }
         // Pre-fill ~150 ms so playback starts without an underrun.
         let t0 = Instant::now();
-        while self.music.slots() > self.music.buffer().capacity() * 7 / 10
-            && t0.elapsed() < Duration::from_millis(200)
+        while self.music.slots() > self.music.buffer().capacity() * 7 / 10 && t0.elapsed() < Duration::from_millis(200)
         {
             if !self.fill_once() {
                 break;
             }
         }
         if self.source.is_some() {
-            sh.set_state(if play {
-                PlayState::Playing
-            } else {
-                PlayState::Paused
-            });
+            sh.set_state(if play { PlayState::Playing } else { PlayState::Paused });
         }
     }
 
@@ -987,16 +926,12 @@ impl Feeder {
         if self.pm_off < self.pend_music.len() || self.ph_off < self.pend_haptic.len() {
             let mut progressed = false;
             if self.pm_off < self.pend_music.len() {
-                let (done, _) = self
-                    .music
-                    .push_partial_slice(&self.pend_music[self.pm_off..]);
+                let (done, _) = self.music.push_partial_slice(&self.pend_music[self.pm_off..]);
                 self.pm_off += done.len();
                 progressed |= !done.is_empty();
             }
             if self.ph_off < self.pend_haptic.len() {
-                let (done, _) = self
-                    .haptic
-                    .push_partial_slice(&self.pend_haptic[self.ph_off..]);
+                let (done, _) = self.haptic.push_partial_slice(&self.pend_haptic[self.ph_off..]);
                 self.ph_off += done.len();
                 progressed |= !done.is_empty();
             }
@@ -1122,9 +1057,7 @@ impl Feeder {
         self.shared.meters.music_l.set(l.min(1.0));
         self.shared.meters.music_r.set(r.min(1.0));
         let room = self.haptic.slots();
-        let (done, _) = self
-            .haptic
-            .push_partial_slice(&self.pend_haptic[..self.pend_haptic.len().min(room & !1)]);
+        let (done, _) = self.haptic.push_partial_slice(&self.pend_haptic[..self.pend_haptic.len().min(room & !1)]);
         let lost = done.len() < self.pend_haptic.len();
         ear.push(&self.pend_haptic, |o| {
             let _ = self.hits.push(o);
@@ -1188,11 +1121,7 @@ impl Feeder {
                     // Everything else is about songs: the end of a game must
                     // not pause what's being listened to.
                     _ if self.parked.is_some() => {}
-                    FeederCmd::Load {
-                        source,
-                        start,
-                        play,
-                    } => {
+                    FeederCmd::Load { source, start, play } => {
                         self.source = Some(source);
                         self.speed = 1.0;
                         self.restart(start, play);
@@ -1252,10 +1181,8 @@ impl Player {
     pub fn new() -> anyhow::Result<Player> {
         let shared = Arc::new(Shared::new());
         let host = cpal::default_host();
-        let rate = music_device(&host)
-            .and_then(|d| d.default_output_config().ok())
-            .map(|c| c.sample_rate())
-            .unwrap_or(48_000);
+        let rate =
+            music_device(&host).and_then(|d| d.default_output_config().ok()).map(|c| c.sample_rate()).unwrap_or(48_000);
         shared.music_rate.store(rate, Ordering::Relaxed);
         let (mp, mc) = RingBuffer::<f32>::new((rate as f32 * MUSIC_RING_SECS) as usize * 2);
         let (hp, hc) = RingBuffer::<f32>::new((HAPTIC_RATE as f32 * HAPTIC_RING_SECS) as usize * 2);
@@ -1267,30 +1194,16 @@ impl Player {
             }
         };
         let (hits, heard) = RingBuffer::<Onset>::new(64);
-        let haptic = Arc::new(parking_lot::Mutex::new(HapticCore::new(
-            hc,
-            heard,
-            shared.clone(),
-        )));
+        let haptic = Arc::new(parking_lot::Mutex::new(HapticCore::new(hc, heard, shared.clone())));
         let stop_virtual = Arc::new(AtomicBool::new(false));
         {
             let (c, s, st) = (haptic.clone(), shared.clone(), stop_virtual.clone());
-            std::thread::Builder::new()
-                .name("haptic-virtual".into())
-                .spawn(move || virtual_sink(c, s, st))?;
+            std::thread::Builder::new().name("haptic-virtual".into()).spawn(move || virtual_sink(c, s, st))?;
         }
         let (tx, rx) = crossbeam_channel::unbounded();
         let feeder = Feeder::new(shared.clone(), mp, hp, hits, rate);
-        std::thread::Builder::new()
-            .name("feeder".into())
-            .spawn(move || feeder.run(rx))?;
-        Ok(Player {
-            shared,
-            haptic,
-            tx,
-            music,
-            stop_virtual,
-        })
+        std::thread::Builder::new().name("feeder".into()).spawn(move || feeder.run(rx))?;
+        Ok(Player { shared, haptic, tx, music, stop_virtual })
     }
 
     pub fn music_device_name(&self) -> Option<&str> {
@@ -1300,11 +1213,7 @@ impl Player {
     pub fn load(&self, source: Box<dyn AudioSource>, start: f64, play: bool) {
         self.shared.analysis.store(None);
         self.shared.song.store(None);
-        let _ = self.tx.send(FeederCmd::Load {
-            source,
-            start,
-            play,
-        });
+        let _ = self.tx.send(FeederCmd::Load { source, start, play });
     }
 
     pub fn set_analysis(&self, a: Option<Arc<Analysis>>) {
@@ -1525,15 +1434,8 @@ mod tests {
         let (tx, rx) = crossbeam_channel::unbounded();
         let feeder = Feeder::new(shared.clone(), mp, hp, hits, rate);
         let handle = std::thread::spawn(move || feeder.run(rx));
-        tx.send(FeederCmd::Load {
-            source: Box::new(Pulses {
-                pos: 0,
-                len: 44_100 * 6,
-            }),
-            start: 0.0,
-            play: true,
-        })
-        .unwrap();
+        tx.send(FeederCmd::Load { source: Box::new(Pulses { pos: 0, len: 44_100 * 6 }), start: 0.0, play: true })
+            .unwrap();
         tx.send(FeederCmd::Speed(speed)).unwrap();
         // Simulate both devices: music at exactly 48 kHz, controller 300 ppm
         // fast, 10 ms callbacks, timestamps on a shared fake host clock.
@@ -1568,11 +1470,7 @@ mod tests {
     /// takes 512 frames `lead` ms ahead. The sound is a short burst every
     /// 250 ms. Returns, per burst that was felt, how much later than it was
     /// heard it came (ms).
-    fn live_lateness(
-        lead: u64,
-        held: bool,
-        pause: std::ops::Range<u64>,
-    ) -> (Vec<f64>, Arc<Shared>) {
+    fn live_lateness(lead: u64, held: bool, pause: std::ops::Range<u64>) -> (Vec<f64>, Arc<Shared>) {
         use crate::listen::test_capture;
         const MS: u64 = 1_000_000;
         let shared = Arc::new(Shared::new());
@@ -1613,11 +1511,8 @@ mod tests {
                     .flat_map(|i| {
                         let n = k * 128 + i;
                         let on = n % 12_000 < 960;
-                        let x = if on {
-                            (std::f32::consts::TAU * 100.0 * n as f32 / 48_000.0).sin() * 0.5
-                        } else {
-                            0.0
-                        };
+                        let x =
+                            if on { (std::f32::consts::TAU * 100.0 * n as f32 / 48_000.0).sin() * 0.5 } else { 0.0 };
                         [x, x]
                     })
                     .collect();
@@ -1661,19 +1556,13 @@ mod tests {
             v
         };
         // Direct: heard is when the app's own sound plays. Held: our output.
-        let heard: Vec<u64> = if held {
-            begins(false)
-        } else {
-            (0..14).map(|i| start + i * 250 * MS + 12 * MS).collect()
-        };
+        let heard: Vec<u64> =
+            if held { begins(false) } else { (0..14).map(|i| start + i * 250 * MS + 12 * MS).collect() };
         let late = begins(true)
             .iter()
             .filter(|t| **t > start + 1000 * MS)
             .filter_map(|t| {
-                heard
-                    .iter()
-                    .map(|h| (*t as f64 - *h as f64) / 1e6)
-                    .min_by(|a, b| a.abs().total_cmp(&b.abs()))
+                heard.iter().map(|h| (*t as f64 - *h as f64) / 1e6).min_by(|a, b| a.abs().total_cmp(&b.abs()))
             })
             .collect();
         (late, shared)
@@ -1681,9 +1570,7 @@ mod tests {
 
     fn assert_steady(late: &[f64], least: usize, most_ms: f64) {
         assert!(late.len() >= least, "{late:?}");
-        let (lo, hi) = late
-            .iter()
-            .fold((f64::MAX, f64::MIN), |(a, b), x| (a.min(*x), b.max(*x)));
+        let (lo, hi) = late.iter().fold((f64::MAX, f64::MIN), |(a, b), x| (a.min(*x), b.max(*x)));
         // The actuators' filters take a few milliseconds to react.
         assert!(lo > -1.0 && hi < most_ms, "{late:?}");
     }
@@ -1693,11 +1580,7 @@ mod tests {
         // A cable: the data is needed (22 + 11 - 12 = 21 ms) after that.
         let (late, shared) = live_lateness(22, false, 0..0);
         assert_steady(&late, 8, 40.0);
-        assert!(
-            (18.0..35.0).contains(&shared.live_late_ms.get()),
-            "{}",
-            shared.live_late_ms.get()
-        );
+        assert!((18.0..35.0).contains(&shared.live_late_ms.get()), "{}", shared.live_late_ms.get());
     }
 
     #[test]
@@ -1722,16 +1605,8 @@ mod tests {
         c.hits = rx;
         shared.set_live(Live::Direct);
         for i in 0..500 {
-            tx.push(Onset {
-                time: i as f64,
-                strength: 1.0,
-                kinds: 1,
-                low: 1.0,
-                mid: 0.0,
-                high: 0.0,
-                pan: 0.0,
-            })
-            .unwrap();
+            tx.push(Onset { time: i as f64, strength: 1.0, kinds: 1, low: 1.0, mid: 0.0, high: 0.0, pan: 0.0 })
+                .unwrap();
             c.hear_hits();
         }
         assert!(c.heard.onsets.len() <= LIVE_HITS && c.heard.onsets.capacity() == LIVE_HITS);
@@ -1744,8 +1619,7 @@ mod tests {
 fn film_silent() -> bool {
     #[cfg(debug_assertions)]
     {
-        static ON: std::sync::LazyLock<bool> =
-            std::sync::LazyLock::new(|| std::env::var_os("PALMSONG_FILM").is_some());
+        static ON: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| std::env::var_os("PALMSONG_FILM").is_some());
         *ON
     }
     #[cfg(not(debug_assertions))]

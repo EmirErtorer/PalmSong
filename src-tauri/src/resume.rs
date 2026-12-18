@@ -15,14 +15,8 @@ pub struct Resume {
 impl Resume {
     pub fn load(dir: &Path) -> Resume {
         let file = dir.join("resume.json");
-        let written = std::fs::read(&file)
-            .ok()
-            .and_then(|b| serde_json::from_slice(&b).ok())
-            .unwrap_or_default();
-        Resume {
-            file,
-            written: Mutex::new(written),
-        }
+        let written = std::fs::read(&file).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+        Resume { file, written: Mutex::new(written) }
     }
 
     /// Put last time's songs back, without opening any.

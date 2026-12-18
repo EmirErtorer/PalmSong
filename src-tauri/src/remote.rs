@@ -68,11 +68,7 @@ impl Remote {
 
 fn down(buttons: u32) -> Vec<Press> {
     let bits = [(1, Press::Cross), (2, Press::Circle), (4, Press::L1), (5, Press::R1)];
-    let mut v: Vec<Press> = bits
-        .into_iter()
-        .filter(|(b, _)| buttons >> b & 1 == 1)
-        .map(|(_, p)| p)
-        .collect();
+    let mut v: Vec<Press> = bits.into_iter().filter(|(b, _)| buttons >> b & 1 == 1).map(|(_, p)| p).collect();
     // Only straight directions: a thumb that rolls over shouldn't do two things.
     v.extend(match buttons >> 16 & 15 {
         0 => Some(Press::Up),
@@ -109,15 +105,13 @@ mod tests {
         let mut r = Remote::default();
         let t = Instant::now();
         r.step(REST, t);
-        let presses = (1..=1000)
-            .filter(|ms| r.step(4 << 16, t + Duration::from_millis(*ms)) == Some(Press::Down))
-            .count();
+        let presses =
+            (1..=1000).filter(|ms| r.step(4 << 16, t + Duration::from_millis(*ms)) == Some(Press::Down)).count();
         assert_eq!(presses, 1 + 1 + 4);
         // Sideways doesn't.
         r.step(REST, t + Duration::from_millis(1001));
-        let presses = (1100..=2000)
-            .filter(|ms| r.step(6 << 16, t + Duration::from_millis(*ms)) == Some(Press::Left))
-            .count();
+        let presses =
+            (1100..=2000).filter(|ms| r.step(6 << 16, t + Duration::from_millis(*ms)) == Some(Press::Left)).count();
         assert_eq!(presses, 1);
     }
 

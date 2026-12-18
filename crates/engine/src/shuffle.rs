@@ -26,7 +26,12 @@ fn number(ids: &mut HashMap<String, usize>, name: Option<String>) -> Option<usiz
 }
 
 /// `tracks` in a new order. `after`: the song that plays before them.
-pub fn arrange(tracks: Vec<Track>, after: Option<&Track>, liked: &HashSet<String>, mut random: impl FnMut() -> f64) -> Vec<Track> {
+pub fn arrange(
+    tracks: Vec<Track>,
+    after: Option<&Track>,
+    liked: &HashSet<String>,
+    mut random: impl FnMut() -> f64,
+) -> Vec<Track> {
     let mut ids = HashMap::new();
     let mut key = |t: &Track| {
         let who = t.artist.as_deref().or(t.album_artist.as_deref()).map(lead);
@@ -59,7 +64,9 @@ pub fn arrange(tracks: Vec<Track>, after: Option<&Track>, liked: &HashSet<String
         let due = most.last().filter(|(n, _)| n * 2 > pool.len()).map(|(_, a)| *a);
         let last = recent.last().copied();
         let same = |a: Option<usize>, b: Option<usize>| a.is_some() && a == b;
-        let far = |k: &[Option<usize>; 2], n: usize, what: usize| !recent.iter().rev().take(n).any(|r| same(r[what], k[what]));
+        let far = |k: &[Option<usize>; 2], n: usize, what: usize| {
+            !recent.iter().rev().take(n).any(|r| same(r[what], k[what]))
+        };
         let pick = due
             .filter(|a| last.is_none_or(|l| l[0] != Some(*a)))
             .and_then(|a| pool.iter().position(|p| p.2[0] == Some(a)))
@@ -109,7 +116,13 @@ mod tests {
         for seed in 1..60 {
             // One artist has half of the songs, in two albums.
             let songs: Vec<Track> = (0..40)
-                .map(|i| if i < 20 { song(i, "A", if i < 10 { "x" } else { "y" }) } else { song(i, ["B", "C", "D, A"][i % 3], "z") })
+                .map(|i| {
+                    if i < 20 {
+                        song(i, "A", if i < 10 { "x" } else { "y" })
+                    } else {
+                        song(i, ["B", "C", "D, A"][i % 3], "z")
+                    }
+                })
                 .collect();
             let out = arrange(songs, None, &HashSet::new(), random(seed));
             assert_eq!(in_a_row(&out, |t| t.artist.as_deref().map(lead)), 0, "seed {seed}");
@@ -146,7 +159,8 @@ mod tests {
         for seed in 1..200 {
             let songs = (0..100).map(|i| song(i, &format!("artist {}", i % 25), &format!("{i}"))).collect();
             let out = arrange(songs, None, &liked, random(seed * 7919));
-            let at: Vec<usize> = out.iter().enumerate().filter(|(_, t)| liked.contains(&t.id)).map(|(i, _)| i).collect();
+            let at: Vec<usize> =
+                out.iter().enumerate().filter(|(_, t)| liked.contains(&t.id)).map(|(i, _)| i).collect();
             place += at.iter().sum::<usize>() as f64 / 10.0 / 199.0;
             firsts += usize::from(liked.contains(&out[0].id));
         }
@@ -156,7 +170,8 @@ mod tests {
 
     #[test]
     fn a_big_library_takes_no_time() {
-        let songs: Vec<Track> = (0..10_000).map(|i| song(i, &format!("a{}", i % 700), &format!("b{}", i % 1500))).collect();
+        let songs: Vec<Track> =
+            (0..10_000).map(|i| song(i, &format!("a{}", i % 700), &format!("b{}", i % 1500))).collect();
         let t = std::time::Instant::now();
         assert_eq!(arrange(songs, None, &HashSet::new(), random(9)).len(), 10_000);
         assert!(t.elapsed().as_millis() < 1500, "{:?}", t.elapsed());

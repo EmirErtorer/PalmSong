@@ -42,12 +42,7 @@ pub enum Difficulty {
 }
 
 impl Difficulty {
-    pub const ALL: [Difficulty; 4] = [
-        Difficulty::Easy,
-        Difficulty::Medium,
-        Difficulty::Hard,
-        Difficulty::Expert,
-    ];
+    pub const ALL: [Difficulty; 4] = [Difficulty::Easy, Difficulty::Medium, Difficulty::Hard, Difficulty::Expert];
 }
 
 /// What a note is in the song.
@@ -210,9 +205,7 @@ fn attack(activity: &[u8], start: f64) -> f64 {
     };
     let c = (start * ACTIVITY_RATE as f64).round() as isize;
     let rise = |i: isize| at(i + 1) - at(i - 2);
-    let best = (c - 2..=c + 7)
-        .max_by(|&a, &b| rise(a).total_cmp(&rise(b)))
-        .unwrap_or(c);
+    let best = (c - 2..=c + 7).max_by(|&a, &b| rise(a).total_cmp(&rise(b))).unwrap_or(c);
     // Nothing starts here (a glide): the tracker knows better.
     if rise(best) < 0.25 {
         return start + 0.015;
@@ -230,11 +223,7 @@ pub fn events(map: &SongMap, a: &Analysis) -> Vec<Event> {
 }
 
 fn drum_events(map: &SongMap, a: &Analysis) -> Vec<Event> {
-    let downbeat = a
-        .downbeats
-        .first()
-        .and_then(|d| a.beats.iter().position(|b| (b - d).abs() < 0.02))
-        .unwrap_or(0);
+    let downbeat = a.downbeats.first().and_then(|d| a.beats.iter().position(|b| (b - d).abs() < 0.02)).unwrap_or(0);
     let pos: Vec<Option<f64>> = map.drums.iter().map(|o| beat_pos(&a.beats, o.time)).collect();
     // How many of the four bars before and after have the same hit, and how
     // strong it is there on average.
@@ -281,14 +270,7 @@ fn drum_events(map: &SongMap, a: &Analysis) -> Vec<Event> {
             if part == Part::Hat {
                 score = 0.1 + 0.15 * strength;
             }
-            out.push(Event {
-                time: o.time,
-                part,
-                score,
-                length: 0.0,
-                pitch: 0.0,
-                first: false,
-            });
+            out.push(Event { time: o.time, part, score, length: 0.0, pitch: 0.0, first: false });
         }
     }
     out
@@ -327,14 +309,7 @@ fn voice_events(map: &SongMap, a: &Analysis) -> Vec<Event> {
         if on_beat(a, time) {
             score += 0.12;
         }
-        out.push(Event {
-            time,
-            part: Part::Voice,
-            score,
-            length,
-            pitch: n.midi,
-            first,
-        });
+        out.push(Event { time, part: Part::Voice, score, length, pitch: n.midi, first });
     }
     out
 }
@@ -407,21 +382,13 @@ pub fn generate(map: &SongMap, a: &Analysis, d: Difficulty) -> Chart {
     }
     let mut notes = lanes(&chosen, map, &r);
     holds(&mut notes, &chosen, d, &r);
-    Chart {
-        notes,
-        difficulty: d,
-        tempo: a.tempo,
-        duration: map.duration,
-    }
+    Chart { notes, difficulty: d, tempo: a.tempo, duration: map.duration }
 }
 
 /// The events that become notes, in time order.
 fn choose(all: &[Event], r: &Rules, more_tune: f32) -> Vec<Event> {
     let score = |e: &Event| e.score + if e.part.drum() { 0.0 } else { more_tune };
-    let mut order: Vec<&Event> = all
-        .iter()
-        .filter(|e| e.score >= r.least && (r.hats || e.part != Part::Hat))
-        .collect();
+    let mut order: Vec<&Event> = all.iter().filter(|e| e.score >= r.least && (r.hats || e.part != Part::Hat)).collect();
     order.sort_by(|x, y| score(y).total_cmp(&score(x)).then(x.time.total_cmp(&y.time)));
 
     // The most important first, as long as there's room around them.
@@ -531,12 +498,7 @@ fn lanes(chosen: &[Event], map: &SongMap, r: &Rules) -> Vec<Note> {
             continue;
         }
         last_on[lane as usize] = e.time;
-        notes.push(Note {
-            time: e.time,
-            lane,
-            hold: 0.0,
-            part: e.part,
-        });
+        notes.push(Note { time: e.time, lane, hold: 0.0, part: e.part });
     }
     notes
 }
@@ -558,10 +520,7 @@ fn holds(notes: &mut [Note], chosen: &[Event], d: Difficulty, r: &Rules) {
             Difficulty::Medium => left(m.lane) == left(n.lane),
             _ => m.lane == n.lane,
         };
-        let next = notes[i + 1..]
-            .iter()
-            .find(|m| m.time > n.time && in_the_way(m))
-            .map_or(f64::MAX, |m| m.time);
+        let next = notes[i + 1..].iter().find(|m| m.time > n.time && in_the_way(m)).map_or(f64::MAX, |m| m.time);
         // Let go a little before the next one, and before it fades out.
         let hold = (e.length - 0.1).min(next - n.time - 0.22).min(4.0);
         if hold >= r.hold - 0.2 {
@@ -579,15 +538,7 @@ mod tests {
     const BPM: f64 = 120.0;
 
     fn hit(time: f64, kinds: u8) -> Onset {
-        Onset {
-            time,
-            strength: 0.8,
-            kinds,
-            low: 0.0,
-            mid: 0.0,
-            high: 0.0,
-            pan: 0.0,
-        }
+        Onset { time, strength: 0.8, kinds, low: 0.0, mid: 0.0, high: 0.0, pan: 0.0 }
     }
 
     /// A minute with kick on 1 and 3, snare on 2 and 4, and (if sung) a
@@ -615,9 +566,7 @@ mod tests {
             syllables: Vec::new(),
         };
         if drums {
-            m.drums = (0..120)
-                .map(|i| hit(i as f64 * beat, BEAT | if i % 2 == 0 { KICK } else { SNARE }))
-                .collect();
+            m.drums = (0..120).map(|i| hit(i as f64 * beat, BEAT | if i % 2 == 0 { KICK } else { SNARE })).collect();
         }
         if sung {
             (m.melody.low, m.melody.high) = (57.0, 69.0);
@@ -625,13 +574,7 @@ mod tests {
                 for (k, midi) in [60.0, 64.0, 67.0, 62.0].into_iter().enumerate() {
                     let start = bar as f64 * 4.0 * beat + k as f64 * beat + beat / 2.0;
                     let end = start + if k == 3 { 1.2 } else { 0.4 };
-                    m.melody.notes.push(crate::song::Note {
-                        start,
-                        end,
-                        midi,
-                        level: 0.8,
-                        attack: true,
-                    });
+                    m.melody.notes.push(crate::song::Note { start, end, midi, level: 0.8, attack: true });
                     let (f, l) = ((start * 100.0) as usize + 2, (end * 100.0) as usize);
                     m.activity[STEM_VOCALS][f..l].fill(200);
                 }

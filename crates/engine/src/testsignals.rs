@@ -16,13 +16,8 @@ pub enum TestSignal {
 }
 
 impl TestSignal {
-    pub const ALL: [TestSignal; 5] = [
-        TestSignal::LeftPulse,
-        TestSignal::RightPulse,
-        TestSignal::Sweep,
-        TestSignal::Beat120,
-        TestSignal::BassLoop,
-    ];
+    pub const ALL: [TestSignal; 5] =
+        [TestSignal::LeftPulse, TestSignal::RightPulse, TestSignal::Sweep, TestSignal::Beat120, TestSignal::BassLoop];
 
     pub fn name(self) -> &'static str {
         match self {
@@ -149,14 +144,8 @@ fn beat(bpm: f32, dur: f32) -> Vec<[f32; 2]> {
 pub fn bass_loop(repeats: usize) -> Vec<[f32; 2]> {
     let beat = 60.0 / 100.0;
     let bar = beat * 4.0;
-    let notes: [(f32, f32, f32); 6] = [
-        (0.0, 1.5, 55.0),
-        (1.5, 0.5, 55.0),
-        (2.0, 2.0, 43.65),
-        (4.0, 1.5, 49.0),
-        (5.5, 0.5, 49.0),
-        (6.0, 2.0, 41.2),
-    ];
+    let notes: [(f32, f32, f32); 6] =
+        [(0.0, 1.5, 55.0), (1.5, 0.5, 55.0), (2.0, 2.0, 43.65), (4.0, 1.5, 49.0), (5.5, 0.5, 49.0), (6.0, 2.0, 41.2)];
     let total = bar * 2.0 * repeats as f32;
     let mut out = vec![[0.0; 2]; secs(total + 0.2)];
     for r in 0..repeats {

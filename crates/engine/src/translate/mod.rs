@@ -145,7 +145,9 @@ pub fn remove(dir: &Path, kind: Kind, code: &str) -> Result<()> {
         }
     }
     for f in files(kind, code) {
-        if !keep.contains(&f.file) && !(kind == Kind::To && code != "en" && TO_ENGLISH.files.iter().any(|g| g.file == f.file)) {
+        if !keep.contains(&f.file)
+            && !(kind == Kind::To && code != "en" && TO_ENGLISH.files.iter().any(|g| g.file == f.file))
+        {
             let p = dir.join(f.file);
             if p.exists() {
                 std::fs::remove_file(&p)?;
@@ -182,10 +184,33 @@ pub fn detect(lines: &[String]) -> Option<String> {
     }
     let three = info.lang().code();
     const CODES: [(&str, &str); 27] = [
-        ("eng", "en"), ("tur", "tr"), ("spa", "es"), ("fra", "fr"), ("deu", "de"), ("ita", "it"), ("por", "pt"),
-        ("ron", "ro"), ("nld", "nl"), ("rus", "ru"), ("ukr", "uk"), ("pol", "pl"), ("swe", "sv"), ("dan", "da"),
-        ("fin", "fi"), ("est", "et"), ("ces", "cs"), ("hun", "hu"), ("ara", "ar"), ("hin", "hi"), ("ind", "id"),
-        ("vie", "vi"), ("tha", "th"), ("cmn", "zh"), ("jpn", "ja"), ("kor", "ko"), ("afr", "af"),
+        ("eng", "en"),
+        ("tur", "tr"),
+        ("spa", "es"),
+        ("fra", "fr"),
+        ("deu", "de"),
+        ("ita", "it"),
+        ("por", "pt"),
+        ("ron", "ro"),
+        ("nld", "nl"),
+        ("rus", "ru"),
+        ("ukr", "uk"),
+        ("pol", "pl"),
+        ("swe", "sv"),
+        ("dan", "da"),
+        ("fin", "fi"),
+        ("est", "et"),
+        ("ces", "cs"),
+        ("hun", "hu"),
+        ("ara", "ar"),
+        ("hin", "hi"),
+        ("ind", "id"),
+        ("vie", "vi"),
+        ("tha", "th"),
+        ("cmn", "zh"),
+        ("jpn", "ja"),
+        ("kor", "ko"),
+        ("afr", "af"),
     ];
     Some(CODES.iter().find(|(t, _)| *t == three).map_or(three, |(_, two)| two).to_string())
 }
@@ -309,9 +334,9 @@ impl Translator {
 
 /// Words that make up much of any English lyric.
 const ENGLISH: [&str; 40] = [
-    "the", "you", "i", "and", "to", "me", "my", "a", "is", "it", "in", "of", "your", "that", "on", "for", "we",
-    "be", "i'm", "don't", "all", "so", "with", "this", "no", "can", "just", "what", "like", "oh", "know", "but",
-    "it's", "are", "when", "now", "love", "never", "up", "out",
+    "the", "you", "i", "and", "to", "me", "my", "a", "is", "it", "in", "of", "your", "that", "on", "for", "we", "be",
+    "i'm", "don't", "all", "so", "with", "this", "no", "can", "just", "what", "like", "oh", "know", "but", "it's",
+    "are", "when", "now", "love", "never", "up", "out",
 ];
 
 /// Whether lines read as English.
@@ -406,10 +431,18 @@ mod tests {
 
     #[test]
     fn languages_are_detected() {
-        let tr: Vec<String> = ["Takmış koluna elin adamını beni", "Orta yerimden çatlatıyor", "Belki de bu yüzden vuruldum", "Değişti mi bu dünya"]
-            .map(String::from)
-            .to_vec();
-        let es: Vec<String> = ["No sé lo que quieres de mí", "La noche es larga y tú no estás", "Quiero volver a verte otra vez"].map(String::from).to_vec();
+        let tr: Vec<String> = [
+            "Takmış koluna elin adamını beni",
+            "Orta yerimden çatlatıyor",
+            "Belki de bu yüzden vuruldum",
+            "Değişti mi bu dünya",
+        ]
+        .map(String::from)
+        .to_vec();
+        let es: Vec<String> =
+            ["No sé lo que quieres de mí", "La noche es larga y tú no estás", "Quiero volver a verte otra vez"]
+                .map(String::from)
+                .to_vec();
         assert_eq!(detect(&tr).as_deref(), Some("tr"));
         assert_eq!(detect(&es).as_deref(), Some("es"));
         assert_eq!(detect(&["I don't know what you want from me".into()]).as_deref(), Some("en"));

@@ -30,8 +30,7 @@ fn bench(c: &mut Criterion) {
             a.finish()
         })
     });
-    let corpus = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../testdata/corpus/flac_s24_96000.flac");
+    let corpus = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/corpus/flac_s24_96000.flac");
     if corpus.exists() {
         c.bench_function("decode + resample + analyze 4 s 24/96 FLAC", |b| {
             b.iter(|| engine::analysis::analyze_file(&corpus, |_| {}).unwrap())

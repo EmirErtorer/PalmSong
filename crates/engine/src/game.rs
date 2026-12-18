@@ -90,10 +90,7 @@ impl Judge {
             state: vec![NoteState::Pending; n],
             first_open: 0,
             windows,
-            score: Score {
-                multiplier: 1,
-                ..Default::default()
-            },
+            score: Score { multiplier: 1, ..Default::default() },
             holding: [None; LANES],
             hold_credit: vec![0; n],
         }
@@ -172,12 +169,7 @@ impl Judge {
         } else {
             self.state[i] = NoteState::Hit(j);
         }
-        Some(Hit {
-            index: i,
-            lane,
-            judgment: j,
-            error_ms: (err * 1000.0) as f32,
-        })
+        Some(Hit { index: i, lane, judgment: j, error_ms: (err * 1000.0) as f32 })
     }
 
     /// A button went up. Ends a hold early if one was active.
@@ -224,12 +216,7 @@ impl Judge {
             if self.state[i] == NoteState::Pending {
                 self.state[i] = NoteState::Hit(Judgment::Miss);
                 self.register(Judgment::Miss);
-                misses.push(Hit {
-                    index: i,
-                    lane: n.lane,
-                    judgment: Judgment::Miss,
-                    error_ms: f32::NAN,
-                });
+                misses.push(Hit { index: i, lane: n.lane, judgment: Judgment::Miss, error_ms: f32::NAN });
             }
             i += 1;
         }

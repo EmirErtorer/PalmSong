@@ -113,7 +113,9 @@ unsafe impl Send for KeepAwake {}
 impl KeepAwake {
     pub fn start() -> Option<KeepAwake> {
         use windows_sys::Win32::System::Power::{PowerCreateRequest, PowerRequestSystemRequired, PowerSetRequest};
-        use windows_sys::Win32::System::Threading::{POWER_REQUEST_CONTEXT_SIMPLE_STRING, REASON_CONTEXT, REASON_CONTEXT_0};
+        use windows_sys::Win32::System::Threading::{
+            POWER_REQUEST_CONTEXT_SIMPLE_STRING, REASON_CONTEXT, REASON_CONTEXT_0,
+        };
         let mut why: Vec<u16> = "Preparing songs\0".encode_utf16().collect();
         let ctx = REASON_CONTEXT {
             Version: 0,

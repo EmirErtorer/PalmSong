@@ -57,7 +57,9 @@ pub struct Job {
 
 pub enum Outcome {
     /// The song map is on disk; `pace` when it was built just now.
-    Ready { pace: Option<f32> },
+    Ready {
+        pace: Option<f32>,
+    },
     Cancelled,
     Failed,
     /// Nothing more can be saved: no point in going on.
@@ -196,17 +198,8 @@ impl Plan {
             return None;
         };
         let cancel = Arc::new(AtomicBool::new(false));
-        self.running = Some(Running {
-            path: path.clone(),
-            cancel: cancel.clone(),
-            wanted,
-            batch,
-        });
-        Some(Job {
-            path,
-            cancel,
-            background: !wanted,
-        })
+        self.running = Some(Running { path: path.clone(), cancel: cancel.clone(), wanted, batch });
+        Some(Job { path, cancel, background: !wanted })
     }
 
     /// The running build ended. Returns whether the player wants the song.
@@ -251,20 +244,13 @@ impl Plan {
     /// Being built, or about to be, for the player.
     pub fn building(&self, path: &Path) -> bool {
         self.wanted.iter().any(|p| p == path)
-            || self
-                .running
-                .as_ref()
-                .is_some_and(|r| r.path == path && !r.cancel.load(Ordering::Relaxed))
+            || self.running.as_ref().is_some_and(|r| r.path == path && !r.cancel.load(Ordering::Relaxed))
     }
 
     pub fn status(&self) -> PrepareStatus {
         PrepareStatus {
             active: self.active,
-            running: self
-                .running
-                .as_ref()
-                .filter(|r| !r.cancel.load(Ordering::Relaxed))
-                .map(|r| r.path.clone()),
+            running: self.running.as_ref().filter(|r| !r.cancel.load(Ordering::Relaxed)).map(|r| r.path.clone()),
             waiting: self.batch.iter().cloned().collect(),
             total: self.total,
             done: self.done,
@@ -309,14 +295,8 @@ pub struct FileKeys {
 
 impl FileKeys {
     pub fn load(file: PathBuf) -> FileKeys {
-        let map = fs::read(&file)
-            .ok()
-            .and_then(|b| postcard::from_bytes(&b).ok())
-            .unwrap_or_default();
-        FileKeys {
-            file,
-            map: Mutex::new(map),
-        }
+        let map = fs::read(&file).ok().and_then(|b| postcard::from_bytes(&b).ok()).unwrap_or_default();
+        FileKeys { file, map: Mutex::new(map) }
     }
 
     fn stamp(path: &Path) -> io::Result<(u64, u128)> {
@@ -340,14 +320,7 @@ impl FileKeys {
         let (size, modified) = Self::stamp(path)?;
         let key = crate::cache::file_key(path)?;
         let mut map = self.map.lock();
-        map.insert(
-            path.to_path_buf(),
-            Entry {
-                size,
-                modified,
-                key: key.clone(),
-            },
-        );
+        map.insert(path.to_path_buf(), Entry { size, modified, key: key.clone() });
         // Only a shortcut: if it can't be saved, files are hashed again.
         if let Ok(b) = postcard::to_stdvec(&*map) {
             let tmp = self.file.with_extension("tmp");

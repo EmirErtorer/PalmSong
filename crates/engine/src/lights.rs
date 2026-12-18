@@ -62,10 +62,7 @@ pub struct TriggerSettings {
 
 impl Default for TriggerSettings {
     fn default() -> Self {
-        TriggerSettings {
-            mode: TriggerMode::Off,
-            strength: 0.6,
-        }
+        TriggerSettings { mode: TriggerMode::Off, strength: 0.6 }
     }
 }
 
@@ -120,13 +117,7 @@ impl Default for LightEngine {
 
 impl LightEngine {
     pub fn new() -> LightEngine {
-        LightEngine {
-            flash: 0.0,
-            last_beat: None,
-            last_downbeat: None,
-            pulse_until: -1.0,
-            smooth_energy: 0.0,
-        }
+        LightEngine { flash: 0.0, last_beat: None, last_downbeat: None, pulse_until: -1.0, smooth_energy: 0.0 }
     }
 
     /// Compute one frame (called ~60 times a second, `dt` seconds apart).
@@ -173,11 +164,7 @@ impl LightEngine {
             LightMode::Off => (0.0, 0.0, 0.0),
             LightMode::Static => {
                 let v = ls.brightness * if inp.playing { 0.6 + 0.4 * e } else { 0.5 };
-                (
-                    ls.color[0] as f32 / 255.0 * v,
-                    ls.color[1] as f32 / 255.0 * v,
-                    ls.color[2] as f32 / 255.0 * v,
-                )
+                (ls.color[0] as f32 / 255.0 * v, ls.color[1] as f32 / 255.0 * v, ls.color[2] as f32 / 255.0 * v)
             }
             LightMode::Energy => {
                 if inp.playing {
@@ -192,11 +179,7 @@ impl LightEngine {
             }
         };
         // Flash towards white.
-        let f = if ls.mode == LightMode::Off {
-            0.0
-        } else {
-            self.flash * ls.brightness
-        };
+        let f = if ls.mode == LightMode::Off { 0.0 } else { self.flash * ls.brightness };
         let mix = |c: f32| ((c + (1.0 - c) * f * 0.85).clamp(0.0, 1.0) * 255.0) as u8;
         let color = (mix(r), mix(g), mix(b));
 
@@ -211,12 +194,7 @@ impl LightEngine {
         };
 
         let (left, right) = self.triggers(t, inp.playing, downbeat_now, a, ts);
-        LightFrame {
-            color,
-            player_leds,
-            left,
-            right,
-        }
+        LightFrame { color, player_leds, left, right }
     }
 
     fn triggers(
@@ -286,11 +264,7 @@ mod tests {
         let mut brightest = 0u8;
         let mut dimmest = 255u8;
         for k in 0..60 {
-            let inp = LightInputs {
-                playing: true,
-                position: 2.0 + k as f64 / 60.0,
-                ..Default::default()
-            };
+            let inp = LightInputs { playing: true, position: 2.0 + k as f64 / 60.0, ..Default::default() };
             let f = le.frame(&inp, Some(&a), &ls, &ts, 1.0 / 60.0);
             let sum = f.color.0.max(f.color.1).max(f.color.2);
             brightest = brightest.max(sum);
@@ -304,22 +278,9 @@ mod tests {
         let a = analysis_with((0..80).map(|i| i as f64 * 0.5).collect(), vec![20.0]);
         let mut le = LightEngine::new();
         let ls = LightSettings::default();
-        let ts = TriggerSettings {
-            mode: TriggerMode::Tension,
-            strength: 1.0,
-        };
+        let ts = TriggerSettings { mode: TriggerMode::Tension, strength: 1.0 };
         let at = |le: &mut LightEngine, t: f64| {
-            le.frame(
-                &LightInputs {
-                    playing: true,
-                    position: t,
-                    ..Default::default()
-                },
-                Some(&a),
-                &ls,
-                &ts,
-                1.0 / 60.0,
-            )
+            le.frame(&LightInputs { playing: true, position: t, ..Default::default() }, Some(&a), &ls, &ts, 1.0 / 60.0)
         };
         let early = at(&mut le, 13.0).left;
         let late = at(&mut le, 19.5).left;
@@ -338,10 +299,7 @@ mod tests {
             &LightInputs::default(),
             None,
             &LightSettings::default(),
-            &TriggerSettings {
-                mode: TriggerMode::Both,
-                strength: 1.0,
-            },
+            &TriggerSettings { mode: TriggerMode::Both, strength: 1.0 },
             0.016,
         );
         assert_eq!(f.left.mode, triggers::MODE_OFF);

@@ -23,12 +23,7 @@ pub struct Entry {
 
 impl Entry {
     pub fn of(t: &Track) -> Entry {
-        Entry {
-            id: t.id.clone(),
-            path: t.path.clone(),
-            title: t.title.clone(),
-            artist: t.artist.clone(),
-        }
+        Entry { id: t.id.clone(), path: t.path.clone(), title: t.title.clone(), artist: t.artist.clone() }
     }
 }
 
@@ -85,7 +80,11 @@ pub struct Playlists {
 impl Playlists {
     pub fn load(data_dir: &Path) -> Playlists {
         let file = data_dir.join("playlists.json");
-        let lists = crate::keep::open::<File>(&file, |v| File { version: VERSION, playlists: crate::keep::list(&v["playlists"]) }).playlists;
+        let lists = crate::keep::open::<File>(&file, |v| File {
+            version: VERSION,
+            playlists: crate::keep::list(&v["playlists"]),
+        })
+        .playlists;
         Playlists { lists, file }
     }
 
@@ -93,10 +92,7 @@ impl Playlists {
         if let Some(dir) = self.file.parent() {
             let _ = std::fs::create_dir_all(dir);
         }
-        let f = File {
-            version: VERSION,
-            playlists: self.lists.clone(),
-        };
+        let f = File { version: VERSION, playlists: self.lists.clone() };
         if let Ok(b) = serde_json::to_vec_pretty(&f) {
             let tmp = self.file.with_extension("json.tmp");
             if std::fs::write(&tmp, b).is_ok() {
@@ -156,10 +152,7 @@ impl Playlists {
 }
 
 pub fn new_id() -> String {
-    let n = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_nanos())
-        .unwrap_or(0);
+    let n = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
     format!("pl{n:x}")
 }
 
@@ -279,7 +272,8 @@ pub fn name_of(e: &Entry, tracks: &[Track]) -> String {
 
 /// A name a file can have on every system.
 pub fn file_name(s: &str) -> String {
-    let s: String = s.chars().map(|c| if c.is_control() || "/\\:*?\"<>|".contains(c) { '-' } else { c }).take(120).collect();
+    let s: String =
+        s.chars().map(|c| if c.is_control() || "/\\:*?\"<>|".contains(c) { '-' } else { c }).take(120).collect();
     let s = s.trim().trim_matches('.').trim();
     if s.is_empty() { "Song".into() } else { s.into() }
 }
@@ -318,7 +312,11 @@ mod tests {
         let song = |id: &str, artist: &str, title: &str| -> Track {
             serde_json::from_value(serde_json::json!({"id": id, "path": format!("/{id}.mp3"), "title": title, "artist": artist, "start": 0.0})).unwrap()
         };
-        let tracks = [song("1", "Aleah", "Vapour - Acoustic"), song("2", "Duman; Guest", "Elleri Ellerime"), song("3", "米津玄師", "Lemon")];
+        let tracks = [
+            song("1", "Aleah", "Vapour - Acoustic"),
+            song("2", "Duman; Guest", "Elleri Ellerime"),
+            song("3", "米津玄師", "Lemon"),
+        ];
         let n = ByName::new(&tracks);
         let id = |s: &str| n.find(s).map(|t| t.id.as_str());
         assert_eq!(id("ALEAH - Vapour (Acoustic)"), Some("1"));
@@ -331,9 +329,18 @@ mod tests {
     #[test]
     fn swaps_copies_and_keeps_one() {
         let song = |id: &str| -> Track {
-            serde_json::from_value(serde_json::json!({"id": id, "path": format!("/{id}.mp3"), "title": id, "start": 0.0})).unwrap()
+            serde_json::from_value(
+                serde_json::json!({"id": id, "path": format!("/{id}.mp3"), "title": id, "start": 0.0}),
+            )
+            .unwrap()
         };
-        let list = |ids: &[&str]| Playlist { id: ids.join(""), name: "L".into(), entries: ids.iter().map(|i| Entry::of(&song(i))).collect(), smart: None, cover: None };
+        let list = |ids: &[&str]| Playlist {
+            id: ids.join(""),
+            name: "L".into(),
+            entries: ids.iter().map(|i| Entry::of(&song(i))).collect(),
+            smart: None,
+            cover: None,
+        };
         let mut p = Playlists { lists: vec![list(&["a", "b", "c", "a"]), list(&["c", "c"])], file: PathBuf::new() };
         let (gone, kept) = ("b".to_string(), song("a"));
         p.swap(&std::collections::HashMap::from([(&gone, &kept)]));
@@ -353,7 +360,13 @@ mod tests {
             smart: None,
             cover: Some("/cache/playlist-covers/c.jpg".into()),
         });
-        p.put(Playlist { id: "b".into(), name: "Ready".into(), entries: vec![], smart: Some(Rule { ready: true, ..Rule::default() }), cover: None });
+        p.put(Playlist {
+            id: "b".into(),
+            name: "Ready".into(),
+            entries: vec![],
+            smart: Some(Rule { ready: true, ..Rule::default() }),
+            cover: None,
+        });
         p.save();
         let again = Playlists::load(&dir);
         assert_eq!(again.lists[0].cover.as_deref(), Some(Path::new("/cache/playlist-covers/c.jpg")));
@@ -368,7 +381,8 @@ mod tests {
 
     #[test]
     fn writes_m3u() {
-        let e = vec![Entry { id: "gone".into(), path: "/x/a.flac".into(), title: "A".into(), artist: Some("B".into()) }];
+        let e =
+            vec![Entry { id: "gone".into(), path: "/x/a.flac".into(), title: "A".into(), artist: Some("B".into()) }];
         assert_eq!(write_m3u(&e, &[], |_, e| e.path.display().to_string()), "#EXTM3U\n#EXTINF:-1,B - A\n/x/a.flac\n");
     }
 }

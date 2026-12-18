@@ -85,11 +85,7 @@ fn decode_all(dec: &mut FileDecoder) -> Result<Decoded, DecodeError> {
         music.extend_from_slice(&m);
         haptic.extend_from_slice(&h);
     }
-    Ok(Decoded {
-        music,
-        haptic,
-        frames,
-    })
+    Ok(Decoded { music, haptic, frames })
 }
 
 fn channel(v: &[f32], c: usize) -> Vec<f32> {
@@ -111,9 +107,7 @@ fn check_tone(x: &[f32], rate: u32, want: f32, other: f32, what: &str) -> Result
         return Err(format!("{what}: no {want} Hz tone (power {p_want:.2e})"));
     }
     if want != other && p_want < p_other * 20.0 {
-        return Err(format!(
-            "{what}: {want} Hz ({p_want:.2e}) not dominant over {other} Hz ({p_other:.2e})"
-        ));
+        return Err(format!("{what}: {want} Hz ({p_want:.2e}) not dominant over {other} Hz ({p_other:.2e})"));
     }
     Ok(())
 }
@@ -200,10 +194,7 @@ fn check(e: &Entry) -> Result<String, String> {
     rs.finish(&mut out);
     let want = (d.frames as f64 * 48_000.0 / e.rate as f64).round() as usize;
     if out.len() / 2 != want {
-        return Err(format!(
-            "resampled to {} frames, expected {want}",
-            out.len() / 2
-        ));
+        return Err(format!("resampled to {} frames, expected {want}", out.len() / 2));
     }
     if e.lfreq > 0.0 && e.lfreq < 0.45 * e.rate.min(48_000) as f32 {
         check_tone(&channel(&out, 0), 48_000, e.lfreq, e.rfreq, "left @48k")?;
@@ -216,11 +207,7 @@ fn check(e: &Entry) -> Result<String, String> {
         info.bits_per_sample,
         d.frames,
         if dec.cover.is_some() { "cover, " } else { "" },
-        if dec.chapters.is_empty() {
-            String::new()
-        } else {
-            format!("{} chapters", dec.chapters.len())
-        }
+        if dec.chapters.is_empty() { String::new() } else { format!("{} chapters", dec.chapters.len()) }
     ))
 }
 
@@ -230,8 +217,7 @@ fn corpus_decodes() {
         return;
     }
     let manifest: Vec<Entry> =
-        serde_json::from_str(&std::fs::read_to_string(corpus_dir().join("manifest.json")).unwrap())
-            .unwrap();
+        serde_json::from_str(&std::fs::read_to_string(corpus_dir().join("manifest.json")).unwrap()).unwrap();
     let mut failures = Vec::new();
     for e in &manifest {
         let r = std::panic::catch_unwind(|| check(e)).unwrap_or_else(|p| {
@@ -250,12 +236,7 @@ fn corpus_decodes() {
             }
         }
     }
-    assert!(
-        failures.is_empty(),
-        "{} failures:\n{}",
-        failures.len(),
-        failures.join("\n")
-    );
+    assert!(failures.is_empty(), "{} failures:\n{}", failures.len(), failures.join("\n"));
 }
 
 #[test]
@@ -275,18 +256,10 @@ fn gapless_pair_joins_exactly() {
     // The 200 Hz tone must run through the seam without a gap: the largest
     // sample step across the join should look like the rest of the signal.
     let seam = 88_200;
-    let max_step = |r: std::ops::Range<usize>| {
-        joined[r]
-            .windows(2)
-            .map(|w| (w[1] - w[0]).abs())
-            .fold(0.0f32, f32::max)
-    };
+    let max_step = |r: std::ops::Range<usize>| joined[r].windows(2).map(|w| (w[1] - w[0]).abs()).fold(0.0f32, f32::max);
     let normal = max_step(40_000..41_000);
     let at_seam = max_step(seam - 50..seam + 50);
-    assert!(
-        at_seam < normal * 1.5,
-        "seam step {at_seam} vs normal {normal}"
-    );
+    assert!(at_seam < normal * 1.5, "seam step {at_seam} vs normal {normal}");
 }
 
 #[test]
@@ -318,15 +291,8 @@ fn seek_lands_on_the_right_frame() {
             let start = pos as usize * 2;
             let n = 64.min(m.len());
             let want = &reference.music[start..start + n];
-            let err = m[..n]
-                .iter()
-                .zip(want)
-                .map(|(a, b)| (a - b).abs())
-                .fold(0.0f32, f32::max);
-            assert!(
-                err < 1e-3,
-                "{f} @ {secs}: samples after seek differ by {err}"
-            );
+            let err = m[..n].iter().zip(want).map(|(a, b)| (a - b).abs()).fold(0.0f32, f32::max);
+            assert!(err < 1e-3, "{f} @ {secs}: samples after seek differ by {err}");
         }
     }
 }

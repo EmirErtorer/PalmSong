@@ -14,8 +14,7 @@ use symphonia::core::formats::probe::Hint;
 use symphonia::core::formats::{FormatOptions, FormatReader, SeekMode, SeekTo, TrackType};
 use symphonia::core::io::{MediaSourceStream, MediaSourceStreamOptions};
 use symphonia::core::meta::{
-    ChapterGroup, ChapterGroupItem, MetadataOptions, MetadataRevision, RawValue, StandardTag,
-    StandardVisualKey, Tag,
+    ChapterGroup, ChapterGroupItem, MetadataOptions, MetadataRevision, RawValue, StandardTag, StandardVisualKey, Tag,
 };
 use symphonia::core::units::Time;
 
@@ -281,12 +280,7 @@ impl FileDecoder {
             hint.with_extension(&ext.to_lowercase());
         }
         let mut format = symphonia::default::get_probe()
-            .probe(
-                &hint,
-                mss,
-                FormatOptions::default(),
-                MetadataOptions::default(),
-            )
+            .probe(&hint, mss, FormatOptions::default(), MetadataOptions::default())
             .map_err(|e| match e {
                 SymError::Unsupported(s) => DecodeError::Unsupported(s.to_string()),
                 SymError::IoError(io) if io.kind() == std::io::ErrorKind::UnexpectedEof => {
@@ -295,22 +289,16 @@ impl FileDecoder {
                 other => DecodeError::from(other),
             })?;
 
-        let track = format
-            .default_track(TrackType::Audio)
-            .ok_or(DecodeError::NoAudioTrack)?
-            .clone();
+        let track = format.default_track(TrackType::Audio).ok_or(DecodeError::NoAudioTrack)?.clone();
         let params = match &track.codec_params {
             Some(CodecParameters::Audio(a)) => a.clone(),
             _ => return Err(DecodeError::NoAudioTrack),
         };
-        let decoder = symphonia::default::get_codecs()
-            .make_audio_decoder(&params, &AudioDecoderOptions::default())?;
+        let decoder = symphonia::default::get_codecs().make_audio_decoder(&params, &AudioDecoderOptions::default())?;
         let codec = decoder.codec_info().short_name.to_string();
         let container = format.format_info().short_name.to_string();
         let channels = params.channels.clone().unwrap_or(Channels::Discrete(2));
-        let sample_rate = params
-            .sample_rate
-            .ok_or_else(|| DecodeError::Corrupt("sample rate unknown".into()))?;
+        let sample_rate = params.sample_rate.ok_or_else(|| DecodeError::Corrupt("sample rate unknown".into()))?;
         let info = StreamInfo {
             sample_rate,
             channels: channels.count(),
@@ -431,11 +419,7 @@ impl FileDecoder {
     }
 
     /// Decode the next packet and fold it into music and haptic stereo.
-    pub fn next_stereo(
-        &mut self,
-        music: &mut Vec<f32>,
-        haptic: &mut Vec<f32>,
-    ) -> Result<Option<usize>> {
+    pub fn next_stereo(&mut self, music: &mut Vec<f32>, haptic: &mut Vec<f32>) -> Result<Option<usize>> {
         let mut scratch = std::mem::take(&mut self.scratch);
         let r = self.next_block(&mut scratch);
         if let Ok(Some(_)) = r {
@@ -452,31 +436,21 @@ impl FileDecoder {
     pub fn seek(&mut self, secs: f64) -> Result<u64> {
         let rate = self.info.sample_rate as f64;
         let target = (secs.max(0.0) * rate).round() as u64;
-        let lossless = matches!(self.info.codec.as_str(), "flac" | "alac" | "wavpack")
-            || self.info.codec.starts_with("pcm");
+        let lossless =
+            matches!(self.info.codec.as_str(), "flac" | "alac" | "wavpack") || self.info.codec.starts_with("pcm");
         let preroll = if lossless { 0 } else { (0.15 * rate) as u64 };
         // symphonia's Ogg reader seeks in untrimmed (pre-skip included)
         // coordinates while normal decoding trims the pre-skip, so shift by
         // the delay there. Measured with Vorbis: output ran 1024 frames
         // (the pre-skip) ahead without this.
-        let offset = if self.info.container == "ogg" {
-            self.info.delay.unwrap_or(0) as u64
-        } else {
-            0
-        };
+        let offset = if self.info.container == "ogg" { self.info.delay.unwrap_or(0) as u64 } else { 0 };
         let start_trimmed = target.saturating_sub(preroll);
         if start_trimmed < offset || target < preroll {
             return self.restart_and_skip(target);
         }
         let start = (start_trimmed - offset) as f64 / rate;
         let time = Time::try_from_secs_f64(start).unwrap_or_default();
-        let seeked = self.format.seek(
-            SeekMode::Accurate,
-            SeekTo::Time {
-                time,
-                track_id: Some(self.track_id),
-            },
-        )?;
+        let seeked = self.format.seek(SeekMode::Accurate, SeekTo::Time { time, track_id: Some(self.track_id) })?;
         self.decoder.reset();
         let actual = self.ts_to_frames(seeked.actual_ts.get()) + offset;
         self.pending.clear();
@@ -527,36 +501,17 @@ impl FileDecoder {
     }
 }
 
-fn read_revision(
-    rev: &MetadataRevision,
-    tags: &mut TrackTags,
-    cover: &mut Option<Cover>,
-    cue: &mut Option<String>,
-) {
-    let all_tags = rev
-        .media
-        .tags
-        .iter()
-        .chain(rev.per_track.iter().flat_map(|t| t.metadata.tags.iter()));
+fn read_revision(rev: &MetadataRevision, tags: &mut TrackTags, cover: &mut Option<Cover>, cue: &mut Option<String>) {
+    let all_tags = rev.media.tags.iter().chain(rev.per_track.iter().flat_map(|t| t.metadata.tags.iter()));
     for t in all_tags {
         apply_tag(t, tags, cue);
     }
-    let visuals = rev
-        .media
-        .visuals
-        .iter()
-        .chain(rev.per_track.iter().flat_map(|t| t.metadata.visuals.iter()));
+    let visuals = rev.media.visuals.iter().chain(rev.per_track.iter().flat_map(|t| t.metadata.visuals.iter()));
     for v in visuals {
         let front = v.usage == Some(StandardVisualKey::FrontCover);
         if cover.is_none() || front {
-            let mime = v
-                .media_type
-                .clone()
-                .unwrap_or_else(|| sniff_image(&v.data).to_string());
-            *cover = Some(Cover {
-                mime,
-                data: v.data.to_vec(),
-            });
+            let mime = v.media_type.clone().unwrap_or_else(|| sniff_image(&v.data).to_string());
+            *cover = Some(Cover { mime, data: v.data.to_vec() });
             if front {
                 break;
             }
@@ -592,9 +547,7 @@ fn apply_tag(t: &Tag, tags: &mut TrackTags, cue: &mut Option<String>) {
         Some(StandardTag::DiscNumber(n)) => {
             tags.disc_number.get_or_insert(*n);
         }
-        Some(StandardTag::RecordingDate(v)) | Some(StandardTag::ReleaseDate(v)) => {
-            set(&mut tags.date, v)
-        }
+        Some(StandardTag::RecordingDate(v)) | Some(StandardTag::ReleaseDate(v)) => set(&mut tags.date, v),
         Some(StandardTag::Lyrics(v)) => set(&mut tags.lyrics, v),
         _ if ["LYRICS", "UNSYNCEDLYRICS", "UNSYNCED LYRICS"].iter().any(|k| t.raw.key.eq_ignore_ascii_case(k)) => {
             if let RawValue::String(v) = &t.raw.value {

@@ -49,7 +49,11 @@ pub fn open<T: DeserializeOwned + Default>(file: &Path, part: impl Fn(Value) -> 
 fn aside(file: &Path, bytes: &[u8]) -> Option<PathBuf> {
     let stem = file.file_stem()?.to_string_lossy().into_owned();
     for n in 1..100 {
-        let to = file.with_file_name(if n == 1 { format!("{stem}.unreadable.json") } else { format!("{stem}.unreadable-{n}.json") });
+        let to = file.with_file_name(if n == 1 {
+            format!("{stem}.unreadable.json")
+        } else {
+            format!("{stem}.unreadable-{n}.json")
+        });
         match std::fs::read(&to) {
             Ok(b) if b == bytes => return Some(to),
             Ok(_) => continue,

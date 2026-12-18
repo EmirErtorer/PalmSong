@@ -26,14 +26,8 @@ pub enum Instrument {
 }
 
 impl Instrument {
-    pub const ALL: [Instrument; 6] = [
-        Instrument::Kick,
-        Instrument::Snare,
-        Instrument::Hat,
-        Instrument::Bass,
-        Instrument::Voice,
-        Instrument::Melody,
-    ];
+    pub const ALL: [Instrument; 6] =
+        [Instrument::Kick, Instrument::Snare, Instrument::Hat, Instrument::Bass, Instrument::Voice, Instrument::Melody];
 
     pub fn name(self) -> &'static str {
         match self {
@@ -50,18 +44,13 @@ impl Instrument {
         match self {
             Instrument::Kick => empty(2.4).hits(KICK, &[0.1, 0.6, 1.1, 1.6]),
             Instrument::Snare => empty(2.4).hits(SNARE, &[0.1, 0.7, 1.3, 1.5]),
-            Instrument::Hat => {
-                empty(2.2).hits(HAT, &[0.1, 0.35, 0.6, 0.85, 1.1, 1.35, 1.6])
-            }
+            Instrument::Hat => empty(2.2).hits(HAT, &[0.1, 0.35, 0.6, 0.85, 1.1, 1.35, 1.6]),
             // Low, higher, and back.
             Instrument::Bass => empty(2.8).bass(&[(0.1, 0.7, 41.0), (0.8, 1.4, 55.0), (1.5, 2.5, 41.0)]),
             // Long notes that go up and come down again.
-            Instrument::Voice => empty(3.4).voice(&[
-                (0.1, 0.8, 57.0),
-                (0.8, 1.5, 62.0),
-                (1.5, 2.3, 69.0),
-                (2.3, 3.1, 60.0),
-            ]),
+            Instrument::Voice => {
+                empty(3.4).voice(&[(0.1, 0.8, 57.0), (0.8, 1.5, 62.0), (1.5, 2.3, 69.0), (2.3, 3.1, 60.0)])
+            }
             // Short ones, like on a guitar or piano.
             Instrument::Melody => empty(2.6).instrument(&[
                 (0.1, 0.35, 57.0),
@@ -79,11 +68,7 @@ impl Instrument {
 pub fn render(what: Instrument, user: &FeelParams) -> Vec<[f32; 2]> {
     let p = FeelParams {
         mode: FeelMode::Song,
-        song: SongParams {
-            rich: true,
-            melody_hand: user.song.melody_hand,
-            ..SongParams::default()
-        },
+        song: SongParams { rich: true, melody_hand: user.song.melody_hand, ..SongParams::default() },
         ..*user
     };
     let song = what.song();
@@ -101,12 +86,7 @@ pub fn render(what: Instrument, user: &FeelParams) -> Vec<[f32; 2]> {
 
 /// The strength over time, 100 values per second, to draw it.
 pub fn envelope(samples: &[[f32; 2]]) -> [Vec<f32>; 2] {
-    [0, 1].map(|side| {
-        samples
-            .chunks(BLOCK)
-            .map(|b| b.iter().fold(0.0f32, |m, s| m.max(s[side].abs())))
-            .collect()
-    })
+    [0, 1].map(|side| samples.chunks(BLOCK).map(|b| b.iter().fold(0.0f32, |m, s| m.max(s[side].abs()))).collect())
 }
 
 fn empty(secs: f64) -> SongMap {
@@ -128,13 +108,8 @@ fn empty(secs: f64) -> SongMap {
 
 fn line(secs: f64, notes: &[(f64, f64, f32)]) -> Melody {
     let frames = (secs * 100.0) as usize;
-    let mut m = Melody {
-        midi: vec![0.0; frames],
-        level: vec![0.0; frames],
-        notes: Vec::new(),
-        low: f32::MAX,
-        high: 0.0,
-    };
+    let mut m =
+        Melody { midi: vec![0.0; frames], level: vec![0.0; frames], notes: Vec::new(), low: f32::MAX, high: 0.0 };
     for &(start, end, midi) in notes {
         for f in (start * 100.0) as usize..((end * 100.0) as usize).min(frames) {
             m.midi[f] = midi;
@@ -151,15 +126,7 @@ impl SongMap {
     fn hits(mut self, kind: u8, times: &[f64]) -> SongMap {
         self.drums = times
             .iter()
-            .map(|&time| Onset {
-                time,
-                strength: 1.0,
-                kinds: kind | BEAT,
-                low: 1.0,
-                mid: 1.0,
-                high: 1.0,
-                pan: 0.0,
-            })
+            .map(|&time| Onset { time, strength: 1.0, kinds: kind | BEAT, low: 1.0, mid: 1.0, high: 1.0, pan: 0.0 })
             .collect();
         self
     }
@@ -172,9 +139,8 @@ impl SongMap {
             for i in 0..len {
                 let t = i as f32 / BASS_RATE as f32;
                 // Plucked: a quick start that fades, and a clean end.
-                let gain = (t / 0.01).min(1.0)
-                    * (-t * 1.2).exp()
-                    * ((len - i) as f32 / BASS_RATE as f32 / 0.03).min(1.0);
+                let gain =
+                    (t / 0.01).min(1.0) * (-t * 1.2).exp() * ((len - i) as f32 / BASS_RATE as f32 / 0.03).min(1.0);
                 let s = (std::f32::consts::TAU * hz * t).sin() * gain;
                 self.bass[from + i] = (s * 32_000.0) as i16;
             }

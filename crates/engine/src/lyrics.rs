@@ -131,9 +131,11 @@ impl Lyrics {
 pub fn lrc_path(song: &Path) -> Option<PathBuf> {
     let stem = song.file_stem()?;
     let dir = song.parent()?;
-    std::fs::read_dir(dir).ok()?.flatten().map(|e| e.path()).find(|p| {
-        p.file_stem() == Some(stem) && p.extension().is_some_and(|e| e.eq_ignore_ascii_case("lrc"))
-    })
+    std::fs::read_dir(dir)
+        .ok()?
+        .flatten()
+        .map(|e| e.path())
+        .find(|p| p.file_stem() == Some(stem) && p.extension().is_some_and(|e| e.eq_ignore_ascii_case("lrc")))
 }
 
 /// The song's lyrics, timed against `melody` (the vocal line of its song
@@ -141,7 +143,13 @@ pub fn lrc_path(song: &Path) -> Option<PathBuf> {
 /// `offset` is where the track starts in the file (cue sheet tracks).
 /// `written`: lyrics PalmSong wrote from the singing, used only when the
 /// song has none of its own.
-pub fn find(song: &Path, tag: Option<&str>, melody: Option<&Melody>, written: Option<Lyrics>, offset: f64) -> Option<Lyrics> {
+pub fn find(
+    song: &Path,
+    tag: Option<&str>,
+    melody: Option<&Melody>,
+    written: Option<Lyrics>,
+    offset: f64,
+) -> Option<Lyrics> {
     let own = match lrc_path(song).and_then(|p| read_text(&p)) {
         Some(t) => Some((t, Source::File)),
         None => tag.map(|t| (t.to_string(), Source::Tags)),
@@ -240,11 +248,8 @@ pub fn fit_to_voice(l: &mut Lyrics, notes: &[Note]) {
     for (k, line) in l.lines.iter_mut().enumerate() {
         let lo = (spans[k].0 - REACH).max(if k > 0 { spans[k - 1].1 } else { f64::MIN });
         let hi = (spans[k].1 + REACH).min(spans.get(k + 1).map_or(f64::MAX, |n| n.0));
-        let sung: Vec<Note> = notes
-            .iter()
-            .filter(|n| n.level >= QUIET && n.start >= lo && n.start < hi)
-            .copied()
-            .collect();
+        let sung: Vec<Note> =
+            notes.iter().filter(|n| n.level >= QUIET && n.start >= lo && n.start < hi).copied().collect();
         let (Some(first), Some(last)) = (sung.first(), sung.last()) else { continue };
         // Far off means these notes are someone else's line: leave it.
         if (first.start - line.start).abs() > 4.0 {
@@ -366,8 +371,11 @@ pub fn to_lrc(lines: &[Line], voices: &[String], singers_set: bool, offset: f64)
         // "[singers:Donna|Sam]", "[sung:00:12.30=1 00:15.00=2 00:18.20=all]".
         // Players skip tags they don't know. Each line's time is there so
         // the marks still find their lines when another app edits the file.
-        let names: Vec<String> =
-            voices.iter().take(MOST_SINGERS).map(|n| n.replace(['[', ']', '|', '\n', '\r'], " ").trim().to_string()).collect();
+        let names: Vec<String> = voices
+            .iter()
+            .take(MOST_SINGERS)
+            .map(|n| n.replace(['[', ']', '|', '\n', '\r'], " ").trim().to_string())
+            .collect();
         let marks: Vec<String> = lines
             .iter()
             .map(|l| {
@@ -427,7 +435,8 @@ fn singers_in(text: &str) -> Option<Singers> {
             Some((stamp(t)?, who))
         })
         .collect();
-    let mut names: Vec<String> = tag("[singers:").unwrap_or("").split('|').take(MOST_SINGERS).map(|n| n.trim().to_string()).collect();
+    let mut names: Vec<String> =
+        tag("[singers:").unwrap_or("").split('|').take(MOST_SINGERS).map(|n| n.trim().to_string()).collect();
     if names.iter().all(String::is_empty) {
         names.clear();
     }
@@ -487,13 +496,7 @@ pub fn from_text(text: &str, source: Source, melody: Option<&Melody>) -> Option<
                 spread_words(&l.text, l.start, next, &notes)
             };
             let end = words.last().map_or(next, |w| w.end.min(next));
-            lines.push(Line {
-                start: l.start,
-                end,
-                text: l.text.clone(),
-                words,
-                voice: None,
-            });
+            lines.push(Line { start: l.start, end, text: l.text.clone(), words, voice: None });
         }
         lines.retain(|l| !l.text.trim().is_empty());
         if lines.is_empty() {
@@ -542,13 +545,7 @@ pub fn from_text(text: &str, source: Source, melody: Option<&Melody>) -> Option<
     Some(Lyrics {
         lines: plain
             .into_iter()
-            .map(|text| Line {
-                start: 0.0,
-                end: 0.0,
-                words: Vec::new(),
-                text,
-                voice: None,
-            })
+            .map(|text| Line { start: 0.0, end: 0.0, words: Vec::new(), text, voice: None })
             .collect(),
         timing: Timing::None,
         lang: None,
@@ -605,11 +602,7 @@ fn parse_lrc(text: &str) -> Option<Vec<TimedLine>> {
         }
         let (plain, words) = word_stamps(rest);
         for t in times {
-            out.push(TimedLine {
-                start: t,
-                text: plain.clone(),
-                words: words.clone(),
-            });
+            out.push(TimedLine { start: t, text: plain.clone(), words: words.clone() });
         }
     }
     if out.is_empty() {
@@ -839,7 +832,15 @@ pub fn by_transcript(text: &str, source: Source, heard: &Lyrics) -> Option<Lyric
         l.start = l.words[0].start;
         l.end = l.words[l.words.len() - 1].end;
     }
-    Some(Lyrics { lines, timing: Timing::Aligned, source, lang: None, translation: None, voices: Vec::new(), singers_set: false })
+    Some(Lyrics {
+        lines,
+        timing: Timing::Aligned,
+        source,
+        lang: None,
+        translation: None,
+        voices: Vec::new(),
+        singers_set: false,
+    })
 }
 
 /// Silence that ends a sung phrase.
@@ -869,13 +870,7 @@ fn phrases(notes: &[Note]) -> Vec<Phrase> {
                 p.end = p.end.max(n.end);
                 p.attacks += new_syllable;
             }
-            _ => out.push(Phrase {
-                a: i,
-                b: i + 1,
-                start: n.start,
-                end: n.end,
-                attacks: new_syllable.max(1.0),
-            }),
+            _ => out.push(Phrase { a: i, b: i + 1, start: n.start, end: n.end, attacks: new_syllable.max(1.0) }),
         }
     }
     out
@@ -935,12 +930,7 @@ fn align(lines: &[String], notes: &[Note]) -> Option<Vec<(usize, usize)>> {
     }
     let (_, spans) = best?;
     // Back to indices into all the notes.
-    Some(
-        spans
-            .into_iter()
-            .map(|(p, q)| (loud[ph[p].a], loud[ph[q - 1].b - 1] + 1))
-            .collect(),
-    )
+    Some(spans.into_iter().map(|(p, q)| (loud[ph[p].a], loud[ph[q - 1].b - 1] + 1)).collect())
 }
 
 /// Lines onto runs of phrases for one guess of attacks per syllable.
@@ -1017,11 +1007,7 @@ fn words_on_notes(text: &str, all: &[Note]) -> Vec<Word> {
         before += syl[k];
         let b = ((before * notes.len()) / total).max(a + 1).min(notes.len());
         let a = a.min(notes.len() - 1);
-        out.push(Word {
-            start: notes[a].start,
-            end: notes[b - 1].end,
-            text: w.to_string(),
-        });
+        out.push(Word { start: notes[a].start, end: notes[b - 1].end, text: w.to_string() });
     }
     out
 }
@@ -1034,11 +1020,7 @@ fn spread_words(text: &str, start: f64, next: f64, notes: &[Note]) -> Vec<Word> 
         return Vec::new();
     }
     let total = line_syllables(text);
-    let sung: Vec<Note> = notes
-        .iter()
-        .filter(|n| n.start >= start - 0.15 && n.start < next - 0.05)
-        .copied()
-        .collect();
+    let sung: Vec<Note> = notes.iter().filter(|n| n.start >= start - 0.15 && n.start < next - 0.05).copied().collect();
     if sung.len() * 2 >= total {
         return words_on_notes(text, &sung);
     }
@@ -1050,11 +1032,7 @@ fn spread_words(text: &str, start: f64, next: f64, notes: &[Note]) -> Vec<Word> 
         .iter()
         .map(|w| {
             let s = syllables(w).max(1) as f64;
-            let word = Word {
-                start: at,
-                end: at + s * per,
-                text: w.to_string(),
-            };
+            let word = Word { start: at, end: at + s * per, text: w.to_string() };
             at += s * per;
             word
         })
@@ -1066,7 +1044,10 @@ mod tests {
     use super::*;
 
     fn untimed(texts: &[&str]) -> Vec<Line> {
-        texts.iter().map(|t| Line { start: 0.0, end: 0.0, text: t.to_string(), words: Vec::new(), voice: None }).collect()
+        texts
+            .iter()
+            .map(|t| Line { start: 0.0, end: 0.0, text: t.to_string(), words: Vec::new(), voice: None })
+            .collect()
     }
 
     #[test]
@@ -1170,25 +1151,25 @@ mod tests {
         named.iter_mut().for_each(|x| x.text = format!("Sam: {}", x.text));
         assert_eq!(read(&to_lrc(&named, &[], true, 0.0)).lines[2].text, "Sam: three");
         // Another app took out the second line and added one at the end.
-        let cut: String = text.lines().filter(|x| !x.ends_with("two")).map(|x| format!("{x}\n")).collect::<String>() + "[00:18.50]six\n[00:30.00]seven\n";
+        let cut: String = text.lines().filter(|x| !x.ends_with("two")).map(|x| format!("{x}\n")).collect::<String>()
+            + "[00:18.50]six\n[00:30.00]seven\n";
         assert_eq!(who(&read(&cut)), [None, Some(1), Some(TOGETHER), Some(1), Some(1), Some(1)]);
         // Damaged tags don't lose the words.
         assert_eq!(read("[sung:x=1 00:01.00=9 =]\n[00:01.00]hi\n").lines[0].voice, None);
     }
 
     fn note(start: f64, end: f64) -> Note {
-        Note {
-            start,
-            end,
-            midi: 60.0,
-            level: 1.0,
-            attack: true,
-        }
+        Note { start, end, midi: 60.0, level: 1.0, attack: true }
     }
 
     #[test]
     fn reads_lrc_lines_and_offset() {
-        let l = from_text("[ar:Someone]\n[offset:+500]\n[00:10.50]First line\n[00:05.00][00:20.00]Again\n\n[00:30]", Source::File, None).unwrap();
+        let l = from_text(
+            "[ar:Someone]\n[offset:+500]\n[00:10.50]First line\n[00:05.00][00:20.00]Again\n\n[00:30]",
+            Source::File,
+            None,
+        )
+        .unwrap();
         assert_eq!(l.timing, Timing::Lines);
         let starts: Vec<f64> = l.lines.iter().map(|x| x.start).collect();
         assert_eq!(starts, vec![4.5, 10.0, 19.5]);
@@ -1208,7 +1189,17 @@ mod tests {
 
     #[test]
     fn counts_syllables() {
-        for (w, n) in [("love", 1), ("music", 2), ("haptics", 2), ("beautiful", 3), ("şımarık", 3), ("kuzu", 2), ("I", 1), ("rhythm", 1), ("...", 0)] {
+        for (w, n) in [
+            ("love", 1),
+            ("music", 2),
+            ("haptics", 2),
+            ("beautiful", 3),
+            ("şımarık", 3),
+            ("kuzu", 2),
+            ("I", 1),
+            ("rhythm", 1),
+            ("...", 0),
+        ] {
             assert_eq!(syllables(w), n, "{w}");
         }
         assert_eq!(syllables("音楽"), 2);
@@ -1226,7 +1217,12 @@ mod tests {
             }
             t += 2.0;
         }
-        let l = from_text("[Verse]\n2.\nI feel the song\nunder my two hands tonight\nlet it move", Source::Tags, Some(&melody(notes.clone()))).unwrap();
+        let l = from_text(
+            "[Verse]\n2.\nI feel the song\nunder my two hands tonight\nlet it move",
+            Source::Tags,
+            Some(&melody(notes.clone())),
+        )
+        .unwrap();
         assert_eq!(l.timing, Timing::Aligned);
         let starts: Vec<f64> = l.lines.iter().map(|x| x.start).collect();
         assert_eq!(starts, vec![notes[0].start, notes[4].start, notes[10].start]);
@@ -1242,13 +1238,7 @@ mod tests {
     }
 
     fn melody(notes: Vec<Note>) -> Melody {
-        Melody {
-            midi: Vec::new(),
-            level: Vec::new(),
-            notes,
-            low: 55.0,
-            high: 70.0,
-        }
+        Melody { midi: Vec::new(), level: Vec::new(), notes, low: 55.0, high: 70.0 }
     }
 
     #[test]
@@ -1258,10 +1248,18 @@ mod tests {
                 start: 2.0,
                 end: 9.0,
                 text: String::new(),
-                words: [("Lucy", 2.0), ("dreams", 2.5), ("like", 3.0), ("highway", 3.5), ("too", 6.0), ("many", 6.4), ("walks", 7.0)]
-                    .iter()
-                    .map(|(t, s)| Word { start: *s, end: s + 0.4, text: t.to_string() })
-                    .collect(),
+                words: [
+                    ("Lucy", 2.0),
+                    ("dreams", 2.5),
+                    ("like", 3.0),
+                    ("highway", 3.5),
+                    ("too", 6.0),
+                    ("many", 6.4),
+                    ("walks", 7.0),
+                ]
+                .iter()
+                .map(|(t, s)| Word { start: *s, end: s + 0.4, text: t.to_string() })
+                .collect(),
                 voice: None,
             }],
             timing: Timing::Words,
@@ -1308,7 +1306,13 @@ mod tests {
 
     #[test]
     fn edited_translation_matches_lines_by_time() {
-        let line = |start: f64, text: &str| Line { start, end: start + 2.0, text: text.into(), words: Vec::new(), voice: None };
+        let line = |start: f64, text: &str| Line {
+            start,
+            end: start + 2.0,
+            text: text.into(),
+            words: Vec::new(),
+            voice: None,
+        };
         let lines = [line(1.0, "hello"), line(4.0, "world"), line(9.0, "again")];
         let lrc = "[00:01.10]merhaba\n[00:04.00]dünya\n";
         assert_eq!(match_translation(&lines, lrc), ["merhaba", "dünya", ""]);
@@ -1319,9 +1323,21 @@ mod tests {
     fn edited_lines_save_as_lrc_and_read_back() {
         let w = |s: f64, t: &str| Word { start: s, end: s + 0.4, text: t.into() };
         let lines = vec![
-            Line { start: 12.5, end: 14.0, text: "hold the line".into(), words: vec![w(12.5, "hold"), w(13.0, "the"), w(13.5, "line")], voice: None },
+            Line {
+                start: 12.5,
+                end: 14.0,
+                text: "hold the line".into(),
+                words: vec![w(12.5, "hold"), w(13.0, "the"), w(13.5, "line")],
+                voice: None,
+            },
             // Edited to more words: only the line time is kept.
-            Line { start: 65.25, end: 67.0, text: "and now it reads well".into(), words: vec![w(65.25, "now"), w(66.0, "reads")], voice: None },
+            Line {
+                start: 65.25,
+                end: 67.0,
+                text: "and now it reads well".into(),
+                words: vec![w(65.25, "now"), w(66.0, "reads")],
+                voice: None,
+            },
         ];
         let lrc = to_lrc(&lines, &[], false, 0.0);
         assert_eq!(lrc, "[00:12.50]<00:12.50>hold <00:13.00>the <00:13.50>line\n[01:05.25]and now it reads well\n");

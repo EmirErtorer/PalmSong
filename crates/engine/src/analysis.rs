@@ -161,11 +161,7 @@ struct ChanFilters {
 impl ChanFilters {
     fn new() -> ChanFilters {
         let fs = RATE as f32;
-        ChanFilters {
-            low: Lr4::lowpass(fs, 150.0),
-            sub: Lr4::lowpass(fs, 60.0),
-            bass: Lr4::lowpass(fs, 120.0),
-        }
+        ChanFilters { low: Lr4::lowpass(fs, 150.0), sub: Lr4::lowpass(fs, 60.0), bass: Lr4::lowpass(fs, 120.0) }
     }
 }
 
@@ -197,9 +193,8 @@ impl Analyzer {
         let mut planner = FftPlanner::new();
         let fft = planner.plan_fft_forward(FFT_LEN);
         let scratch = vec![Complex32::default(); fft.get_inplace_scratch_len()];
-        let window = (0..FFT_LEN)
-            .map(|i| 0.5 - 0.5 * (std::f32::consts::TAU * i as f32 / FFT_LEN as f32).cos())
-            .collect();
+        let window =
+            (0..FFT_LEN).map(|i| 0.5 - 0.5 * (std::f32::consts::TAU * i as f32 / FFT_LEN as f32).cos()).collect();
         let dc = Biquad::highpass(RATE as f32, 15.0, std::f32::consts::FRAC_1_SQRT_2);
         Analyzer {
             fft,
@@ -269,8 +264,7 @@ impl Analyzer {
             let w = self.window[i];
             self.spec[i] = Complex32::new(l * w, r * w);
         }
-        self.fft
-            .process_with_scratch(&mut self.spec, &mut self.scratch);
+        self.fft.process_with_scratch(&mut self.spec, &mut self.scratch);
         let bin_hz = RATE as f32 / FFT_LEN as f32;
         let mid_range = (150.0 / bin_hz) as usize..(2500.0 / bin_hz) as usize;
         let high_range = (5000.0 / bin_hz) as usize..(16000.0 / bin_hz) as usize;
@@ -404,11 +398,7 @@ pub(crate) fn classify(peak: [bool; 3], low: f32, mid: f32, high: f32) -> u8 {
 
 pub(crate) fn pan_of(l: f32, r: f32) -> f32 {
     let t = l + r;
-    if t <= 1e-12 {
-        0.0
-    } else {
-        ((r - l) / t).clamp(-1.0, 1.0)
-    }
+    if t <= 1e-12 { 0.0 } else { ((r - l) / t).clamp(-1.0, 1.0) }
 }
 
 /// Window centre offsets so reported times line up with the true attack.
@@ -421,10 +411,7 @@ fn finish(hops: &[Hop], frames: u64) -> Analysis {
     let n = hops.len();
     let hop_t = |i: usize| (i + 1) as f64 / FPS;
     if n < 16 {
-        return Analysis {
-            duration,
-            ..Analysis::empty(0)
-        };
+        return Analysis { duration, ..Analysis::empty(0) };
     }
 
     // Loudness over non-silent hops.
@@ -506,15 +493,7 @@ fn finish(hops: &[Hop], frames: u64) -> Analysis {
             pan_of(hh.high_l, hh.high_r)
         };
         let strength = (low.max(mid).max(high) / 1.2).clamp(0.0, 1.0);
-        onsets.push(Onset {
-            time,
-            strength,
-            kinds,
-            low,
-            mid,
-            high,
-            pan,
-        });
+        onsets.push(Onset { time, strength, kinds, low, mid, high, pan });
     }
 
     demote_weak(&mut onsets, KICK, |o| o.low, 0.5);
@@ -522,27 +501,14 @@ fn finish(hops: &[Hop], frames: u64) -> Analysis {
     demote_weak(&mut onsets, HAT, |o| o.high, 0.4);
 
     // Tempo from the autocorrelation of the combined novelty.
-    let combined: Vec<f32> = (0..n)
-        .map(|i| low_nov[i] * 1.0 + mid_nov[i] * 0.5 + full_nov[i] * 0.3)
-        .collect();
+    let combined: Vec<f32> = (0..n).map(|i| low_nov[i] * 1.0 + mid_nov[i] * 0.5 + full_nov[i] * 0.3).collect();
     let mean = moving_mean(&combined, FPS as usize);
-    let beat_nov: Vec<f32> = combined
-        .iter()
-        .zip(&mean)
-        .map(|(c, m)| (c - m).max(0.0))
-        .collect();
+    let beat_nov: Vec<f32> = combined.iter().zip(&mean).map(|(c, m)| (c - m).max(0.0)).collect();
     let (tempo, period) = estimate_tempo(&beat_nov);
-    let beat_frames = if period > 0.0 {
-        track_beats(&beat_nov, period)
-    } else {
-        Vec::new()
-    };
+    let beat_frames = if period > 0.0 { track_beats(&beat_nov, period) } else { Vec::new() };
     // Beat novelty mixes time-domain and FFT bands; use the average lag.
     let beat_lag = 0.5 * (LOW_LAG_S + FFT_LAG_S);
-    let beats: Vec<f64> = beat_frames
-        .iter()
-        .map(|&i| (hop_t(i) - beat_lag).max(0.0))
-        .collect();
+    let beats: Vec<f64> = beat_frames.iter().map(|&i| (hop_t(i) - beat_lag).max(0.0)).collect();
 
     // Downbeats: the bar phase with the most bass energy right after the beat
     // (energy, not flux, so accents count).
@@ -550,22 +516,15 @@ fn finish(hops: &[Hop], frames: u64) -> Analysis {
     let mut phase_score = [0.0f32; 4];
     for (k, &bf) in beat_frames.iter().enumerate() {
         let b = (bf + 6).min(n);
-        let peak = low_rms[bf.min(n - 1)..b]
-            .iter()
-            .cloned()
-            .fold(0.0, f32::max);
+        let peak = low_rms[bf.min(n - 1)..b].iter().cloned().fold(0.0, f32::max);
         phase_score[k % 4] += peak;
     }
-    let phase = (0..4)
-        .max_by(|&a, &b| phase_score[a].total_cmp(&phase_score[b]))
-        .unwrap_or(0);
+    let phase = (0..4).max_by(|&a, &b| phase_score[a].total_cmp(&phase_score[b])).unwrap_or(0);
     let downbeats: Vec<f64> = beats.iter().skip(phase).step_by(4).copied().collect();
 
     // Envelopes.
     let dec = |f: &dyn Fn(&Hop) -> f32| -> Vec<f32> {
-        hops.chunks(ENV_DECIM)
-            .map(|c| c.iter().map(f).sum::<f32>() / c.len() as f32)
-            .collect()
+        hops.chunks(ENV_DECIM).map(|c| c.iter().map(f).sum::<f32>() / c.len() as f32).collect()
     };
     let mut energy = dec(&|h| h.rms);
     let mut bass = dec(&|h| h.low_e.sqrt());
@@ -599,10 +558,7 @@ fn finish(hops: &[Hop], frames: u64) -> Analysis {
 /// the same class within ±1 s.
 fn demote_weak(onsets: &mut [Onset], kind: u8, key: impl Fn(&Onset) -> f32, frac: f32) {
     let idx: Vec<usize> = (0..onsets.len()).filter(|&i| onsets[i].is(kind)).collect();
-    let vals: Vec<(f64, f32)> = idx
-        .iter()
-        .map(|&i| (onsets[i].time, key(&onsets[i])))
-        .collect();
+    let vals: Vec<(f64, f32)> = idx.iter().map(|&i| (onsets[i].time, key(&onsets[i]))).collect();
     let mut lo = 0;
     let mut hi = 0;
     for (j, &i) in idx.iter().enumerate() {
@@ -639,9 +595,7 @@ fn estimate_tempo(nov: &[f32]) -> (f32, f64) {
         s / (nov.len() - lag) as f32
     };
     let top = (max_lag * 2 + 2).min(nov.len() / 2);
-    let raw: Vec<f32> = (0..=top)
-        .map(|l| if l < min_lag - 1 { 0.0 } else { ac(l) })
-        .collect();
+    let raw: Vec<f32> = (0..=top).map(|l| if l < min_lag - 1 { 0.0 } else { ac(l) }).collect();
     let l0 = 60.0 * FPS / 120.0;
     let mut best = (0usize, 0.0f32);
     for lag in min_lag..=max_lag {
@@ -661,11 +615,7 @@ fn estimate_tempo(nov: &[f32]) -> (f32, f64) {
     // Parabolic refinement.
     let (a, b, c) = (raw[lag - 1], raw[lag], raw[lag + 1]);
     let denom = a - 2.0 * b + c;
-    let delta = if denom.abs() > 1e-12 {
-        (0.5 * (a - c) / denom).clamp(-0.5, 0.5)
-    } else {
-        0.0
-    };
+    let delta = if denom.abs() > 1e-12 { (0.5 * (a - c) / denom).clamp(-0.5, 0.5) } else { 0.0 };
     let period = lag as f64 + delta as f64;
     ((60.0 * FPS / period) as f32, period)
 }
@@ -693,19 +643,12 @@ fn track_beats(nov: &[f32], period: f64) -> Vec<usize> {
                 }
             }
         }
-        score[t] = nov[t]
-            + if arg == usize::MAX {
-                0.0
-            } else {
-                best.max(0.0)
-            };
+        score[t] = nov[t] + if arg == usize::MAX { 0.0 } else { best.max(0.0) };
         back[t] = if best > 0.0 { arg } else { usize::MAX };
     }
     // Start from the best score in the last period.
     let tail = n.saturating_sub(period.ceil() as usize);
-    let mut t = (tail..n)
-        .max_by(|&a, &b| score[a].total_cmp(&score[b]))
-        .unwrap_or(n - 1);
+    let mut t = (tail..n).max_by(|&a, &b| score[a].total_cmp(&score[b])).unwrap_or(n - 1);
     let mut beats = vec![t];
     while back[t] != usize::MAX {
         t = back[t];
@@ -727,19 +670,12 @@ fn track_beats(nov: &[f32], period: f64) -> Vec<usize> {
 }
 
 /// Bar-level energy sections and drops (a loud bar after a quieter run).
-fn find_sections(
-    energy: &[f32],
-    env_rate: f32,
-    downbeats: &[f64],
-    duration: f64,
-) -> (Vec<Section>, Vec<f64>) {
+fn find_sections(energy: &[f32], env_rate: f32, downbeats: &[f64], duration: f64) -> (Vec<Section>, Vec<f64>) {
     let bounds: Vec<f64> = if downbeats.len() >= 8 {
         downbeats.to_vec()
     } else {
         // No reliable meter: 2 s blocks.
-        (0..(duration / 2.0) as usize)
-            .map(|i| i as f64 * 2.0)
-            .collect()
+        (0..(duration / 2.0) as usize).map(|i| i as f64 * 2.0).collect()
     };
     let bar_e: Vec<f32> = bounds
         .iter()
@@ -748,11 +684,7 @@ fn find_sections(
             let e = bounds.get(i + 1).copied().unwrap_or(duration);
             let a = (s * env_rate as f64) as usize;
             let b = ((e * env_rate as f64) as usize).min(energy.len());
-            if b > a {
-                energy[a..b].iter().sum::<f32>() / (b - a) as f32
-            } else {
-                0.0
-            }
+            if b > a { energy[a..b].iter().sum::<f32>() / (b - a) as f32 } else { 0.0 }
         })
         .collect();
     let max_e = bar_e.iter().cloned().fold(0.0f32, f32::max).max(1e-6);
@@ -778,15 +710,10 @@ fn find_sections(
             Some(s) if (s.energy - rel).abs() < 0.2 => {
                 let len_old = s.end - s.start;
                 let len_new = end - start;
-                s.energy = ((s.energy as f64 * len_old + rel as f64 * len_new)
-                    / (len_old + len_new)) as f32;
+                s.energy = ((s.energy as f64 * len_old + rel as f64 * len_new) / (len_old + len_new)) as f32;
                 s.end = end;
             }
-            _ => sections.push(Section {
-                start,
-                end,
-                energy: rel,
-            }),
+            _ => sections.push(Section { start, end, energy: rel }),
         }
     }
     (sections, drops)
@@ -841,9 +768,7 @@ pub(crate) mod tests {
             let noise = (seed >> 9) as f32 / (1u32 << 23) as f32 * 2.0 - 1.0;
             let t = i as f32 / R;
             let env = (-t / 0.04).exp();
-            let s = (bp.process(noise) * 1.5 + (std::f32::consts::TAU * 190.0 * t).sin() * 0.5)
-                * env
-                * gain;
+            let s = (bp.process(noise) * 1.5 + (std::f32::consts::TAU * 190.0 * t).sin() * 0.5) * env * gain;
             o[0] += s;
             o[1] += s;
         }
@@ -890,12 +815,7 @@ pub(crate) mod tests {
             hat(&mut audio, secs(th), 0.35);
             hats.push(th);
         }
-        Track {
-            audio,
-            kicks,
-            snares,
-            hats,
-        }
+        Track { audio, kicks, snares, hats }
     }
 
     fn analyse(audio: &[[f32; 2]]) -> Analysis {
@@ -919,10 +839,7 @@ pub(crate) mod tests {
                 err += d;
             }
         }
-        let tp_det = det
-            .iter()
-            .filter(|&&d| truth.iter().any(|&t| (d - t).abs() <= tol))
-            .count();
+        let tp_det = det.iter().filter(|&&d| truth.iter().any(|&t| (d - t).abs() <= tol)).count();
         (
             hit as f64 / truth.len().max(1) as f64,
             tp_det as f64 / det.len().max(1) as f64,
@@ -935,11 +852,7 @@ pub(crate) mod tests {
         for &bpm in &[90.0, 100.0, 120.0, 128.0, 140.0] {
             let t = drum_track(bpm, 16, 0.37);
             let a = analyse(&t.audio);
-            assert!(
-                (a.tempo as f64 - bpm).abs() < 1.5,
-                "{bpm} BPM detected as {}",
-                a.tempo
-            );
+            assert!((a.tempo as f64 - bpm).abs() < 1.5, "{bpm} BPM detected as {}", a.tempo);
         }
     }
 
@@ -948,10 +861,7 @@ pub(crate) mod tests {
         let t = drum_track(120.0, 16, 0.25);
         let a = analyse(&t.audio);
         let (recall, precision, err) = score(&a.beats, &t.kicks, 0.03);
-        assert!(
-            recall > 0.9 && precision > 0.9,
-            "recall {recall} precision {precision}"
-        );
+        assert!(recall > 0.9 && precision > 0.9, "recall {recall} precision {precision}");
         assert!(err < 0.015, "mean beat error {err}");
     }
 
@@ -965,24 +875,14 @@ pub(crate) mod tests {
         let a = analyse(&t.audio);
         let truth: Vec<f64> = (0..12).map(|b| 0.5 + b as f64 * 2.0).collect();
         let (recall, _, _) = score(&a.downbeats, &truth, 0.04);
-        assert!(
-            recall > 0.8,
-            "downbeat recall {recall}: {:?}",
-            &a.downbeats[..4]
-        );
+        assert!(recall > 0.8, "downbeat recall {recall}: {:?}", &a.downbeats[..4]);
     }
 
     #[test]
     fn kick_snare_hat_are_classified() {
         let t = drum_track(110.0, 12, 0.3);
         let a = analyse(&t.audio);
-        let of = |k: u8| -> Vec<f64> {
-            a.onsets
-                .iter()
-                .filter(|o| o.is(k))
-                .map(|o| o.time)
-                .collect()
-        };
+        let of = |k: u8| -> Vec<f64> { a.onsets.iter().filter(|o| o.is(k)).map(|o| o.time).collect() };
         let (kr, kp, ke) = score(&of(KICK), &t.kicks, 0.025);
         let (sr, sp, _) = score(&of(SNARE), &t.snares, 0.025);
         let (hr, hp, _) = score(&of(HAT), &t.hats, 0.025);
@@ -1017,11 +917,7 @@ pub(crate) mod tests {
         }
         let a = analyse(&audio);
         let drop_t = 8.0 * bar;
-        assert!(
-            a.drops.iter().any(|&d| (d - drop_t).abs() < bar * 0.6),
-            "drops {:?}, expected near {drop_t}",
-            a.drops
-        );
+        assert!(a.drops.iter().any(|&d| (d - drop_t).abs() < bar * 0.6), "drops {:?}, expected near {drop_t}", a.drops);
     }
 
     #[test]
@@ -1034,11 +930,7 @@ pub(crate) mod tests {
         let kicks: Vec<&Onset> = a.onsets.iter().filter(|o| o.is(KICK)).collect();
         assert!(kicks.len() >= 8);
         // pan 0.8 in kick() attenuates the left side: positive (right) pan.
-        assert!(
-            kicks.iter().all(|o| o.pan > 0.3),
-            "{:?}",
-            kicks.iter().map(|o| o.pan).collect::<Vec<_>>()
-        );
+        assert!(kicks.iter().all(|o| o.pan > 0.3), "{:?}", kicks.iter().map(|o| o.pan).collect::<Vec<_>>());
     }
 
     #[test]

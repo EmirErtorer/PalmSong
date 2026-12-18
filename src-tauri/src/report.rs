@@ -43,9 +43,11 @@ impl Write for Both {
 
 pub fn start_logging() {
     // Reading files says a lot that's only useful while developing.
-    env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info,symphonia=warn,symphonia_bundle_mp3=warn,symphonia_core=warn,symphonia_metadata=warn"))
-        .target(env_logger::Target::Pipe(Box::new(Both)))
-        .init();
+    env_logger::Builder::from_env(env_logger::Env::default().default_filter_or(
+        "info,symphonia=warn,symphonia_bundle_mp3=warn,symphonia_core=warn,symphonia_metadata=warn",
+    ))
+    .target(env_logger::Target::Pipe(Box::new(Both)))
+    .init();
     let usual = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |i| {
         log::error!("PANIC {i}\n{}", std::backtrace::Backtrace::force_capture());
@@ -88,10 +90,12 @@ fn system() -> String {
         Some(String::from_utf8_lossy(&out.stdout).trim().to_string()).filter(|s| !s.is_empty())
     };
     let version = match std::env::consts::OS {
-        "macos" => run("sw_vers", &["-productVersion"]).zip(run("sysctl", &["-n", "hw.model"])).map(|(v, m)| format!("{v}, {m}")),
-        "linux" => std::fs::read_to_string("/etc/os-release")
-            .ok()
-            .and_then(|s| s.lines().find_map(|l| l.strip_prefix("PRETTY_NAME=").map(|v| v.trim_matches('"').to_string()))),
+        "macos" => run("sw_vers", &["-productVersion"])
+            .zip(run("sysctl", &["-n", "hw.model"]))
+            .map(|(v, m)| format!("{v}, {m}")),
+        "linux" => std::fs::read_to_string("/etc/os-release").ok().and_then(|s| {
+            s.lines().find_map(|l| l.strip_prefix("PRETTY_NAME=").map(|v| v.trim_matches('"').to_string()))
+        }),
         _ => None,
     };
     format!("{} {} ({})", std::env::consts::OS, version.unwrap_or_default(), std::env::consts::ARCH)
@@ -147,7 +151,8 @@ fn controller(d: &engine::device::DeviceStatus) -> String {
             None => "not connected".into(),
         };
     }
-    let mut s = format!("{} over {}", d.product.as_deref().unwrap_or("?"), d.link.map_or("?".into(), |l| format!("{l:?}")));
+    let mut s =
+        format!("{} over {}", d.product.as_deref().unwrap_or("?"), d.link.map_or("?".into(), |l| format!("{l:?}")));
     let mut add = |name: &str, what: Option<String>| {
         if let Some(w) = what {
             s += &format!(", {name} {w}");
@@ -171,26 +176,33 @@ pub fn make(st: &AppState) -> Report {
         .into_iter()
         .flatten()
         .flatten()
-        .map(|e| format!("  {} ({:.1} MB)", e.file_name().to_string_lossy(), e.metadata().map_or(0, |m| m.len()) as f64 / 1e6))
+        .map(|e| {
+            format!(
+                "  {} ({:.1} MB)",
+                e.file_name().to_string_lossy(),
+                e.metadata().map_or(0, |m| m.len()) as f64 / 1e6
+            )
+        })
         .collect();
     models.sort();
-    let mut parts = vec![
-        format!(
-            "PalmSong {}{}\n{}\nController: {}\nMode: {:?} at {:.0}%, sync {} ms, sound to {}\nPlaying: {}, {} songs in the library\nModels:\n{}",
-            env!("CARGO_PKG_VERSION"),
-            if cfg!(debug_assertions) { " (debug)" } else { "" },
-            system(),
-            controller(&st.engine.device_status()),
-            s.params.mode,
-            s.params.master * 100.0,
-            s.offset_ms,
-            s.outputs.get(&s.output).map(|o| o.name.as_str()).unwrap_or("?"),
-            // The file's kind, not its name.
-            p.track.as_ref().map(|t| format!("{}, {} Hz", t.codec.as_deref().unwrap_or("?"), t.sample_rate.unwrap_or_default())).unwrap_or_else(|| "nothing".into()),
-            st.library.lock().tracks.len(),
-            if models.is_empty() { "  none".into() } else { models.join("\n") },
-        ),
-    ];
+    let mut parts = vec![format!(
+        "PalmSong {}{}\n{}\nController: {}\nMode: {:?} at {:.0}%, sync {} ms, sound to {}\nPlaying: {}, {} songs in the library\nModels:\n{}",
+        env!("CARGO_PKG_VERSION"),
+        if cfg!(debug_assertions) { " (debug)" } else { "" },
+        system(),
+        controller(&st.engine.device_status()),
+        s.params.mode,
+        s.params.master * 100.0,
+        s.offset_ms,
+        s.outputs.get(&s.output).map(|o| o.name.as_str()).unwrap_or("?"),
+        // The file's kind, not its name.
+        p.track
+            .as_ref()
+            .map(|t| format!("{}, {} Hz", t.codec.as_deref().unwrap_or("?"), t.sample_rate.unwrap_or_default()))
+            .unwrap_or_else(|| "nothing".into()),
+        st.library.lock().tracks.len(),
+        if models.is_empty() { "  none".into() } else { models.join("\n") },
+    )];
     if let Some(c) = last_crash() {
         parts.push(format!("Last crash\n{c}"));
     }

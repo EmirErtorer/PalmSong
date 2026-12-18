@@ -117,7 +117,10 @@ struct ControllerStream {
 enum Conn {
     Usb(UsbHid),
     /// One handle to read from; the output thread has its own to write to.
-    Bt { input: BtHid, out: BtOutput },
+    Bt {
+        input: BtHid,
+        out: BtOutput,
+    },
 }
 
 impl Conn {
@@ -184,11 +187,7 @@ impl DeviceManager {
             .name("controller".into())
             .spawn(move || worker.run(rx))
             .expect("spawn controller thread");
-        DeviceManager {
-            tx,
-            status,
-            last_input,
-        }
+        DeviceManager { tx, status, last_input }
     }
 
     pub fn send(&self, cmd: DeviceCmd) {
@@ -250,9 +249,7 @@ impl Worker {
     /// what's held on the buttons, sticks and triggers.
     fn feed_motion(&mut self, s: &InputState) {
         let now = Instant::now();
-        let dt = self
-            .last_motion
-            .map_or(0.004, |t| now.duration_since(t).as_secs_f32());
+        let dt = self.last_motion.map_or(0.004, |t| now.duration_since(t).as_secs_f32());
         self.last_motion = Some(now);
         let g = self.motion_cal.gyro_dps(s.gyro);
         let a = self.motion_cal.accel_g(s.accel);
@@ -313,11 +310,7 @@ impl Worker {
                 if route == TestRoute::Front && matches!(self.conn, Some(Conn::Bt { .. })) {
                     return;
                 }
-                *self.test.lock() = Some(TestPlayback {
-                    samples: Arc::new(sig.render()),
-                    pos: 0,
-                    route,
-                });
+                *self.test.lock() = Some(TestPlayback { samples: Arc::new(sig.render()), pos: 0, route });
                 self.status.lock().test_playing = Some(sig.name().to_string());
             }
             DeviceCmd::PlaySamples(name, samples) => {
@@ -339,10 +332,7 @@ impl Worker {
             DeviceCmd::ListHid(_) | DeviceCmd::Quiet(_) => {}
             DeviceCmd::Blink => {
                 for c in [(255, 0, 0), (0, 255, 0), (0, 0, 255)] {
-                    self.send(&OutputState {
-                        lightbar: Some(c),
-                        ..Default::default()
-                    });
+                    self.send(&OutputState { lightbar: Some(c), ..Default::default() });
                     std::thread::sleep(Duration::from_millis(250));
                 }
                 self.last_sent = None;
@@ -362,11 +352,7 @@ impl Worker {
         let s = match self.path {
             HapticsPath::Audio => self.haptics_state(),
             _ => OutputState {
-                vibration: Some(VibrationMode::Rumble {
-                    left: 0,
-                    right: 0,
-                    v2: self.rumble_v2,
-                }),
+                vibration: Some(VibrationMode::Rumble { left: 0, right: 0, v2: self.rumble_v2 }),
                 ..Default::default()
             },
         };
@@ -388,10 +374,7 @@ impl Worker {
                 self.last_sent = None;
                 self.last_motion = None;
                 self.orientation = crate::motion::Orientation::new();
-                self.send(&OutputState {
-                    lightbar_setup_fade_out: true,
-                    ..Default::default()
-                });
+                self.send(&OutputState { lightbar_setup_fade_out: true, ..Default::default() });
                 // It has to arrive before the first colour does.
                 let wait = if info.link == Link::Bluetooth { 60 } else { 15 };
                 std::thread::sleep(Duration::from_millis(wait));
@@ -428,10 +411,7 @@ impl Worker {
         self.set_firmware(fw);
         let output = BtHid::open(api, info)?;
         self.link_speed = LinkSpeed::default();
-        Ok(Conn::Bt {
-            input,
-            out: BtOutput::start(output, self.shared.clone(), self.core.clone(), self.test.clone()),
-        })
+        Ok(Conn::Bt { input, out: BtOutput::start(output, self.shared.clone(), self.core.clone(), self.test.clone()) })
     }
 
     fn set_firmware(&mut self, fw: Option<dualsense::transport::FirmwareInfo>) {
@@ -504,9 +484,7 @@ impl Worker {
 
     fn drop_stream(&mut self) {
         if self.stream.take().is_some() {
-            self.shared
-                .controller_active
-                .store(false, Ordering::Release);
+            self.shared.controller_active.store(false, Ordering::Release);
             let mut st = self.status.lock();
             st.haptic_stream = false;
         }
@@ -519,17 +497,11 @@ impl Worker {
         };
         let mut found = None;
         for d in devs {
-            let name = d
-                .description()
-                .map(|x| x.name().to_string())
-                .unwrap_or_default();
+            let name = d.description().map(|x| x.name().to_string()).unwrap_or_default();
             if !is_controller_name(&name) {
                 continue;
             }
-            let ch = d
-                .supported_output_configs()
-                .map(|c| c.map(|r| r.channels()).max().unwrap_or(0))
-                .unwrap_or(0);
+            let ch = d.supported_output_configs().map(|c| c.map(|r| r.channels()).max().unwrap_or(0)).unwrap_or(0);
             found = Some((d, name, ch));
             break;
         }
@@ -543,16 +515,11 @@ impl Worker {
             st.audio_channels = channels;
         }
         if channels < 4 {
-            self.status.lock().error = Some(format!(
-                "controller audio has {channels} channels; haptics need 4. Use the Rumble path."
-            ));
+            self.status.lock().error =
+                Some(format!("controller audio has {channels} channels; haptics need 4. Use the Rumble path."));
             return;
         }
-        let cfg = cpal::StreamConfig {
-            channels,
-            sample_rate: HAPTIC_RATE,
-            buffer_size: cpal::BufferSize::Default,
-        };
+        let cfg = cpal::StreamConfig { channels, sample_rate: HAPTIC_RATE, buffer_size: cpal::BufferSize::Default };
         let failed = Arc::new(AtomicBool::new(false));
         let f2 = failed.clone();
         let core = self.core.clone();
@@ -566,11 +533,7 @@ impl Worker {
                     && let Some(tp) = t.as_mut()
                     && tp.route != TestRoute::Rumble
                 {
-                    let (l, r) = if tp.route == TestRoute::Audio {
-                        (2, 3)
-                    } else {
-                        (0, 1)
-                    };
+                    let (l, r) = if tp.route == TestRoute::Audio { (2, 3) } else { (0, 1) };
                     for frame in data.chunks_mut(ch) {
                         frame.fill(0.0);
                         if let Some(s) = tp.samples.get(tp.pos) {
@@ -622,9 +585,7 @@ impl Worker {
             let block = &tp.samples[tp.pos..end];
             tp.pos = end;
             let done = tp.pos >= tp.samples.len();
-            let rms = |c: usize| {
-                (block.iter().map(|f| f[c] * f[c]).sum::<f32>() / block.len().max(1) as f32).sqrt()
-            };
+            let rms = |c: usize| (block.iter().map(|f| f[c] * f[c]).sum::<f32>() / block.len().max(1) as f32).sqrt();
             let v = (to_motor(rms(0) * 1.2), to_motor(rms(1) * 1.2));
             if done {
                 *t = None;
@@ -655,12 +616,7 @@ impl Worker {
             dt,
         );
         let (left, right) = self.trigger_override.unwrap_or((f.left, f.right));
-        Sent {
-            color: self.light_override.unwrap_or(f.color),
-            leds: f.player_leds,
-            left,
-            right,
-        }
+        Sent { color: self.light_override.unwrap_or(f.color), leds: f.player_leds, left, right }
     }
 
     fn run(mut self, rx: Receiver<DeviceCmd>) {
@@ -769,15 +725,10 @@ impl Worker {
 
             // Haptic audio stream.
             if self.path == HapticsPath::Audio && !self.on_bt() {
-                if self
-                    .stream
-                    .as_ref()
-                    .is_some_and(|s| s.failed.load(Ordering::Acquire))
-                {
+                if self.stream.as_ref().is_some_and(|s| s.failed.load(Ordering::Acquire)) {
                     self.drop_stream();
                 }
-                if self.stream.is_none() && last_stream_try.elapsed() > Duration::from_millis(1500)
-                {
+                if self.stream.is_none() && last_stream_try.elapsed() > Duration::from_millis(1500) {
                     last_stream_try = Instant::now();
                     self.open_stream();
                 }
@@ -800,11 +751,7 @@ impl Worker {
                 self.rumbling = true;
                 last_rumble = Instant::now();
                 let (l, r) = self.rumble_frame();
-                out.vibration = Some(VibrationMode::Rumble {
-                    left: l,
-                    right: r,
-                    v2: self.rumble_v2,
-                });
+                out.vibration = Some(VibrationMode::Rumble { left: l, right: r, v2: self.rumble_v2 });
                 dirty = true;
             }
             if last_lights.elapsed() >= Duration::from_millis(16) {

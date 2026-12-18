@@ -20,9 +20,7 @@ use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
 use objc2::{AnyThread, ClassType};
 use objc2_core_audio::*;
-use objc2_core_audio_types::{
-    AudioBufferList, AudioStreamBasicDescription, AudioTimeStamp, AudioTimeStampFlags,
-};
+use objc2_core_audio_types::{AudioBufferList, AudioStreamBasicDescription, AudioTimeStamp, AudioTimeStampFlags};
 use objc2_core_foundation::CFDictionary;
 use objc2_foundation::{NSArray, NSBundle, NSDictionary, NSNumber, NSString};
 
@@ -45,9 +43,7 @@ pub fn supported() -> bool {
                 0,
             )
         };
-        let v = CStr::from_bytes_until_nul(&buf)
-            .ok()
-            .and_then(|s| s.to_str().ok());
+        let v = CStr::from_bytes_until_nul(&buf).ok().and_then(|s| s.to_str().ok());
         r == 0 && v.is_some_and(new_enough)
     })
 }
@@ -58,11 +54,7 @@ fn new_enough(version: &str) -> bool {
 }
 
 fn address(selector: u32, scope: u32) -> AudioObjectPropertyAddress {
-    AudioObjectPropertyAddress {
-        mSelector: selector,
-        mScope: scope,
-        mElement: kAudioObjectPropertyElementMain,
-    }
+    AudioObjectPropertyAddress { mSelector: selector, mScope: scope, mElement: kAudioObjectPropertyElementMain }
 }
 
 fn check(what: &str, status: i32) -> anyhow::Result<()> {
@@ -93,15 +85,8 @@ fn get_ids(id: AudioObjectID, selector: u32) -> Vec<AudioObjectID> {
     let a = address(selector, kAudioObjectPropertyScopeGlobal);
     let mut size = 0u32;
     // SAFETY: plain size query.
-    let r = unsafe {
-        AudioObjectGetPropertyDataSize(
-            id,
-            NonNull::from(&a),
-            0,
-            std::ptr::null(),
-            NonNull::from(&mut size),
-        )
-    };
+    let r =
+        unsafe { AudioObjectGetPropertyDataSize(id, NonNull::from(&a), 0, std::ptr::null(), NonNull::from(&mut size)) };
     if r != 0 || size == 0 {
         return Vec::new();
     }
@@ -117,11 +102,7 @@ fn get_ids(id: AudioObjectID, selector: u32) -> Vec<AudioObjectID> {
             NonNull::new_unchecked(v.as_mut_ptr()).cast(),
         )
     };
-    v.truncate(if r == 0 {
-        size as usize / size_of::<AudioObjectID>()
-    } else {
-        0
-    });
+    v.truncate(if r == 0 { size as usize / size_of::<AudioObjectID>() } else { 0 });
     v
 }
 
@@ -129,10 +110,7 @@ const SYSTEM: AudioObjectID = kAudioObjectSystemObject as AudioObjectID;
 
 /// The Core Audio object of a process, if it has used sound.
 fn process_object(pid: i32) -> Option<AudioObjectID> {
-    let a = address(
-        kAudioHardwarePropertyTranslatePIDToProcessObject,
-        kAudioObjectPropertyScopeGlobal,
-    );
+    let a = address(kAudioHardwarePropertyTranslatePIDToProcessObject, kAudioObjectPropertyScopeGlobal);
     let mut id: AudioObjectID = 0;
     let mut size = size_of::<AudioObjectID>() as u32;
     // SAFETY: the qualifier is one pid, the result one object id.
@@ -165,8 +143,7 @@ pub struct Output {
 impl Output {
     pub fn current() -> Option<Output> {
         let any = kAudioObjectPropertyScopeGlobal;
-        let id =
-            get(SYSTEM, kAudioHardwarePropertyDefaultOutputDevice, any).filter(|id| *id != 0)?;
+        let id = get(SYSTEM, kAudioHardwarePropertyDefaultOutputDevice, any).filter(|id| *id != 0)?;
         Some(Output {
             id,
             rate: get(id, kAudioDevicePropertyNominalSampleRate, any)?,
@@ -219,7 +196,6 @@ impl Output {
     }
 }
 
-
 struct Callback {
     f: OnSound,
     heard_after_ns: u64,
@@ -268,10 +244,7 @@ unsafe extern "C-unwind" fn io_proc(
         let list = input.as_ref();
         let n = list.mNumberBuffers as usize;
         let bufs = std::slice::from_raw_parts(list.mBuffers.as_ptr(), n);
-        let Some(b) = bufs
-            .first()
-            .filter(|b| !b.mData.is_null() && b.mNumberChannels > 0)
-        else {
+        let Some(b) = bufs.first().filter(|b| !b.mData.is_null() && b.mNumberChannels > 0) else {
             return 0;
         };
         let ch = b.mNumberChannels as usize;
@@ -286,11 +259,7 @@ unsafe extern "C-unwind" fn io_proc(
             .filter(|o| ch == 1 && !o.mData.is_null() && o.mDataByteSize == b.mDataByteSize)
             .map(|o| std::slice::from_raw_parts(o.mData.cast::<f32>(), data.len()));
         cb.stereo.clear();
-        for (i, f) in data
-            .chunks_exact(ch)
-            .take(cb.stereo.capacity() / 2)
-            .enumerate()
-        {
+        for (i, f) in data.chunks_exact(ch).take(cb.stereo.capacity() / 2).enumerate() {
             let r = other.map_or(f[ch.min(2) - 1], |o| o[i]);
             cb.stereo.extend([f[0], r]);
         }
@@ -319,11 +288,8 @@ impl Tap {
             return film::tap(&path, f);
         }
         anyhow::ensure!(supported(), "this needs macOS 14.2 or newer");
-        let output =
-            Output::current().ok_or_else(|| anyhow::anyhow!("this Mac has no sound output"))?;
-        let uid = output
-            .uid()
-            .ok_or_else(|| anyhow::anyhow!("the sound output has no name"))?;
+        let output = Output::current().ok_or_else(|| anyhow::anyhow!("this Mac has no sound output"))?;
+        let uid = output.uid().ok_or_else(|| anyhow::anyhow!("the sound output has no name"))?;
         let ids = |v: &[AudioObjectID]| {
             let v: Vec<Retained<NSNumber>> = v.iter().map(|i| NSNumber::new_u32(*i)).collect();
             NSArray::from_retained_slice(&v)
@@ -335,72 +301,36 @@ impl Tap {
             let d = match target {
                 Target::Everything => {
                     let me: Vec<_> = own_process().into_iter().collect();
-                    CATapDescription::initExcludingProcesses_andDeviceUID_withStream(
-                        d,
-                        &ids(&me),
-                        &uid,
-                        0,
-                    )
+                    CATapDescription::initExcludingProcesses_andDeviceUID_withStream(d, &ids(&me), &uid, 0)
                 }
-                Target::Only(v) => {
-                    CATapDescription::initWithProcesses_andDeviceUID_withStream(d, &ids(v), &uid, 0)
-                }
+                Target::Only(v) => CATapDescription::initWithProcesses_andDeviceUID_withStream(d, &ids(v), &uid, 0),
             };
             d.setName(&NSString::from_str("PalmSong"));
             d.setPrivate(true);
-            d.setMuteBehavior(if mute {
-                CATapMuteBehavior::MutedWhenTapped
-            } else {
-                CATapMuteBehavior::Unmuted
-            });
+            d.setMuteBehavior(if mute { CATapMuteBehavior::MutedWhenTapped } else { CATapMuteBehavior::Unmuted });
             let uid = d.UUID().UUIDString();
             (d, uid)
         };
-        let mut this = Tap {
-            tap: 0,
-            device: 0,
-            proc_id: None,
-            callback: std::ptr::null_mut(),
-            rate: 48_000,
-            output,
-            film: None,
-        };
+        let mut this =
+            Tap { tap: 0, device: 0, proc_id: None, callback: std::ptr::null_mut(), rate: 48_000, output, film: None };
         // SAFETY: `supported` made sure that the function exists.
-        check("Listening to other apps", unsafe {
-            AudioHardwareCreateProcessTap(Some(&desc), &mut this.tap)
-        })?;
+        check("Listening to other apps", unsafe { AudioHardwareCreateProcessTap(Some(&desc), &mut this.tap) })?;
 
         static COUNT: AtomicU32 = AtomicU32::new(0);
-        let name = format!(
-            "dev.emir.palmsong.listen.{}.{}",
-            std::process::id(),
-            COUNT.fetch_add(1, Ordering::Relaxed)
-        );
+        let name = format!("dev.emir.palmsong.listen.{}.{}", std::process::id(), COUNT.fetch_add(1, Ordering::Relaxed));
         let yes = NSNumber::new_bool(true);
         let sub = dict(&[
             (kAudioSubTapUIDKey, uid.as_super().as_super()),
-            (
-                kAudioSubTapDriftCompensationKey,
-                yes.as_super().as_super().as_super(),
-            ),
+            (kAudioSubTapDriftCompensationKey, yes.as_super().as_super().as_super()),
         ]);
         let taps = NSArray::from_retained_slice(&[sub]);
         let label = NSString::from_str("PalmSong listening");
         let device_uid = NSString::from_str(&name);
         let props = dict(&[
             (kAudioAggregateDeviceNameKey, label.as_super().as_super()),
-            (
-                kAudioAggregateDeviceUIDKey,
-                device_uid.as_super().as_super(),
-            ),
-            (
-                kAudioAggregateDeviceIsPrivateKey,
-                yes.as_super().as_super().as_super(),
-            ),
-            (
-                kAudioAggregateDeviceTapAutoStartKey,
-                yes.as_super().as_super().as_super(),
-            ),
+            (kAudioAggregateDeviceUIDKey, device_uid.as_super().as_super()),
+            (kAudioAggregateDeviceIsPrivateKey, yes.as_super().as_super().as_super()),
+            (kAudioAggregateDeviceTapAutoStartKey, yes.as_super().as_super().as_super()),
             (kAudioAggregateDeviceTapListKey, taps.as_super().as_super()),
         ]);
         // SAFETY: NSDictionary and CFDictionary are the same object type.
@@ -409,8 +339,8 @@ impl Tap {
             AudioHardwareCreateAggregateDevice(cf, NonNull::from(&mut this.device))
         })?;
 
-        let fmt: AudioStreamBasicDescription = get_format(this.tap)
-            .ok_or_else(|| anyhow::anyhow!("the captured sound has an unknown format"))?;
+        let fmt: AudioStreamBasicDescription =
+            get_format(this.tap).ok_or_else(|| anyhow::anyhow!("the captured sound has an unknown format"))?;
         anyhow::ensure!(
             fmt.mBitsPerChannel == 32 && fmt.mSampleRate >= 8_000.0,
             "the captured sound has a format that isn't supported"
@@ -418,10 +348,7 @@ impl Tap {
         this.rate = fmt.mSampleRate.round() as u32;
 
         // Best effort: a bigger buffer only makes the sound arrive later.
-        let a = address(
-            kAudioDevicePropertyBufferFrameSize,
-            kAudioObjectPropertyScopeGlobal,
-        );
+        let a = address(kAudioDevicePropertyBufferFrameSize, kAudioObjectPropertyScopeGlobal);
         // SAFETY: the value is one u32.
         unsafe {
             AudioObjectSetPropertyData(
@@ -450,10 +377,7 @@ impl Tap {
                     NonNull::from(&mut this.proc_id),
                 ),
             )?;
-            check(
-                "Starting to listen",
-                AudioDeviceStart(this.device, this.proc_id),
-            )?;
+            check("Starting to listen", AudioDeviceStart(this.device, this.proc_id))?;
         }
         Ok(this)
     }
@@ -530,16 +454,10 @@ mod film {
     }
 
     pub fn tap(path: &Path, mut f: OnSound) -> anyhow::Result<Tap> {
-        let output =
-            Output::current().ok_or_else(|| anyhow::anyhow!("this Mac has no sound output"))?;
+        let output = Output::current().ok_or_else(|| anyhow::anyhow!("this Mac has no sound output"))?;
         let rate = output.rate().round() as u32;
         let bytes = std::fs::read(path)?;
-        let sound: Vec<f32> = bytes
-            .as_chunks::<4>()
-            .0
-            .iter()
-            .map(|b| f32::from_le_bytes(*b))
-            .collect();
+        let sound: Vec<f32> = bytes.as_chunks::<4>().0.iter().map(|b| f32::from_le_bytes(*b)).collect();
         let stop = Arc::new(AtomicBool::new(false));
         let st = stop.clone();
         std::thread::spawn(move || {
@@ -554,15 +472,7 @@ mod film {
                 f(part, crate::clock::now_ns());
             }
         });
-        Ok(Tap {
-            tap: 0,
-            device: 0,
-            proc_id: None,
-            callback: std::ptr::null_mut(),
-            rate,
-            output,
-            film: Some(stop),
-        })
+        Ok(Tap { tap: 0, device: 0, proc_id: None, callback: std::ptr::null_mut(), rate, output, film: Some(stop) })
     }
 }
 
@@ -570,10 +480,7 @@ mod film {
 
 /// The outermost `.app` a program is in.
 fn app_of(exe: &Path) -> Option<PathBuf> {
-    exe.ancestors()
-        .filter(|p| p.extension().is_some_and(|e| e == "app"))
-        .last()
-        .map(Path::to_path_buf)
+    exe.ancestors().filter(|p| p.extension().is_some_and(|e| e == "app")).last().map(Path::to_path_buf)
 }
 
 fn exe_of(pid: i32) -> Option<PathBuf> {
@@ -592,10 +499,7 @@ fn responsible(pid: i32) -> i32 {
     let f = SYM.get_or_init(|| {
         // SAFETY: looks up a name; the signature is the known one.
         unsafe {
-            let p = libc::dlsym(
-                libc::RTLD_DEFAULT,
-                c"responsibility_get_pid_responsible_for_pid".as_ptr(),
-            );
+            let p = libc::dlsym(libc::RTLD_DEFAULT, c"responsibility_get_pid_responsible_for_pid".as_ptr());
             (!p.is_null()).then(|| std::mem::transmute::<*mut c_void, F>(p))
         }
     });
@@ -618,9 +522,7 @@ pub fn sound_apps() -> Vec<SoundApp> {
         let Some(pid) = get::<i32>(id, kAudioProcessPropertyPID, scope).filter(|p| *p != me) else {
             continue;
         };
-        let app = exe_of(responsible(pid))
-            .and_then(|e| app_of(&e))
-            .or_else(|| exe_of(pid).and_then(|e| app_of(&e)));
+        let app = exe_of(responsible(pid)).and_then(|e| app_of(&e)).or_else(|| exe_of(pid).and_then(|e| app_of(&e)));
         let Some(path) = app else { continue };
         let playing = get::<u32>(id, kAudioProcessPropertyIsRunningOutput, scope) == Some(1);
         match apps.iter_mut().find(|a| a.path == path) {
@@ -629,11 +531,7 @@ pub fn sound_apps() -> Vec<SoundApp> {
                 a.objects.push(id);
             }
             None => apps.push(SoundApp {
-                name: path
-                    .file_stem()
-                    .unwrap_or_default()
-                    .to_string_lossy()
-                    .into_owned(),
+                name: path.file_stem().unwrap_or_default().to_string_lossy().into_owned(),
                 path,
                 playing,
                 objects: vec![id],
@@ -672,8 +570,7 @@ fn in_background(app: &Path) -> bool {
         };
         // Written as a boolean, a number or a word.
         v.downcast_ref::<NSNumber>().is_some_and(|n| n.boolValue())
-            || v.downcast_ref::<NSString>()
-                .is_some_and(|s| matches!(s.to_string().as_str(), "1" | "YES" | "true"))
+            || v.downcast_ref::<NSString>().is_some_and(|s| matches!(s.to_string().as_str(), "1" | "YES" | "true"))
     })
 }
 
@@ -683,14 +580,9 @@ mod tests {
 
     #[test]
     fn needs_macos_14_2() {
-        for (v, ok) in [
-            ("13.4", false),
-            ("14.1.2", false),
-            ("14.2", true),
-            ("15.0", true),
-            ("26.5.2", true),
-            ("", false),
-        ] {
+        for (v, ok) in
+            [("13.4", false), ("14.1.2", false), ("14.2", true), ("15.0", true), ("26.5.2", true), ("", false)]
+        {
             assert_eq!(new_enough(v), ok, "{v}");
         }
     }
@@ -704,10 +596,7 @@ mod tests {
             ),
             Some("/Applications/Google Chrome.app".into())
         );
-        assert_eq!(
-            app("/Applications/Spotify.app/Contents/MacOS/Spotify"),
-            Some("/Applications/Spotify.app".into())
-        );
+        assert_eq!(app("/Applications/Spotify.app/Contents/MacOS/Spotify"), Some("/Applications/Spotify.app".into()));
         assert_eq!(app("/usr/sbin/coreaudiod"), None);
     }
 }

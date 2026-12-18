@@ -65,10 +65,7 @@ impl FactsStore {
             .and_then(|b| postcard::from_bytes::<Stored>(&b).ok())
             .filter(|d| d.version == VERSION)
             .unwrap_or(Stored { version: VERSION, entries: HashMap::new() });
-        FactsStore {
-            file,
-            data: parking_lot::Mutex::new(data),
-        }
+        FactsStore { file, data: parking_lot::Mutex::new(data) }
     }
 
     pub fn all(&self) -> HashMap<PathBuf, Facts> {
@@ -140,7 +137,9 @@ impl Listings {
                 .flatten()
                 .filter_map(|e| {
                     let name = e.file_name().to_string_lossy().into_owned();
-                    name.to_ascii_lowercase().ends_with(".lrc").then(|| (name, e.metadata().map(|m| mtime(&m)).unwrap_or(0)))
+                    name.to_ascii_lowercase()
+                        .ends_with(".lrc")
+                        .then(|| (name, e.metadata().map(|m| mtime(&m)).unwrap_or(0)))
                 })
                 .collect();
             v.sort();
@@ -156,7 +155,8 @@ impl Listings {
             .iter()
             .filter_map(|(n, _)| {
                 let lang = n.strip_prefix(&stem)?.rsplit_once('.')?.0;
-                (lang.len() >= 2 && lang.len() <= 3 && lang.chars().all(|c| c.is_ascii_lowercase())).then(|| lang.to_string())
+                (lang.len() >= 2 && lang.len() <= 3 && lang.chars().all(|c| c.is_ascii_lowercase()))
+                    .then(|| lang.to_string())
             })
             .collect()
     }
@@ -213,7 +213,10 @@ pub(crate) fn translations(files: &[(String, u128)], prefix: &str, read: impl Fn
 /// Common little words of each language, the ones that make up much of any
 /// text. Enough to tell lyrics apart; nothing else is needed for a guess.
 const STOPWORDS: &[(&str, &str)] = &[
-    ("en", "the and you i to a me my it in is of that your on love all be for we what with this don't oh but just know like so"),
+    (
+        "en",
+        "the and you i to a me my it in is of that your on love all be for we what with this don't oh but just know like so",
+    ),
     ("es", "que de la el y me no te en mi lo tu un por es se una yo los con amor para las como si qué más"),
     ("fr", "je de la le et tu que les pas un une me moi te des est en ne dans mon pour toi qui sur mais"),
     ("de", "ich und die der du nicht das ist es mich mir ein zu ein dich in wir sie so auf mit den was noch"),

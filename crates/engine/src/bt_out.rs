@@ -72,10 +72,7 @@ struct Pacer {
 impl Pacer {
     fn start(cfg: BtConfig, now: u64) -> Pacer {
         // The first `lead` blocks then leave at once and fill the buffer.
-        Pacer {
-            cfg,
-            next_ns: now + cfg.block_ns() as u64 / 2,
-        }
+        Pacer { cfg, next_ns: now + cfg.block_ns() as u64 / 2 }
     }
 
     fn due(&self) -> u64 {
@@ -138,15 +135,7 @@ impl BtOutput {
             state: Mutex::new(None),
             dropped: AtomicU64::new(0),
         });
-        let sender = Sender {
-            ctl: ctl.clone(),
-            shared,
-            core,
-            test,
-            packets,
-            write,
-            last_state: 0,
-        };
+        let sender = Sender { ctl: ctl.clone(), shared, core, test, packets, write, last_state: 0 };
         let thread = std::thread::Builder::new()
             .name("bt-output".into())
             .spawn(move || sender.run())
@@ -372,16 +361,10 @@ mod tests {
         let (shared, core) = test_core();
         let log = Log::default();
         let l2 = log.clone();
-        let out = BtOutput::with(
-            Packets::default(),
-            shared.clone(),
-            core,
-            test.clone(),
-            move |r| {
-                l2.lock().push((now_ns(), r.to_vec()));
-                true
-            },
-        );
+        let out = BtOutput::with(Packets::default(), shared.clone(), core, test.clone(), move |r| {
+            l2.lock().push((now_ns(), r.to_vec()));
+            true
+        });
         (out, shared, log)
     }
 
@@ -413,11 +396,8 @@ mod tests {
         std::thread::sleep(Duration::from_millis(60));
         assert!(log.lock().is_empty(), "nothing to play, nothing sent");
         out.send(&OutputState::audio_haptics());
-        *test.lock() = Some(TestPlayback {
-            samples: Arc::new(vec![[0.5, 0.0]; 24_000]),
-            pos: 0,
-            route: TestRoute::Audio,
-        });
+        *test.lock() =
+            Some(TestPlayback { samples: Arc::new(vec![[0.5, 0.0]; 24_000]), pos: 0, route: TestRoute::Audio });
         std::thread::sleep(Duration::from_millis(700));
         assert!(test.lock().is_none());
         assert!(shared.controller_active.load(Ordering::Acquire));
@@ -498,10 +478,8 @@ mod tests {
             let ms = (felt as f64 - start as f64) * 1e-6;
             (0..cfg.frames * FRAME).map(move |i| (ms + i as f64 / 3.0, r[10 + i * 2] as i8 as f32 / 127.0))
         }));
-        let mut errors: Vec<f64> = bt
-            .iter()
-            .filter_map(|b| usb.iter().map(|u| b - u).min_by(|a, b| a.abs().total_cmp(&b.abs())))
-            .collect();
+        let mut errors: Vec<f64> =
+            bt.iter().filter_map(|b| usb.iter().map(|u| b - u).min_by(|a, b| a.abs().total_cmp(&b.abs()))).collect();
         errors.sort_by(f64::total_cmp);
         assert!(errors.len() >= 5, "{bt:?} {usb:?}");
         // The middle one, so that a busy Mac doesn't fail the test.
@@ -512,13 +490,7 @@ mod tests {
     #[test]
     fn a_dead_link_is_reported() {
         let (shared, core) = test_core();
-        let out = BtOutput::with(
-            Packets::default(),
-            shared,
-            core,
-            TestHandle::default(),
-            |_| false,
-        );
+        let out = BtOutput::with(Packets::default(), shared, core, TestHandle::default(), |_| false);
         assert!(!out.failed());
         out.send(&OutputState::audio_haptics());
         std::thread::sleep(Duration::from_millis(60));

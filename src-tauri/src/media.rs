@@ -123,11 +123,7 @@ mod other {
                 let _ = app;
                 None
             };
-            let config = PlatformConfig {
-                display_name: "PalmSong",
-                dbus_name: "palmsong",
-                hwnd,
-            };
+            let config = PlatformConfig { display_name: "PalmSong", dbus_name: "palmsong", hwnd };
             let mut c = MediaControls::new(config).inspect_err(|e| log::warn!("no media controls: {e:?}")).ok()?;
             c.attach(|e| {
                 let Some(tx) = DO.get() else { return };
@@ -208,10 +204,7 @@ impl MediaKeys {
     /// Call a few times a second. `ours`: the player has a library song.
     pub fn update(&mut self, p: &PlayerStatus, ours: bool) {
         // A song from last time that hasn't been played yet isn't there either.
-        let track = p
-            .track
-            .as_ref()
-            .filter(|_| ours && p.state != PlayState::Stopped);
+        let track = p.track.as_ref().filter(|_| ours && p.state != PlayState::Stopped);
         let Some(native) = self.native.as_mut() else { return };
         let Some(t) = track else {
             if self.told.take().is_some() {
@@ -233,11 +226,6 @@ impl MediaKeys {
             position: p.position,
             playing,
         });
-        self.told = Some(Told {
-            track: t.id.clone(),
-            playing,
-            position: p.position,
-            at: now,
-        });
+        self.told = Some(Told { track: t.id.clone(), playing, position: p.position, at: now });
     }
 }

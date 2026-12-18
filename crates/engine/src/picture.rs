@@ -5,7 +5,7 @@
 use serde::Serialize;
 
 use crate::analysis::Analysis;
-use crate::song::{Melody, SongMap, ACTIVITY_RATE, STEM_BASS};
+use crate::song::{ACTIVITY_RATE, Melody, STEM_BASS, SongMap};
 
 /// Envelope rate sent to the UI.
 pub const PICTURE_RATE: f32 = 20.0;
@@ -35,18 +35,13 @@ pub struct Picture {
 }
 
 fn notes(m: &Melody, offset: f64) -> Vec<[f32; 4]> {
-    m.notes
-        .iter()
-        .map(|n| [(n.start - offset) as f32, (n.end - offset) as f32, n.midi, n.level])
-        .collect()
+    m.notes.iter().map(|n| [(n.start - offset) as f32, (n.end - offset) as f32, n.midi, n.level]).collect()
 }
 
 /// Peak of each `step`-frame window, as 0..255.
 fn envelope(src: impl Iterator<Item = f32>, step: usize) -> Vec<u8> {
     let v: Vec<f32> = src.collect();
-    v.chunks(step.max(1))
-        .map(|c| (c.iter().cloned().fold(0.0, f32::max).clamp(0.0, 1.0) * 255.0) as u8)
-        .collect()
+    v.chunks(step.max(1)).map(|c| (c.iter().cloned().fold(0.0, f32::max).clamp(0.0, 1.0) * 255.0) as u8).collect()
 }
 
 pub fn build(map: Option<&SongMap>, analysis: Option<&Analysis>, offset: f64) -> Option<Picture> {

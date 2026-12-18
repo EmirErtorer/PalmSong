@@ -130,11 +130,9 @@ impl OutputState {
     pub fn merge(&mut self, newer: &OutputState) {
         use VibrationMode::Rumble;
         self.vibration = match (self.vibration, newer.vibration) {
-            (Some(Rumble { left: a, right: b, .. }), Some(Rumble { left, right, v2 })) => Some(Rumble {
-                left: left.max(a),
-                right: right.max(b),
-                v2,
-            }),
+            (Some(Rumble { left: a, right: b, .. }), Some(Rumble { left, right, v2 })) => {
+                Some(Rumble { left: left.max(a), right: right.max(b), v2 })
+            }
             (old, new) => new.or(old),
         };
         self.haptics_power |= newer.haptics_power;
@@ -275,9 +273,7 @@ impl Buttons {
             self.touchpad,
             self.mute,
         ];
-        bits.iter()
-            .enumerate()
-            .fold(0, |m, (i, &b)| if b { m | (1 << i) } else { m })
+        bits.iter().enumerate().fold(0, |m, (i, &b)| if b { m | (1 << i) } else { m })
     }
 }
 
@@ -437,10 +433,7 @@ mod tests {
     fn audio_haptics_report_has_no_rumble_bits() {
         let r = OutputState::audio_haptics().usb_report();
         assert_eq!(r[0], 0x02);
-        assert_eq!(
-            r[1] & (FLAG0_COMPATIBLE_VIBRATION | FLAG0_HAPTICS_SELECT),
-            0
-        );
+        assert_eq!(r[1] & (FLAG0_COMPATIBLE_VIBRATION | FLAG0_HAPTICS_SELECT), 0);
         assert_eq!(r[1 + 38] & FLAG2_COMPATIBLE_VIBRATION2, 0);
         assert_ne!(r[2] & FLAG1_POWER_SAVE_CONTROL, 0);
         assert_eq!(r[1 + 9], 0, "power save bits all clear");
@@ -448,10 +441,7 @@ mod tests {
 
     #[test]
     fn lightbar_lands_on_sdl_offsets() {
-        let s = OutputState {
-            lightbar: Some((1, 2, 3)),
-            ..Default::default()
-        };
+        let s = OutputState { lightbar: Some((1, 2, 3)), ..Default::default() };
         let r = s.usb_report();
         // SDL DS5EffectsState_t: ucLedRed at 44 within the block.
         assert_eq!(&r[45..48], &[1, 2, 3]);
@@ -461,11 +451,7 @@ mod tests {
     #[test]
     fn rumble_v2_sets_haptics_select_and_flag2() {
         let s = OutputState {
-            vibration: Some(VibrationMode::Rumble {
-                left: 200,
-                right: 100,
-                v2: true,
-            }),
+            vibration: Some(VibrationMode::Rumble { left: 200, right: 100, v2: true }),
             ..Default::default()
         };
         let r = s.usb_report();

@@ -146,16 +146,12 @@ impl Catcher {
             let _ = self.prod.push(0.0);
         }
         let frames = self.frames.unwrap_or(0) + silence as u64;
-        let (done, _) = self
-            .prod
-            .push_partial_slice(&sound[..sound.len().min(self.prod.slots() & !1)]);
+        let (done, _) = self.prod.push_partial_slice(&sound[..sound.len().min(self.prod.slots() & !1)]);
         let n = done.len() as u64 / 2;
         self.frames = Some(frames + n);
         self.next_ns = heard_ns + (sound.len() as f64 / 2.0 / self.rate * 1e9) as u64;
         if !self.hold {
-            self.shared
-                .clock
-                .publish(frames as f64 / self.rate, heard_ns, true);
+            self.shared.clock.publish(frames as f64 / self.rate, heard_ns, true);
             self.shared.captured_ns.store(now_ns(), Ordering::Release);
         }
         if let Err(TrySendError::Disconnected(_)) = self.wake.try_send(()) {
@@ -177,25 +173,11 @@ impl HeldSource {
 
 impl AudioSource for HeldSource {
     fn info(&self) -> SourceInfo {
-        SourceInfo {
-            sample_rate: self.feed.rate,
-            duration: None,
-            seekable: false,
-            known_in_advance: false,
-        }
+        SourceInfo { sample_rate: self.feed.rate, duration: None, seekable: false, known_in_advance: false }
     }
 
-    fn read(
-        &mut self,
-        music: &mut Vec<f32>,
-        haptic: &mut Vec<f32>,
-    ) -> Result<Option<usize>, DecodeError> {
-        if self
-            .feed
-            .wake
-            .recv_timeout(Duration::from_millis(20))
-            .is_err()
-        {
+    fn read(&mut self, music: &mut Vec<f32>, haptic: &mut Vec<f32>) -> Result<Option<usize>, DecodeError> {
+        if self.feed.wake.recv_timeout(Duration::from_millis(20)).is_err() {
             // Nothing plays, or the capture ended: don't spin.
             std::thread::sleep(Duration::from_millis(1));
         }
@@ -235,10 +217,7 @@ impl Listener {
         let (tx, rx) = unbounded();
         let status = Arc::new(Mutex::new(ListenStatus::default()));
         let st = status.clone();
-        std::thread::Builder::new()
-            .name("listen".into())
-            .spawn(move || run(player, rx, st))
-            .expect("spawn listener");
+        std::thread::Builder::new().name("listen".into()).spawn(move || run(player, rx, st)).expect("spawn listener");
         Listener { tx, status }
     }
 
@@ -283,8 +262,7 @@ fn run(player: Arc<Player>, rx: Receiver<Cmd>, status: Arc<Mutex<ListenStatus>>)
         let cmd = if want.is_some() {
             rx.recv_timeout(LOOK)
         } else {
-            rx.recv()
-                .map_err(|_| crossbeam_channel::RecvTimeoutError::Disconnected)
+            rx.recv().map_err(|_| crossbeam_channel::RecvTimeoutError::Disconnected)
         };
         match cmd {
             Ok(Cmd::Listen(s)) => {
@@ -314,12 +292,7 @@ fn run(player: Arc<Player>, rx: Receiver<Cmd>, status: Arc<Mutex<ListenStatus>>)
             Some(a) => a.map(|a| Target::Only(a.objects.clone())),
         };
         let mut next = ListenStatus {
-            app: s.app.as_ref().map(|p| {
-                p.file_stem()
-                    .unwrap_or_default()
-                    .to_string_lossy()
-                    .into_owned()
-            }),
+            app: s.app.as_ref().map(|p| p.file_stem().unwrap_or_default().to_string_lossy().into_owned()),
             hold: s.hold,
             ..ListenStatus::default()
         };
@@ -357,17 +330,11 @@ fn run(player: Arc<Player>, rx: Receiver<Cmd>, status: Arc<Mutex<ListenStatus>>)
             Some(a) => a.is_some_and(|a| a.playing),
             None => apps.iter().any(|a| a.playing),
         };
-        next.late_ms = if s.hold {
-            0.0
-        } else {
-            player.shared.live_late_ms.get()
-        };
+        next.late_ms = if s.hold { 0.0 } else { player.shared.live_late_ms.get() };
         next.state = match running {
             None => ListenState::Failed,
             Some(_) if hearing => ListenState::Hearing,
-            Some(_) if playing && !heard_ever && (was_deaf || since.elapsed() > DEAF) => {
-                ListenState::Deaf
-            }
+            Some(_) if playing && !heard_ever && (was_deaf || since.elapsed() > DEAF) => ListenState::Deaf,
             Some(_) => ListenState::Quiet,
         };
         let mut st = status.lock();
@@ -379,53 +346,24 @@ fn run(player: Arc<Player>, rx: Receiver<Cmd>, status: Arc<Mutex<ListenStatus>>)
 }
 
 /// Both ends of a new feed. Nothing is passed on until the player opens it.
-fn connect(
-    shared: Arc<Shared>,
-    rate: f64,
-    hold: bool,
-    sound_ns: Arc<AtomicU64>,
-) -> (Feed, Catcher) {
+fn connect(shared: Arc<Shared>, rate: f64, hold: bool, sound_ns: Arc<AtomicU64>) -> (Feed, Catcher) {
     let open = Arc::new(AtomicBool::new(false));
     let (prod, cons) = RingBuffer::new((rate * RING_SECS) as usize * 2);
     let (wake_tx, wake) = bounded(1);
-    let feed = Feed {
-        cons,
-        rate: rate.round() as u32,
-        wake,
-        open: open.clone(),
-    };
-    let catcher = Catcher {
-        prod,
-        wake: wake_tx,
-        open,
-        shared,
-        sound_ns,
-        rate,
-        hold,
-        frames: None,
-        next_ns: 0,
-    };
+    let feed = Feed { cons, rate: rate.round() as u32, wake, open: open.clone() };
+    let catcher = Catcher { prod, wake: wake_tx, open, shared, sound_ns, rate, hold, frames: None, next_ns: 0 };
     (feed, catcher)
 }
 
 /// A capture that a test plays by hand.
 #[cfg(test)]
-pub(crate) fn test_capture(
-    shared: Arc<Shared>,
-    hold: bool,
-) -> (Feed, impl FnMut(&[f32], u64) + Send) {
+pub(crate) fn test_capture(shared: Arc<Shared>, hold: bool) -> (Feed, impl FnMut(&[f32], u64) + Send) {
     let (feed, mut c) = connect(shared, 48_000.0, hold, Arc::default());
     (feed, move |s: &[f32], at| c.catch(s, at))
 }
 
-fn begin(
-    player: &Player,
-    target: &Target,
-    hold: bool,
-    sound_ns: &Arc<AtomicU64>,
-) -> anyhow::Result<Tap> {
-    let output =
-        Output::current().ok_or_else(|| anyhow::anyhow!("this Mac has no sound output"))?;
+fn begin(player: &Player, target: &Target, hold: bool, sound_ns: &Arc<AtomicU64>) -> anyhow::Result<Tap> {
+    let output = Output::current().ok_or_else(|| anyhow::anyhow!("this Mac has no sound output"))?;
     let (feed, mut c) = connect(player.shared.clone(), output.rate(), hold, sound_ns.clone());
     let tap = Tap::start(target, hold, Box::new(move |s, at| c.catch(s, at)))?;
     anyhow::ensure!(tap.rate == feed.rate, "the sound output changed just now");

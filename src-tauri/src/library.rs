@@ -58,7 +58,8 @@ impl Library {
 
     pub fn remove(&mut self, ids: &[String]) {
         let set: HashSet<&String> = ids.iter().collect();
-        let (gone, kept): (Vec<Track>, Vec<Track>) = std::mem::take(&mut self.tracks).into_iter().partition(|t| set.contains(&t.id));
+        let (gone, kept): (Vec<Track>, Vec<Track>) =
+            std::mem::take(&mut self.tracks).into_iter().partition(|t| set.contains(&t.id));
         self.tracks = kept;
         self.removed.extend(gone.into_iter().map(|t| t.path));
         // Several songs can share one file (cue sheets).

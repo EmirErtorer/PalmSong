@@ -29,14 +29,8 @@ impl StreamResampler {
             None
         } else {
             Some(
-                Fft::<f32>::new(
-                    rate_in as usize,
-                    rate_out as usize,
-                    CHUNK,
-                    channels,
-                    FixedSync::Input,
-                )
-                .expect("valid resampler parameters"),
+                Fft::<f32>::new(rate_in as usize, rate_out as usize, CHUNK, channels, FixedSync::Input)
+                    .expect("valid resampler parameters"),
             )
         };
         let to_trim = inner.as_ref().map_or(0, |r| r.output_delay());
@@ -81,23 +75,9 @@ impl StreamResampler {
             if self.fifo.len() < need * ch {
                 break;
             }
-            let produced = run_chunk(
-                r,
-                &self.fifo[..need * ch],
-                need,
-                ch,
-                &mut self.out_buf,
-                None,
-            );
+            let produced = run_chunk(r, &self.fifo[..need * ch], need, ch, &mut self.out_buf, None);
             self.fifo.drain(..need * ch);
-            emit(
-                &self.out_buf[..produced * ch],
-                ch,
-                &mut self.to_trim,
-                out,
-                &mut self.frames_out,
-                None,
-            );
+            emit(&self.out_buf[..produced * ch], ch, &mut self.to_trim, out, &mut self.frames_out, None);
         }
     }
 
@@ -108,8 +88,7 @@ impl StreamResampler {
             return;
         };
         let ch = self.channels;
-        let expected =
-            (self.frames_in as f64 * self.rate_out as f64 / self.rate_in as f64).round() as u64;
+        let expected = (self.frames_in as f64 * self.rate_out as f64 / self.rate_in as f64).round() as u64;
         let mut guard = 0;
         while self.frames_out < expected && guard < 64 {
             guard += 1;
@@ -119,14 +98,7 @@ impl StreamResampler {
             chunk[..have * ch].copy_from_slice(&self.fifo[..have * ch]);
             self.fifo.drain(..have * ch);
             let produced = run_chunk(r, &chunk, need, ch, &mut self.out_buf, Some(have));
-            emit(
-                &self.out_buf[..produced * ch],
-                ch,
-                &mut self.to_trim,
-                out,
-                &mut self.frames_out,
-                Some(expected),
-            );
+            emit(&self.out_buf[..produced * ch], ch, &mut self.to_trim, out, &mut self.frames_out, Some(expected));
         }
     }
 
@@ -152,24 +124,12 @@ fn run_chunk(
     let inp = InterleavedSlice::new(input, ch, frames).expect("input size");
     let out_frames = out_buf.len() / ch;
     let mut outp = InterleavedSlice::new_mut(out_buf, ch, out_frames).expect("output size");
-    let indexing = partial.map(|p| Indexing {
-        partial_len: Some(p),
-        ..Default::default()
-    });
-    let (_, produced) = r
-        .process_into_buffer(&inp, &mut outp, indexing.as_ref())
-        .expect("resample chunk");
+    let indexing = partial.map(|p| Indexing { partial_len: Some(p), ..Default::default() });
+    let (_, produced) = r.process_into_buffer(&inp, &mut outp, indexing.as_ref()).expect("resample chunk");
     produced
 }
 
-fn emit(
-    block: &[f32],
-    ch: usize,
-    to_trim: &mut usize,
-    out: &mut Vec<f32>,
-    frames_out: &mut u64,
-    limit: Option<u64>,
-) {
+fn emit(block: &[f32], ch: usize, to_trim: &mut usize, out: &mut Vec<f32>, frames_out: &mut u64, limit: Option<u64>) {
     let frames = block.len() / ch;
     let skip = (*to_trim).min(frames);
     *to_trim -= skip;
@@ -204,12 +164,7 @@ mod tests {
 
     #[test]
     fn length_and_pitch_survive_conversion() {
-        for &(rin, rout) in &[
-            (44_100, 48_000),
-            (192_000, 48_000),
-            (8_000, 48_000),
-            (88_200, 44_100),
-        ] {
+        for &(rin, rout) in &[(44_100, 48_000), (192_000, 48_000), (8_000, 48_000), (88_200, 44_100)] {
             let n = rin as usize * 2;
             let input = sine(rin, 1000.0, n);
             let mut r = StreamResampler::new(rin, rout, 2);
@@ -236,16 +191,8 @@ mod tests {
         let mut out = Vec::new();
         r.process(&input, &mut out);
         r.finish(&mut out);
-        let peak = out
-            .chunks(2)
-            .enumerate()
-            .max_by(|a, b| a.1[0].abs().total_cmp(&b.1[0].abs()))
-            .unwrap()
-            .0;
+        let peak = out.chunks(2).enumerate().max_by(|a, b| a.1[0].abs().total_cmp(&b.1[0].abs())).unwrap().0;
         let want = (1000.0 * 48_000.0 / 44_100.0) as i64;
-        assert!(
-            (peak as i64 - want).abs() <= 2,
-            "peak at {peak}, want {want}"
-        );
+        assert!((peak as i64 - want).abs() <= 2, "peak at {peak}, want {want}");
     }
 }

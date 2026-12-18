@@ -86,10 +86,7 @@ impl Decimator {
     pub const DELAY: usize = HALF;
 
     pub fn new() -> Decimator {
-        Decimator {
-            h: low_pass(),
-            buf: vec![[0.0; 2]; 2 * HALF],
-        }
+        Decimator { h: low_pass(), buf: vec![[0.0; 2]; 2 * HALF] }
     }
 
     /// `input` has to be a multiple of 16 samples long.
@@ -171,10 +168,7 @@ pub fn schedule(samples: &[[i8; 2]], cfg: &BtConfig) -> Vec<Departure> {
         }
         for block in first..=sounds[i] + tail {
             let wait = (block - first - lead + 1).max(0);
-            out.push(Departure {
-                at_ns: (first + wait) * cfg.block_ns(),
-                block,
-            });
+            out.push(Departure { at_ns: (first + wait) * cfg.block_ns(), block });
         }
         i += 1;
     }
@@ -231,10 +225,7 @@ pub fn stream<E>(
             continue;
         }
         let at = d.block * cfg.block() as i64;
-        let s = usize::try_from(at)
-            .ok()
-            .and_then(|at| samples.get(at..at + cfg.block()))
-            .unwrap_or(&silent);
+        let s = usize::try_from(at).ok().and_then(|at| samples.get(at..at + cfg.block())).unwrap_or(&silent);
         let bytes = match lights.iter().find(|(b, _)| *b == d.block) {
             Some((_, state)) => {
                 let r = packets.haptics_with_state(s, cfg.buffer, state);
@@ -335,7 +326,8 @@ mod tests {
             // Compare with the best fitting tone.
             let y: Vec<f32> = y[150..2850].iter().map(|f| f[c] as f32 / 127.0).collect();
             let w = |i: usize| i as f32 * hz / HAPTIC_RATE as f32 * std::f32::consts::TAU;
-            let fit = |f: fn(f32) -> f32| 2.0 / y.len() as f32 * y.iter().enumerate().map(|(i, v)| v * f(w(i))).sum::<f32>();
+            let fit =
+                |f: fn(f32) -> f32| 2.0 / y.len() as f32 * y.iter().enumerate().map(|(i, v)| v * f(w(i))).sum::<f32>();
             let (s, k) = (fit(f32::sin), fit(f32::cos));
             let err: f32 = y.iter().enumerate().map(|(i, v)| (v - s * w(i).sin() - k * w(i).cos()).powi(2)).sum();
             let db = 10.0 * (y.iter().map(|v| v * v).sum::<f32>() / err).log10();

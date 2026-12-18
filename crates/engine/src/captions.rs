@@ -234,7 +234,13 @@ fn drops(a: &Analysis, e: &[f32], drums: Option<&[f32]>, bass: &[f32], offset: f
         // mix alone needs a quiet, thin run and then a full, low one.
         let lift = match drums {
             Some(dr) => before(dr) < 0.35 && after(dr) > 0.55 && after(bass) > before(bass) + 0.15,
-            None => before(e) < 0.5 && after(e) > 0.85 && before(bass) < 0.4 && after(bass) > 0.85 && after(bass) > 2.2 * before(bass).max(0.05),
+            None => {
+                before(e) < 0.5
+                    && after(e) > 0.85
+                    && before(bass) < 0.4
+                    && after(bass) > 0.85
+                    && after(bass) > 2.2 * before(bass).max(0.05)
+            }
         };
         if !lift {
             continue;
@@ -246,7 +252,11 @@ fn drops(a: &Analysis, e: &[f32], drums: Option<&[f32]>, bass: &[f32], offset: f
         while s > at(2.0) && e[s - at(1.0)] < e[s] * 0.98 && i - s < at(16.0) {
             s -= at(1.0);
         }
-        let climb = (i - s >= at(4.0) && e[i - at(1.0)] > 1.4 * e[s]).then(|| Caption { start: secs(s), end: t, cue: Cue::BuildUp });
+        let climb = (i - s >= at(4.0) && e[i - at(1.0)] > 1.4 * e[s]).then(|| Caption {
+            start: secs(s),
+            end: t,
+            cue: Cue::BuildUp,
+        });
         found.push((jump, drop, climb));
     }
     // A song has one or two real drops; more means choruses got in.
@@ -305,7 +315,9 @@ fn parts(map: &SongMap, offset: f64, n: usize, out: &mut Vec<Caption>) {
             out.push(Caption { start: secs(a), end: secs(b), cue });
         }
         // The voice alone: singing with the band all but gone.
-        for (a, b) in runs(n, at(3.0), |i| sung(i) && voice[i] > 0.35 && drums[i] < 0.08 && bass[i] < 0.1 && other[i] < 0.15) {
+        for (a, b) in
+            runs(n, at(3.0), |i| sung(i) && voice[i] > 0.35 && drums[i] < 0.08 && bass[i] < 0.1 && other[i] < 0.15)
+        {
             out.push(Caption { start: secs(a), end: secs(b), cue: Cue::VoiceAlone });
         }
     }

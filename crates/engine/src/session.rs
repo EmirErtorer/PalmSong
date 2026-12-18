@@ -16,11 +16,11 @@ use crossbeam_channel::{Receiver, Sender};
 use dualsense::{InputState, triggers};
 use serde::{Deserialize, Serialize};
 
+use crate::chart::{self, Difficulty, LANES, Note};
 use crate::clock::now_ns;
 use crate::device::{DeviceCmd, InputEvent};
 use crate::engine::Engine;
-use crate::chart::{self, Difficulty, LANES, Note};
-use crate::feel::{FeelMode, FxKind, Focus};
+use crate::feel::{FeelMode, Focus, FxKind};
 use crate::game::{self, Hit, Judge, Judgment, Score, Timing};
 use crate::library::Track;
 use crate::player::{Fx, PlayState};
@@ -203,10 +203,7 @@ struct Restore {
 impl Restore {
     fn new(engine: &Arc<Engine>) -> Restore {
         engine.take_over();
-        Restore {
-            engine: engine.clone(),
-            params: engine.params(),
-        }
+        Restore { engine: engine.clone(), params: engine.params() }
     }
 }
 
@@ -243,18 +240,11 @@ pub fn start_game(
             #[cfg(not(debug_assertions))]
             let keys = keys_rx;
             if let Err(e) = run_game(&engine, &track, difficulty, tuning, &events, &st, &pa, keys) {
-                let _ = events.send(GameEvent::Error {
-                    message: e.to_string(),
-                });
+                let _ = events.send(GameEvent::Error { message: e.to_string() });
             }
         })
         .expect("spawn game thread");
-    SessionControl {
-        stop,
-        pause,
-        handle: Some(handle),
-        keys,
-    }
+    SessionControl { stop, pause, handle: Some(handle), keys }
 }
 
 #[cfg(debug_assertions)]
@@ -286,11 +276,8 @@ fn run_game(
     let start = track.start;
     let end = track.end.unwrap_or(map.duration);
     // Inside this track (of a cue sheet), and with a moment to get ready.
-    let notes: Vec<Note> = chart
-        .notes
-        .into_iter()
-        .filter(|n| n.time >= start + 0.8 && n.time + n.hold <= end)
-        .collect();
+    let notes: Vec<Note> =
+        chart.notes.into_iter().filter(|n| n.time >= start + 0.8 && n.time + n.hold <= end).collect();
     if notes.len() < 5 {
         anyhow::bail!("There are too few clear notes in this song to play along. Try another one.");
     }
@@ -327,12 +314,7 @@ fn run_game(
     engine.device_cmd(DeviceCmd::TriggerOverride(Some((trigger(false), trigger(false)))));
 
     let state = |time: f64, playing: bool, score: &Score| {
-        let _ = events.send(GameEvent::State {
-            time,
-            at_ms: now_ns() as f64 * 1e-6,
-            playing,
-            score: score.clone(),
-        });
+        let _ = events.send(GameEvent::State { time, at_ms: now_ns() as f64 * 1e-6, playing, score: score.clone() });
     };
 
     let last_note_end = notes.iter().map(|n| n.time + n.hold).fold(0.0, f64::max);
@@ -434,10 +416,7 @@ fn run_game(
         }
         {
             for (lane, is_down, heard) in changes {
-                let _ = events.send(GameEvent::Press {
-                    lane: lane as u8,
-                    down: is_down,
-                });
+                let _ = events.send(GameEvent::Press { lane: lane as u8, down: is_down });
                 if paused {
                     continue;
                 }
@@ -458,16 +437,9 @@ fn run_game(
                     Judgment::Great => (FxKind::Click, 0.75, (255, 140, 180)),
                     _ => (FxKind::Soft, 0.65, (60, 140, 255)),
                 };
-                sh.fire_fx(Fx {
-                    kind,
-                    amp,
-                    pan: lane_pan(lane as u8),
-                });
+                sh.fire_fx(Fx { kind, amp, pan: lane_pan(lane as u8) });
                 flash(light, 70, &mut light_until);
-                let _ = events.send(GameEvent::Judgment {
-                    hit,
-                    score: judge.score.clone(),
-                });
+                let _ = events.send(GameEvent::Judgment { hit, score: judge.score.clone() });
             }
         }
 
@@ -478,15 +450,11 @@ fn run_game(
                 flash((255, 30, 40), 140, &mut light_until);
             }
             for hit in misses {
-                let _ = events.send(GameEvent::Judgment {
-                    hit,
-                    score: judge.score.clone(),
-                });
+                let _ = events.send(GameEvent::Judgment { hit, score: judge.score.clone() });
             }
         }
         // The song fills out as the streak grows.
-        sh.game_bed
-            .set(BED + (1.0 - BED) * (judge.score.combo as f32 / 24.0).min(1.0));
+        sh.game_bed.set(BED + (1.0 - BED) * (judge.score.combo as f32 / 24.0).min(1.0));
 
         // The trigger that plays a lane tightens while that lane holds a note.
         let on = |b: PadButton| tuning.buttons.iter().position(|&x| x == b).is_some_and(|l| judge.holding(l as u8));
@@ -523,9 +491,7 @@ fn run_game(
 
     engine.player.pause();
     if hits >= 12 {
-        let _ = events.send(GameEvent::Learned {
-            offset_ms: (timing.offset() * 1000.0) as f32,
-        });
+        let _ = events.send(GameEvent::Learned { offset_ms: (timing.offset() * 1000.0) as f32 });
     }
     if stop.load(Ordering::Acquire) {
         return Ok(());
@@ -612,7 +578,10 @@ mod tests {
         assert_eq!(lanes_down(&report(8, 0, 0, 0), &up, &DEFAULT_BUTTONS), up);
         assert_eq!(lanes_down(&report(2, 0, 0, 0), &up, &DEFAULT_BUTTONS), [false, true, false, false]);
         // A thumb that slips a little still presses right; up and left don't.
-        assert!(lanes_down(&report(1, 0, 0, 0), &up, &DEFAULT_BUTTONS)[1] && lanes_down(&report(3, 0, 0, 0), &up, &DEFAULT_BUTTONS)[1]);
+        assert!(
+            lanes_down(&report(1, 0, 0, 0), &up, &DEFAULT_BUTTONS)[1]
+                && lanes_down(&report(3, 0, 0, 0), &up, &DEFAULT_BUTTONS)[1]
+        );
         assert_eq!(lanes_down(&report(0, 0, 0, 0), &up, &DEFAULT_BUTTONS), up);
         assert_eq!(lanes_down(&report(6, 0, 0, 0), &up, &DEFAULT_BUTTONS), up);
         // Square is on, cross isn't part of it (unless a lane is put on it).

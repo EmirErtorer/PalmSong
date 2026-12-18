@@ -47,9 +47,7 @@ const _: () = assert!(RATE == 44_100);
 
 /// Periodic Hann window.
 fn window() -> Vec<f32> {
-    (0..N_FFT)
-        .map(|n| 0.5 - 0.5 * (std::f64::consts::TAU * n as f64 / N_FFT as f64).cos() as f32)
-        .collect()
+    (0..N_FFT).map(|n| 0.5 - 0.5 * (std::f64::consts::TAU * n as f64 / N_FFT as f64).cos() as f32).collect()
 }
 
 struct Transforms {
@@ -65,12 +63,7 @@ impl Transforms {
         let fwd = p.plan_fft_forward(N_FFT);
         let inv = p.plan_fft_inverse(N_FFT);
         let n = fwd.get_inplace_scratch_len().max(inv.get_inplace_scratch_len());
-        Transforms {
-            fwd,
-            inv,
-            buf: vec![Complex32::default(); N_FFT],
-            scratch: vec![Complex32::default(); n],
-        }
+        Transforms { fwd, inv, buf: vec![Complex32::default(); N_FFT], scratch: vec![Complex32::default(); n] }
     }
 
     /// Spectrum (the first `BINS` bins) of one windowed frame.
@@ -139,9 +132,7 @@ fn separate_with(
     let w = window();
     let mut tf = Transforms::new();
     // Padded input sample j (song sample j - PAD).
-    let at = |c: usize, j: usize| -> f32 {
-        if j >= PAD && j - PAD < len { mix[c][j - PAD] } else { 0.0 }
-    };
+    let at = |c: usize, j: usize| -> f32 { if j >= PAD && j - PAD < len { mix[c][j - PAD] } else { 0.0 } };
 
     // One split's spectrum per channel, the networks' input and the masks.
     let mut spec = vec![vec![Complex32::default(); T * BINS]; 2];
@@ -186,7 +177,14 @@ fn separate_with(
             // A broken value must not wipe out every stem through the mask's
             // sum: it counts as no sound from that network.
             let before = broken;
-            est[k].extend(y.iter().map(|v| if v.is_finite() { v * v } else { broken += 1; 0.0 }));
+            est[k].extend(y.iter().map(|v| {
+                if v.is_finite() {
+                    v * v
+                } else {
+                    broken += 1;
+                    0.0
+                }
+            }));
             if broken > before && before == 0 {
                 log::warn!("Spleeter's {} network gave broken values, counting them as silence", STEMS[k]);
             }
@@ -271,7 +269,9 @@ mod tests {
         // must add up to the song, sample for sample, in order.
         let len = 2 * T * HOP + 12_345;
         let song: [Vec<f32>; 2] = std::array::from_fn(|c| {
-            (0..len).map(|i| ((i as f32 * (0.01 + 0.003 * c as f32)).sin() + (i as f32 * 0.21).cos() * 0.3) * 0.4).collect()
+            (0..len)
+                .map(|i| ((i as f32 * (0.01 + 0.003 * c as f32)).sin() + (i as f32 * 0.21).cos() * 0.3) * 0.4)
+                .collect()
         });
         let run = |k: usize, mag: &[f32], out: &mut Vec<f32>| -> Result<()> {
             out.clear();

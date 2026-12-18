@@ -18,9 +18,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::analysis::{Analysis, HAT, KICK, Onset, SNARE};
-use crate::dsp::{
-    Biquad, Compressor, Crossover, Envelope, Fade, Limiter, Lr4, Smoothed, soft_clip,
-};
+use crate::dsp::{Biquad, Compressor, Crossover, Envelope, Fade, Limiter, Lr4, Smoothed, soft_clip};
 use crate::song::{BEAT, Melody, STEM_OTHER, SongMap};
 
 pub const RATE: f32 = 48_000.0;
@@ -92,15 +90,7 @@ impl Preset {
             Preset::Rumble => (0.95, 0.2, 0.8, 140.0, 0.9, 1.0),
             Preset::Clean => (0.7, 0.5, 0.3, 80.0, 0.4, 1.0),
         };
-        SubwooferParams {
-            intensity,
-            punch,
-            depth,
-            crossover,
-            smoothness,
-            width,
-            mono: false,
-        }
+        SubwooferParams { intensity, punch, depth, crossover, smoothness, width, mono: false }
     }
 }
 
@@ -114,12 +104,7 @@ pub struct BeatParams {
 
 impl Default for BeatParams {
     fn default() -> Self {
-        BeatParams {
-            kick: 1.0,
-            snare: 0.7,
-            hat: 0.35,
-            intensity: 0.85,
-        }
+        BeatParams { kick: 1.0, snare: 0.7, hat: 0.35, intensity: 0.85 }
     }
 }
 
@@ -307,51 +292,27 @@ struct Voice {
 }
 
 impl Voice {
-    const IDLE: Voice = Voice {
-        kind: VoiceKind::Kick,
-        t: 0.0,
-        phase: 0.0,
-        amp: 0.0,
-        gl: 0.0,
-        gr: 0.0,
-        noise: 1,
-        active: false,
-    };
+    const IDLE: Voice =
+        Voice { kind: VoiceKind::Kick, t: 0.0, phase: 0.0, amp: 0.0, gl: 0.0, gr: 0.0, noise: 1, active: false };
 
     #[inline]
     fn tick(&mut self) -> f32 {
         let t = self.t;
         let (f, env, len) = match self.kind {
             // Deep short thump: pitch drop into the actuators' sweet spot.
-            VoiceKind::Kick => (
-                55.0 + 55.0 * (-t / 0.03).exp(),
-                (1.0 - (-t / 0.0015).exp()) * (-t / 0.075).exp(),
-                0.3,
-            ),
+            VoiceKind::Kick => (55.0 + 55.0 * (-t / 0.03).exp(), (1.0 - (-t / 0.0015).exp()) * (-t / 0.075).exp(), 0.3),
             // Sharp tap: a bright click into a short body.
-            VoiceKind::Snare => (
-                if t < 0.004 { 320.0 } else { 180.0 },
-                (1.0 - (-t / 0.0007).exp()) * (-t / 0.032).exp(),
-                0.16,
-            ),
+            VoiceKind::Snare => {
+                (if t < 0.004 { 320.0 } else { 180.0 }, (1.0 - (-t / 0.0007).exp()) * (-t / 0.032).exp(), 0.16)
+            }
             // Faint tick.
-            VoiceKind::Hat => (
-                300.0,
-                (1.0 - (-t / 0.0005).exp()) * (-t / 0.008).exp(),
-                0.05,
-            ),
+            VoiceKind::Hat => (300.0, (1.0 - (-t / 0.0005).exp()) * (-t / 0.008).exp(), 0.05),
             // Crisp click: two fast cycles, very short decay.
-            VoiceKind::Click => (
-                if t < 0.003 { 260.0 } else { 150.0 },
-                (1.0 - (-t / 0.0003).exp()) * (-t / 0.012).exp(),
-                0.06,
-            ),
+            VoiceKind::Click => {
+                (if t < 0.003 { 260.0 } else { 150.0 }, (1.0 - (-t / 0.0003).exp()) * (-t / 0.012).exp(), 0.06)
+            }
             VoiceKind::Soft => (130.0, (1.0 - (-t / 0.001).exp()) * (-t / 0.018).exp(), 0.08),
-            VoiceKind::Tap => (
-                95.0 + 85.0 * (-t / 0.006).exp(),
-                (1.0 - (-t / 0.0006).exp()) * (-t / 0.02).exp(),
-                0.09,
-            ),
+            VoiceKind::Tap => (95.0 + 85.0 * (-t / 0.006).exp(), (1.0 - (-t / 0.0006).exp()) * (-t / 0.02).exp(), 0.09),
         };
         self.phase += std::f32::consts::TAU * f / RATE;
         if self.phase > std::f32::consts::TAU {
@@ -412,11 +373,7 @@ impl MelodyVoice {
     /// wide, so a narrow melody gets its intervals spread out but a
     /// one-note drone doesn't swing across the whole range).
     fn set_range(&mut self, low: f32, high: f32) {
-        let (mut lo, mut hi) = if high > low && low > 0.0 {
-            (low - 1.0, high + 1.0)
-        } else {
-            (55.0, 72.0)
-        };
+        let (mut lo, mut hi) = if high > low && low > 0.0 { (low - 1.0, high + 1.0) } else { (55.0, 72.0) };
         if hi - lo < 8.0 {
             let c = 0.5 * (lo + hi);
             lo = c - 4.0;
@@ -442,11 +399,8 @@ impl MelodyVoice {
         // Re-find the note after a seek.
         if t < self.last_t - 0.01 || t > self.last_t + 0.25 {
             self.note_idx = mel.note_index(t);
-            self.cur_note = if mel.notes.get(self.note_idx).is_some_and(|n| n.start <= t) {
-                self.note_idx
-            } else {
-                usize::MAX
-            };
+            self.cur_note =
+                if mel.notes.get(self.note_idx).is_some_and(|n| n.start <= t) { self.note_idx } else { usize::MAX };
         }
         self.last_t = t;
         while mel.notes.get(self.note_idx).is_some_and(|n| n.end <= t) {
@@ -469,11 +423,7 @@ impl MelodyVoice {
         let midi = match note {
             Some(n) => {
                 let raw = mel.midi_at(t);
-                if raw > 0.0 {
-                    n.midi * steps + raw.clamp(n.midi - 2.0, n.midi + 2.0) * (1.0 - steps)
-                } else {
-                    n.midi
-                }
+                if raw > 0.0 { n.midi * steps + raw.clamp(n.midi - 2.0, n.midi + 2.0) * (1.0 - steps) } else { n.midi }
             }
             None => 0.0,
         };
@@ -592,10 +542,7 @@ impl Default for FeelEngine {
 /// Equal-power pan, unity in the centre.
 fn pan_gains(pan: f32) -> (f32, f32) {
     let a = (pan.clamp(-1.0, 1.0) + 1.0) * std::f32::consts::FRAC_PI_4;
-    (
-        a.cos() * std::f32::consts::SQRT_2,
-        a.sin() * std::f32::consts::SQRT_2,
-    )
+    (a.cos() * std::f32::consts::SQRT_2, a.sin() * std::f32::consts::SQRT_2)
 }
 
 /// Kick boost envelope: 3 ms rise, 35 ms decay, starting 2 ms early.
@@ -704,11 +651,7 @@ impl FeelEngine {
 
     /// The same for live sound, whose loudness is only known so far.
     pub fn set_loudness(&mut self, bass: f32) {
-        self.mix_gain = if bass > 1e-4 {
-            (AUTO_TARGET / bass).clamp(0.25, 8.0)
-        } else {
-            1.0
-        };
+        self.mix_gain = if bass > 1e-4 { (AUTO_TARGET / bass).clamp(0.25, 8.0) } else { 1.0 };
     }
 
     /// The first `n` hits were dropped from the (live) analysis.
@@ -746,8 +689,7 @@ impl FeelEngine {
         self.punch.set(if song_on { 0.0 } else { s.punch });
         self.depth.set(s.depth);
         self.smooth.set(s.smoothness);
-        self.width
-            .set(if s.mono { 0.0 } else { s.width.clamp(0.0, 1.5) });
+        self.width.set(if s.mono { 0.0 } else { s.width.clamp(0.0, 1.5) });
         let xo = s.crossover.clamp(50.0, 200.0);
         for c in &mut self.ch {
             c.xover.set_freq(xo);
@@ -756,8 +698,7 @@ impl FeelEngine {
         if (cut - self.tone_cut).abs() > 1.0 {
             self.tone_cut = cut;
             for c in &mut self.ch {
-                c.tone
-                    .retune(Biquad::lowpass(RATE, cut, std::f32::consts::FRAC_1_SQRT_2));
+                c.tone.retune(Biquad::lowpass(RATE, cut, std::f32::consts::FRAC_1_SQRT_2));
             }
         }
         let (sub_mix, beat_mix, bed) = match p.mode {
@@ -765,9 +706,7 @@ impl FeelEngine {
             FeelMode::Beat => (0.0, p.beat.intensity * p.master, 1.0),
             FeelMode::Hybrid => (1.0, p.beat.intensity * p.master * 0.9, p.hybrid_bed),
             // Without a song map yet, Song plays like Hybrid.
-            FeelMode::Song if !song_on => {
-                (1.0, p.beat.intensity * p.master * 0.9, p.hybrid_bed)
-            }
+            FeelMode::Song if !song_on => (1.0, p.beat.intensity * p.master * 0.9, p.hybrid_bed),
             FeelMode::Song => (1.0, 0.0, 1.0),
         };
         self.sub_mix.set(sub_mix);
@@ -842,10 +781,7 @@ impl FeelEngine {
         // those, and a jump there is most likely leaked drum sound.
         self.inst_fast += (act - self.inst_fast) / (0.03 * RATE);
         self.inst_slow += (act - self.inst_slow) / (0.3 * RATE);
-        if self.inst_fast - self.inst_slow > 0.3
-            && t - self.last_inst_accent > 0.25
-            && !drum_hit_near(sm, t, 0.06)
-        {
+        if self.inst_fast - self.inst_slow > 0.3 && t - self.last_inst_accent > 0.25 && !drum_hit_near(sm, t, 0.06) {
             self.instrument.accent = 1.0;
             self.last_inst_accent = t;
         }
@@ -866,11 +802,7 @@ impl FeelEngine {
     fn song_gain(&self) -> f32 {
         let mix_bass = AUTO_TARGET / self.mix_gain.max(1e-6);
         let reference = self.song_bass.max(0.5 * mix_bass);
-        if reference > 1e-4 {
-            (AUTO_TARGET / reference).clamp(0.25, 8.0)
-        } else {
-            1.0
-        }
+        if reference > 1e-4 { (AUTO_TARGET / reference).clamp(0.25, 8.0) } else { 1.0 }
     }
 
     fn spawn_drum(&mut self, on: &Onset, seed: u32) {
@@ -888,11 +820,7 @@ impl FeelEngine {
         } else {
             return;
         };
-        let slot = self
-            .drum_voices
-            .iter()
-            .position(|v| !v.active)
-            .unwrap_or(0);
+        let slot = self.drum_voices.iter().position(|v| !v.active).unwrap_or(0);
         self.drum_voices[slot] = Voice {
             kind,
             t: 0.0,
@@ -940,30 +868,17 @@ impl FeelEngine {
 
     fn spawn(&mut self, kind: VoiceKind, amp: f32, pan: f32, seed: u32) {
         let (gl, gr) = pan_gains(pan);
-        let slot = self
-            .voices
-            .iter()
-            .position(|v| !v.active)
-            .unwrap_or_else(|| {
-                // Steal the oldest voice.
-                let mut oldest = 0;
-                for (i, v) in self.voices.iter().enumerate() {
-                    if v.t > self.voices[oldest].t {
-                        oldest = i;
-                    }
+        let slot = self.voices.iter().position(|v| !v.active).unwrap_or_else(|| {
+            // Steal the oldest voice.
+            let mut oldest = 0;
+            for (i, v) in self.voices.iter().enumerate() {
+                if v.t > self.voices[oldest].t {
+                    oldest = i;
                 }
-                oldest
-            });
-        self.voices[slot] = Voice {
-            kind,
-            t: 0.0,
-            phase: 0.0,
-            amp,
-            gl,
-            gr,
-            noise: seed | 1,
-            active: true,
-        };
+            }
+            oldest
+        });
+        self.voices[slot] = Voice { kind, t: 0.0, phase: 0.0, amp, gl, gr, noise: seed | 1, active: true };
     }
 
     /// Process one block. `input` is the 48 kHz haptic feed, `t0` the track
@@ -1042,12 +957,7 @@ impl FeelEngine {
                     }
                     let b = p.beat;
                     if on.is(KICK) {
-                        self.spawn(
-                            VoiceKind::Kick,
-                            b.kick * (0.45 + 0.55 * on.strength),
-                            on.pan * 0.6,
-                            i as u32,
-                        );
+                        self.spawn(VoiceKind::Kick, b.kick * (0.45 + 0.55 * on.strength), on.pan * 0.6, i as u32);
                     }
                     if on.is(SNARE) {
                         self.spawn(
@@ -1058,12 +968,7 @@ impl FeelEngine {
                         );
                     }
                     if on.is(HAT) {
-                        self.spawn(
-                            VoiceKind::Hat,
-                            b.hat * 0.45 * (0.4 + 0.6 * on.strength),
-                            on.pan,
-                            0,
-                        );
+                        self.spawn(VoiceKind::Hat, b.hat * 0.45 * (0.4 + 0.6 * on.strength), on.pan, 0);
                     }
                 }
                 // Kick boost from the analysis, active slightly before the hit.
@@ -1091,10 +996,7 @@ impl FeelEngine {
             let bsrc = self.bass_src.tick();
             let inp = if bsrc > 1e-4 {
                 let b = map.map_or(0.0, |s| s.bass_at(t));
-                [
-                    inp[0] * (1.0 - bsrc) + b * bsrc,
-                    inp[1] * (1.0 - bsrc) + b * bsrc,
-                ]
+                [inp[0] * (1.0 - bsrc) + b * bsrc, inp[1] * (1.0 - bsrc) + b * bsrc]
             } else {
                 *inp
             };
@@ -1126,11 +1028,7 @@ impl FeelEngine {
             let det = 0.5 * (body[0].abs() + body[1].abs());
             let f = self.fast.process(det);
             let s = self.slow.process(det);
-            let trans = if s > 1e-5 {
-                (f / s - 1.0).clamp(0.0, 2.5)
-            } else {
-                0.0
-            };
+            let trans = if s > 1e-5 { (f / s - 1.0).clamp(0.0, 2.5) } else { 0.0 };
             let sustain = 0.45 + 0.55 * smooth;
             let shape = sustain + punch * (0.9 * trans + 1.6 * kick_env);
             let ag = self.auto_gain.tick();
@@ -1156,7 +1054,9 @@ impl FeelEngine {
                     self.syl_accent = 1.0;
                 }
                 self.syl_accent *= syl_fade;
-                let v = self.melody.tick(t, &sm.melody, &p.song, 0.0) * VOICE_GAIN * (1.0 + SYLLABLE_ACCENT * self.syl_accent);
+                let v = self.melody.tick(t, &sm.melody, &p.song, 0.0)
+                    * VOICE_GAIN
+                    * (1.0 + SYLLABLE_ACCENT * self.syl_accent);
                 l += v * vl * game_bed.min(1.0);
                 r += v * vr * game_bed.min(1.0);
                 voice_peak = voice_peak.max(self.voice_env.process(v * vl.max(vr)));
@@ -1254,12 +1154,7 @@ mod tests {
     use crate::analysis::Onset;
     use crate::testsignals::kick;
 
-    fn run(
-        engine: &mut FeelEngine,
-        input: &[[f32; 2]],
-        p: &FeelParams,
-        a: Option<&Analysis>,
-    ) -> Vec<[f32; 2]> {
+    fn run(engine: &mut FeelEngine, input: &[[f32; 2]], p: &FeelParams, a: Option<&Analysis>) -> Vec<[f32; 2]> {
         let mut out = vec![[0.0; 2]; input.len()];
         for (k, (i, o)) in input.chunks(480).zip(out.chunks_mut(480)).enumerate() {
             engine.process(i, o, k as f64 * 0.01, p, a, None);
@@ -1286,12 +1181,7 @@ mod tests {
         e.open();
         let p = FeelParams {
             master: 1.0,
-            sub: SubwooferParams {
-                intensity: 1.0,
-                punch: 1.0,
-                depth: 1.0,
-                ..Default::default()
-            },
+            sub: SubwooferParams { intensity: 1.0, punch: 1.0, depth: 1.0, ..Default::default() },
             ..Default::default()
         };
         let loud = sine(40.0, 2.0, 4.0);
@@ -1356,18 +1246,11 @@ mod tests {
             p.sub.punch = punch;
             let out = run(&mut e, &audio, &p, None);
             // Peak during a kick vs RMS between kicks.
-            let hit = out[52_000..52_000 + 4000]
-                .iter()
-                .fold(0.0f32, |m, f| m.max(f[0].abs()));
+            let hit = out[52_000..52_000 + 4000].iter().fold(0.0f32, |m, f| m.max(f[0].abs()));
             let gap = rms(&out[52_000 + 7000..52_000 + 11_000]);
             hit / gap.max(1e-6)
         };
-        assert!(
-            ratio(1.0) > ratio(0.0) * 1.25,
-            "{} vs {}",
-            ratio(1.0),
-            ratio(0.0)
-        );
+        assert!(ratio(1.0) > ratio(0.0) * 1.25, "{} vs {}", ratio(1.0), ratio(0.0));
     }
 
     #[test]
@@ -1389,10 +1272,7 @@ mod tests {
         let quiet = level(0.05);
         let loud = level(0.5);
         let db = 20.0 * (loud / quiet).log10();
-        assert!(
-            db.abs() < 3.0,
-            "quiet {quiet} loud {loud}: {db:.1} dB apart"
-        );
+        assert!(db.abs() < 3.0, "quiet {quiet} loud {loud}: {db:.1} dB apart");
     }
 
     #[test]
@@ -1411,10 +1291,7 @@ mod tests {
             .collect();
         let mut e = FeelEngine::new();
         e.open();
-        let p = FeelParams {
-            mode: FeelMode::Beat,
-            ..Default::default()
-        };
+        let p = FeelParams { mode: FeelMode::Beat, ..Default::default() };
         let silence = vec![[0.0f32; 2]; 48_000];
         let out = run(&mut e, &silence, &p, Some(&a));
         // Energy right after each event, near silence before the first one.
@@ -1713,10 +1590,7 @@ mod tests {
             all.extend_from_slice(&out);
         }
         // The melody hand (right) must not jump at the switch.
-        let max_step = all[47_000..50_000]
-            .windows(2)
-            .map(|w| (w[1][1] - w[0][1]).abs())
-            .fold(0.0f32, f32::max);
+        let max_step = all[47_000..50_000].windows(2).map(|w| (w[1][1] - w[0][1]).abs()).fold(0.0f32, f32::max);
         assert!(max_step < 0.06, "{max_step}");
     }
 
@@ -1748,14 +1622,9 @@ mod tests {
         e.open();
         let mut p = FeelParams::default();
         p.sub.mono = true;
-        let input: Vec<[f32; 2]> = sine(70.0, 1.0, 0.3)
-            .into_iter()
-            .map(|f| [f[0], 0.0])
-            .collect();
+        let input: Vec<[f32; 2]> = sine(70.0, 1.0, 0.3).into_iter().map(|f| [f[0], 0.0]).collect();
         let out = run(&mut e, &input, &p, None);
-        let (l, r) = out[30_000..]
-            .iter()
-            .fold((0.0, 0.0), |(l, r), f| (l + f[0].abs(), r + f[1].abs()));
+        let (l, r) = out[30_000..].iter().fold((0.0, 0.0), |(l, r), f| (l + f[0].abs(), r + f[1].abs()));
         assert!((l - r).abs() / l.max(1e-6) < 0.05);
     }
 

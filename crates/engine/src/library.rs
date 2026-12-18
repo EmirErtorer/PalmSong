@@ -8,10 +8,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::decode::FileDecoder;
 
-pub const AUDIO_EXTENSIONS: &[&str] = &[
-    "mp3", "flac", "wav", "wave", "aif", "aiff", "aifc", "m4a", "mp4", "aac", "alac", "ogg", "oga",
-    "caf",
-];
+pub const AUDIO_EXTENSIONS: &[&str] =
+    &["mp3", "flac", "wav", "wave", "aif", "aiff", "aifc", "m4a", "mp4", "aac", "alac", "ogg", "oga", "caf"];
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct Track {
@@ -146,10 +144,7 @@ pub fn expand_paths(paths: &[PathBuf]) -> Vec<PathBuf> {
             let mut entries: Vec<PathBuf> = rd.flatten().map(|e| e.path()).collect();
             entries.sort();
             for e in entries {
-                let hidden = e
-                    .file_name()
-                    .and_then(|n| n.to_str())
-                    .is_some_and(|n| n.starts_with('.'));
+                let hidden = e.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with('.'));
                 if !hidden {
                     walk(&e, out, seen, depth + 1);
                 }
@@ -165,9 +160,7 @@ pub fn expand_paths(paths: &[PathBuf]) -> Vec<PathBuf> {
 }
 
 fn file_stem(path: &Path) -> String {
-    path.file_stem()
-        .map(|s| s.to_string_lossy().to_string())
-        .unwrap_or_else(|| "Unknown".into())
+    path.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "Unknown".into())
 }
 
 /// Read one file into one or more tracks (several when it has a cue sheet).
@@ -234,10 +227,7 @@ pub fn scan_file(path: &Path, cover_dir: &Path) -> Vec<Track> {
         .enumerate()
         .map(|(i, c)| Track {
             id: id_for(path, c.start),
-            title: c
-                .title
-                .clone()
-                .unwrap_or_else(|| format!("{} – part {}", base.title, i + 1)),
+            title: c.title.clone().unwrap_or_else(|| format!("{} – part {}", base.title, i + 1)),
             artist: c.performer.clone().or(base.artist.clone()),
             track_number: Some(i as u64 + 1),
             start: c.start,
@@ -269,8 +259,14 @@ mod tests {
     fn edits_change_only_what_was_given() {
         let mut t = Track { artist: Some("A".into()), year: Some(1990), ..crate::queue::tests::track(1) };
         t.title = "Old".into();
-        t.edit(&Details { title: Some("  ".into()), album: Some(" X ".into()), year: Some(0), ..Default::default() }, None);
-        assert_eq!((t.title.as_str(), t.artist.as_deref(), t.album.as_deref(), t.year), ("Old", Some("A"), Some("X"), None));
+        t.edit(
+            &Details { title: Some("  ".into()), album: Some(" X ".into()), year: Some(0), ..Default::default() },
+            None,
+        );
+        assert_eq!(
+            (t.title.as_str(), t.artist.as_deref(), t.album.as_deref(), t.year),
+            ("Old", Some("A"), Some("X"), None)
+        );
         assert!(t.edited);
         let json = serde_json::to_string(&t).unwrap();
         assert!(serde_json::from_str::<Track>(&json).unwrap().edited);

@@ -174,10 +174,7 @@ pub struct BtHid {
 impl BtHid {
     pub fn open(api: &HidApi, info: &ControllerInfo) -> Result<BtHid> {
         let path = CString::new(info.path.clone()).map_err(|_| Error::NotFound)?;
-        Ok(BtHid {
-            dev: api.open_path(&path)?,
-            packets: Packets::default(),
-        })
+        Ok(BtHid { dev: api.open_path(&path)?, packets: Packets::default() })
     }
 
     pub fn write_raw(&self, report: &[u8]) -> Result<()> {
@@ -229,9 +226,7 @@ impl Transport for BtHid {
 
 /// Full Bluetooth input report: like USB's, one byte further in.
 pub fn parse_input(data: &[u8]) -> Option<InputState> {
-    (data.len() >= 2 && data[0] == INPUT_REPORT_BT)
-        .then(|| InputState::parse_common(&data[2..]))
-        .flatten()
+    (data.len() >= 2 && data[0] == INPUT_REPORT_BT).then(|| InputState::parse_common(&data[2..])).flatten()
 }
 
 #[cfg(test)]
@@ -279,9 +274,8 @@ mod tests {
     #[test]
     fn soft_tones_survive_8_bits() {
         // An 80 Hz tone one step high: plain rounding makes a square of it.
-        let tone: Vec<[f32; 2]> = (0..3000)
-            .map(|i| [(i as f32 * 80.0 / 3000.0 * std::f32::consts::TAU).sin() / 127.0; 2])
-            .collect();
+        let tone: Vec<[f32; 2]> =
+            (0..3000).map(|i| [(i as f32 * 80.0 / 3000.0 * std::f32::consts::TAU).sin() / 127.0; 2]).collect();
         let low_error = |q: &[[i8; 2]]| {
             // What skin feels: the error below about 250 Hz.
             let (mut lp, mut lp2, mut e) = (0.0f32, 0.0f32, 0.0f32);

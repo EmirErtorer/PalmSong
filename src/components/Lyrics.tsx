@@ -51,6 +51,32 @@ function Singers({ lyrics }: { lyrics: LyricsData }) {
   );
 }
 
+/** Text goes down to this much of its full size to keep lines on one row;
+ *  longer ones take two. */
+const SMALLEST = 0.7;
+
+/** How much of its full size the song's text gets, so its lines stay on one
+ *  row: from the longest one that can. The same for every line, so the size
+ *  doesn't jump from line to line. */
+function fitOf(box: HTMLElement, track: HTMLElement, texts: string[]): number {
+  const style = getComputedStyle(track);
+  const room = track.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+  if (room <= 0) return 1;
+  const probe = document.createElement("div");
+  probe.className = "ly-line on ly-probe";
+  for (const t of texts) {
+    const el = document.createElement("div");
+    el.className = "ly-main";
+    el.textContent = t;
+    probe.append(el);
+  }
+  box.append(probe);
+  // A little over, for rounding and the spaces between lit words.
+  const fits = [...probe.children].map((el) => room / ((el as HTMLElement).offsetWidth + 6));
+  probe.remove();
+  return Math.min(1, ...fits.filter((f) => f >= SMALLEST));
+}
+
 /** All the lines in a column that rolls so the one being sung sits in the
  * middle. A translation hangs under its own line, so the pair reads as one;
  * click a line to go there. */
@@ -76,6 +102,16 @@ function Roll({
   const last = useRef(0);
   if (at.line >= 0) last.current = at.line;
   const focus = last.current;
+  const [fit, setFit] = useState(1);
+  useLayoutEffect(() => {
+    if (!box.current || !track.current) return;
+    const texts = lyrics.lines.map((l, k) => (translationFirst && tr?.lines[k]) || l.text);
+    const measure = () => box.current && track.current && setFit(fitOf(box.current, track.current, texts));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(box.current);
+    return () => ro.disconnect();
+  }, [lyrics, tr, translationFirst, big]);
   useLayoutEffect(() => {
     const place = () => {
       const el = track.current?.children[focus] as HTMLElement | undefined;
@@ -86,11 +122,11 @@ function Roll({
     const ro = new ResizeObserver(place);
     if (box.current) ro.observe(box.current);
     return () => ro.disconnect();
-  }, [focus, big, translationFirst, lyrics, tr]);
+  }, [focus, big, translationFirst, lyrics, tr, fit]);
   const other = (k: number) => (translationFirst ? lyrics.lines[k].text : tr?.lines[k]);
   return (
     <div className={`lyrics-roll ${big ? "big" : ""}`} ref={box}>
-      <div className="lyrics-track" ref={track} style={{ transform: `translateY(${y}px)` }}>
+      <div className="lyrics-track" ref={track} style={{ transform: `translateY(${y}px)`, "--fit": fit } as React.CSSProperties}>
         {lyrics.lines.map((l, k) => {
           const on = k === at.line;
           const dist = Math.min(3, Math.abs(k - focus));

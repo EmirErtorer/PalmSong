@@ -1,12 +1,12 @@
 // Who sings each line, set by hand: pick a singer, then click or drag over
 // their lines. What's saved here is used as it is; nothing is guessed over it.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { api } from "../lib/api";
-import { getState, songPlaying, toast } from "../lib/store";
-import { TOGETHER, type Lyrics } from "../lib/types";
-import { useFrame } from "./Controls";
-import { IconPlus, IconX } from "./Icons";
-import { useStayOnSong } from "./TapTiming";
+import { api, fmtTime } from "../../lib/api";
+import { getState, songPlaying, toast } from "../../lib/store";
+import { TOGETHER, type Lyrics } from "../../lib/types";
+import { useFrame } from "../Controls";
+import { IconPlus, IconX } from "../Icons";
+import { EditFoot, showLine, useStayOnSong, type EditorProps } from "./Editing";
 
 /** Singers a song can have, each with a colour (--singer-0..3). */
 const MOST_SINGERS = 4;
@@ -34,26 +34,8 @@ function begin(l: Lyrics, text: string): Draft {
   return { text, names: Array.from({ length: count }, (_, k) => l.voices?.[k] ?? ""), who };
 }
 
-export function SingersEdit({
-  id,
-  path,
-  lyrics,
-  delay,
-  lineNow,
-  onDone,
-  children,
-}: {
-  id: string;
-  path: string;
-  lyrics: Lyrics;
-  /** How much later the song's words are shown (s). */
-  delay: number;
-  /** The line being sung at this moment, -1 for none. */
-  lineNow: () => number;
-  onDone: (saved: boolean) => void;
-  /** Shown at the left of the foot. */
-  children?: React.ReactNode;
-}) {
+/** `lineNow`: the line being sung at this moment, -1 for none. */
+export function SingersEdit({ id, path, lyrics, delay, lineNow, onDone, children }: EditorProps & { lineNow: () => number }) {
   const text = lyrics.lines.map((l) => l.text).join("\n");
   const [draft, setDraft] = useState<Draft>(() => {
     const d = drafts.get(path);
@@ -96,13 +78,9 @@ export function SingersEdit({
   const list = useRef<HTMLDivElement>(null);
   // Follow the song while the number keys are in use, not under the pointer.
   const follow = useRef(false);
-  const show = (k: number, smooth: boolean) => {
-    const el = list.current?.children[k] as HTMLElement | undefined;
-    if (el) list.current!.scrollTo({ top: el.offsetTop - list.current!.clientHeight / 2 + el.offsetHeight / 2, behavior: smooth ? "smooth" : "auto" });
-  };
-  useLayoutEffect(() => show(sung, false), []); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => showLine(list, sung, "auto"), []);
   useEffect(() => {
-    if (follow.current && sung >= 0) show(sung, true);
+    if (follow.current && sung >= 0) showLine(list, sung);
   }, [sung]);
 
   // 1 to 4 give the line being sung (or the one the keyboard is on) to a
@@ -216,7 +194,7 @@ export function SingersEdit({
         {lyrics.lines.map((l, k) => (
           <div key={k} data-line={k} className={`singers-line ${names.length > 1 ? singerClass(who[k]) : ""} ${k === sung ? "on" : ""}`}>
             <button className="tabular tap-time" title="Play from this line" onClick={() => playFrom(l.start + delay)}>
-              {Math.floor(l.start / 60)}:{String(Math.floor(l.start % 60)).padStart(2, "0")}
+              {fmtTime(l.start)}
             </button>
             <button
               className="singers-text"
@@ -242,29 +220,25 @@ export function SingersEdit({
           </div>
         ))}
       </div>
-      <div className="row lyrics-edit-foot">
+      <EditFoot
+        hint={names.length < 2 ? "One singer: the words stay in one colour." : "Your choice is always used for this song."}
+        saveTitle="Saved in the .lrc file next to the song"
+        canSave={!saving}
+        onCancel={() => {
+          drafts.delete(path);
+          onDone(false);
+        }}
+        onSave={() => store(true)}
+        more={
+          lyrics.singersSet && (
+            <button className="btn small" disabled={saving} onClick={() => store(false)} title="Forget what you set, and let PalmSong tell the singers apart">
+              Let PalmSong decide
+            </button>
+          )
+        }
+      >
         {children}
-        <span className="faint" style={{ marginRight: "auto", fontSize: 12 }}>
-          {names.length < 2 ? "One singer: the words stay in one colour." : "Your choice is always used for this song."}
-        </span>
-        {lyrics.singersSet && (
-          <button className="btn small" disabled={saving} onClick={() => store(false)} title="Forget what you set, and let PalmSong tell the singers apart">
-            Let PalmSong decide
-          </button>
-        )}
-        <button
-          className="btn small"
-          onClick={() => {
-            drafts.delete(path);
-            onDone(false);
-          }}
-        >
-          Cancel
-        </button>
-        <button className="btn small primary" disabled={saving} onClick={() => store(true)} title="Saved in the .lrc file next to the song">
-          Save
-        </button>
-      </div>
+      </EditFoot>
     </>
   );
 }

@@ -1,6 +1,5 @@
-// The first minute: connect the controller, learn how each instrument feels,
-// the four modes, and how to start. Shown until it's finished once; Settings
-// can show it again. It works with the mouse, the keyboard and the controller.
+// The first minute: connect the controller, learn how each instrument feels, the four modes, and
+// how to start. Works with mouse, keyboard and controller. Settings can show it again.
 import { motion } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api, on } from "../lib/api";

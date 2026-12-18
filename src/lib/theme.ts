@@ -1,8 +1,6 @@
-// Light or dark: the Appearance setting (System, Light, Dark) decides,
-// System following macOS live. The page gets data-theme="light" or "dark"
-// for the stylesheet, and the native window (its frame and the frosted
-// backing) gets the same appearance. The last choice is cached so the
-// first paint, before settings arrive, is already right.
+// Light or dark, by the Appearance setting (System follows macOS live). The page gets data-theme,
+// the native window the same appearance. The last choice is cached, so the first paint before
+// settings arrive is right.
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { getState, setState, subscribe } from "./store";
 import type { ThemeChoice } from "./types";

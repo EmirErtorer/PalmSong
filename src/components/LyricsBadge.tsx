@@ -1,6 +1,5 @@
-// Where a song's words come from, as a small badge: the .lrc file beside
-// it, its tags, or written by PalmSong. Shared by the library and the
-// Lyrics page so both say the same thing.
+// Where a song's words come from, as a small badge: its .lrc file, its tags, or written by
+// PalmSong.
 import { langName, type Facts } from "../lib/facts";
 
 type From = "file" | "tags" | "written";

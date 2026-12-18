@@ -1,14 +1,12 @@
-// The controller on the stage, in 3D: it turns and tilts with the real one
-// (from its gyro and accelerometer), and shows what each hand feels as dots
-// spreading through that grip from its actuator, in the colour of the layer
-// it carries, with rings running out on drum hits. Strong haptics give it a
-// small shake. It takes the real controller's body colour when the
-// controller reports one, and every button, stick and trigger moves (and
-// glows) as you press it. "Hold still" freezes it face-on.
+// The controller on the stage, in 3D. It turns with the real one, shows what each hand feels as
+// dots spreading through that grip in the layer's colour, with rings on drum hits, and shakes a
+// little. It has the real one's body colour, and its buttons, sticks and triggers move as you
+// press them. "Hold still" freezes it face-on.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { feltMode } from "../lib/listen";
+import { calm } from "../lib/motion";
 import { getState, meters, useStore } from "../lib/store";
 import { BODY_COLOURS, bodyColourCode } from "./controller/bodyColours";
 import { COLOURS, PARTS, TOUCH_TRAIL, buildController, type ControllerModel } from "./controller/build";
@@ -238,7 +236,6 @@ const tmpM = new THREE.Matrix4();
 const NONE_HELD = 8 << 16;
 
 /** macOS is set to reduce motion. */
-const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
 function showControls(s: Scene, model: ControllerModel, dt: number, connected: boolean) {
   const r = meters.raw;

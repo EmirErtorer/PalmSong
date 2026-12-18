@@ -24,7 +24,8 @@ function stop() {
 /** Minutes from now, "song" for the end of this song, or null to turn it off. */
 export function setSleep(what: number | "song" | null) {
   const id = getState().player?.track?.id;
-  timer = what == null ? null : what === "song" ? (id ? { song: id } : null) : { until: Date.now() + what * 60_000 };
+  if (typeof what === "number") timer = { until: Date.now() + what * 60_000 };
+  else timer = what === "song" && id ? { song: id } : null;
   changed();
   if (what != null) toast(what === "song" ? "The music stops when this song ends" : `The music stops in ${what} minutes`);
 }

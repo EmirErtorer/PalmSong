@@ -217,11 +217,9 @@ export function BackButton({ to, onClick }: { to: string; onClick: () => void })
 // (a menu, a sheet, a confirm box) is not a click away.
 const OVER = ".menu, .sheet-backdrop, .confirm-backdrop, .toasts";
 
-/** Close a menu, popover or panel on a click outside it or on Esc. `inside`:
- * the panel and the button that opens it (so that button still toggles),
- * as refs or CSS selectors.
- * `gone`: also close when the window loses focus or resizes (menus placed
- * at the pointer). */
+/** Close a menu, popover or panel on a click outside it or on Esc. `inside`: the panel and the
+ *  button that opens it, as refs or CSS selectors. `gone`: also when the window loses focus or
+ *  resizes (menus placed at the pointer). */
 export function useDismiss(open: boolean, close: () => void, inside: (RefObject<HTMLElement | null> | string)[], gone = false) {
   const latest = useRef(close);
   latest.current = close;
@@ -249,7 +247,6 @@ export function useDismiss(open: boolean, close: () => void, inside: (RefObject<
       window.removeEventListener("blur", lost);
       window.removeEventListener("resize", lost);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, gone]);
 }
 
@@ -263,5 +260,21 @@ export function Row({ title, sub, children }: { title: ReactNode; sub: ReactNode
       </div>
       {children}
     </div>
+  );
+}
+
+/** A small button on a row that has a click of its own. */
+export function RowButton({ title, className, onClick, children }: { title: string; className: string; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      className={className}
+      title={title}
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick();
+      }}
+    >
+      {children}
+    </button>
   );
 }

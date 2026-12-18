@@ -1,6 +1,5 @@
-// What a music player keeps about songs beyond their files: favourites and
-// what you played, plus the library grouped into albums and artists and
-// sorted. Favourites and plays stay on this computer (local storage).
+// What a music player keeps beyond the files: favourites and plays (on this computer, in local
+// storage), and the library as albums and artists.
 import { useSyncExternalStore } from "react";
 import { api } from "./api";
 import { getState, subscribe } from "./store";

@@ -1,11 +1,8 @@
-// Song search. Each song's text is folded once (lowercase, no accents,
-// Turkish ı/İ as i, no punctuation) and kept until the song changes, so a
-// keystroke only scans ready strings. Every typed word must be found; the
-// best matches come first when asked. Only if nothing matches exactly, one
-// wrong, missing, extra or swapped letter is allowed in words of 5+ letters.
-// Songs are also found by their words: the typed words as a phrase in the
-// lyrics (see lyricsOf). A title, artist or album match ranks above a
-// lyrics match unless the phrase is three words or more.
+// Song search. Each song's text is folded once (lowercase, no accents, Turkish ı/İ as i, no
+// punctuation), so a keystroke only scans ready strings. Every typed word must be found. If
+// nothing matches, one typing error is allowed in words of 5+ letters. Songs are also found by a
+// phrase in their lyrics, which ranks below title, artist and album unless it's three words or
+// more.
 import type { Track } from "./types";
 import { useMemo } from "react";
 import { factsNow, onFacts, useFacts, type FactsMap } from "./facts";
@@ -168,10 +165,8 @@ function score(k: Key, words: string[], whole: string, fuzzy: boolean, t?: Track
   return Math.max(total, sung);
 }
 
-/**
- * The items whose song matches the query. `rank` puts the best matches
- * first; otherwise the given order is kept. An empty query returns them all.
- */
+/** The items whose song matches the query (all for an empty one). `rank` puts the best first;
+ *  otherwise the order is kept. */
 export function searchBy<T>(items: T[], q: string, song: (x: T) => Track, rank = false): T[] {
   const whole = fold(q);
   if (!whole) return items;
@@ -198,7 +193,6 @@ const searchSongs = (songs: Track[], q: string, rank = false) => searchBy(songs,
 export function useSongSearch(songs: Track[], q: string, rank = false): Track[] {
   const facts = useFacts();
   warm();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   return useMemo(() => searchSongs(songs, q, rank), [songs, q, rank, facts]);
 }
 

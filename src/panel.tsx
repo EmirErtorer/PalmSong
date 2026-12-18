@@ -1,24 +1,19 @@
-// The menu-bar panel: now feeling, mode, intensity, preset, triggers,
-// the stage (controller, Score or Glow, shared with Feel), the line being
-// sung, controller status and transport.
+// The menu-bar panel: what plays, mode, presets, triggers, the stage and transport.
 import { emit } from "@tauri-apps/api/event";
-import { MotionConfig, motion } from "motion/react";
-import React from "react";
-import ReactDOM from "react-dom/client";
+import { motion } from "motion/react";
 import { api } from "./lib/api";
 import { connect, updateParams, updateSettings, useStore } from "./lib/store";
-import { PRESETS, matchPreset, type Preset, type SongFocus } from "./lib/types";
-import { SONG_DEFAULTS } from "./views/SongControls";
-import { Segmented, Slider, Toggle } from "./components/Controls";
+import { PRESETS, matchPreset, type Preset } from "./lib/types";
+import { Slider, Toggle } from "./components/Controls";
+import { FocusPicker, ModePicker } from "./components/Picks";
 import { IconBattery, IconBluetooth, IconLibrary, IconListen, IconUsb } from "./components/Icons";
 import { linkDot, linkName, linkText, onBluetooth } from "./components/LinkStatus";
 import { NowCover, TimeLine, TransportButtons } from "./components/Chrome";
 import { feltMode, listenLine, listenTitle, startListening } from "./lib/listen";
 import { LRMeter } from "./components/Visualizer";
 import { Stage } from "./components/Stage";
-import { NowLyricLine } from "./components/Lyrics";
-import { followTheme } from "./lib/theme";
-import "./styles/index.css";
+import { NowLyricLine } from "./components/lyrics/NowLyricLine";
+import { start } from "./start";
 
 function Panel() {
   const ready = useStore((s) => s.ready);
@@ -70,44 +65,22 @@ function Panel() {
       </div>
       <TimeLine />
       <div className="panel-section">
-        <Segmented
-          id="panel-mode"
-          hot
-          value={mode}
-          options={[
-            ...(live ? [] : [{ value: "song" as const, label: "Song" }]),
-            { value: "subwoofer", label: "Subwoofer" },
-            { value: "beat", label: "Beat" },
-            { value: "hybrid", label: "Hybrid" },
-          ]}
-          onChange={(mode) => updateParams((x) => ({ ...x, mode }))}
-        />
+        <ModePicker id="panel-mode" value={mode} live={!!live} />
         <Slider label="Intensity" value={p.master} min={0} max={1} onChange={(v) => updateParams((x) => ({ ...x, master: v }))} />
       </div>
       {mode === "song" ? (
         <div className="seg-full">
-          <Segmented<SongFocus>
-            id="panel-focus"
-            value={p.song?.focus ?? "all"}
-            options={[
-              { value: "all", label: "All" },
-              { value: "voice", label: "Voice" },
-              { value: "instrument", label: "Instr." },
-              { value: "bass", label: "Bass" },
-              { value: "drums", label: "Drums" },
-            ]}
-            onChange={(focus) => updateParams((x) => ({ ...x, song: { ...SONG_DEFAULTS, ...x.song, focus } }))}
-          />
+          <FocusPicker id="panel-focus" value={p.song?.focus ?? "all"} />
         </div>
       ) : (
-      <div className="panel-presets">
-        {(Object.keys(PRESETS) as Preset[]).map((name) => (
-          <button key={name} className={preset === name ? "on" : ""} onClick={() => updateParams((x) => ({ ...x, sub: { ...PRESETS[name], mono: x.sub.mono } }))}>
-            {preset === name && <motion.div layoutId="panel-preset" className="pill" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
-            <span>{name[0].toUpperCase() + name.slice(1)}</span>
-          </button>
-        ))}
-      </div>
+        <div className="panel-presets">
+          {(Object.keys(PRESETS) as Preset[]).map((name) => (
+            <button key={name} className={preset === name ? "on" : ""} onClick={() => updateParams((x) => ({ ...x, sub: { ...PRESETS[name], mono: x.sub.mono } }))}>
+              {preset === name && <motion.div layoutId="panel-preset" className="pill" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
+              <span>{name[0].toUpperCase() + name.slice(1)}</span>
+            </button>
+          ))}
+        </div>
       )}
       <div className="panel-row">
         <span className="slider-label">Adaptive triggers</span>
@@ -142,19 +115,4 @@ function Panel() {
   );
 }
 
-async function start() {
-  followTheme();
-  if (import.meta.env.DEV && !("__TAURI_INTERNALS__" in window)) {
-    (await import("./dev/mock")).installMock();
-  }
-  ReactDOM.createRoot(document.getElementById("root")!).render(
-    <React.StrictMode>
-      <MotionConfig reducedMotion="user">
-        <Panel />
-      </MotionConfig>
-    </React.StrictMode>,
-  );
-  connect();
-}
-
-start();
+start(<Panel />).then(connect);

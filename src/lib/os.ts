@@ -1,6 +1,5 @@
-// Which system the app runs on, and the words that change with it. The page
-// also gets data-os="mac", "windows" or "linux" for the few styles that differ
-// (the Mac's title bar sits over the window; elsewhere it's the system's own).
+// Which system the app runs on, and the words that change with it. The page gets data-os="mac",
+// "windows" or "linux" for the few styles that differ.
 
 type Os = "mac" | "windows" | "linux";
 

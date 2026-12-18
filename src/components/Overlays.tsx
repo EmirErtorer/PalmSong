@@ -1,8 +1,8 @@
 // Small things over any page: what the controller just changed, and the
 // question before the lightbar may flash.
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect } from "react";
 import { setState, updateSettings, useStore } from "../lib/store";
+import { Overlay } from "./Sheet";
 
 /** For a moment after a button on the controller changed something. */
 export function Hud() {
@@ -39,40 +39,23 @@ export function FlashWarning() {
     if (on) setFlash(true);
     setState({ askFlash: false });
   };
-  useEffect(() => {
-    if (!open) return;
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && close(false);
-    window.addEventListener("keydown", esc);
-    return () => window.removeEventListener("keydown", esc);
-  }, [open]);
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          className="sheet-backdrop"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.15 }}
-          onMouseDown={(e) => e.target === e.currentTarget && close(false)}
-        >
-          <div className="sheet ask" role="alertdialog" aria-modal="true" aria-labelledby="flash-title" aria-describedby="flash-text">
-            <h2 id="flash-title">Flashing light can cause seizures</h2>
-            <div className="muted" id="flash-text">
-              The controller's lightbar will flash white on every beat, often more than twice a second, and on hits in the game. In people with
-              photosensitive epilepsy, flashing light can trigger a seizure. Keep it off if that could be you or someone who can see the controller.
-            </div>
-            <div className="row" style={{ justifyContent: "flex-end" }}>
-              <button className="btn" onClick={() => close(true)}>
-                Turn on flashes
-              </button>
-              <button className="btn primary" autoFocus onClick={() => close(false)}>
-                Keep it off
-              </button>
-            </div>
-          </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    <Overlay open={open} onClose={() => close(false)}>
+      <div className="sheet ask" role="alertdialog" aria-modal="true" aria-labelledby="flash-title" aria-describedby="flash-text">
+        <h2 id="flash-title">Flashing light can cause seizures</h2>
+        <div className="muted" id="flash-text">
+          The controller's lightbar will flash white on every beat, often more than twice a second, and on hits in the game. In people with
+          photosensitive epilepsy, flashing light can trigger a seizure. Keep it off if that could be you or someone who can see the controller.
+        </div>
+        <div className="row" style={{ justifyContent: "flex-end" }}>
+          <button className="btn" onClick={() => close(true)}>
+            Turn on flashes
+          </button>
+          <button className="btn primary" autoFocus onClick={() => close(false)}>
+            Keep it off
+          </button>
+        </div>
+      </div>
+    </Overlay>
   );
 }

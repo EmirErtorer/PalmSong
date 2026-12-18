@@ -1,6 +1,5 @@
-// The four lanes of the game, with the controller button and the key that
-// play each. Clicking one waits for the new button or key; one already used
-// by another lane changes places with it.
+// The four lanes of the game and the button and key that play each. Click one to set it; one
+// another lane already uses changes places.
 import { useEffect, useRef, useState } from "react";
 import { meters, updateSettings, useStore } from "../../lib/store";
 import { useDismiss, useFrame } from "../Controls";

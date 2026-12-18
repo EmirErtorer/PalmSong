@@ -4,6 +4,7 @@ import { listen } from "@tauri-apps/api/event";
 import { useEffect, useState } from "react";
 import type { CoverInfo } from "../lib/types";
 import { Row, Segmented, Slider, Toggle } from "../components/Controls";
+import { TriggerPicker } from "../components/Picks";
 import { IconDownload } from "../components/Icons";
 import { checkForUpdates } from "../lib/updates";
 import { switchFlash } from "../components/Overlays";
@@ -128,17 +129,7 @@ function General() {
               <div className="setting-title">Effect</div>
               <div className="setting-sub">Pulse: a short push on each downbeat. Build: resistance rises before drops and releases on the drop.</div>
             </div>
-            <Segmented
-              id="trig-mode"
-              value={s.triggers.mode}
-              options={[
-                { value: "off", label: "Off" },
-                { value: "downbeats", label: "Pulse" },
-                { value: "tension", label: "Build" },
-                { value: "both", label: "Both" },
-              ]}
-              onChange={(mode) => updateSettings((x) => ({ ...x, triggers: { ...x.triggers, mode } }))}
-            />
+            <TriggerPicker id="trig-mode" value={s.triggers.mode} />
           </div>
           <div className="setting">
             <div className="setting-text">

@@ -1,10 +1,10 @@
 // Settings card: let PalmSong write lyrics for songs that have none.
 import { useEffect, useState } from "react";
-import { api } from "../lib/api";
-import { askConfirm, setState, toast, updateSettings, useStore } from "../lib/store";
-import type { LyricsModelName } from "../lib/types";
-import { openTranslation } from "./TranslationWindow";
-import { Segmented, Toggle } from "./Controls";
+import { api } from "../../lib/api";
+import { askConfirm, setState, toast, updateSettings, useStore } from "../../lib/store";
+import type { LyricsModelName } from "../../lib/types";
+import { openTranslation } from "../TranslationWindow";
+import { Segmented, Toggle } from "../Controls";
 
 const MODELS: Record<LyricsModelName, { label: string; about: string }> = {
   turbo: { label: "Better", about: "Whisper Large v3 Turbo. Gets more words right." },

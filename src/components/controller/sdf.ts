@@ -1,18 +1,14 @@
-// The controller's body as a signed distance field, in millimetres, and the
-// mesher that turns it into triangles. Axes match the DualSense's motion
-// sensors and three.js: x to the right, y up out of the face, z towards the
-// player (the grips point at +z, the triggers at -z).
+// The controller's body as a signed distance field in millimetres, and the mesher for it. Axes
+// match the DualSense's motion sensors and three.js: x right, y up out of the face, z towards the
+// player.
 //
-// The body is the photo-traced outline inflated into a rounded solid, which
-// keeps the silhouette exact while every edge stays soft like the moulding.
+// The photo-traced outline is inflated into a rounded solid: an exact silhouette with soft edges.
 
 type Sdf = (x: number, y: number, z: number) => number;
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
-/** Where things sit on the face (x, z), measured from a top-down photo of
- * a DualSense scaled to its 160 mm width. Shared by the body, the parts and
- * the shader that paints the shell and the vibrations. */
+/** Where things sit on the face (x, z), measured from a top-down photo scaled to 160 mm width. */
 export const LAYOUT = {
   dpad: [-56, -23] as const,
   face: [56, -23] as const,
@@ -28,9 +24,8 @@ export const LAYOUT = {
   actuatorR: [57, 24] as const,
 };
 
-/** The body's outline seen from above (right half, x >= 0, from the middle
- * of the back edge round to the middle of the notch), traced from a
- * top-down photo of a DualSense. */
+/** The body's outline from above, traced from a photo: the right half, from the middle of the
+ *  back edge round to the middle of the notch. */
 const OUTLINE_RIGHT: [number, number][] = [
   [0, -50.5], [20, -50.5], [40, -50], [58, -49.5], [68, -47], [75, -41], [79, -31], [80.5, -18],
   [80.5, -4], [79.5, 12], [77.5, 28], [75, 42], [71.5, 53], [65.5, 59], [58, 60], [51, 57.5],
@@ -56,9 +51,8 @@ function outlinePolyline(): [number, number][] {
   return out;
 }
 
-/** Signed distance to the outline (negative inside), sampled on a 0.5 mm
- * grid once and read back bilinearly: exact distance to a few hundred
- * segments per lookup would be too slow for meshing. */
+/** Signed distance to the outline (negative inside), sampled once on a 0.5 mm grid: exact
+ *  distances would be too slow for meshing. */
 const GRID = { x0: -92, z0: -64, step: 0.5, nx: 369, nz: 273 };
 let outlineGrid: Float32Array | null = null;
 function outlineDistanceGrid(): Float32Array {
@@ -114,10 +108,8 @@ function faceDrop(x: number, z: number) {
   return 22 * w * Math.pow(t, 1.6) + 0.0007 * x * x;
 }
 
-/** The DualSense body: its top-view outline inflated into a pillowy solid
- * about 30 mm thick with fully rounded edges, the grips bent down and
- * thickened as they come towards the player. 160 mm wide, about 110 mm from
- * the back edge to the grip tips. */
+/** The DualSense body: its outline inflated to about 30 mm thick with rounded edges, the grips
+ *  bent down and thicker towards the player. 160 mm wide, 110 mm from back edge to grip tips. */
 export const body: Sdf = (x, y, z) => {
   const d2 = outlineDistance(x, z);
   if (d2 > 30) return d2;
@@ -169,9 +161,8 @@ export function topAt(f: Sdf, x: number, z: number): { y: number; n: [number, nu
 
 export type MeshData = { positions: Float32Array; normals: Float32Array; indices: Uint32Array };
 
-/** Naive surface nets: one vertex per grid cell the surface passes through,
- * snapped onto the true surface, with normals from the field's gradient so
- * the shading is smooth. */
+/** Naive surface nets: one vertex per grid cell the surface passes through, snapped onto it,
+ *  with smooth normals from the field's gradient. */
 export function surfaceNets(f: Sdf, lo: readonly number[], hi: readonly number[], h: number): MeshData {
   const nx = Math.ceil((hi[0] - lo[0]) / h) + 1;
   const ny = Math.ceil((hi[1] - lo[1]) / h) + 1;

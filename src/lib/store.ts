@@ -1,6 +1,5 @@
-// App-wide state. Slow data (status, library, settings) lives in a small
-// subscribable store; fast meter data lives in a plain mutable object that
-// canvas/rAF loops read directly, so 120 Hz updates never re-render React.
+// App-wide state. Slow data (status, library, settings) is in a small subscribable store; meters
+// are in a plain object that frame loops read, so 120 updates a second never re-render React.
 import { useSyncExternalStore } from "react";
 import { api, on } from "./api";
 import type { DeviceStatus, EngineEvent, Hud, MeterFrame, ModelStatus, OtherSong, LyricsModelStatus, PlayerStatus, TranslationDownload, Playlist, PrepareStatus, Settings, Track, Update } from "./types";

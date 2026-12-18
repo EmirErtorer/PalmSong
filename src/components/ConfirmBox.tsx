@@ -1,7 +1,8 @@
 // A yes-or-no question over everything else (see askConfirm in the store).
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import { useEffect } from "react";
 import { useStore } from "../lib/store";
+import { Overlay, rise } from "./Sheet";
 
 export function ConfirmBox() {
   const q = useStore((s) => s.confirm);
@@ -17,42 +18,30 @@ export function ConfirmBox() {
     return () => window.removeEventListener("keydown", esc, true);
   }, [q]);
   return (
-    <AnimatePresence>
+    <Overlay open={!!q} esc={false} onClose={() => q?.answer(false)} className="confirm-backdrop">
       {q && (
         <motion.div
-          className="sheet-backdrop confirm-backdrop"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.12 }}
-          onMouseDown={(e) => e.target === e.currentTarget && q.answer(false)}
+          className="sheet ask"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="confirm-title"
+          aria-describedby="confirm-text"
+          {...rise}
         >
-          <motion.div
-            className="sheet ask"
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="confirm-title"
-            aria-describedby="confirm-text"
-            initial={{ opacity: 0, y: 10, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 6, scale: 0.98 }}
-            transition={{ type: "spring", stiffness: 520, damping: 38 }}
-          >
-            <h2 id="confirm-title">{q.title}</h2>
-            <div className="muted" id="confirm-text">
-              {q.text}
-            </div>
-            <div className="row" style={{ justifyContent: "flex-end" }}>
-              <button className="btn" autoFocus onClick={() => q.answer(false)}>
-                Cancel
-              </button>
-              <button className={q.danger ? "btn danger-solid" : "btn primary"} onClick={() => q.answer(true)}>
-                {q.yes}
-              </button>
-            </div>
-          </motion.div>
+          <h2 id="confirm-title">{q.title}</h2>
+          <div className="muted" id="confirm-text">
+            {q.text}
+          </div>
+          <div className="row" style={{ justifyContent: "flex-end" }}>
+            <button className="btn" autoFocus onClick={() => q.answer(false)}>
+              Cancel
+            </button>
+            <button className={q.danger ? "btn danger-solid" : "btn primary"} onClick={() => q.answer(true)}>
+              {q.yes}
+            </button>
+          </div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </Overlay>
   );
 }

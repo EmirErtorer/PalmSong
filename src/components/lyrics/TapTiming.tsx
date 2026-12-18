@@ -1,13 +1,13 @@
-// Timing lyrics by hand: press Space the moment each line starts. The voice
-// scrolls past above the lines, so a line can be seen coming; the taps then
-// snap to the notes they were meant for when they're saved.
+// Timing lyrics by hand: press Space as each line starts. The voice scrolls past above, so a line
+// can be seen coming; taps snap to their notes when saved.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { api } from "../lib/api";
-import { getState, livePosition, songPlaying, toast, useStore } from "../lib/store";
-import type { Lyrics } from "../lib/types";
-import { Segmented, useFrame } from "./Controls";
-import { IconBack, IconCheck, IconPlay } from "./Icons";
-import { usePicture, VoiceLane } from "./MusicScene";
+import { api, fmtTime } from "../../lib/api";
+import { getState, livePosition, songPlaying, toast, useStore } from "../../lib/store";
+import { Segmented } from "../Controls";
+import { IconBack, IconCheck, IconPlay } from "../Icons";
+import { usePicture } from "../music/usePicture";
+import { VoiceLane } from "../music/VoiceLane";
+import { EditFoot, showLine, useStayOnSong, type EditorProps } from "./Editing";
 
 /** How long after hearing a line people press, until Play has learned it (s). */
 const REACTION = 0.12;
@@ -18,37 +18,11 @@ const LEAD_IN = 3;
  *  them. `text` tells whether the lyrics are still the same. */
 const drafts = new Map<string, { text: string; taps: Record<number, number>; line: number }>();
 
-const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}.${Math.floor((t % 1) * 10)}`;
+const clock = (t: number) => `${fmtTime(t)}.${Math.floor((t % 1) * 10)}`;
 
-/** Pauses at the end of the song: the next one would put the work on this
- *  one away. */
-export function useStayOnSong() {
-  useFrame(() => {
-    const p = getState().player;
-    if (p && songPlaying(p) && p.duration > 1 && livePosition() > p.duration - 0.4) api.transport("pause").catch(() => {});
-  });
-}
-
-export function TapTiming({
-  id,
-  path,
-  lyrics,
-  delay,
-  startAt,
-  onDone,
-  children,
-}: {
-  id: string;
-  path: string;
-  lyrics: Lyrics;
-  /** The nudge the song's lyrics have, which saving makes part of them. */
-  delay: number;
-  /** The line being sung, where tapping starts. */
-  startAt: number;
-  onDone: (saved: boolean) => void;
-  /** Shown at the left of the foot. */
-  children?: React.ReactNode;
-}) {
+/** `startAt`: the line being sung, where tapping starts. Saving makes the
+ *  delay part of the times. */
+export function TapTiming({ id, path, lyrics, delay, startAt, onDone, children }: EditorProps & { startAt: number }) {
   const timed = lyrics.timing !== "none";
   const text = lyrics.lines.map((l) => l.text).join("\n");
   const picture = usePicture();
@@ -150,10 +124,7 @@ export function TapTiming({
   useStayOnSong();
 
   const list = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const el = list.current?.children[Math.min(line, count - 1)] as HTMLElement | undefined;
-    if (el) list.current!.scrollTo({ top: el.offsetTop - list.current!.clientHeight / 2 + el.offsetHeight / 2, behavior: "smooth" });
-  }, [line, count]);
+  useLayoutEffect(() => showLine(list, Math.min(line, count - 1)), [line, count]);
 
   const marks = lyrics.lines.flatMap((l, k) => {
     const t = timeOf(k);
@@ -203,25 +174,22 @@ export function TapTiming({
           onChange={(v) => setSlow(v === "slow")}
         />
       </div>
-      <div className="row lyrics-edit-foot">
+      <EditFoot
+        hint={
+          <>
+            {tapped.length ? `${tapped.length} of ${count} lines tapped. ` : ""}
+            {timed ? "The other lines keep their times." : "Lines you skip are spread between the tapped ones."}
+          </>
+        }
+        canSave={tapped.length > 0 && !saving}
+        onCancel={() => {
+          drafts.delete(path);
+          onDone(false);
+        }}
+        onSave={save}
+      >
         {children}
-        <span className="faint" style={{ marginRight: "auto", fontSize: 12 }}>
-          {tapped.length ? `${tapped.length} of ${count} lines tapped. ` : ""}
-          {timed ? "The other lines keep their times." : "Lines you skip are spread between the tapped ones."}
-        </span>
-        <button
-          className="btn small"
-          onClick={() => {
-            drafts.delete(path);
-            onDone(false);
-          }}
-        >
-          Cancel
-        </button>
-        <button className="btn small primary" onClick={save} disabled={!tapped.length || saving}>
-          Save
-        </button>
-      </div>
+      </EditFoot>
     </>
   );
 }

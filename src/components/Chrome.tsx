@@ -13,7 +13,7 @@ import { IconHeart, IconLibrary, IconListen, IconMoon, IconNext, IconPause, Icon
 import { isFav, setFav, useMusic } from "../lib/music";
 import { setSleep, useSleep } from "../lib/sleep";
 import { LRMeter } from "./Visualizer";
-import { NowLyricLine } from "./Lyrics";
+import { NowLyricLine } from "./lyrics/NowLyricLine";
 import { BarCaption, MiniScore } from "./Stage";
 
 function seekTo(t: number) {

@@ -19,11 +19,12 @@ export function PrepareButton({ list, filtered }: { list: Track[]; filtered: boo
   const later = useStore((s) => s.prepareLater);
   const todo = useMemo(() => list.filter((t) => !prepared[t.path]), [list, prepared]);
   if (active || later || todo.length === 0) return null;
+  const [songs, them] = todo.length === 1 ? ["this song", "it"] : [`these ${todo.length} songs`, "them"];
   return (
     <button
       className="btn"
       onClick={() => prepareSongs(todo.map((t) => t.id))}
-      title={`Get ${todo.length === 1 ? "this song" : `these ${todo.length} songs`} ready for Song mode now, so there's no wait when you play ${todo.length === 1 ? "it" : "them"}. Songs that are ready are skipped.`}
+      title={`Get ${songs} ready for Song mode now, so there's no wait when you play ${them}. Songs that are ready are skipped.`}
     >
       <IconBolt /> {todo.length < list.length ? `Prepare ${todo.length} more` : filtered ? "Prepare these" : "Prepare all"}
     </button>

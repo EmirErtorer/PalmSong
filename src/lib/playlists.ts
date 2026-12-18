@@ -66,8 +66,9 @@ function ruleMatches(t: Track, r: SmartRule, prepared: Record<string, true>) {
   if (!musicMatches(t, r)) return false;
   const q = r.text.trim().toLowerCase();
   if (!q) return true;
-  const hay = r.field === "title" ? t.title : r.field === "artist" ? (t.artist ?? "") : r.field === "album" ? (t.album ?? "") : `${t.title} ${t.artist ?? ""} ${t.album ?? ""}`;
-  return hay.toLowerCase().includes(q);
+  const { title, artist, album } = t;
+  const where = r.field === "any" ? [title, artist, album] : [t[r.field]];
+  return where.map((x) => x ?? "").join(" ").toLowerCase().includes(q);
 }
 
 /** The songs of a list as library tracks. A song that's gone comes back as

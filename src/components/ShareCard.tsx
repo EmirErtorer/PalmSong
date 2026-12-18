@@ -3,12 +3,13 @@
 import { save } from "@tauri-apps/plugin-dialog";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api, coverUrl } from "../lib/api";
+import { calm } from "../lib/motion";
 import { SIZES, film, loadImage, painter, pick, videoType, type Shape } from "../lib/shareCard";
 import { isMac } from "../lib/os";
 import { getState, livePosition, setState, toast, useStore } from "../lib/store";
 import type { Lyrics, Picture, Track } from "../lib/types";
 import { Segmented, Toggle } from "./Controls";
-import { delayOf, lineAt } from "./Lyrics";
+import { delayOf, lineAt } from "../lib/lyrics";
 import { Sheet } from "./Sheet";
 
 /** Lines on one card at most. */
@@ -76,7 +77,7 @@ function ShareCard({ t }: { t: Track }) {
   useEffect(() => {
     const g = canvas.current?.getContext("2d");
     if (!g || busy) return;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return paint(g, null);
+    if (calm.matches) return paint(g, null);
     const t0 = performance.now();
     let frame = 0;
     const step = () => {

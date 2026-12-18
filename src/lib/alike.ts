@@ -1,6 +1,5 @@
-// Songs that feel like a song: close in drive and tempo, sung or not like it,
-// in the same language. Only what PalmSong has heard can be compared, so it
-// grows as songs are played and prepared.
+// Songs that feel like a song: close in drive and tempo, sung or not like it, in the same
+// language. Only songs PalmSong has heard can be compared.
 import { energyOf, factsNow } from "./facts";
 import { sameSong } from "./music";
 import { voiceOf } from "./playlists";

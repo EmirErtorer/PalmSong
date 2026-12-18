@@ -14,13 +14,13 @@ import { CoverChooser, PlaylistArt } from "./PlaylistCover";
 function RuleEditor({ p }: { p: Playlist }) {
   const r = p.smart!;
   const [text, setText] = useState(r.text);
-  useEffect(() => setText(r.text), [p.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => setText(r.text), [p.id]);
   // Typing is saved a moment after it stops.
   useEffect(() => {
     if (text === r.text) return;
     const t = window.setTimeout(() => setRule(p, { ...r, text }), 400);
     return () => clearTimeout(t);
-  }, [text]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [text]);
   const set = (x: Partial<SmartRule>) => setRule(p, { ...r, text, ...x });
   return (
     <div className="pl-rule">

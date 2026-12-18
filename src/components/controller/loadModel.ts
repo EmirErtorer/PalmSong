@@ -1,10 +1,8 @@
-// Loads a ready-made DualSense model (public/models/dualsense.glb) and fits
-// it into the controller's own frame: millimetres, 160 mm wide, x to the
-// right, y up out of the face, z towards the player. Every part is baked
-// into that frame so the vibration shader can read positions directly.
+// Loads the ready-made DualSense model (public/models/dualsense.glb) into the controller's frame:
+// millimetres, 160 wide, x right, y up out of the face, z towards the player. Baked in, so the
+// vibration shader can read positions directly.
 //
-// The model is "Playstation 5 Dualsense" by AHarmlessPotato, CC BY 4.0
-// (see public/models/CREDITS.md).
+// "Playstation 5 Dualsense" by AHarmlessPotato, CC BY 4.0 (see public/models/CREDITS.md).
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
@@ -40,9 +38,9 @@ const NO_DOTS = new Set(["1001"]);
 /** This file's back shell, which some editions have in another colour. */
 const BACK_SHELL = "1002";
 
-/** Which control a separate piece of the model is, by where it sits:
- * PART ids follow the button bits in MeterFrame.buttons plus one (1 square
- * ... 15 mute), then 16..19 for the D-pad up, right, down, left. */
+/** Which control a piece of the model is, by where it sits: the button bits of
+ *  MeterFrame.buttons plus one (1 square ... 15 mute), then 16..19 for the D-pad up, right,
+ *  down, left. */
 function partOf(material: string, c: number[], size: number[]): number {
   const [x, y, z] = c;
   const ax = Math.abs(x);
@@ -145,9 +143,8 @@ export async function loadControllerModel(url = MODEL_URL): Promise<ControllerMo
     let m = mats.get(src);
     if (!m) {
       m = src.clone();
-      // The export marks two parts "blend", so the loader draws them
-      // see-through without depth and the back shell shows through the
-      // face. A real controller is solid.
+      // The export marks two parts "blend", which would show the back shell through the face. A
+      // real controller is solid.
       m.transparent = false;
       m.depthWrite = true;
       m.alphaTest = 0.5;

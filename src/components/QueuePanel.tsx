@@ -7,7 +7,7 @@ import { recentlyPlayed, totalTime, useMusic } from "../lib/music";
 import { createPlaylist } from "../lib/playlists";
 import { playTrack, setState, songPlaying, toast, useStore } from "../lib/store";
 import type { Track } from "../lib/types";
-import { Cover, useDismiss } from "./Controls";
+import { Cover, RowButton, useDismiss } from "./Controls";
 import { IconPlay, IconX } from "./Icons";
 import { openSongMenu } from "./SongMenu";
 
@@ -34,16 +34,9 @@ function Row({
     <div {...drag} className={`q-row ${current ? "current" : ""} ${drop ? "drop-above" : ""}`} onDoubleClick={onPlay} onContextMenu={onMenu} title={`Double-click to play ${t.title}`}>
       <div className="song-cover">
         <Cover path={t.cover} size={36} radius={7} />
-        <button
-          className={`song-cover-play ${current ? "on" : ""}`}
-          title={`Play ${t.title}`}
-          onClick={(e) => {
-            e.stopPropagation();
-            onPlay();
-          }}
-        >
+        <RowButton className={`song-cover-play ${current ? "on" : ""}`} title={`Play ${t.title}`} onClick={onPlay}>
           {current && playing ? <span className="eq" /> : <IconPlay />}
-        </button>
+        </RowButton>
       </div>
       <div style={{ minWidth: 0, flex: 1 }}>
         <div className="ellipsis" style={{ fontWeight: 560, fontSize: 13 }}>
@@ -57,16 +50,9 @@ function Row({
         {fmtTime(t.duration)}
       </span>
       {onRemove && (
-        <button
-          className="icon-btn q-remove"
-          title="Remove from the queue"
-          onClick={(e) => {
-            e.stopPropagation();
-            onRemove();
-          }}
-        >
+        <RowButton className="icon-btn q-remove" title="Remove from the queue" onClick={onRemove}>
           <IconX />
-        </button>
+        </RowButton>
       )}
     </div>
   );

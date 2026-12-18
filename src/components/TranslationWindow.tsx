@@ -1,52 +1,25 @@
 // Lyrics in your language: pick the language lyrics show in, add models for
 // the languages songs are sung in, and manage what's downloaded.
 import { size } from "../lib/size";
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { askConfirm, setState, toast, updateSettings, useStore } from "../lib/store";
 import type { TranslationCatalog, TranslationLanguage } from "../lib/types";
 import { IconCheck, IconX } from "./Icons";
-
+import { Overlay, rise } from "./Sheet";
 
 export const openTranslation = () => setState({ translationOpen: true });
 
 export function TranslationWindow() {
   const open = useStore((s) => s.translationOpen);
   const close = () => setState({ translationOpen: false });
-  useEffect(() => {
-    if (!open) return;
-    // The question box catches Escape first while it's up.
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && close();
-    window.addEventListener("keydown", esc);
-    return () => window.removeEventListener("keydown", esc);
-  }, [open]);
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          className="sheet-backdrop"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.15 }}
-          onMouseDown={(e) => e.target === e.currentTarget && close()}
-        >
-          <motion.div
-            className="sheet tw"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="tw-title"
-            initial={{ opacity: 0, y: 16, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 10, scale: 0.98 }}
-            transition={{ type: "spring", stiffness: 520, damping: 38 }}
-          >
-            <Body close={close} />
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    <Overlay open={open} onClose={close}>
+      <motion.div className="sheet tw" role="dialog" aria-modal="true" aria-labelledby="tw-title" {...rise}>
+        <Body close={close} />
+      </motion.div>
+    </Overlay>
   );
 }
 

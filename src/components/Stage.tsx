@@ -1,10 +1,11 @@
-// The stage: the live controller, or the music on its own as a Score or a
-// Glow, with the switch between them. One component for the Feel page and
-// the menu-bar panel, so both always show the same thing the same way.
+// The stage: the live controller, or the music as a Score or a Glow, and the switch between them.
+// Shared by the Feel page and the menu-bar panel.
 import { useEffect, useState, type ReactNode } from "react";
 import { setState, useStore } from "../lib/store";
 import { Controller3D } from "./Controller3D";
-import { GlowScene, MusicLegend, ScoreScene, usePicture } from "./MusicScene";
+import { GlowScene, MusicLegend } from "./music/GlowScene";
+import { ScoreScene } from "./music/ScoreScene";
+import { usePicture } from "./music/usePicture";
 import { SoundCaption } from "./SoundCaption";
 
 type StageView = "controller" | "score" | "glow";

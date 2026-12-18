@@ -1,10 +1,7 @@
-// What each DualSense edition looks like, keyed by the colour code in its
-// factory serial (see crates/dualsense/src/colour.rs). Wing is the part
-// that's white on the standard controller (the wings and touchpad), core
-// is the middle round the sticks, buttons the face buttons and D-pad, and
-// back the underside where it differs from the wings.
-// Special editions are printed with artwork, so they get a close base
-// colour only.
+// What each DualSense edition looks like, by the colour code in its serial (see
+// crates/dualsense/src/colour.rs). Wing: what's white on the standard one; core: the middle round
+// the sticks; buttons: face buttons and D-pad; back: the underside where it differs. Printed
+// special editions get a close base colour.
 
 type BodyColour = { name: string; wing: string; core: string; buttons: string; back?: string };
 

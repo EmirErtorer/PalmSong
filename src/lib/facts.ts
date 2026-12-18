@@ -1,6 +1,5 @@
-// What PalmSong knows about each song from work already done (tempo, drive,
-// singing, words and their language), by file. Filled as songs are played,
-// prepared and given words; see crates/engine/src/facts.rs.
+// What PalmSong knows about each song from work already done (tempo, drive, singing, words), by
+// file. See crates/engine/src/facts.rs.
 import { useSyncExternalStore } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { api } from "./api";
@@ -72,9 +71,8 @@ export const factsNow = () => {
 
 let energyCache: Map<string, number> | null = null;
 
-/** How driven a song is next to the rest of the library, 0 (calmest) to 1
- * (most driven), ranked. Drum hits on the drum part tell it best (prepared
- * songs); loudness and tempo do for songs only analysed. */
+/** How driven a song is, ranked in the library from 0 (calmest) to 1. Drum hits on the drum
+ *  part tell it best; loudness and tempo do for songs only analysed. */
 export function energyOf(path: string): number | null {
   if (!energyCache) {
     const known = Object.entries(facts).filter(([, f]) => f.tempo != null || f.drums != null);

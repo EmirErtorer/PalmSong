@@ -2,7 +2,7 @@
 // or do anything else by name, without leaving where you are.
 import { fold, useSongSearch } from "../lib/search";
 import { LyricHit } from "./LyricHit";
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api, fmtTime } from "../lib/api";
 import { commandsFor, type Command } from "../lib/commands";
@@ -10,8 +10,9 @@ import { startListening } from "../lib/listen";
 import { openPicker, playTrack, songPlaying, toast, useStore } from "../lib/store";
 import type { Track } from "../lib/types";
 import { pickFiles } from "../views/FeelView";
-import { Cover, clickable } from "./Controls";
+import { Cover, RowButton, clickable } from "./Controls";
 import { IconFolder, IconListen, IconPlay, IconPlus, IconX } from "./Icons";
+import { Overlay, rise } from "./Sheet";
 import { modKey, thisComputer, yourComputer } from "../lib/os";
 
 /** One playable song row: click plays, + adds to Up Next. */
@@ -52,29 +53,17 @@ function SongRow(props: {
       </div>
       <span className="faint tabular song-time">{fmtTime(t.duration)}</span>
       {onQueue && !t.error && (
-        <button
-          className="icon-btn song-action"
-          title="Play next"
-          onClick={(e) => {
-            e.stopPropagation();
+        <RowButton className="icon-btn song-action" title="Play next" onClick={() => {
             onQueue();
             toast(`${t.title} plays next`);
-          }}
-        >
+          }}>
           <IconPlus />
-        </button>
+        </RowButton>
       )}
       {onRemove && (
-        <button
-          className="icon-btn song-action"
-          title="Remove from Up Next"
-          onClick={(e) => {
-            e.stopPropagation();
-            onRemove();
-          }}
-        >
+        <RowButton className="icon-btn song-action" title="Remove from Up Next" onClick={onRemove}>
           <IconX />
-        </button>
+        </RowButton>
       )}
     </div>
   );
@@ -124,140 +113,126 @@ export function SongPicker() {
   };
 
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          className="sheet-backdrop"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.15 }}
-          onMouseDown={(e) => e.target === e.currentTarget && openPicker(false)}
-        >
-          <motion.div
-            className="sheet picker"
-            initial={{ opacity: 0, y: 16, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 10, scale: 0.98 }}
-            transition={{ type: "spring", stiffness: 520, damping: 38 }}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") openPicker(false);
-              if (e.key === "ArrowDown") {
-                e.preventDefault();
-                setSel((s) => Math.min(commands.length + shown.length - 1, s + 1));
-              }
-              if (e.key === "ArrowUp") {
-                e.preventDefault();
-                setSel((s) => Math.max(0, s - 1));
-              }
-              if (e.key === "Enter" && e.target === input.current) {
-                const song = list[sel - commands.length];
-                if (commands[sel]) run(commands[sel]);
-                else if (song) play(song);
-              }
+    <Overlay open={open} esc={false} onClose={() => openPicker(false)}>
+      <motion.div
+        className="sheet picker"
+        {...rise}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") openPicker(false);
+          if (e.key === "ArrowDown") {
+            e.preventDefault();
+            setSel((s) => Math.min(commands.length + shown.length - 1, s + 1));
+          }
+          if (e.key === "ArrowUp") {
+            e.preventDefault();
+            setSel((s) => Math.max(0, s - 1));
+          }
+          if (e.key === "Enter" && e.target === input.current) {
+            const song = list[sel - commands.length];
+            if (commands[sel]) run(commands[sel]);
+            else if (song) play(song);
+          }
+        }}
+      >
+        <div className="row" style={{ gap: 8 }}>
+          <input
+            ref={input}
+            className="search picker-search"
+            placeholder="Find a song, or do something: lyrics, beat mode, shuffle…"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+          />
+          <button className="icon-btn" title="Close (Esc)" onClick={() => openPicker(false)}>
+            <IconX />
+          </button>
+        </div>
+        {canListen && !q && (
+          <button
+            className="picker-listen"
+            onClick={() => {
+              startListening({ app: null });
+              openPicker(false);
             }}
           >
-            <div className="row" style={{ gap: 8 }}>
-              <input
-                ref={input}
-                className="search picker-search"
-                placeholder="Find a song, or do something: lyrics, beat mode, shuffle…"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-              />
-              <button className="icon-btn" title="Close (Esc)" onClick={() => openPicker(false)}>
-                <IconX />
+            <IconListen />
+            <span>
+              <b>Any sound on {thisComputer}</b>
+              <span className="faint">Feel Spotify, YouTube, a film: whatever is playing</span>
+            </span>
+          </button>
+        )}
+        {library.length === 0 ? (
+          <div className="picker-empty">
+            <h2>No songs yet</h2>
+            <div className="muted">Add music files or a folder. They stay where they are on {yourComputer}.</div>
+            <div className="row" style={{ justifyContent: "center", marginTop: 14 }}>
+              <button className="btn primary" onClick={() => pickFiles(false)}>
+                <IconPlus /> Add files
+              </button>
+              <button className="btn" onClick={() => pickFiles(true)}>
+                <IconFolder /> Add folder
               </button>
             </div>
-            {canListen && !q && (
-              <button
-                className="picker-listen"
-                onClick={() => {
-                  startListening({ app: null });
-                  openPicker(false);
-                }}
-              >
-                <IconListen />
-                <span>
-                  <b>Any sound on {thisComputer}</b>
-                  <span className="faint">Feel Spotify, YouTube, a film: whatever is playing</span>
-                </span>
-              </button>
-            )}
-            {library.length === 0 ? (
-              <div className="picker-empty">
-                <h2>No songs yet</h2>
-                <div className="muted">Add music files or a folder. They stay where they are on {yourComputer}.</div>
-                <div className="row" style={{ justifyContent: "center", marginTop: 14 }}>
-                  <button className="btn primary" onClick={() => pickFiles(false)}>
-                    <IconPlus /> Add files
-                  </button>
-                  <button className="btn" onClick={() => pickFiles(true)}>
-                    <IconFolder /> Add folder
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="picker-list">
-                {!q && upNext.length > 0 && (
-                  <>
-                    <div className="picker-section">Up next</div>
-                    {upNext.map((t, i) => (
-                      <SongRow
-                        key={`q-${t.id}-${i}`}
-                        t={t}
-                        current={false}
-                        playing={false}
-                        onPlay={() => {
-                          api.playIndex((queueIndex ?? 0) + 1 + i);
-                          openPicker(false);
-                        }}
-                        onRemove={() => api.queueRemove((queueIndex ?? 0) + 1 + i)}
-                      />
-                    ))}
-                  </>
-                )}
-                {commands.length > 0 && (
-                  <>
-                    <div className="picker-section">Do</div>
-                    {commands.map((c, i) => (
-                      <button key={c.name + c.hint} className={`picker-do ${i === sel ? "selected" : ""}`} tabIndex={-1} onClick={() => run(c)}>
-                        <c.icon />
-                        <span className="ellipsis">{c.name}</span>
-                        {c.hint && <span className="faint ellipsis">{c.hint}</span>}
-                      </button>
-                    ))}
-                  </>
-                )}
-                <div className="picker-section">
-                  {q ? `${list.length} ${list.length === 1 ? "match" : "matches"}` : `All songs · ${library.length}`}
-                </div>
-                {shown.map((t, i) => (
+          </div>
+        ) : (
+          <div className="picker-list">
+            {!q && upNext.length > 0 && (
+              <>
+                <div className="picker-section">Up next</div>
+                {upNext.map((t, i) => (
                   <SongRow
-                    key={t.id}
+                    key={`q-${t.id}-${i}`}
                     t={t}
-                    current={t.id === currentId}
-                    playing={playing}
-                    selected={commands.length + i === sel}
-                    onPlay={() => play(t)}
-                    onQueue={() => api.queueAdd([t.id])}
-                    query={q}
+                    current={false}
+                    playing={false}
+                    onPlay={() => {
+                      api.playIndex((queueIndex ?? 0) + 1 + i);
+                      openPicker(false);
+                    }}
+                    onRemove={() => api.queueRemove((queueIndex ?? 0) + 1 + i)}
                   />
                 ))}
-                {q && list.length === 0 && commands.length === 0 && <div className="faint" style={{ padding: 16 }}>Nothing matches “{q}”.</div>}
-              </div>
+              </>
             )}
-            <div className="picker-foot faint">
-              <span>
-                <kbd>↑</kbd> <kbd>↓</kbd> choose · <kbd>↩</kbd> go · <kbd>esc</kbd> close
-              </span>
-              <span>
-                <kbd>{modKey}</kbd> <kbd>K</kbd> opens this anywhere
-              </span>
+            {commands.length > 0 && (
+              <>
+                <div className="picker-section">Do</div>
+                {commands.map((c, i) => (
+                  <button key={c.name + c.hint} className={`picker-do ${i === sel ? "selected" : ""}`} tabIndex={-1} onClick={() => run(c)}>
+                    <c.icon />
+                    <span className="ellipsis">{c.name}</span>
+                    {c.hint && <span className="faint ellipsis">{c.hint}</span>}
+                  </button>
+                ))}
+              </>
+            )}
+            <div className="picker-section">
+              {q ? `${list.length} ${list.length === 1 ? "match" : "matches"}` : `All songs · ${library.length}`}
             </div>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+            {shown.map((t, i) => (
+              <SongRow
+                key={t.id}
+                t={t}
+                current={t.id === currentId}
+                playing={playing}
+                selected={commands.length + i === sel}
+                onPlay={() => play(t)}
+                onQueue={() => api.queueAdd([t.id])}
+                query={q}
+              />
+            ))}
+            {q && list.length === 0 && commands.length === 0 && <div className="faint" style={{ padding: 16 }}>Nothing matches “{q}”.</div>}
+          </div>
+        )}
+        <div className="picker-foot faint">
+          <span>
+            <kbd>↑</kbd> <kbd>↓</kbd> choose · <kbd>↩</kbd> go · <kbd>esc</kbd> close
+          </span>
+          <span>
+            <kbd>{modKey}</kbd> <kbd>K</kbd> opens this anywhere
+          </span>
+        </div>
+      </motion.div>
+    </Overlay>
   );
 }

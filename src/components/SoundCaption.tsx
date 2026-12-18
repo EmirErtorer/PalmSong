@@ -1,13 +1,11 @@
-// Sound captions: what happens in the song that the words don't say, written
-// the way subtitles do ([beat drops], [fades out]), on the stage and in the
-// player bar. The engine finds them (crates/engine/src/captions.rs); this
-// only says them, at the right moment, each in its own way of moving.
+// Sound captions ([beat drops], [fades out]) on the stage and in the player bar. The engine finds
+// them (crates/engine/src/captions.rs); this shows each at its moment, in its own way of moving.
 import { AnimatePresence, motion, useReducedMotion, type TargetAndTransition } from "motion/react";
 import { useRef, useState } from "react";
 import { livePosition } from "../lib/store";
 import type { Caption, Cue, Picture } from "../lib/types";
 import { useFrame } from "./Controls";
-import { MUSIC } from "./MusicScene";
+import { MUSIC } from "./music/draw";
 
 /** Each cue's words and the part of the music it belongs to (its colour). */
 const CUES: Record<Cue, { text: string; part: keyof typeof MUSIC }> = {

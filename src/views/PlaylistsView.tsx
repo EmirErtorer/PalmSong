@@ -5,7 +5,7 @@ import { useMusic, totalTime } from "../lib/music";
 import { BUILT_IN, BUILT_IN_ABOUT, createPlaylist, createSmart, importM3u, isBuiltIn, songsOf } from "../lib/playlists";
 import { playAll, setState, useStore } from "../lib/store";
 import type { Playlist, Track } from "../lib/types";
-import { BackButton } from "../components/Controls";
+import { BackButton, RowButton } from "../components/Controls";
 import { useFacts } from "../lib/facts";
 import { ListReady, PrepareStrip } from "../components/Prepare";
 import { IconList, IconPlay, IconPlus, IconSpark } from "../components/Icons";
@@ -21,16 +21,9 @@ function Card({ p, songs }: { p: Playlist; songs: Track[] }) {
         <PlaylistArt p={p} songs={songs} />
         {p.id !== "built:ready" && <ListReady songs={songs} />}
         {songs.some((t) => !t.error) && (
-          <button
-            className="pl-card-play"
-            title={`Play ${p.name}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              playAll(songs);
-            }}
-          >
+          <RowButton className="pl-card-play" title={`Play ${p.name}`} onClick={() => playAll(songs)}>
             <IconPlay />
-          </button>
+          </RowButton>
         )}
       </div>
       <div className="pl-card-name ellipsis">
@@ -54,7 +47,7 @@ export function PlaylistsView() {
   const open = openId ? (BUILT_IN.find((p) => p.id === openId) ?? lists.find((p) => p.id === openId) ?? null) : null;
   // Smart rules about the music read the song facts.
   const facts = useFacts();
-  const songs = useMemo(() => (open ? songsOf(open, library, prepared) : []), [open, library, prepared, facts]); // eslint-disable-line react-hooks/exhaustive-deps
+  const songs = useMemo(() => (open ? songsOf(open, library, prepared) : []), [open, library, prepared, facts]);
   const [q, setQ] = useState("");
 
   if (open) {

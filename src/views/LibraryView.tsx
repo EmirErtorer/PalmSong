@@ -5,7 +5,7 @@ import { albumsOf, artistsOf, byArtist, splitArtists, totalTime, useMusic, type 
 import { playAll, playShuffled, setState, toast, updateSettings, useStore, type LibraryAt } from "../lib/store";
 import { api } from "../lib/api";
 import type { Track } from "../lib/types";
-import { BackButton, Cover } from "../components/Controls";
+import { BackButton, Cover, RowButton } from "../components/Controls";
 import { IconFolder, IconPlay, IconPlus, IconShuffle, IconX, IconPencil } from "../components/Icons";
 import { PrepareButton, PrepareStrip, usePrepared } from "../components/Prepare";
 import { editDetails } from "../components/EditDetails";
@@ -38,16 +38,9 @@ function AlbumCard({ a }: { a: Album }) {
     <div className="pl-card" data-album={a.key} role="button" tabIndex={0} onClick={() => go({ tab: "album", key: a.key })} onKeyDown={(e) => e.key === "Enter" && go({ tab: "album", key: a.key })}>
       <div className="pl-card-art">
         <Cover path={a.cover} size={168} radius={10} />
-        <button
-          className="pl-card-play"
-          title={`Play ${a.title}`}
-          onClick={(e) => {
-            e.stopPropagation();
-            playAll(a.songs);
-          }}
-        >
+        <RowButton className="pl-card-play" title={`Play ${a.title}`} onClick={() => playAll(a.songs)}>
           <IconPlay />
-        </button>
+        </RowButton>
       </div>
       <div className="pl-card-name ellipsis">{a.title}</div>
       <div className="faint ellipsis">

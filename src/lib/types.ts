@@ -44,6 +44,22 @@ export interface SongParams {
   wait_until_ready: boolean;
 }
 
+/** Song mode settings as the engine fills them in when missing. */
+export const SONG_DEFAULTS: SongParams = {
+  voice: 1,
+  instrument: 0.7,
+  instrument_texture: 0,
+  bass: 0.8,
+  drums: 0.6,
+  rich: false,
+  melody_hand: "right",
+  focus: "all",
+  steps: 0.6,
+  low_hz: 70,
+  high_hz: 280,
+  wait_until_ready: true,
+};
+
 export interface FeelParams {
   mode: FeelMode;
   master: number;

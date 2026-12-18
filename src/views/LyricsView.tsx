@@ -1,6 +1,6 @@
 // The Lyrics page: the song's words, full size, with everything about
 // writing, timing and translating them.
-import { Lyrics } from "../components/Lyrics";
+import { Lyrics } from "../components/lyrics/Lyrics";
 
 export function LyricsView() {
   return (

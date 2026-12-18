@@ -1,6 +1,5 @@
-// Draws a lyric on the song's cover: one still picture, or a moment of a
-// clip where the words light up as they're sung, the cover moves with the
-// kicks and the voice's real notes run past below.
+// Draws a lyric on the song's cover: a still picture, or a moment of a clip where the words light
+// up, the cover moves with the kicks and the voice's notes run past.
 import type { Lyrics, LyricsWord, Picture, Track } from "./types";
 
 export type Shape = "story" | "square";

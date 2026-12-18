@@ -1,7 +1,6 @@
-// The four lanes of the game and what plays them: a controller button and a
-// key each, both changeable. A lane keeps its colour and its part of the
-// song; its notes take the shape and symbol of whatever plays it, so the
-// screen always shows the button to press.
+// The four lanes of the game and the button and key that play them. A lane keeps its colour and
+// its part of the song; its notes take the shape of whatever plays it, so the screen shows the
+// button to press.
 import { useStore } from "../../lib/store";
 import { os } from "../../lib/os";
 
@@ -181,8 +180,11 @@ export function symbol(look: Look, h: number): { d: string; fill: boolean } | nu
 }
 
 /** What a look says in words, for screen readers and titles. */
-const lookName = (look: Look) =>
-  look.kind === "trigger" || look.kind === "cap" ? look.label : look.kind === "dpad" ? `D-pad ${look.dir}` : look.face[0].toUpperCase() + look.face.slice(1);
+function lookName(look: Look) {
+  if (look.kind === "dpad") return `D-pad ${look.dir}`;
+  if (look.kind === "trigger" || look.kind === "cap") return look.label;
+  return look.face[0].toUpperCase() + look.face.slice(1);
+}
 
 /** A lane's button as a small picture. */
 export function ButtonCap({ lane, look, size = 64 }: { lane: number; look: Look; size?: number }) {

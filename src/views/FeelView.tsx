@@ -5,18 +5,18 @@ import { AUDIO_EXTENSIONS, api } from "../lib/api";
 import { startListening } from "../lib/listen";
 import { openPicker, updateParams, updateSettings, useStore } from "../lib/store";
 import { PRESETS, matchPreset, type FeelFor, type FeelMode, type FeelParams, type Hand, type Preset } from "../lib/types";
-import { Lyrics } from "../components/Lyrics";
+import { Lyrics } from "../components/lyrics/Lyrics";
 import { Segmented, Slider, Toggle } from "../components/Controls";
 import { IconFolder, IconLibrary, IconListen, IconPlus } from "../components/Icons";
 import { switchFlash } from "../components/Overlays";
 import { ListenCard } from "../components/Listen";
 import { BluetoothHint, linkDot, linkName, linkText } from "../components/LinkStatus";
+import { ModePicker, TriggerPicker } from "../components/Picks";
 import { Visualizer } from "../components/Visualizer";
 import { SongControls } from "./SongControls";
 import { SongFacts } from "../components/SongFacts";
 import { thisComputer } from "../lib/os";
 import { Stage } from "../components/Stage";
-
 
 export async function pickFiles(folder = false) {
   const res = await open(
@@ -152,17 +152,7 @@ function QuickFx() {
       <div className="col" style={{ gap: 12 }}>
         <div className="row" style={{ justifyContent: "space-between" }}>
           <span className="slider-label">Triggers</span>
-          <Segmented
-            id="trig-quick"
-            value={s.triggers.mode}
-            options={[
-              { value: "off", label: "Off" },
-              { value: "downbeats", label: "Pulse" },
-              { value: "tension", label: "Build" },
-              { value: "both", label: "Both" },
-            ]}
-            onChange={(mode) => updateSettings((x) => ({ ...x, triggers: { ...x.triggers, mode } }))}
-          />
+          <TriggerPicker id="trig-quick" value={s.triggers.mode} />
         </div>
         <div className="row" style={{ justifyContent: "space-between" }}>
           <span className="slider-label">Lightbar</span>
@@ -271,6 +261,15 @@ function FeelForWhom({ genre, feelOf }: { genre?: string | null; feelOf?: string
   );
 }
 
+/** What each mode does, under its name. */
+const WHAT_FOR: Record<FeelMode | "songBoth", string> = {
+  song: "The voice's melody in one hand, the bass in the other, drums in both.",
+  songBoth: "The voice's melody, the bass and the drums, in both hands.",
+  subwoofer: "Your music's bass, in your hands.",
+  beat: "Designed hits for every kick, snare and hat.",
+  hybrid: "A soft bass bed with beat hits on top.",
+};
+
 export function FeelView() {
   const settings = useStore((s) => s.settings);
   const player = useStore((s) => s.player);
@@ -281,6 +280,11 @@ export function FeelView() {
   const live = !!player?.listening;
   const mode = live && settings.params.mode === "song" ? "hybrid" : settings.params.mode;
   const hasTrack = !!player?.track;
+  const anySound = canListen && (
+    <button className="btn small" onClick={() => startListening({ app: null })}>
+      <IconListen /> Any sound on {thisComputer}
+    </button>
+  );
   return (
     <div className="feel">
       <div className="col" style={{ gap: 0, minWidth: 0 }}>
@@ -292,67 +296,39 @@ export function FeelView() {
               </motion.h1>
             </AnimatePresence>
             <div className="muted" style={{ marginTop: 4 }}>
-              {mode === "song"
-                ? settings.params.song?.melody_hand === "both"
-                  ? "The voice's melody, the bass and the drums, in both hands."
-                  : "The voice's melody in one hand, the bass in the other, drums in both."
-                : mode === "subwoofer"
-                ? "Your music's bass, in your hands."
-                : mode === "beat"
-                  ? "Designed hits for every kick, snare and hat."
-                  : "A soft bass bed with beat hits on top."}
+              {WHAT_FOR[mode === "song" && settings.params.song?.melody_hand === "both" ? "songBoth" : mode]}
             </div>
           </div>
-          <Segmented
-            id="mode"
-            big
-            hot
-            value={mode}
-            options={[
-              ...(live ? [] : [{ value: "song" as const, label: "Song" }]),
-              { value: "subwoofer", label: "Subwoofer" },
-              { value: "beat", label: "Beat" },
-              { value: "hybrid", label: "Hybrid" },
-            ]}
-            onChange={(m) => updateParams((p) => ({ ...p, mode: m }))}
-          />
+          <ModePicker id="mode" big value={mode} live={live} />
         </div>
         <BluetoothHint />
         <div className="stage">
           <Stage songMode={mode === "song"} head={<Readouts />}>
             {(music) => (
               <>
-            {mode === "song" && hasTrack && <SongNotice />}
-            {!music && (hasTrack || live) && <HandLabels mode={mode} params={settings.params} />}
-            {!live && !hasTrack && libraryEmpty && (
-              <motion.div className="empty-pick-bar first" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-                <div className="empty-title">Add a song, or drop one here</div>
-                <button className="btn small primary" onClick={() => pickFiles(false)}>
-                  <IconPlus /> Choose files
-                </button>
-                <button className="btn small" onClick={() => pickFiles(true)}>
-                  <IconFolder /> Add folder
-                </button>
-                {canListen && (
-                  <button className="btn small" onClick={() => startListening({ app: null })}>
-                    <IconListen /> Any sound on {thisComputer}
-                  </button>
+                {mode === "song" && hasTrack && <SongNotice />}
+                {!music && (hasTrack || live) && <HandLabels mode={mode} params={settings.params} />}
+                {!live && !hasTrack && libraryEmpty && (
+                  <motion.div className="empty-pick-bar first" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                    <div className="empty-title">Add a song, or drop one here</div>
+                    <button className="btn small primary" onClick={() => pickFiles(false)}>
+                      <IconPlus /> Choose files
+                    </button>
+                    <button className="btn small" onClick={() => pickFiles(true)}>
+                      <IconFolder /> Add folder
+                    </button>
+                    {anySound}
+                  </motion.div>
                 )}
-              </motion.div>
-            )}
-            {!live && !hasTrack && !libraryEmpty && (
-              <motion.div className="empty-pick-bar" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-                <span className="muted">Nothing playing</span>
-                <button className="btn small primary" onClick={() => openPicker(true)}>
-                  <IconLibrary /> Pick a song
-                </button>
-                {canListen && (
-                  <button className="btn small" onClick={() => startListening({ app: null })}>
-                    <IconListen /> Any sound on {thisComputer}
-                  </button>
+                {!live && !hasTrack && !libraryEmpty && (
+                  <motion.div className="empty-pick-bar" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                    <span className="muted">Nothing playing</span>
+                    <button className="btn small primary" onClick={() => openPicker(true)}>
+                      <IconLibrary /> Pick a song
+                    </button>
+                    {anySound}
+                  </motion.div>
                 )}
-              </motion.div>
-            )}
               </>
             )}
           </Stage>

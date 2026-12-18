@@ -1,7 +1,6 @@
-// The list of songs used everywhere songs are listed (library, playlists,
-// albums, artists). Click selects (⌘ adds, ⇧ extends), double-click or
-// Enter plays, right-click or "…" opens the song menu, the heart marks a
-// favourite. Only the rows on screen are drawn.
+// The list of songs, used wherever songs are listed. Click selects (⌘ adds, ⇧ extends),
+// double-click or Enter plays, right-click or "…" opens the song menu. Only the rows on screen
+// are drawn.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { fmtTime, formatBadge } from "../lib/api";
 import { isFav, setFav, sortSongs, useMusic, type Sort, type SortKey } from "../lib/music";
@@ -9,7 +8,7 @@ import { moveEntry, removeIndexes } from "../lib/playlists";
 import { askConfirm, playTrack, songPlaying, toast, useStore } from "../lib/store";
 import { api } from "../lib/api";
 import type { Playlist, Track } from "../lib/types";
-import { Cover } from "./Controls";
+import { Cover, RowButton } from "./Controls";
 import { IconHeart, IconMore, IconPlay } from "./Icons";
 import { PrepareMark } from "./Prepare";
 import { LyricsBadge } from "./LyricsBadge";
@@ -118,8 +117,10 @@ export function SongTable({
     anchor.current = null;
   }, [songs, query]);
 
-  const place = (picked: number[]): SongPlace =>
-    where === "playlist" && list ? { kind: "playlist", list, indexes: picked.map((k) => rows[k].i) } : where === "library" ? { kind: "library" } : { kind: "other" };
+  const place = (picked: number[]): SongPlace => {
+    if (where === "playlist" && list) return { kind: "playlist", list, indexes: picked.map((k) => rows[k].i) };
+    return { kind: where === "library" ? "library" : "other" };
+  };
   const picked = () => [...sel].sort((a, b) => a - b);
 
   const click = (k: number, e: React.MouseEvent) => {
@@ -241,12 +242,15 @@ export function SongTable({
                 onDragEnd: () => setDrag(null),
               }
             : {};
-          const mark = drag && drag.from !== i && drag.from + 1 !== drag.over ? (drag.over === i ? "drop-above" : drag.over === i + 1 && i === songs.length - 1 ? "drop-below" : "") : "";
+          // Where a dragged song would land, unless it's where it was.
+          const moves = drag && drag.from !== i && drag.from + 1 !== drag.over;
+          const above = moves && drag.over === i;
+          const below = moves && drag.over === i + 1 && i === songs.length - 1;
           return (
             <div
               key={list ? `${t.id}-${i}` : t.id}
               {...dragProps}
-              className={`lib-row ${current ? "current" : ""} ${sel.has(k) ? "selected" : ""} ${t.error ? "broken" : ""} ${drag?.from === i ? "dragging" : ""} ${mark}`}
+              className={`lib-row ${current ? "current" : ""} ${sel.has(k) ? "selected" : ""} ${t.error ? "broken" : ""} ${drag?.from === i ? "dragging" : ""} ${above ? "drop-above" : below ? "drop-below" : ""}`}
               onClick={(e) => click(k, e)}
               onDoubleClick={() => play(t)}
               onContextMenu={(e) => {
@@ -264,16 +268,9 @@ export function SongTable({
               <div className={`song-cover ${albumView ? "album-no tabular" : ""}`} style={{ width: 36, height: 36 }}>
                 {albumView ? <span className="album-no-n">{t.track_number ?? ""}</span> : <Cover path={t.cover} />}
                 {!t.error && (
-                  <button
-                    className={`song-cover-play ${current ? "on" : ""}`}
-                    title={`Play ${t.title}`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      play(t);
-                    }}
-                  >
+                  <RowButton className={`song-cover-play ${current ? "on" : ""}`} title={`Play ${t.title}`} onClick={() => play(t)}>
                     {current && playing ? <span className="eq" /> : <IconPlay />}
-                  </button>
+                  </RowButton>
                 )}
               </div>
               <div className="lib-title">

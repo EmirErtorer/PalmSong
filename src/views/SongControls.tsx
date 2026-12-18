@@ -3,25 +3,10 @@
 import type { ReactNode } from "react";
 import { api } from "../lib/api";
 import { openPicker, setState, updateParams, updateSettings, useStore } from "../lib/store";
-import type { SeparationModel, SongFocus, SongParams } from "../lib/types";
+import { SONG_DEFAULTS, type SeparationModel, type SongParams } from "../lib/types";
 import { Segmented, Slider, Toggle } from "../components/Controls";
+import { FocusPicker } from "../components/Picks";
 import { yourComputer } from "../lib/os";
-
-/** Song mode settings as the engine fills them in when missing. */
-export const SONG_DEFAULTS: SongParams = {
-  voice: 1,
-  instrument: 0.7,
-  instrument_texture: 0,
-  bass: 0.8,
-  drums: 0.6,
-  rich: false,
-  melody_hand: "right",
-  focus: "all",
-  steps: 0.6,
-  low_hz: 70,
-  high_hz: 280,
-  wait_until_ready: true,
-};
 
 const NOTE = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 export function noteName(m: number) {
@@ -210,18 +195,7 @@ export function SongControls() {
         <div className="col" style={{ gap: 12 }}>
           <span className="slider-label">Focus</span>
           <div className="seg-full" style={{ marginTop: -6 }}>
-            <Segmented<SongFocus>
-              id="song-focus"
-              value={sp.focus}
-              options={[
-                { value: "all", label: "All" },
-                { value: "voice", label: "Voice" },
-                { value: "instrument", label: "Instr." },
-                { value: "bass", label: "Bass" },
-                { value: "drums", label: "Drums" },
-              ]}
-              onChange={(focus) => set({ focus })}
-            />
+            <FocusPicker id="song-focus" value={sp.focus} />
           </div>
           <div className="faint" style={{ fontSize: 12, marginTop: -4 }}>
             {sp.focus === "all"

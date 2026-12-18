@@ -1,6 +1,5 @@
-// Play along: pick a song and how hard, play it on the controller, see how it
-// went. The engine makes the notes and judges; this only shows it. A game
-// covers the whole window.
+// Play along: pick a song and how hard, play it, see how it went. The engine makes the notes and
+// judges; this shows it, over the whole window.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { api, fmtTime, on } from "../lib/api";

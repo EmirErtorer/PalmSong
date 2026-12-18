@@ -1,11 +1,8 @@
-// Builds the DualSense model: the body from its distance field, and every
-// part (touchpad, light bar, buttons, sticks, bumpers, triggers) placed on
-// the body's real surface. Millimetres throughout; the caller scales.
+// Builds the DualSense model: the body from its distance field, and every part placed on its
+// surface. In millimetres; the caller scales.
 //
-// The body's shader paints the two-tone shell (white wings, black core and
-// underside) and the vibrations: dots that fill outwards through each grip
-// from its actuator with that hand's strength, and rings that run out on
-// drum hits.
+// The body's shader paints the two-tone shell and the vibrations: dots that fill outwards through
+// each grip with that hand's strength, and rings on drum hits.
 import * as THREE from "three";
 import { BODY_BOUNDS, LAYOUT, body, surfaceNets, topAt, type MeshData } from "./sdf";
 
@@ -36,10 +33,9 @@ type VibeUniforms = {
   uWingCore: { value: THREE.Color };
   uButtons: { value: THREE.Color };
   uBack: { value: THREE.Color };
-  /** Controls on the ready-made model, by part id (see loadModel's partOf):
-   * how pressed each one is (0..1, also how much it glows), each stick's
-   * tilt and the triggers' swing as rotations about their pivots, and how
-   * far each stick is clicked in. */
+  /** Controls on the ready-made model, by part id (see loadModel's partOf): how pressed (and
+   *  glowing) each is (0..1), each stick's tilt and the triggers' swing as rotations, and how
+   *  far each stick is clicked in. */
   uPress: { value: number[] };
   uStick: { value: THREE.Matrix3[] };
   uStickPivot: { value: THREE.Vector3[] };
@@ -47,9 +43,8 @@ type VibeUniforms = {
   uTrig: { value: THREE.Matrix3[] };
   uTrigPivot: { value: THREE.Vector3[] };
   uPressGlow: { value: THREE.Color };
-  /** Touchpad fingers and their trails: x, z on the model and strength
-   * (0 = unused), TOUCH_TRAIL points per finger; and the pad's extent on the
-   * model (x min, x max, z min, z max). */
+  /** Touchpad fingers and their trails: x, z on the model and strength (0 = unused),
+   *  TOUCH_TRAIL points each; and the pad's extent on the model (x min, x max, z min, z max). */
   uTouch: { value: THREE.Vector3[] };
   uPadBox: { value: THREE.Vector4 };
 };
@@ -60,9 +55,8 @@ export const TOUCH_TRAIL = 6;
 /** Number of part ids (0 = not a control). */
 export const PARTS = 20;
 
-/** What a patched material is: the procedural body (painted two-tone, with
- * dots), the model's top or back shell (recoloured, with dots) or its
- * buttons and sticks (recoloured only). */
+/** What a patched material is: the procedural body (two-tone, dots), the model's top or back
+ *  shell (recoloured, dots), or its buttons and sticks (recoloured). */
 type VibeKind = "procedural" | "shell" | "back" | "parts";
 
 export type ControllerModel = {
@@ -99,9 +93,8 @@ uniform vec3 uBack;
 varying vec3 vLocal;
 varying vec3 vLocalN;
 
-// The black core seen from above: the middle below the touchpad (sticks,
-// PS button) and down the inner side of each grip. Its edge with the white
-// wings, as |x| for each z, traced from a photo.
+// The black core seen from above: the middle below the touchpad and down the inner side of each
+// grip. Its edge as |x| for each z, traced from a photo.
 float coreEdge(float z) {
   if (z < -20.0) return 36.5;
   if (z < 14.0) return 46.5 + 0.38 * z - 0.006 * z * z;
@@ -124,9 +117,8 @@ vec4 handDots(vec3 cellCentre, float distInCell, vec4 h, vec3 col, vec3 drum) {
 }
 `;
 
-// Controls on the ready-made model move with the real ones: buttons sink
-// in, sticks tilt about a point under the face (and sink when clicked),
-// triggers swing about their hinge. Each part also glows while held.
+// Controls on the ready-made model move with the real ones: buttons sink in, sticks tilt about a
+// point under the face, triggers swing about their hinge.
 const PRESS_VERT_HEAD = /* glsl */ `
 attribute float aPart;
 uniform float uPress[${PARTS}];
@@ -169,9 +161,8 @@ const TOUCH_FRAG = /* glsl */ `
     totalEmissiveRadiance += mix(uPressGlow, vec3(1.0), 0.5) * touchGlow * 1.4;
   }`;
 
-/** Patch three's standard shader on `mat` with the vibration dots (and,
- * for the procedural body, the two-tone shell paint). Positions are read in
- * the controller's own millimetre frame, so geometry must be in it. */
+/** Patch three's standard shader on `mat` with the vibration dots (and the procedural body's
+ *  two-tone paint). Geometry must be in the controller's millimetre frame. */
 export function addVibration(mat: THREE.MeshStandardMaterial, uniforms: VibeUniforms, kind: VibeKind) {
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uniforms);
@@ -185,9 +176,8 @@ export function addVibration(mat: THREE.MeshStandardMaterial, uniforms: VibeUnif
           "#include <begin_vertex>",
           "#include <begin_vertex>\nvLocal = position;\nvLocalN = normal;" + (controls ? PRESS_VERT : ""),
         );
-    // The model's white texture takes the body colour, keeping its shading
-    // and printed marks by scaling against plain white plastic; its black
-    // core takes the core colour (the buttons and sticks keep theirs).
+    // The model's white texture takes the body colour, scaled against plain white plastic to keep
+    // its shading and marks; its black core takes the core colour.
     const lum = /* glsl */ `
   float lum = dot(diffuseColor.rgb, vec3(0.3333));
   float light = smoothstep(0.12, 0.35, lum);`;
@@ -251,9 +241,8 @@ export function addVibration(mat: THREE.MeshStandardMaterial, uniforms: VibeUnif
     if (controls)
       sh.fragmentShader =
         `uniform vec3 uPressGlow;\nuniform vec3 uTouch[${2 * TOUCH_TRAIL}];\nvarying float vPress;\nvarying float vPad;\n` + sh.fragmentShader;
-    // The file's buttons are glossy and partly metallic, which reads as
-    // chrome once they're tinted dark; a tinted controller's buttons are
-    // plain satin plastic.
+    // The file's buttons are glossy and partly metallic, which reads as chrome once tinted dark;
+    // tinted ones are satin plastic.
     if (kind === "parts")
       sh.fragmentShader = sh.fragmentShader
         .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\n  metalnessFactor *= 1.0 - uTint;")
@@ -313,9 +302,8 @@ function place(obj: THREE.Object3D, x: number, z: number, lift = 0, spin = 0) {
   return obj;
 }
 
-/** A thin surface that hugs the body: `map(u, v)` gives (x, z) for u, v in
- * 0..1; heights come from the body, lifted by `lift`, with an optional
- * skirt down its edge so it reads as a separate part. */
+/** A thin surface that hugs the body: `map(u, v)` gives (x, z) for u, v in 0..1, lifted by
+ *  `lift`, with an optional skirt down its edge. */
 function conformPatch(map: (u: number, v: number) => [number, number], nu: number, nv: number, lift: number, skirt: number) {
   const pos: number[] = [];
   const nrm: number[] = [];
@@ -618,9 +606,8 @@ export function buildController(): ControllerModel {
   group.add(place(new THREE.Mesh(muteGeo, clear), LAYOUT.mute[0], LAYOUT.mute[1], 0.15));
   group.add(place(new THREE.Mesh(holeGeo, hole), 0, LAYOUT.mute[1] + 5.5, 0.02));
 
-  // Bumpers (L1, R1): slim bars curving over the back edge, which rounds
-  // about (z -37, y -0.6) with radius 13.5. Triggers (L2, R2): curved
-  // paddles hanging below them, convex across their face.
+  // Bumpers: slim bars curving over the back edge, which rounds about (z -37, y -0.6) with radius
+  // 13.5. Triggers: curved paddles below them.
   const bumper = keep(sideProfile([...arc(-37, -0.6, 16.6, 4, 44), ...arc(-37, -0.6, 13.8, 44, 4)], 24, 1.2));
   const trigger = keep(
     sideProfile(

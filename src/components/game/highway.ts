@@ -1,8 +1,7 @@
-// The picture of the game, on a canvas. The engine judges and sends the
-// song's clock; this draws the notes coming towards the hit line.
-//
-// Flat shapes in the app's colours. The room around the lanes is a field of
-// dots that breathes with the haptics of each hand and ripples from a hit.
+// The picture of the game, on a canvas: notes coming towards the hit line, in a field of dots
+// that breathes with each hand's haptics and ripples from a hit. The engine judges and sends the
+// song's clock.
+import { calm } from "../../lib/motion";
 import { meters } from "../../lib/store";
 import type { Chart, Hit, Judgment } from "../../lib/game";
 import { DEFAULT_PAD, LANES, lookSize, outline, padLook, symbol, type Look } from "./buttons";
@@ -21,7 +20,6 @@ const WORDS: Record<Judgment, string> = { perfect: "Perfect", great: "Great", go
 const TOKENS = ["--bg", "--surface", "--surface-2", "--line", "--line-strong", "--text", "--text-2", "--text-3", "--accent", "--dot-off", "--font-display", "--mono", "--font", "--note-ink-light", "--note-ink-dark", "--on-accent", "--c-bass", "--c-inst", "--c-voice", "--c-drums"] as const;
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
-const REDUCED = matchMedia("(prefers-reduced-motion: reduce)");
 
 interface Burst {
   lane: number;
@@ -331,7 +329,7 @@ export class Highway {
   ) {
     const { ctx, w: W, h: H, css } = this;
     const m = meters.smooth;
-    const still = REDUCED.matches;
+    const still = calm.matches;
     const groups: Path2D[] = [new Path2D(), new Path2D(), new Path2D(), new Path2D()];
     const plain = new Path2D();
     const cols = Math.ceil(W / DOT / 2) + 1;
@@ -425,14 +423,18 @@ export class Highway {
     ctx.globalAlpha = 1;
   }
 
+  /** The outline of a button's notes on a road with lanes this wide. */
+  private shape(l: number, lane: number) {
+    const look = this.looks[l];
+    const [w, h] = lookSize(look);
+    return { look, path: new Path2D(outline(look, lane * w, lane * h)), height: lane * h };
+  }
+
   /** Where the notes of a button have to be when it's pressed. */
   private target(l: number, px: number, py: number, lane: number) {
     const { ctx, css } = this;
     const b = LANES[l];
-    const look = this.looks[l];
-    const [sw, sh] = lookSize(look);
-    const [bw, bh] = [lane * sw, lane * sh];
-    const path = new Path2D(outline(look, bw, bh));
+    const { look, path, height } = this.shape(l, lane);
     const down = this.held[l];
     ctx.save();
     ctx.translate(px, py + (down ? 3 : 0));
@@ -448,17 +450,14 @@ export class Highway {
     ctx.strokeStyle = css[b.color];
     ctx.lineWidth = 2.5;
     ctx.stroke(path);
-    this.glyph(look, bh, fill > 0.5 ? css[b.ink] : css[b.color]);
+    this.glyph(look, height, fill > 0.5 ? css[b.ink] : css[b.color]);
     ctx.restore();
   }
 
   private note(l: number, px: number, py: number, lane: number, alpha: number) {
     const { ctx, css } = this;
     const b = LANES[l];
-    const look = this.looks[l];
-    const [sw, sh] = lookSize(look);
-    const [bw, bh] = [lane * sw, lane * sh];
-    const path = new Path2D(outline(look, bw, bh));
+    const { look, path, height } = this.shape(l, lane);
     ctx.save();
     ctx.globalAlpha = alpha;
     // Its side, then its top.
@@ -470,7 +469,7 @@ export class Highway {
     ctx.translate(0, -lane * 0.045);
     ctx.fillStyle = css[b.color];
     ctx.fill(path);
-    this.glyph(look, bh, css[b.ink]);
+    this.glyph(look, height, css[b.ink]);
     ctx.restore();
   }
 
@@ -497,7 +496,7 @@ export class Highway {
 
   private burst(b: Burst, t: number, px: number, py: number, lane: number) {
     const age = (t - b.at) / 0.42;
-    if (age >= 1 || REDUCED.matches) return;
+    if (age >= 1 || calm.matches) return;
     const { ctx, css } = this;
     const out = 1 - (1 - age) ** 3;
     const ring = (n: number, reach: number, size: number, color: string, turn: number) => {

@@ -13,9 +13,11 @@ import { LooksMenu } from "../components/design/LooksMenu";
 import { StickerBar, copySticker, takeOff } from "../components/design/StickerBar";
 import { StickersCard, addPictures, readFile } from "../components/design/StickersCard";
 import type { Editor } from "../components/controller/editor";
-import { IconMinus, IconPlus, IconRedo, IconUndo } from "../components/Icons";
+import { IconLock, IconMinus, IconPlus, IconRedo, IconUndo } from "../components/Icons";
 import { stickerDrop } from "../components/PlaylistCover";
 import { useFrame } from "../lib/frames";
+
+const LOCK_KEY = "palmsong.stickersLocked";
 
 export function ControllerView() {
   const ready = useStore((s) => !!s.settings && !!s.looks);
@@ -56,6 +58,15 @@ function Design() {
   const look = useStore(lookOn);
   const looks = useStore(looksOf);
   const [saving, setSaving] = useState(false);
+  const [locked, setLocked] = useState(() => localStorage.getItem(LOCK_KEY) === "1");
+  useEffect(() => {
+    if (editor) editor.locked = locked;
+  }, [editor, locked]);
+  const lock = () => {
+    localStorage.setItem(LOCK_KEY, locked ? "0" : "1");
+    if (!locked) editor?.pick(null);
+    setLocked(!locked);
+  };
   useFrame((dt, now) => scene?.frame(scene.s, dt, now, false));
   useEffect(
     () => () => {
@@ -171,11 +182,19 @@ function Design() {
                 <IconPlus />
               </button>
             </span>
+            <button
+              className={`btn small ${locked ? "primary" : ""}`}
+              aria-pressed={locked}
+              title={locked ? "Let stickers be moved on the controller again" : "Keep stickers still while you turn the controller"}
+              onClick={lock}
+            >
+              <IconLock open={!locked} /> {locked ? "Stickers locked" : "Lock stickers"}
+            </button>
             <FeelIt scene={scene} />
           </div>
         )}
         <div className="design-strip">
-          {editor && picked ? <StickerBar editor={editor} s={picked} /> : <div className="design-hint faint">Drag the controller to turn it, scroll to come closer. Stickers go anywhere but on the buttons and sticks.</div>}
+          {editor && picked ? <StickerBar editor={editor} s={picked} /> : <div className="design-hint faint">Drag the controller to turn it, scroll to come closer. {locked ? "Pick a sticker from the list to move it." : "Stickers go anywhere but on the buttons and sticks."}</div>}
         </div>
       </div>
       <div className="col side design-side">

@@ -110,6 +110,9 @@
 
 .design-tools .btn {
   height: var(--control-h);
+}
+
+.design-tools .btn:last-child {
   margin-left: auto;
 }
 
@@ -430,6 +433,12 @@
 
 .sticker-shape {
   justify-content: space-between;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.sticker-shape > * {
+  flex: none;
 }
 
 .sticker-acts {
@@ -450,6 +459,14 @@
 }
 
 @media (max-width: 1140px) {
+  .sticker-acts {
+    gap: 0;
+  }
+
+  .sticker-acts .icon-btn {
+    width: 28px;
+  }
+
   .design {
     grid-template-columns: minmax(0, 1fr) 310px;
   }

@@ -50,7 +50,7 @@ export function StickerBar({ editor, s }: { editor: Editor; s: Sticker }) {
           id="sticker-cut"
           value={s.cut}
           options={[
-            { value: "cut", label: "As it is" },
+            { value: "cut", label: "As is" },
             { value: "rounded", label: "Rounded" },
             { value: "circle", label: "Circle" },
           ]}

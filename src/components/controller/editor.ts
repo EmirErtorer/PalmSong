@@ -34,6 +34,9 @@ type Drag =
 
 export class Editor {
   private picked: string | null = null;
+  /** The stickers stay put: the pointer only turns the controller. One that's picked from the list
+   *  can still be moved. */
+  locked = false;
   private drag: Drag | null = null;
   private timer = 0;
   /** What the outline was last drawn for; null to draw it anew. */
@@ -187,7 +190,7 @@ export class Editor {
   private hit(e: { clientX: number; clientY: number }): { s: Sticker; x: number; z: number } | null {
     const skin = this.skin();
     const { stickers } = this.s;
-    const all = lookOn().stickers;
+    const all = lookOn().stickers.filter((s) => !this.locked || s.id === this.picked);
     if (!skin || !stickers || !all.length) return null;
     const ray = this.ray(e);
     const side = this.side();

@@ -314,3 +314,9 @@ export const IconLayerDown = (p: P) => (
     <path d="m4 11 8-4.5L20 11M4 7.5 12 3l8 4.5" opacity=".6" />
   </svg>
 );
+export const IconLock = ({ open, ...p }: P & { open?: boolean }) => (
+  <svg {...base(p)}>
+    <rect x="5" y="11" width="14" height="9" rx="2" />
+    <path d={open ? "M8 11V8a4 4 0 0 1 7.6-1.7" : "M8 11V8a4 4 0 0 1 8 0v3"} />
+  </svg>
+);

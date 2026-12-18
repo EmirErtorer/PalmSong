@@ -1,5 +1,5 @@
 //! Small copies of covers for lists and grids, as the `thumb` protocol: `thumb://localhost/` and
-//! then `<side>/<cover's path>`. Each is made once, when a page first shows it, and kept in
+//! then `<side>/<cover's path>`, or `backdrop/` for what lies behind the lyrics. Each is made once, when a page first shows it, and kept in
 //! `small` beside the covers.
 
 use std::path::{Path, PathBuf};
@@ -14,8 +14,15 @@ use crate::state::AppState;
 
 struct Job {
     cover: PathBuf,
-    side: u32,
+    what: What,
     answer: UriSchemeResponder,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum What {
+    /// At most this many pixels across.
+    Small(u32),
+    Backdrop,
 }
 
 #[derive(Default)]
@@ -26,18 +33,22 @@ struct Jobs {
 
 /// Answers a page that wants a small cover.
 pub fn serve(app: &AppHandle, request: &Request<Vec<u8>>, answer: UriSchemeResponder) {
-    let Some((side, cover)) = asked(request.uri().path()).filter(|(_, c)| ours(app, c)) else {
+    let Some((what, cover)) = asked(request.uri().path()).filter(|(_, c)| ours(app, c)) else {
         return answer.respond(empty());
     };
     let jobs = workers();
-    jobs.waiting.lock().push(Job { cover, side, answer });
+    jobs.waiting.lock().push(Job { cover, what, answer });
     jobs.bell.notify_one();
 }
 
-fn asked(path: &str) -> Option<(u32, PathBuf)> {
+fn asked(path: &str) -> Option<(What, PathBuf)> {
     let path = percent_encoding::percent_decode_str(path.strip_prefix('/')?).decode_utf8().ok()?;
-    let (side, cover) = path.split_once('/')?;
-    Some((side.parse().ok().filter(|s| (32..=1000).contains(s))?, PathBuf::from(cover)))
+    let (what, cover) = path.split_once('/')?;
+    let what = match what {
+        "backdrop" => What::Backdrop,
+        side => What::Small(side.parse().ok().filter(|s| (32..=1000).contains(s))?),
+    };
+    Some((what, PathBuf::from(cover)))
 }
 
 /// Only covers: nothing else on the computer can be read this way.
@@ -65,7 +76,7 @@ fn workers() -> &'static Jobs {
                             jobs.bell.wait(&mut waiting);
                         }
                     };
-                    job.answer.respond(picture(&job.cover, job.side));
+                    job.answer.respond(picture(&job.cover, job.what));
                 }
             });
         }
@@ -73,8 +84,12 @@ fn workers() -> &'static Jobs {
     jobs
 }
 
-fn picture(cover: &Path, side: u32) -> Response<Vec<u8>> {
-    let Some(data) = engine::covers::small(cover, side) else { return empty() };
+fn picture(cover: &Path, what: What) -> Response<Vec<u8>> {
+    let data = match what {
+        What::Small(side) => engine::covers::small(cover, side),
+        What::Backdrop => engine::covers::backdrop(cover),
+    };
+    let Some(data) = data else { return empty() };
     let kind = if data.starts_with(b"\x89PNG") { "image/png" } else { "image/jpeg" };
     Response::builder()
         .header(header::CONTENT_TYPE, kind)
@@ -96,8 +111,9 @@ mod tests {
 
     #[test]
     fn reads_what_is_asked() {
-        assert_eq!(asked("/120/%2Fa%2Fb%20c.jpg"), Some((120, PathBuf::from("/a/b c.jpg"))));
-        assert_eq!(asked("/120%2F%2Fa%2Fb.jpg"), Some((120, PathBuf::from("/a/b.jpg"))));
+        assert_eq!(asked("/120/%2Fa%2Fb%20c.jpg"), Some((What::Small(120), PathBuf::from("/a/b c.jpg"))));
+        assert_eq!(asked("/120%2F%2Fa%2Fb.jpg"), Some((What::Small(120), PathBuf::from("/a/b.jpg"))));
+        assert_eq!(asked("/backdrop/%2Fa.jpg"), Some((What::Backdrop, PathBuf::from("/a.jpg"))));
         assert_eq!(asked("/9000/%2Fa.jpg"), None);
         assert_eq!(asked("/%2Fa.jpg"), None);
     }

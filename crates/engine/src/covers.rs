@@ -105,13 +105,15 @@ pub fn small_of(small: &Path) -> Option<String> {
 /// already, or can't be read as an image, comes as it is.
 pub fn small(cover: &Path, side: u32) -> Option<Vec<u8>> {
     let dir = small_dir(cover.parent()?);
-    let name = |ext: &str| dir.join(format!("{}-{side}.{ext}", cover.file_stem().unwrap_or_default().to_string_lossy()));
+    let name =
+        |ext: &str| dir.join(format!("{}-{side}.{ext}", cover.file_stem().unwrap_or_default().to_string_lossy()));
     if let Some(b) = ["jpg", "png"].iter().find_map(|e| std::fs::read(name(e)).ok()) {
         return Some(b);
     }
     let data = std::fs::read(cover).ok()?;
     let made = || {
-        let (w, h) = ImageReader::new(std::io::Cursor::new(&data)).with_guessed_format().ok()?.into_dimensions().ok()?;
+        let (w, h) =
+            ImageReader::new(std::io::Cursor::new(&data)).with_guessed_format().ok()?.into_dimensions().ok()?;
         if w.max(h) <= side {
             return None;
         }

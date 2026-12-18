@@ -625,8 +625,8 @@ mod tests {
         let c = generate(&m, &a, Difficulty::Hard);
         let tune: Vec<u8> = c.notes.iter().filter(|n| n.part == Part::Voice).map(|n| n.lane).collect();
         // Low, up, up, down.
-        for phrase in tune.chunks_exact(4) {
-            assert_eq!(phrase, [RIGHT, SQUARE, SQUARE, RIGHT]);
+        for phrase in tune.as_chunks::<4>().0 {
+            assert_eq!(*phrase, [RIGHT, SQUARE, SQUARE, RIGHT]);
         }
     }
 

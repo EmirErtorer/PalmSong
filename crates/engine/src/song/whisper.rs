@@ -296,7 +296,7 @@ fn split_lines(words: Vec<Word>) -> Vec<Line> {
 /// whisper.cpp prints a lot to stderr; keep it to the log at debug level.
 fn silence_logs() {
     static ONCE: std::sync::Once = std::sync::Once::new();
-    ONCE.call_once(|| whisper_rs::install_logging_hooks());
+    ONCE.call_once(whisper_rs::install_logging_hooks);
 }
 
 #[cfg(test)]

@@ -89,12 +89,10 @@ impl FactsStore {
             d.entries.insert(p, (stamp, f));
             changed |= !same;
         }
-        if changed {
-            if let Ok(b) = postcard::to_stdvec(&*d) {
-                let tmp = self.file.with_extension("tmp");
-                if fs::write(&tmp, b).is_ok() {
-                    let _ = fs::rename(tmp, &self.file);
-                }
+        if changed && let Ok(b) = postcard::to_stdvec(&*d) {
+            let tmp = self.file.with_extension("tmp");
+            if fs::write(&tmp, b).is_ok() {
+                let _ = fs::rename(tmp, &self.file);
             }
         }
         changed
@@ -246,7 +244,7 @@ pub fn guess_lang(text: &str) -> Option<String> {
             (words.iter().filter(|w| set.contains(w.as_str())).count(), *lang)
         })
         .collect();
-    scores.sort_by(|a, b| b.0.cmp(&a.0));
+    scores.sort_by_key(|s| std::cmp::Reverse(s.0));
     let (best, lang) = scores[0];
     let second = scores[1].0;
     // A real text in one language has many of its little words, and clearly

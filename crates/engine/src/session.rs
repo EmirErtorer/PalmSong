@@ -239,7 +239,7 @@ pub fn start_game(
             let keys = (keys_rx, bot_keys);
             #[cfg(not(debug_assertions))]
             let keys = keys_rx;
-            if let Err(e) = run_game(&engine, &track, difficulty, tuning, &events, &st, &pa, keys) {
+            if let Err(e) = run_game(&engine, &Round { track, difficulty, tuning }, &events, &st, &pa, keys) {
                 let _ = events.send(GameEvent::Error { message: e.to_string() });
             }
         })
@@ -252,11 +252,16 @@ type Keys = (Receiver<(u8, bool)>, Sender<(u8, bool)>);
 #[cfg(not(debug_assertions))]
 type Keys = Receiver<(u8, bool)>;
 
-fn run_game(
-    engine: &Arc<Engine>,
-    track: &Track,
+/// What's being played, and how.
+struct Round {
+    track: Track,
     difficulty: Difficulty,
     tuning: GameTuning,
+}
+
+fn run_game(
+    engine: &Arc<Engine>,
+    round: &Round,
     events: &Sender<GameEvent>,
     stop: &AtomicBool,
     pause: &AtomicBool,
@@ -264,6 +269,8 @@ fn run_game(
 ) -> anyhow::Result<()> {
     #[cfg(debug_assertions)]
     let (keys, bot_keys) = keys;
+    let Round { track, difficulty, tuning } = round;
+    let (difficulty, tuning) = (*difficulty, *tuning);
     if let Some(e) = &track.error {
         anyhow::bail!("{}: {e}", track.title);
     }

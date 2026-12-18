@@ -50,11 +50,11 @@ pub fn info(dir: &Path) -> CoverInfo {
     let (mut bytes, mut files) = (0, 0);
     if let Ok(rd) = std::fs::read_dir(dir) {
         for e in rd.flatten() {
-            if let Ok(m) = e.metadata() {
-                if m.is_file() {
-                    bytes += m.len();
-                    files += 1;
-                }
+            if let Ok(m) = e.metadata()
+                && m.is_file()
+            {
+                bytes += m.len();
+                files += 1;
             }
         }
     }

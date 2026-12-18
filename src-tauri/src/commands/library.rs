@@ -121,11 +121,11 @@ pub fn rescan_folders(app: &AppHandle) {
         let mut pl = st.playlists.lock();
         for p in &mut pl.lists {
             for e in &mut p.entries {
-                if let Some((_, new)) = moved.iter().find(|(old, _)| *old == e.id) {
-                    if let Some(t) = tracks.iter().find(|t| &t.id == new) {
-                        e.id = t.id.clone();
-                        e.path = t.path.clone();
-                    }
+                if let Some((_, new)) = moved.iter().find(|(old, _)| *old == e.id)
+                    && let Some(t) = tracks.iter().find(|t| &t.id == new)
+                {
+                    e.id = t.id.clone();
+                    e.path = t.path.clone();
                 }
             }
         }

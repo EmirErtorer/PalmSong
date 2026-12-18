@@ -387,11 +387,11 @@ impl Engine {
             }
             let key = format!("{k}{suffix}");
             f.ready = self.song_cache.has(&key);
-            if f.ready {
-                if let Some(m) = self.song_for(p).or_else(|| self.song_cache.load(&key).map(Arc::new)) {
-                    f.singing = Some(m.melody.voiced_fraction());
-                    f.drums = (m.duration > 1.0).then(|| m.drums.len() as f32 / m.duration as f32);
-                }
+            if f.ready
+                && let Some(m) = self.song_for(p).or_else(|| self.song_cache.load(&key).map(Arc::new))
+            {
+                f.singing = Some(m.melody.voiced_fraction());
+                f.drums = (m.duration > 1.0).then(|| m.drums.len() as f32 / m.duration as f32);
             }
             written = self.song_cache.load_lyrics(&key);
             f.translations = crate::facts::translations(ls.cache_files(k), &key, |lang| {

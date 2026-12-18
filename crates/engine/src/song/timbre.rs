@@ -104,7 +104,7 @@ pub fn print(voice: &[f32], rate: u32) -> VoicePrint {
                     .sum::<f32>()
                     * (2.0 / BANDS as f32).sqrt();
                 // Never exactly zero, which means "not heard".
-                *out = ((v * SCALE).round().clamp(-127.0, 127.0) as i8).max(-127).min(127);
+                *out = ((v * SCALE).round().clamp(-127.0, 127.0) as i8).max(-127);
                 if *out == 0 {
                     *out = 1;
                 }

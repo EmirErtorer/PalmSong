@@ -119,10 +119,10 @@ impl Engine {
         if crate::lyrics::has_own(path, lyrics_tag(path).as_deref()) {
             return LyricsState::Own;
         }
-        if let Some(key) = self.known_key(path) {
-            if let Some(l) = self.song_cache.load_lyrics(&key) {
-                return if l.lines.is_empty() { LyricsState::NoneFound } else { LyricsState::Written };
-            }
+        if let Some(key) = self.known_key(path)
+            && let Some(l) = self.song_cache.load_lyrics(&key)
+        {
+            return if l.lines.is_empty() { LyricsState::NoneFound } else { LyricsState::Written };
         }
         #[cfg(feature = "whisper")]
         if self.lyrics_model.lock().is_some_and(|m| m.installed(&self.models_dir)) {
@@ -159,10 +159,10 @@ impl Engine {
     /// The song playing gets what it's missing now (after a lyrics setting
     /// changed, or when it starts).
     fn catch_up_current(&self) {
-        if let Some(cur) = self.current_path() {
-            if self.lyrics_work_wanted(&cur) {
-                self.catch_up_lyrics(&cur);
-            }
+        if let Some(cur) = self.current_path()
+            && self.lyrics_work_wanted(&cur)
+        {
+            self.catch_up_lyrics(&cur);
         }
     }
 

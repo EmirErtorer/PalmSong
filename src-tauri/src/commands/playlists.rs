@@ -67,7 +67,7 @@ pub fn choose_cover(st: &AppState, from: CoverFrom) -> CmdResult<PathBuf> {
         return Err(format!("That picture is too big (over {} MB).", engine::covers::MAX_CHOSEN_BYTES >> 20));
     }
     let data = std::fs::read(&from).map_err(|e| format!("Couldn't read that file: {e}"))?;
-    Ok(engine::covers::save_chosen(&covers::chosen_dir(st), &data)?)
+    engine::covers::save_chosen(&covers::chosen_dir(st), &data)
 }
 
 /// Make a playlist cover (the list itself is saved by playlist_put).

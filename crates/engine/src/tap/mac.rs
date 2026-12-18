@@ -62,23 +62,26 @@ fn check(what: &str, status: i32) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// Read a property of a fixed size. `T` must be valid for any bytes.
-fn get<T: Copy + Default>(id: AudioObjectID, selector: u32, scope: u32) -> Option<T> {
-    let a = address(selector, scope);
-    let mut v = T::default();
-    let mut size = size_of::<T>() as u32;
+/// Read a property into `out`, and return how many bytes came.
+///
+/// # Safety
+/// Any bytes must be valid for `T`.
+unsafe fn read<T>(id: AudioObjectID, a: AudioObjectPropertyAddress, out: &mut [T]) -> Option<usize> {
+    let mut size = size_of_val(out) as u32;
+    let data = NonNull::from(out).cast();
     // SAFETY: the buffer and its size match.
     let r = unsafe {
-        AudioObjectGetPropertyData(
-            id,
-            NonNull::from(&a),
-            0,
-            std::ptr::null(),
-            NonNull::from(&mut size),
-            NonNull::from(&mut v).cast(),
-        )
+        AudioObjectGetPropertyData(id, NonNull::from(&a), 0, std::ptr::null(), NonNull::from(&mut size), data)
     };
-    (r == 0 && size as usize == size_of::<T>()).then_some(v)
+    (r == 0).then_some(size as usize)
+}
+
+/// Read a property of a fixed size. `T` must be valid for any bytes.
+fn get<T: Copy + Default>(id: AudioObjectID, selector: u32, scope: u32) -> Option<T> {
+    let mut v = [T::default()];
+    // SAFETY: see above.
+    let size = unsafe { read(id, address(selector, scope), &mut v) }?;
+    (size == size_of::<T>()).then_some(v[0])
 }
 
 fn get_ids(id: AudioObjectID, selector: u32) -> Vec<AudioObjectID> {
@@ -91,18 +94,9 @@ fn get_ids(id: AudioObjectID, selector: u32) -> Vec<AudioObjectID> {
         return Vec::new();
     }
     let mut v = vec![0 as AudioObjectID; size as usize / size_of::<AudioObjectID>()];
-    // SAFETY: the buffer is `size` bytes long.
-    let r = unsafe {
-        AudioObjectGetPropertyData(
-            id,
-            NonNull::from(&a),
-            0,
-            std::ptr::null(),
-            NonNull::from(&mut size),
-            NonNull::new_unchecked(v.as_mut_ptr()).cast(),
-        )
-    };
-    v.truncate(if r == 0 { size as usize / size_of::<AudioObjectID>() } else { 0 });
+    // SAFETY: the ids are plain numbers.
+    let got = unsafe { read(id, a, &mut v) };
+    v.truncate(got.unwrap_or(0) / size_of::<AudioObjectID>());
     v
 }
 
@@ -166,20 +160,11 @@ impl Output {
     }
 
     fn text(&self, what: AudioObjectPropertySelector) -> Option<Retained<NSString>> {
-        let a = address(what, kAudioObjectPropertyScopeGlobal);
-        let mut s: *mut NSString = std::ptr::null_mut();
-        let mut size = size_of::<*mut NSString>() as u32;
+        let mut s: [*mut NSString; 1] = [std::ptr::null_mut()];
         // SAFETY: the result is one CFString, which the caller releases.
         unsafe {
-            let r = AudioObjectGetPropertyData(
-                self.id,
-                NonNull::from(&a),
-                0,
-                std::ptr::null(),
-                NonNull::from(&mut size),
-                NonNull::from(&mut s).cast(),
-            );
-            if r == 0 { Retained::from_raw(s) } else { None }
+            read(self.id, address(what, kAudioObjectPropertyScopeGlobal), &mut s)?;
+            Retained::from_raw(s[0])
         }
     }
 
@@ -384,20 +369,11 @@ impl Tap {
 }
 
 fn get_format(tap: AudioObjectID) -> Option<AudioStreamBasicDescription> {
-    let a = address(kAudioTapPropertyFormat, kAudioObjectPropertyScopeGlobal);
-    // SAFETY: all-zero is a valid description; the size matches.
+    // SAFETY: all-zero is a valid description, and so are any bytes.
     unsafe {
-        let mut f: AudioStreamBasicDescription = std::mem::zeroed();
-        let mut size = size_of::<AudioStreamBasicDescription>() as u32;
-        let r = AudioObjectGetPropertyData(
-            tap,
-            NonNull::from(&a),
-            0,
-            std::ptr::null(),
-            NonNull::from(&mut size),
-            NonNull::from(&mut f).cast(),
-        );
-        (r == 0).then_some(f)
+        let mut f: [AudioStreamBasicDescription; 1] = [std::mem::zeroed()];
+        read(tap, address(kAudioTapPropertyFormat, kAudioObjectPropertyScopeGlobal), &mut f)?;
+        Some(f[0])
     }
 }
 

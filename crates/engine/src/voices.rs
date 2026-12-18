@@ -88,13 +88,13 @@ fn features(span: (f64, f64), melody: &Melody, print: Option<&VoicePrint>) -> Op
         for i in tf(a)..tf(b) {
             // Only where the tracker hears singing too.
             let m = fr(i as f64 / timbre::RATE as f64 + 0.05);
-            if melody.midi.get(m).is_some_and(|&x| x > 0.0) {
-                if let Some(c) = p.at(i) {
-                    for (s, v) in sum.iter_mut().zip(c) {
-                        *s += v;
-                    }
-                    n += 1;
+            if melody.midi.get(m).is_some_and(|&x| x > 0.0)
+                && let Some(c) = p.at(i)
+            {
+                for (s, v) in sum.iter_mut().zip(c) {
+                    *s += v;
                 }
+                n += 1;
             }
         }
         if n < 5 {
@@ -432,10 +432,10 @@ pub fn phrases(m: &Melody) -> Vec<(f64, f64)> {
             last = t;
         }
     }
-    if let Some(s) = start {
-        if last - s >= 1.5 {
-            out.push((s, last));
-        }
+    if let Some(s) = start
+        && last - s >= 1.5
+    {
+        out.push((s, last));
     }
     out
 }

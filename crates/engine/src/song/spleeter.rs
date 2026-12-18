@@ -79,8 +79,8 @@ impl Transforms {
     /// FFT; the caller divides by `N_FFT`).
     fn inverse(&mut self, spec: &[Complex32]) -> &[Complex32] {
         self.buf[..BINS].copy_from_slice(spec);
-        for k in 1..N_FFT - BINS + 1 {
-            self.buf[N_FFT - k] = spec[k].conj();
+        for (b, s) in self.buf[BINS..].iter_mut().zip(spec[1..BINS - 1].iter().rev()) {
+            *b = s.conj();
         }
         self.buf[0].im = 0.0;
         self.buf[BINS - 1].im = 0.0;
@@ -191,10 +191,10 @@ fn separate_with(
             progress((s as f32 + (k + 1) as f32 / 4.0) / splits as f32);
         }
         // Masks, applied to the song's spectrum, and back to sound.
-        for c in 0..2 {
+        for (c, side) in spec.iter().enumerate() {
             for f in 0..n {
                 let row = (c * T + f) * NET_BINS;
-                let sp = &spec[c][f * BINS..(f + 1) * BINS];
+                let sp = &side[f * BINS..(f + 1) * BINS];
                 let t0 = (f0 + f) * HOP - base;
                 for (b, t) in inv_total.iter_mut().enumerate() {
                     *t = 1.0 / ((0..4).map(|q| est[q][row + b]).sum::<f32>() + EPS);

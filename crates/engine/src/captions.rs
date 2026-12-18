@@ -141,17 +141,17 @@ fn fades(e: &[f32], out: &mut Vec<Caption>) {
         return;
     }
     // In: quiet at the start, then the first moment it's properly playing.
-    if e[0] < 0.15 {
-        if let Some(full) = (0..at(15.0)).find(|&i| e[i] > 0.6) {
-            let from = (0..full).rev().find(|&i| e[i] < 0.08).unwrap_or(0);
-            // A fade climbs half-second on half-second; a quiet intro with
-            // a loud entry doesn't.
-            let half = at(0.5);
-            let steps: Vec<bool> = (from..full).step_by(half).map(|j| e[(j + half).min(full)] >= e[j] * 1.02).collect();
-            let rising = steps.iter().filter(|&&r| r).count() as f32 >= 0.8 * steps.len() as f32;
-            if full - from >= at(2.5) && rising {
-                out.push(Caption { start: secs(from), end: secs(full), cue: Cue::FadeIn });
-            }
+    if e[0] < 0.15
+        && let Some(full) = (0..at(15.0)).find(|&i| e[i] > 0.6)
+    {
+        let from = (0..full).rev().find(|&i| e[i] < 0.08).unwrap_or(0);
+        // A fade climbs half-second on half-second; a quiet intro with
+        // a loud entry doesn't.
+        let half = at(0.5);
+        let steps: Vec<bool> = (from..full).step_by(half).map(|j| e[(j + half).min(full)] >= e[j] * 1.02).collect();
+        let rising = steps.iter().filter(|&&r| r).count() as f32 >= 0.8 * steps.len() as f32;
+        if full - from >= at(2.5) && rising {
+            out.push(Caption { start: secs(from), end: secs(full), cue: Cue::FadeIn });
         }
     }
     // Out: from the end back, as long as it keeps getting louder going back.

@@ -487,7 +487,17 @@ export interface SmartRule {
   field: "any" | "title" | "artist" | "album";
   ready: boolean;
   recent?: number | null;
+  /** How the music feels. */
+  feel?: Feel | null;
+  tempo?: TempoBand | null;
+  voice?: "sung" | "instrumental" | null;
+  /** The language of the words, as a code. */
+  lang?: string | null;
+  /** Only songs whose words have a translation. */
+  translated?: boolean;
 }
+export type Feel = "calm" | "steady" | "driving";
+export type TempoBand = "slow" | "medium" | "fast";
 export interface Playlist {
   id: string;
   name: string;

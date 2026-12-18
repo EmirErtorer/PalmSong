@@ -4,7 +4,8 @@ import { save, open } from "@tauri-apps/plugin-dialog";
 import { api } from "./api";
 import { getState, toast } from "./store";
 import { favourites, mostPlayed, recentlyPlayed } from "./music";
-import type { Playlist, PlaylistEntry, SmartRule, Track } from "./types";
+import { energyOf, factsNow, type Facts } from "./facts";
+import type { Feel, Playlist, PlaylistEntry, SmartRule, TempoBand, Track } from "./types";
 
 /** Lists that are always there and can't be changed. */
 export const BUILT_IN: Playlist[] = [
@@ -27,9 +28,42 @@ export const isBuiltIn = (p: Playlist) => p.id.startsWith("built:");
 
 export const entryOf = (t: Track): PlaylistEntry => ({ id: t.id, path: t.path, title: t.title, artist: t.artist ?? null });
 
+/** The band of a song's feel, from how driven it is next to the others. */
+export function feelOf(path: string): Feel | null {
+  const e = energyOf(path);
+  return e == null ? null : e < 0.34 ? "calm" : e < 0.67 ? "steady" : "driving";
+}
+
+export function tempoOf(f: Facts | undefined): TempoBand | null {
+  const bpm = f?.tempo;
+  return bpm == null ? null : bpm < 90 ? "slow" : bpm <= 120 ? "medium" : "fast";
+}
+
+/** Sung or not: from the voice in the song when it's been prepared, else
+ * from having words. Unknown when neither tells. */
+export function voiceOf(f: Facts | undefined): "sung" | "instrumental" | null {
+  if (f?.singing != null) return f.singing >= 0.12 || f.words ? "sung" : "instrumental";
+  return f?.words ? "sung" : null;
+}
+
+/** Whether a rule asks about the music itself, which only songs that were
+ * played or prepared can answer. */
+export const asksMusic = (r: SmartRule) => !!(r.feel || r.tempo || r.voice);
+
+function musicMatches(t: Track, r: SmartRule) {
+  const f = factsNow()[t.path];
+  if (r.feel && feelOf(t.path) !== r.feel) return false;
+  if (r.tempo && tempoOf(f) !== r.tempo) return false;
+  if (r.voice && voiceOf(f) !== r.voice) return false;
+  if (r.lang && f?.lang !== r.lang) return false;
+  if (r.translated && !f?.translations.length) return false;
+  return true;
+}
+
 function ruleMatches(t: Track, r: SmartRule, prepared: Record<string, true>) {
   if (t.error) return false;
   if (r.ready && !prepared[t.path]) return false;
+  if (!musicMatches(t, r)) return false;
   const q = r.text.trim().toLowerCase();
   if (!q) return true;
   const hay = r.field === "title" ? t.title : r.field === "artist" ? (t.artist ?? "") : r.field === "album" ? (t.album ?? "") : `${t.title} ${t.artist ?? ""} ${t.album ?? ""}`;

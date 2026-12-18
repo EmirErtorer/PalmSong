@@ -1,8 +1,9 @@
 // The open playlist's header (cover, name, actions) and the smart rule.
-import { useEffect, useState } from "react";
-import type { Playlist, SmartRule, Track } from "../lib/types";
-import { playAll, playTrack } from "../lib/store";
-import { deletePlaylist, exportM3u, isBuiltIn, renamePlaylist, setRule } from "../lib/playlists";
+import { useEffect, useMemo, useState } from "react";
+import type { Feel, Playlist, SmartRule, TempoBand, Track } from "../lib/types";
+import { playAll, playTrack, useStore } from "../lib/store";
+import { asksMusic, deletePlaylist, exportM3u, isBuiltIn, renamePlaylist, setRule, tempoOf } from "../lib/playlists";
+import { energyOf, langName, useFacts } from "../lib/facts";
 import { totalTime } from "../lib/music";
 import { IconPlay, IconPlus, IconShuffle } from "./Icons";
 import { AddSongs } from "./AddSongs";
@@ -42,6 +43,65 @@ function RuleEditor({ p }: { p: Playlist }) {
         )}{" "}
         added
       </label>
+      <MusicRule r={{ ...r, text }} set={set} />
+    </div>
+  );
+}
+
+/** The part of a smart rule about the music itself and its words. */
+function MusicRule({ r, set }: { r: SmartRule; set: (x: Partial<SmartRule>) => void }) {
+  const facts = useFacts();
+  const library = useStore((s) => s.library);
+  // The languages sung in the library, the most common first.
+  const { langs, known } = useMemo(() => {
+    const count = new Map<string, number>();
+    let known = 0;
+    for (const t of library) {
+      const f = facts[t.path];
+      if (f?.lang) count.set(f.lang, (count.get(f.lang) ?? 0) + 1);
+      if (energyOf(t.path) != null || tempoOf(f)) known++;
+    }
+    return { langs: [...count].sort((a, b) => b[1] - a[1]), known };
+  }, [facts, library]);
+  const pick = <T extends string>(v: string): T | null => (v ? (v as T) : null);
+  return (
+    <div className="pl-rule-music">
+      <span className="muted">Music that feels</span>
+      <select value={r.feel ?? ""} onChange={(e) => set({ feel: pick<Feel>(e.target.value) })} aria-label="Feel">
+        <option value="">any way</option>
+        <option value="calm">calm</option>
+        <option value="steady">steady</option>
+        <option value="driving">driving</option>
+      </select>
+      <span className="muted">at</span>
+      <select value={r.tempo ?? ""} onChange={(e) => set({ tempo: pick<TempoBand>(e.target.value) })} aria-label="Tempo">
+        <option value="">any tempo</option>
+        <option value="slow">slow tempo, under 90 BPM</option>
+        <option value="medium">medium tempo, 90–120</option>
+        <option value="fast">fast tempo, over 120</option>
+      </select>
+      <select value={r.voice ?? ""} onChange={(e) => set({ voice: pick<"sung" | "instrumental">(e.target.value) })} aria-label="Voice">
+        <option value="">sung or not</option>
+        <option value="sung">sung</option>
+        <option value="instrumental">instrumental</option>
+      </select>
+      <span className="muted">with words in</span>
+      <select value={r.lang ?? ""} onChange={(e) => set({ lang: e.target.value || null })} aria-label="Language of the words">
+        <option value="">any language</option>
+        {langs.map(([code, n]) => (
+          <option key={code} value={code}>
+            {langName(code)} ({n})
+          </option>
+        ))}
+      </select>
+      <label className="pl-check">
+        <input type="checkbox" checked={!!r.translated} onChange={(e) => set({ translated: e.target.checked })} /> translated
+      </label>
+      {asksMusic(r) && (
+        <div className="faint pl-rule-note">
+          Feel, tempo and voice are known for songs played or prepared in PalmSong: {known.toLocaleString("en-US")} of {library.length.toLocaleString("en-US")} so far. Each one played joins in.
+        </div>
+      )}
     </div>
   );
 }

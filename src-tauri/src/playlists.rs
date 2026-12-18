@@ -44,6 +44,16 @@ pub struct Rule {
     pub ready: bool,
     /// Only the songs added last, this many.
     pub recent: Option<usize>,
+    /// How the music feels: calm, steady or driving (see `energyOf`).
+    pub feel: Option<String>,
+    /// Slow, medium or fast.
+    pub tempo: Option<String>,
+    /// Sung or instrumental.
+    pub voice: Option<String>,
+    /// The language of the words, as a code.
+    pub lang: Option<String>,
+    /// Only songs whose words have a translation.
+    pub translated: bool,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]

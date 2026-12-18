@@ -97,11 +97,16 @@ function lyricsOf(path: string): Words | null {
 }
 
 // Fold all the words in a quiet moment once they arrive, so the first
-// search doesn't wait for it.
-onFacts(() => {
-  const idle = window.requestIdleCallback ?? ((f: () => void, _o?: unknown) => setTimeout(f, 200));
-  idle(() => Object.keys(factsNow()).forEach(lyricsOf), { timeout: 3000 });
-});
+// search doesn't wait for it. Starts with the first page that searches.
+let warming = false;
+function warm() {
+  if (warming) return;
+  warming = true;
+  onFacts(() => {
+    const idle = window.requestIdleCallback ?? ((f: () => void, _o?: unknown) => setTimeout(f, 200));
+    idle(() => Object.keys(factsNow()).forEach(lyricsOf), { timeout: 3000 });
+  });
+}
 
 /** Whether a query is worth looking for in lyrics: a single short word is
  * in half of all songs. */
@@ -192,6 +197,7 @@ export const searchSongs = (songs: Track[], q: string, rank = false) => searchBy
  * words change. */
 export function useSongSearch(songs: Track[], q: string, rank = false): Track[] {
   const facts = useFacts();
+  warm();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   return useMemo(() => searchSongs(songs, q, rank), [songs, q, rank, facts]);
 }

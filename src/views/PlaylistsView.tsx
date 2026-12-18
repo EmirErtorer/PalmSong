@@ -6,6 +6,7 @@ import { BUILT_IN, BUILT_IN_ABOUT, createPlaylist, createSmart, importM3u, isBui
 import { playAll, setState, useStore } from "../lib/store";
 import type { Playlist, Track } from "../lib/types";
 import { BackButton, Cover } from "../components/Controls";
+import { useFacts } from "../lib/facts";
 import { IconList, IconPlay, IconPlus, IconSpark } from "../components/Icons";
 import { PlaylistHead } from "../components/Playlists";
 import { SongTable } from "../components/SongTable";
@@ -64,7 +65,9 @@ export function PlaylistsView() {
   const lists = useStore((s) => s.playlists);
   const openId = useStore((s) => s.playlistOpen);
   const open = openId ? (BUILT_IN.find((p) => p.id === openId) ?? lists.find((p) => p.id === openId) ?? null) : null;
-  const songs = useMemo(() => (open ? songsOf(open, library, prepared) : []), [open, library, prepared]);
+  // Smart rules about the music read the song facts.
+  const facts = useFacts();
+  const songs = useMemo(() => (open ? songsOf(open, library, prepared) : []), [open, library, prepared, facts]); // eslint-disable-line react-hooks/exhaustive-deps
   const [q, setQ] = useState("");
 
   if (open) {

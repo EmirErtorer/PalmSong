@@ -19,6 +19,9 @@ const HELD = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0),
 /** Camera elevation above the table, so a held controller faces you. */
 const ELEVATION = (32 * Math.PI) / 180;
 const FOV = 24;
+/** The room over and under it on its own page (px). */
+const OVER = 62;
+const UNDER = 22;
 /** The still view: face square on to the camera, so every button shows. */
 const FACE_ON = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2 - ELEVATION);
 /** How far a full stick push tilts the stick, and a full pull swings the
@@ -137,11 +140,15 @@ function createScene(): Scene {
       camera.aspect = w / h;
       // Fit about 215 x 165 mm, leaving room for the readouts and labels.
       const t = Math.tan((FOV * Math.PI) / 360);
-      const [high, wide] = s.turn ? [73, 92] : [92, 112];
+      let [high, wide, middle] = [92, 112, -4];
+      if (s.turn) {
+        // On its own page it's as big as fits under the buttons over it: 107 mm of it.
+        const mm = 107 / Math.max(120, h - OVER - UNDER);
+        [high, wide, middle] = [(h * mm) / 2, 90, 7 + ((OVER - UNDER) / 2) * mm];
+      }
       const d = Math.max(high / t, wide / (t * camera.aspect));
       camera.position.set(0, Math.sin(ELEVATION) * d, Math.cos(ELEVATION) * d);
-      // On its own page it sits a little lower, clear of the buttons over it.
-      camera.lookAt(0, s.turn ? 2 : -4, 0);
+      camera.lookAt(0, middle, 0);
       camera.updateProjectionMatrix();
       wake();
     },

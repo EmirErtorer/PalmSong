@@ -319,13 +319,14 @@
   min-width: 0;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
-  background: var(--surface-2);
+  /* Dark enough for the pale ones, and light enough for the dark ones. */
+  background: color-mix(in srgb, var(--text) 16%, var(--surface));
   cursor: pointer;
   touch-action: none;
 }
 
 .tile:hover {
-  background: var(--surface-hover);
+  background: color-mix(in srgb, var(--text) 24%, var(--surface));
 }
 
 .tile img,
@@ -428,6 +429,10 @@
 }
 
 /* Light. */
+.design-side .swatches {
+  margin: 4px 0 14px;
+}
+
 .swatch.shell {
   box-shadow: inset 0 0 0 2px var(--surface);
 }

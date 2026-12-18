@@ -1,8 +1,8 @@
 // The controller's colour: the real one's, a ready-made one, or one's own.
-import { useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { asLight } from "../../lib/colour";
 import { changeLook, lookOn, tryLook, type Paint } from "../../lib/looks";
-import { updateSettings, useStore } from "../../lib/store";
+import { getState, updateSettings, useStore } from "../../lib/store";
 import { READY_PAINTS, bodyColourCode, paintById, paintOf } from "../controller/bodyColours";
 import { ColourPicker } from "./ColourPicker";
 
@@ -15,11 +15,6 @@ const PARTS: { key: keyof Paint; name: string }[] = [
 
 const dab = (p: Paint) => ({ "--shell": p.shell, "--centre": p.centre }) as CSSProperties;
 
-/** A light that matches the shell goes on matching it. */
-function followShell(was: string, now: string) {
-  updateSettings((s) => (asLight(was).join() === s.lights.color.join() ? { ...s, lights: { ...s.lights, color: asLight(now) } } : s));
-}
-
 export function ColourCard() {
   const look = useStore(lookOn);
   const device = useStore((s) => s.device);
@@ -29,16 +24,20 @@ export function ColourCard() {
   const own = typeof look.colour !== "string";
   const known = bodyColourCode(code);
 
-  const use = (colour: string | Paint) => {
-    const next = paintOf(colour, code).paint;
-    changeLook((l) => ({ ...l, colour }));
-    followShell(paint.shell, next.shell);
-  };
+  // A light that matches the shell goes on matching it, whatever changes the shell.
+  const shell = useRef(paint.shell);
+  useEffect(() => {
+    const was = asLight(shell.current).join();
+    shell.current = paint.shell;
+    const color = asLight(paint.shell);
+    if (was !== color.join() && was === getState().settings?.lights.color.join()) updateSettings((s) => ({ ...s, lights: { ...s.lights, color } }));
+  }, [paint.shell]);
+
+  const use = (colour: string) => changeLook((l) => ({ ...l, colour }));
   const set = (key: keyof Paint, hex: string) => {
     // The back goes with the shell until it's given a colour of its own.
     const with_ = key === "shell" && paint.back === paint.shell ? { back: hex } : {};
     tryLook((l) => ({ ...l, colour: { ...paint, ...with_, [key]: hex } }));
-    if (key === "shell") followShell(paint.shell, hex);
   };
   const matched = !device?.connected ? (known ? "The last one that was connected." : "Connect it once, and its colour shows here.") : device.colour ? "The colour of the one that's connected." : known ? "This one doesn't say its colour, so it's the last one known." : "This one doesn't say its colour. Pick one below.";
   const name = look.colour === "match" ? "Your controller's own" : own ? "Your own" : READY_PAINTS.find((p) => p.id === look.colour)?.name;

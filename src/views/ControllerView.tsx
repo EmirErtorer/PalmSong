@@ -75,7 +75,8 @@ function Design() {
     if (!editor) return;
     const key = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
-      if (e.defaultPrevented || t.closest?.("input, textarea, select, .menu, .sheet-backdrop, .confirm-backdrop")) return;
+      // Typing has its own keys, and so does what's open over the page.
+      if (e.defaultPrevented || t.closest?.("input, textarea, select") || document.querySelector(".menu, .sheet-backdrop, .confirm-backdrop")) return;
       const mod = e.metaKey || e.ctrlKey;
       const k = e.key.toLowerCase();
       const did = (f: () => void) => (e.preventDefault(), f());

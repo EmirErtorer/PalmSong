@@ -36,7 +36,8 @@ export class Editor {
   private picked: string | null = null;
   private drag: Drag | null = null;
   private timer = 0;
-  private drawnAs = "";
+  /** What the outline was last drawn for; null to draw it anew. */
+  private drawnAs: string | null = null;
   private sideShown: Side = "front";
   private slow = 0;
   private lastFrame = 0;
@@ -100,7 +101,7 @@ export class Editor {
     if (id !== this.picked) {
       this.settle();
       this.picked = id;
-      this.drawnAs = "";
+      this.drawnAs = null;
     }
     const s = this.current();
     this.tell.picked(s);
@@ -295,7 +296,7 @@ export class Editor {
     if (!this.drag) return false;
     this.letGo();
     this.s.live = null;
-    this.drawnAs = "";
+    this.drawnAs = null;
     this.tell.picked(this.current());
     wake();
     return true;
@@ -397,18 +398,31 @@ export class Editor {
     const gap = 1.2;
     const [w, h] = [(s.size * (art?.w ?? 1)) / 2 + gap, (s.size * (art?.h ?? 1)) / 2 + gap];
     const map = skin[s.side];
-    // Points along its edge, each laid on the shell as the sticker is.
+    const down = f.out.clone().negate();
     const onShell = (u: number, v: number) => {
       const flat = f.at.clone().addScaledVector(f.right, u).addScaledVector(f.up, v);
-      const from = new THREE.Ray(flat.clone().addScaledVector(f.out, 200), f.out.clone().negate());
-      const p = cast(map, s.side, from);
-      return this.pixel(p && p.distanceTo(flat) < s.size ? p : flat);
+      const p = cast(map, s.side, new THREE.Ray(flat.clone().addScaledVector(f.out, 200), down));
+      return p && p.distanceTo(flat) < s.size ? p : null;
+    };
+    // Points along its edge, laid on the shell as the sticker is; where it hangs over the shell's
+    // edge, the last spot that's still on it.
+    const edge = (u: number, v: number) => {
+      const p = onShell(u, v);
+      if (p) return this.pixel(p);
+      let [on, off, last] = [0, 1, f.at];
+      for (let i = 0; i < 6; i++) {
+        const t = (on + off) / 2;
+        const q = onShell(u * t, v * t);
+        if (q) [on, last] = [t, q];
+        else off = t;
+      }
+      return this.pixel(last);
     };
     const corners = [[-w, h], [w, h], [w, -h], [-w, -h]];
     const N = 6;
     const points = corners.flatMap(([u, v], i) => {
       const [u2, v2] = corners[(i + 1) % 4];
-      return Array.from({ length: N }, (_, k) => onShell(u + ((u2 - u) * k) / N, v + ((v2 - v) * k) / N));
+      return Array.from({ length: N }, (_, k) => edge(u + ((u2 - u) * k) / N, v + ((v2 - v) * k) / N));
     });
     path.setAttribute("d", `M${points.map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join("L")}Z`);
     const corner = points[2 * N];

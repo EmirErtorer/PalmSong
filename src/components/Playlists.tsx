@@ -128,7 +128,7 @@ export function PlaylistHead({ p, songs, onGone, about }: { p: Playlist; songs: 
         <ListReady songs={songs} />
       </div>
       <div className="col" style={{ gap: 10, minWidth: 0, flex: 1 }}>
-        <div className="kicker-sm">{fixed ? "Kept for you" : p.smart ? "Smart playlist" : "Playlist"}</div>
+        <div className="kicker-sm">{fixed ? "Automatic playlist" : p.smart ? "Smart playlist" : "Playlist"}</div>
         {fixed ? (
           <h1>{p.name}</h1>
         ) : (

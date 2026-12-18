@@ -5075,6 +5075,32 @@ button.lyrics-delay-value:hover {
   margin-top: 4px;
 }
 
+/* The Playlists page: the automatic lists in a panel of their own, then
+   the user's, each under a plain heading. */
+.pl-group {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.pl-group.auto {
+  padding: 16px 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
+}
+.pl-group-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.pl-group-head h2 {
+  margin: 0;
+  font-size: 19px;
+}
+.pl-group-head .faint {
+  font-size: 12.5px;
+}
+
 .pl-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));

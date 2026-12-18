@@ -110,25 +110,35 @@ export function PlaylistsView() {
           <IconPlus /> New playlist
         </button>
       </div>
-      <h3 className="pl-section">Kept for you</h3>
-      <div className="pl-grid">
-        {BUILT_IN.map((p) => (
-          <Card key={p.id} p={p} songs={songsOf(p, library, prepared)} />
-        ))}
-      </div>
-      <h3 className="pl-section">Yours</h3>
-      {lists.length ? (
+      <section className="pl-group auto">
+        <div className="pl-group-head">
+          <h2>Automatic</h2>
+          <span className="faint">Filled from your favourites, what you play and what you add</span>
+        </div>
         <div className="pl-grid">
-          {lists.map((p) => (
+          {BUILT_IN.map((p) => (
             <Card key={p.id} p={p} songs={songsOf(p, library, prepared)} />
           ))}
         </div>
-      ) : (
-        <button className="pl-new-card" onClick={() => setState({ playlistOpen: createPlaylist().id })}>
-          <IconList />
-          <span>Make your first playlist</span>
-        </button>
-      )}
+      </section>
+      <section className="pl-group">
+        <div className="pl-group-head">
+          <h2>Your playlists</h2>
+          {lists.length > 0 && <span className="faint">{lists.length}</span>}
+        </div>
+        {lists.length ? (
+          <div className="pl-grid">
+            {lists.map((p) => (
+              <Card key={p.id} p={p} songs={songsOf(p, library, prepared)} />
+            ))}
+          </div>
+        ) : (
+          <button className="pl-new-card" onClick={() => setState({ playlistOpen: createPlaylist().id })}>
+            <IconList />
+            <span>Make your first playlist</span>
+          </button>
+        )}
+      </section>
     </div>
   );
 }

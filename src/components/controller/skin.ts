@@ -13,15 +13,15 @@ const H = AREA.h;
 type Map = {
   /** The shell's height, smooth across the holes the buttons sit in. */
   height: Float32Array;
-  /** Where the middle of a sticker may be: on the shell, not on a button, stick or the touchpad. */
+  /** Where the middle of a sticker may be: on the shell or the touchpad, not on a button or stick. */
   free: Uint8Array;
 };
 
 export type Skin = Record<Side, Map>;
 
-/** What a mesh is to the skin: the front or back shell, the touchpad in the front one, or the
+/** What a mesh is to the skin: the front shell (with the touchpad), the back one, or the
  *  controls that stick out of them. */
-export type SkinPart = { geometry: THREE.BufferGeometry; is: "front" | "back" | "control"; pad?: number };
+export type SkinPart = { geometry: THREE.BufferGeometry; is: "front" | "back" | "control" };
 
 /** Which way out of the shell is. */
 export const outwards = (side: Side) => (side === "front" ? 1 : -1);
@@ -39,8 +39,8 @@ function corners(g: THREE.BufferGeometry) {
   return { at, index: g.index?.array ?? Uint32Array.from({ length: p.count }, (_, i) => i) };
 }
 
-/** Calls `put` for each cell under each triangle, with the height there and one of its corners. */
-function cover({ at, index }: ReturnType<typeof corners>, put: (cell: number, y: number, vertex: number) => void) {
+/** Calls `put` for each cell under each triangle, with the height there. */
+function cover({ at, index }: ReturnType<typeof corners>, put: (cell: number, y: number) => void) {
   for (let t = 0; t < index.length; t += 3) {
     const a = index[t] * 3, b = index[t + 1] * 3, c = index[t + 2] * 3;
     const ax = at[a], bx = at[b], cx = at[c];
@@ -58,7 +58,7 @@ function cover({ at, index }: ReturnType<typeof corners>, put: (cell: number, y:
         const v = ((x - ax) * (cz - az) - (cx - ax) * (z - az)) / area;
         const w = ((bx - ax) * (z - az) - (x - ax) * (bz - az)) / area;
         if (v < -1e-4 || w < -1e-4 || v + w > 1.0001) continue;
-        put(z * W + x, ay + v * (by - ay) + w * (cy - ay), index[t]);
+        put(z * W + x, ay + v * (by - ay) + w * (cy - ay));
       }
   }
 }
@@ -111,15 +111,8 @@ export function makeSkin(parts: SkinPart[]): Skin {
     const out = outwards(side);
     const height = new Float32Array(W * H).fill(-1e9);
     const control = new Float32Array(W * H).fill(-1e9);
-    const pad = new Uint8Array(W * H);
     for (const part of shapes) {
-      const part_ = part.geometry.attributes.aPart;
-      if (part.is === side)
-        cover(part.corners, (i, y, v) => {
-          if (y * out <= height[i]) return;
-          height[i] = y * out;
-          pad[i] = part.pad !== undefined && part_?.getX(v) === part.pad ? 1 : 0;
-        });
+      if (part.is === side) cover(part.corners, (i, y) => (height[i] = Math.max(height[i], y * out)));
       else if (part.is === "control") cover(part.corners, (i, y) => (control[i] = Math.max(control[i], y * out)));
     }
     const known = new Uint8Array(W * H);
@@ -132,7 +125,7 @@ export function makeSkin(parts: SkinPart[]): Skin {
         // The wells round the sticks are shell too, deep below the rest of it.
         const deep = [i - 4, i + 4, i - 4 * W, i + 4 * W].some((j) => height[j] - height[i] > 5);
         known[i] = height[i] > -1e8 && !under && !deep ? 1 : 0;
-        free[i] = known[i] && !pad[i] ? 1 : 0;
+        free[i] = known[i];
       }
     fill(height, known);
     for (let i = 0; i < W * H; i++) height[i] *= out;

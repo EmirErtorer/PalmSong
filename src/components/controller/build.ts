@@ -205,13 +205,12 @@ export function addVibration(mat: THREE.MeshStandardMaterial, uniforms: VibeUnif
   diffuseColor.rgb = mix(uShell, uCore, dark);`
       : /* glsl */ `
   float dark = 1.0 - smoothstep(0.25, 0.45, dot(diffuseColor.rgb, vec3(0.3333)));`;
-    // Stickers lie on the paint and under the dots, so what the hands feel always shows. The
-    // touchpad is part of the front shell and stays clean.
+    // Stickers lie on the paint and under the dots, so what the hands feel always shows.
     const stuck =
       kind === "parts"
         ? ""
         : /* glsl */ `
-  vec4 stuck = stickers(vLocal, ln.y, ${kind === "back" ? "true" : kind === "shell" ? "false" : "ln.y < 0.0"});${kind === "shell" ? "\n  if (vPad > 0.5) stuck.a = 0.0;" : ""}
+  vec4 stuck = stickers(vLocal, ln.y, ${kind === "back" ? "true" : kind === "shell" ? "false" : "ln.y < 0.0"});
   diffuseColor.rgb = mix(diffuseColor.rgb, stuck.rgb, stuck.a);
   dark = mix(dark, 1.0 - smoothstep(0.25, 0.45, dot(stuck.rgb, vec3(0.3333))), stuck.a);`;
     sh.fragmentShader =

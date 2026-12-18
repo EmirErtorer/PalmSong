@@ -198,7 +198,7 @@ export async function loadControllerModel(url = MODEL_URL): Promise<ControllerMo
     const name = Array.isArray(mesh.material) ? "" : mesh.material.name;
     tagParts(g, name);
     geoms.push(g);
-    skin.push(NO_DOTS.has(name) ? { geometry: g, is: "control" } : name === BACK_SHELL ? { geometry: g, is: "back" } : { geometry: g, is: "front", pad: PAD });
+    skin.push(NO_DOTS.has(name) ? { geometry: g, is: "control" } : name === BACK_SHELL ? { geometry: g, is: "back" } : { geometry: g, is: "front" });
     const material = Array.isArray(mesh.material) ? mesh.material.map(convert) : convert(mesh.material);
     group.add(new THREE.Mesh(g, material));
   });

@@ -175,7 +175,7 @@ function Design() {
           </div>
         )}
         <div className="design-strip">
-          {editor && picked ? <StickerBar editor={editor} s={picked} /> : <div className="design-hint faint">Drag the controller to turn it, scroll to come closer. Stickers go anywhere on the shell.</div>}
+          {editor && picked ? <StickerBar editor={editor} s={picked} /> : <div className="design-hint faint">Drag the controller to turn it, scroll to come closer. Stickers go anywhere but on the buttons and sticks.</div>}
         </div>
       </div>
       <div className="col side design-side">

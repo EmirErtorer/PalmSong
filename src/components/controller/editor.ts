@@ -349,7 +349,7 @@ export class Editor {
   private room(side: Side, skin: Skin): { x: number; z: number } {
     const others = lookOn().stickers.filter((s) => s.side === side);
     const o = outwards(side);
-    const spots = [[-56, 22], [56, 22], [-66, -8], [66, -8], [0, 22], [-60, 48], [60, 48], [-34, 12], [34, 12], [0, 0], [-30, -20], [30, -20]].map(([x, z]) => nearestFree(skin[side], x * o, z));
+    const spots = [[-56, 22], [56, 22], [-66, -8], [66, -8], [0, 22], [-60, 48], [60, 48], [-34, 12], [34, 12], [0, 0], [-30, -20], [30, -20], [0, -38]].map(([x, z]) => nearestFree(skin[side], x * o, z));
     const alone = (p: { x: number; z: number }) => Math.min(36, ...others.map((s) => Math.hypot(s.x - p.x, s.z - p.z)));
     return spots.reduce((best, p) => (alone(p) > alone(best) + 1 ? p : best));
   }

@@ -1,7 +1,8 @@
 // App-wide state. Slow data (status, library, settings) is in a small subscribable store; meters
 // are in a plain object that frame loops read, so 120 updates a second never re-render React.
 import { useSyncExternalStore } from "react";
-import { api, on } from "./api";
+import { api, on, type Status } from "./api";
+import { onFrame, startFrames, wake } from "./frames";
 import type { DeviceStatus, EngineEvent, Hud, MeterFrame, ModelStatus, OtherSong, LyricsModelStatus, PlayerStatus, TranslationDownload, Playlist, PrepareStatus, Settings, Track, Update } from "./types";
 
 interface Toast {
@@ -134,6 +135,7 @@ export function getState() {
 export function setState(patch: Partial<AppState> | ((s: AppState) => Partial<AppState>)) {
   const p = typeof patch === "function" ? patch(state) : patch;
   state = { ...state, ...p };
+  wake();
   listeners.forEach((l) => l());
 }
 
@@ -156,7 +158,7 @@ export const meters: { raw: MeterFrame; smooth: MeterFrame; at: number } = {
   at: 0,
 };
 
-/** Smooth meters towards the latest values; call once per animation frame. */
+/** Smooth the meters towards the latest values, once per frame for everything that draws them. */
 function stepMeters(dt: number) {
   const r = meters.raw;
   const s = meters.smooth;
@@ -235,8 +237,16 @@ function showHud(hud: Hud) {
   hudTimer = window.setTimeout(() => setState({ hud: null }), 1200);
 }
 
+export const setStatus = ({ player, other, device }: Status) => setState({ player, other, device, statusAt: performance.now() });
+
 export async function connect() {
-  startMeterLoop();
+  startFrames(() => songPlaying(state.player) || !!state.other?.playing);
+  onFrame(stepMeters);
+  const seen = () => {
+    api.pageSeen(!document.hidden);
+    if (!document.hidden) api.status().then(setStatus);
+  };
+  document.addEventListener("visibilitychange", seen);
   const b = await api.bootstrap();
   setState({
     ready: true,
@@ -253,11 +263,12 @@ export async function connect() {
   await on.meters((m) => {
     meters.raw = m;
     meters.at = performance.now();
+    wake();
   });
   watchBattery(b.device);
-  await on.status(({ player, other, device }) => {
-    setState({ player, other, device, statusAt: performance.now() });
-    watchBattery(device);
+  await on.status((s) => {
+    setStatus(s);
+    watchBattery(s.device);
   });
   await on.hud(showHud);
   api.playlists().then((playlists) => setState({ playlists }));
@@ -321,7 +332,7 @@ export async function connect() {
           // its lyrics fetched again: they get lined up with it.
           return { songProgress: p, songError: err, prepared: { ...s.prepared, [e.path]: true }, lyricsAt: { ...s.lyricsAt, [e.path]: Date.now() } };
         });
-        api.status().then(({ player, other, device }) => setState({ player, other, device, statusAt: performance.now() }));
+        api.status().then(setStatus);
         break;
       case "lyricsReady":
         setState((s) => ({ lyricsAt: { ...s.lyricsAt, [e.path]: Date.now() } }));
@@ -337,7 +348,7 @@ export async function connect() {
         setPrepare(e.status);
         break;
       case "trackChanged":
-        api.status().then(({ player, other, device }) => setState({ player, other, device, statusAt: performance.now() }));
+        api.status().then(setStatus);
         break;
     }
   });
@@ -433,17 +444,4 @@ export function updateParams(f: (p: Settings["params"]) => Settings["params"]) {
       if (s) api.setParams(s.params, s.feelOf ?? null);
     }, 16);
   }
-}
-
-let meterLoop = 0;
-/** One rAF loop smooths meters for every component that draws them. */
-function startMeterLoop() {
-  if (meterLoop) return;
-  let last = performance.now();
-  const loop = (now: number) => {
-    stepMeters(Math.min(0.1, (now - last) / 1000));
-    last = now;
-    meterLoop = requestAnimationFrame(loop);
-  };
-  meterLoop = requestAnimationFrame(loop);
 }

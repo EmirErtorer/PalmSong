@@ -3,7 +3,7 @@ import { type ReactNode, type RefObject } from "react";
 import { api } from "../../lib/api";
 import { getState, livePosition, songPlaying } from "../../lib/store";
 import type { Lyrics } from "../../lib/types";
-import { useFrame } from "../Controls";
+import { useFrame } from "../../lib/frames";
 
 export interface EditorProps {
   id: string;

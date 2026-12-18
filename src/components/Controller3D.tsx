@@ -11,7 +11,7 @@ import { getState, meters, useStore } from "../lib/store";
 import { BODY_COLOURS, bodyColourCode } from "./controller/bodyColours";
 import { COLOURS, PARTS, TOUCH_TRAIL, buildController, type ControllerModel } from "./controller/build";
 import { loadControllerModel } from "./controller/loadModel";
-import { useFrame } from "./Controls";
+import { useFrame, wake } from "../lib/frames";
 
 /** How the controller sits when there's no motion data: held in front of
  * you, face tilted towards you. */
@@ -123,6 +123,7 @@ function createScene(host: HTMLDivElement): Scene {
     camera.position.set(0, Math.sin(ELEVATION) * d, Math.cos(ELEVATION) * d);
     camera.lookAt(0, -4, 0);
     camera.updateProjectionMatrix();
+    wake();
   };
   const ro = new ResizeObserver(fit);
   ro.observe(host);
@@ -135,6 +136,7 @@ function createScene(host: HTMLDivElement): Scene {
     model.group.position.set(0, 8, -2);
     pivot.add(model.group);
     s.model = model;
+    wake();
   });
   return s;
 }

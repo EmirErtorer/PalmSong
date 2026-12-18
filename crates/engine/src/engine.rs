@@ -226,6 +226,22 @@ pub struct MeterFrame {
     pub position: f64,
 }
 
+impl MeterFrame {
+    /// Whether the two look different. The position doesn't count, as windows work it out.
+    pub fn differs(&self, o: &MeterFrame) -> bool {
+        let levels = |m: &MeterFrame| {
+            [m.out_l, m.out_r, m.sub, m.bass, m.kick, m.music_l, m.music_r, m.limiter_db, m.auto_gain_db]
+                .into_iter()
+                .chain([m.voice, m.instrument, m.drums])
+                .chain(m.orient)
+                .chain(m.sticks)
+                .chain(m.triggers)
+                .chain(m.touch)
+        };
+        self.buttons != o.buttons || levels(self).zip(levels(o)).any(|(a, b)| (a - b).abs() > 0.002)
+    }
+}
+
 /// Finished analyses by file path, with whether they came from the cache.
 type Results = Arc<Mutex<HashMap<PathBuf, (Arc<Analysis>, bool)>>>;
 

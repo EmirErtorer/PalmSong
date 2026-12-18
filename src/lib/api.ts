@@ -1,6 +1,7 @@
 // Thin typed wrappers over Tauri commands and events.
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import type { Best, Difficulty, GameEvent, Over } from "./game";
 import type { FactsMap } from "./facts";
 import { isMac } from "./os";
@@ -42,7 +43,7 @@ import type {
   Track,
 } from "./types";
 
-type Status = { player: PlayerStatus; other: OtherSong | null; device: DeviceStatus };
+export type Status = { player: PlayerStatus; other: OtherSong | null; device: DeviceStatus };
 
 export const api = {
   bootstrap: () => invoke<Bootstrap>("bootstrap"),
@@ -71,6 +72,8 @@ export const api = {
     invoke<void>("transport", { action }),
   soundApps: () => invoke<SoundApp[]>("sound_apps"),
   listenStart: (listen: ListenSettings) => invoke<void>("listen_start", { listen }),
+  /** This window can be seen, or not any more (it then gets no meters). */
+  pageSeen: (seen: boolean) => invoke<void>("page_seen", { seen }),
   listenStop: () => invoke<void>("listen_stop"),
   openListenPermission: () => invoke<void>("open_listen_permission"),
   openSupport: () => invoke<void>("open_support"),
@@ -150,10 +153,13 @@ export const api = {
   openMain: () => invoke<void>("open_main"),
 };
 
+/** What's sent to this window only, or to all. */
+const own: typeof listen = (event, f) => getCurrentWebviewWindow().listen(event, f);
+
 export const on = {
-  meters: (f: (m: MeterFrame) => void): Promise<UnlistenFn> => listen<MeterFrame>("meters", (e) => f(e.payload)),
+  meters: (f: (m: MeterFrame) => void): Promise<UnlistenFn> => own<MeterFrame>("meters", (e) => f(e.payload)),
   status: (f: (s: Status) => void) =>
-    listen<Status>("status", (e) => f(e.payload)),
+    own<Status>("status", (e) => f(e.payload)),
   library: (f: (t: Track[]) => void) => listen<Track[]>("library", (e) => f(e.payload)),
   playlists: (f: (p: Playlist[]) => void) => listen<Playlist[]>("playlists", (e) => f(e.payload)),
   queue: (f: (q: [Track[], number | null]) => void) => listen<[Track[], number | null]>("queue", (e) => f(e.payload)),

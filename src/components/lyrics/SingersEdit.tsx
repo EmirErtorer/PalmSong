@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api, fmtTime } from "../../lib/api";
 import { getState, songPlaying, toast } from "../../lib/store";
 import { TOGETHER, type Lyrics } from "../../lib/types";
-import { useFrame } from "../Controls";
+import { useFrame } from "../../lib/frames";
 import { IconPlus, IconX } from "../Icons";
 import { EditFoot, showLine, useStayOnSong, type EditorProps } from "./Editing";
 

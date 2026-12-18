@@ -9,25 +9,35 @@ use tauri::{AppHandle, Emitter, Manager};
 
 use crate::commands::library::{refresh_tags, rescan_folders};
 use crate::commands::playback::emit_queue;
+use crate::feed::Feed;
 use crate::state::{AppState, Do, status_payload};
 use crate::{covers, facts, media, remote, tray};
 
-/// Streams meters at display rate and status a few times a second.
+/// How often the buttons and the engine's events are looked at: while PalmSong is in use, and
+/// while it only plays.
+const BUSY: Duration = Duration::from_millis(8);
+const QUIET: Duration = Duration::from_millis(40);
+/// Between two looks at the status.
+const STATUS: Duration = Duration::from_millis(240);
+
+/// Keeps the windows up to date (see `feed`), and follows the controller's buttons.
 pub fn spawn_emitter(app: AppHandle, todo: Sender<Do>) {
     std::thread::Builder::new()
         .name("ui-emitter".into())
         .spawn(move || {
             let st = app.state::<AppState>();
             let events = st.engine.events();
-            let mut tick = 0u64;
+            let mut feed = Feed::new();
+            let mut status_at = Instant::now();
             let mut pulse = tray::Pulse::default();
             let mut remote = remote::Remote::default();
             let mut keys = media::MediaKeys::new(todo.clone(), &app);
             loop {
-                std::thread::sleep(Duration::from_millis(8));
-                tick += 1;
+                let in_use = feed.seen() || st.front.load(Ordering::Relaxed) != 0;
+                std::thread::sleep(if in_use { BUSY } else { QUIET });
+                feed.look(&app, &st);
                 let m = st.engine.meters();
-                let _ = app.emit("meters", m);
+                feed.meters(&app, &m);
                 if let Some(p) = remote.step(m.buttons, Instant::now())
                     && st.front.load(Ordering::Relaxed) != 0
                 {
@@ -38,7 +48,8 @@ pub fn spawn_emitter(app: AppHandle, todo: Sender<Do>) {
                         let _ = todo.send(Do::Press(p));
                     }
                 }
-                if tick.is_multiple_of(30) {
+                if status_at.elapsed() >= STATUS {
+                    status_at = Instant::now();
                     // A song from the library also ends the listening.
                     if st.now.on() && !st.engine.listening() {
                         st.now.stop();
@@ -46,7 +57,7 @@ pub fn spawn_emitter(app: AppHandle, todo: Sender<Do>) {
                     let now = status_payload(&st);
                     follow_song(&app, &st, &now.player);
                     keys.update(&now.player, now.player.listening.is_none() && !st.engine.busy());
-                    let _ = app.emit("status", now);
+                    feed.status(&app, &now);
                 }
                 while let Ok(ev) = events.try_recv() {
                     let queue_changed = matches!(ev, engine::EngineEvent::TrackChanged { .. });

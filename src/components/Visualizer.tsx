@@ -3,7 +3,7 @@
 import { useRef } from "react";
 import { feltMode } from "../lib/listen";
 import { getState, meters } from "../lib/store";
-import { useFrame } from "./Controls";
+import { useFrame } from "../lib/frames";
 
 type LaneKey = "sub" | "bass" | "kick" | "voice" | "instrument" | "drums";
 /** Each lane is drawn in one flat colour, a CSS variable. */

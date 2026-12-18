@@ -8,7 +8,8 @@ import { openPicker, updateParams, updateSettings, useStore } from "../lib/store
 import type { FeelMode, Hand, Instrument } from "../lib/types";
 import { pickFiles } from "../views/FeelView";
 import { Controller3D } from "./Controller3D";
-import { Key, Slider, useFrame } from "./Controls";
+import { Key, Slider } from "./Controls";
+import { useFrame } from "../lib/frames";
 import { IconBluetooth, IconFolder, IconLibrary, IconListen, IconPlay, IconPlus, IconUsb } from "./Icons";
 import { BluetoothHint, linkDot, linkName } from "./LinkStatus";
 import { bluetoothSettings, isMac, modKey, thisComputer, yourComputer } from "../lib/os";
@@ -187,7 +188,7 @@ function Shape({ shape, started }: { shape: [number[], number[]] | null; started
         g.fillRect(i * 5, mid - size, 3, size * 2);
       }
     }
-  });
+  }, true);
   return (
     <div className="shape">
       <span>Left hand</span>

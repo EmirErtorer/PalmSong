@@ -29,6 +29,8 @@ pub struct AppState {
     pub resume: Resume,
     /// Which windows are in front: 1 the main one, 2 the panel.
     pub front: AtomicU8,
+    /// Windows whose page can't be seen: behind others, or minimised.
+    pub covered: AtomicU8,
     /// The welcome is open and gets the controller's buttons.
     pub touring: AtomicBool,
     /// A page that uses the buttons is open.

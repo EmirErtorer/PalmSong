@@ -4,7 +4,8 @@ import { useRef, useState, type ReactNode, type RefObject } from "react";
 import { feltMode } from "../lib/listen";
 import { meters, useStore } from "../lib/store";
 import { noteName } from "../views/SongControls";
-import { HideButton, useFrame, useHidden } from "./Controls";
+import { HideButton, useHidden } from "./Controls";
+import { useFrame } from "../lib/frames";
 
 type Fact = { id: string; value: ReactNode; label: string; about: string; live?: RefObject<HTMLElement | null> };
 

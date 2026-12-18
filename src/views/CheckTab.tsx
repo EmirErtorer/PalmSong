@@ -2,7 +2,7 @@
 // The technical details are folded away below.
 import { useEffect, useState, type ReactNode } from "react";
 import { api } from "../lib/api";
-import { LOW_BATTERY, updateSettings, useStore } from "../lib/store";
+import { LOW_BATTERY, setStatus, updateSettings, useStore } from "../lib/store";
 import type { Diagnostics, TestRoute } from "../lib/types";
 import { Controller3D } from "../components/Controller3D";
 import { Segmented, Toggle } from "../components/Controls";
@@ -152,6 +152,9 @@ function Technical() {
   const refresh = () => api.diagnostics().then(setDiag);
   useEffect(() => {
     refresh();
+    // The counters here go up while nothing else changes.
+    const t = setInterval(() => api.status().then(setStatus), 1000);
+    return () => clearInterval(t);
   }, []);
   const bluetooth = onBluetooth(device);
   const st = player?.stats;

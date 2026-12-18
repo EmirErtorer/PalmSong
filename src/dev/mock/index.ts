@@ -417,9 +417,17 @@ export function installMock() {
     { shouldMockEvents: true },
   );
   setInterval(fakeMeters, 1000 / 60);
-  setInterval(() => emit("status", { player: player(), other: other(), device }), 250);
+  // Like the app: only when something changed, or a song plays.
+  let told = "";
+  setInterval(() => {
+    const s = { player: player(), other: other(), device };
+    const key = JSON.stringify(s);
+    if (key !== told) emit("status", s);
+    told = key;
+  }, 250);
 }
 
+let metered = "";
 /** A 129 BPM kick with a bass line under it. */
 function fakeMeters() {
   const t = (performance.now() - start) / 1000;
@@ -430,7 +438,7 @@ function fakeMeters() {
   const bass = playing ? 0.35 + 0.25 * Math.sin(t * 2.1) ** 2 : 0;
   const sub = playing ? 0.3 + 0.3 * Math.sin(t * 0.7) ** 2 : 0;
   const out = Math.min(1, kick * 0.5 + bass * 0.5);
-  emit("meters", {
+  const meters = {
     out_l: out,
     out_r: out * (0.85 + 0.15 * Math.sin(t)),
     sub,
@@ -447,5 +455,8 @@ function fakeMeters() {
     position,
     // window.mockButtons holds buttons down (see MeterFrame.buttons).
     buttons: (window as { mockButtons?: number }).mockButtons ?? 8 << 16,
-  });
+  };
+  const key = JSON.stringify(meters);
+  if (key !== metered) emit("meters", meters);
+  metered = key;
 }

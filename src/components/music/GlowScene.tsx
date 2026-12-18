@@ -6,7 +6,7 @@ import { feltMode } from "../../lib/listen";
 import { calm } from "../../lib/motion";
 import { getState, livePosition, meters } from "../../lib/store";
 import type { Picture } from "../../lib/types";
-import { useFrame } from "../Controls";
+import { useFrame } from "../../lib/frames";
 import { fit, HAT, KICK, lowerBound, MUSIC, noteAt, pitchY, rgba, SNARE } from "./draw";
 
 const TRAIL = 180; // samples at 60 a second: three seconds each way
@@ -115,6 +115,7 @@ export function GlowScene({ picture }: { picture: Picture | null }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const st = useRef<ReturnType<typeof fresh>>(null);
 
+  // Its light drifts in silence too.
   useFrame((dt) => {
     const c = canvas.current;
     if (!c || !c.clientWidth) return;
@@ -219,7 +220,7 @@ export function GlowScene({ picture }: { picture: Picture | null }) {
     s.bursts = s.bursts.filter((b) => (b.age += bursting) < LIFE[b.kind]);
     for (const b of s.bursts) drawBurst(g, b, unit);
     g.globalCompositeOperation = "source-over";
-  });
+  }, true);
 
   return (
     <div className="music-scene">

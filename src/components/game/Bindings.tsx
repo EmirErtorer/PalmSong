@@ -2,7 +2,8 @@
 // another lane already uses changes places.
 import { useEffect, useRef, useState } from "react";
 import { meters, updateSettings, useStore } from "../../lib/store";
-import { useDismiss, useFrame } from "../Controls";
+import { useDismiss } from "../Controls";
+import { useFrame } from "../../lib/frames";
 import { ButtonCap, DEFAULT_KEYS, DEFAULT_PAD, LANES, PAD, RESERVED_KEYS, keyName, padPressed, useBindings, useLooks, type PadButton } from "./buttons";
 
 /** True while waiting for a controller button, so that the button isn't

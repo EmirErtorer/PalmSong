@@ -186,24 +186,6 @@ export function HideButton({ hidden, onToggle, name, title }: { hidden: boolean;
 /** A key, or a button of the controller. */
 export const Key = ({ children }: { children: ReactNode }) => <kbd>{children}</kbd>;
 
-/** Calls `f(dt)` every animation frame while mounted. */
-export function useFrame(f: (dt: number, now: number) => void) {
-  const ref = useRef(f);
-  ref.current = f;
-  useEffect(() => {
-    let raf = 0;
-    let last = performance.now();
-    const loop = (now: number) => {
-      const dt = Math.min(0.1, (now - last) / 1000);
-      last = now;
-      ref.current(dt, now);
-      raf = requestAnimationFrame(loop);
-    };
-    raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
-  }, []);
-}
-
 /** Back to the page above (an album to Albums, a playlist to Playlists). */
 export function BackButton({ to, onClick }: { to: string; onClick: () => void }) {
   return (

@@ -8,6 +8,7 @@ mod covers;
 #[cfg(debug_assertions)]
 mod devbridge;
 mod facts;
+mod feed;
 mod game;
 mod keep;
 mod library;
@@ -75,6 +76,7 @@ pub fn run() {
                 }),
                 resume: Resume::load(&data),
                 front: AtomicU8::new(0),
+                covered: AtomicU8::new(0),
                 touring: AtomicBool::new(false),
                 pads: AtomicBool::new(false),
             };
@@ -125,7 +127,7 @@ pub fn run() {
             WindowEvent::Focused(on) => {
                 let panel = window.label() == "panel";
                 if let Some(st) = window.try_state::<AppState>() {
-                    let bit = if panel { 2 } else { 1 };
+                    let bit = feed::bit(window.label());
                     if *on {
                         st.front.fetch_or(bit, Ordering::Relaxed);
                     } else {
@@ -205,6 +207,7 @@ pub fn run() {
             commands::data::storage_clear,
             commands::data::bug_report,
             commands::window::window_error,
+            commands::window::page_seen,
             commands::data::backup_make,
             commands::data::backup_look,
             commands::data::backup_restore,

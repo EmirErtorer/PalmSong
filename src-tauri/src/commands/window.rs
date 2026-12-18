@@ -1,6 +1,7 @@
 //! What a window asks for itself.
 
 use std::path::PathBuf;
+use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use engine::PlayerStatus;
@@ -9,6 +10,7 @@ use engine::library::Track;
 use serde::Serialize;
 use tauri::{AppHandle, Manager, State};
 
+use crate::feed;
 use crate::nowplaying::OtherSong;
 use crate::settings::Settings;
 use crate::state::{AppState, CmdResult, StatusPayload, status_payload};
@@ -88,6 +90,17 @@ pub fn hide_dock_after_full_screen(app: AppHandle, w: tauri::WebviewWindow) {
         let hide = app.state::<AppState>().settings.lock().hide_dock;
         show_in_dock(&app, !hide);
     });
+}
+
+/// A window's page can be seen again, or not any more.
+#[tauri::command]
+pub fn page_seen(window: tauri::Window, st: State<'_, AppState>, seen: bool) {
+    let bit = feed::bit(window.label());
+    if seen {
+        st.covered.fetch_and(!bit, Ordering::Relaxed);
+    } else {
+        st.covered.fetch_or(bit, Ordering::Relaxed);
+    }
 }
 
 /// Something went wrong in a window: into the log with it.

@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useReducedMotion, type TargetAndTransition } f
 import { useRef, useState } from "react";
 import { livePosition } from "../lib/store";
 import type { Caption, Cue, Picture } from "../lib/types";
-import { useFrame } from "./Controls";
+import { useFrame } from "../lib/frames";
 import { MUSIC } from "./music/draw";
 
 /** Each cue's words and the part of the music it belongs to (its colour). */

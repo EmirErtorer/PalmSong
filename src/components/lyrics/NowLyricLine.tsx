@@ -4,7 +4,7 @@ import { delayOf, lineAt, originalLeads } from "../../lib/lyrics";
 import { livePosition, useStore } from "../../lib/store";
 import type { Lyrics } from "../../lib/types";
 import { useLoad } from "../../lib/useLoad";
-import { useFrame } from "../Controls";
+import { useFrame } from "../../lib/frames";
 
 /** The line being sung, small, for the player bar. Not on Feel or Lyrics, which show the words
  *  already; `always` for the menu-bar panel, which has no pages. */

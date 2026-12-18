@@ -51,6 +51,20 @@ function useVisibleRows(body: React.RefObject<HTMLDivElement | null>, count: num
   return win;
 }
 
+let pen: CanvasRenderingContext2D | null = null;
+/** How wide a column of names needs to be: as its longest one, within
+ *  reason, so short names don't leave the columns far apart. */
+function widthOf(names: Iterable<string | null | undefined>, least: number, most: number): number {
+  pen ??= document.createElement("canvas").getContext("2d")!;
+  pen.font = getComputedStyle(document.body).font;
+  let w = least;
+  for (const n of new Set(names)) {
+    if (n) w = Math.max(w, Math.ceil(pen.measureText(n).width) + 4);
+    if (w >= most) return most;
+  }
+  return w;
+}
+
 export function SongTable({
   songs,
   query = "",
@@ -79,6 +93,14 @@ export function SongTable({
   // Again when the songs' words arrive: they're searched too.
   const facts = useFacts();
   const rows = useMemo(() => sortSongs(searchBy(songs.map((t, i) => ({ t, i })), query, (r) => r.t, rank), sort), [songs, query, sort, rank, facts]);
+  const columns = useMemo(
+    () =>
+      ({
+        "--artist": `${widthOf(songs.map((t) => t.artist), 64, 190)}px`,
+        "--album": `${widthOf(songs.map((t) => t.album), 64, 220)}px`,
+      }) as React.CSSProperties,
+    [songs],
+  );
   const playable = useMemo(() => rows.map((r) => r.t).filter((t) => !t.error), [rows]);
   const [sel, setSel] = useState<Set<number>>(new Set());
   const anchor = useRef<number | null>(null);
@@ -178,7 +200,7 @@ export function SongTable({
   if (!songs.length) return emptyText ? <div className="faint lib-empty">{emptyText}</div> : null;
 
   return (
-    <div className={`lib-list ${albumView ? "album-list" : ""}`} ref={box} tabIndex={0} onKeyDown={keys} aria-label="Songs" aria-multiselectable>
+    <div className={`lib-list ${albumView ? "album-list" : ""}`} style={columns} ref={box} tabIndex={0} onKeyDown={keys} aria-label="Songs" aria-multiselectable>
       <div className="lib-row lib-head">
         <span>{albumView ? "#" : ""}</span>
         {head("title", "Title")}
@@ -189,6 +211,7 @@ export function SongTable({
         <span>Lyrics</span>
         <span className="lib-mid" title="Ready for Song mode without a wait">Song mode</span>
         {head("time", "Time", true)}
+        <span />
       </div>
       <div ref={body} style={{ paddingTop: win[0] * ROW_H, paddingBottom: Math.max(0, rows.length - win[1]) * ROW_H }}>
         {rows.slice(win[0], win[1]).map(({ t, i }, n) => {
@@ -288,7 +311,8 @@ export function SongTable({
               <div>{!t.error && <span className="badge">{formatBadge(t)}</span>}</div>
               <div>{!t.error && <LyricsBadge facts={facts[t.path]} />}</div>
               <div className="lib-mid">{!t.error && <PrepareMark path={t.path} />}</div>
-              <div className="tabular muted row" style={{ justifyContent: "flex-end", gap: 2 }}>
+              <div className="tabular muted lib-time">{fmtTime(t.duration)}</div>
+              <div>
                 <button
                   className="icon-btn song-action"
                   title="More"
@@ -300,7 +324,6 @@ export function SongTable({
                 >
                   <IconMore />
                 </button>
-                <span style={{ width: 34, textAlign: "right" }}>{fmtTime(t.duration)}</span>
               </div>
             </div>
           );

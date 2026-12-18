@@ -90,6 +90,7 @@ export const api = {
   lyricsState: (id: string) => invoke<LyricsState>("lyrics_state", { id }),
   /** Write a card made here to the file chosen. */
   saveShared: (path: string, bytes: Uint8Array) => invoke<void>("save_shared", bytes, { headers: { path: encodeURIComponent(path) } }),
+  copyPicture: (png: Uint8Array) => invoke<void>("copy_picture", png),
   picture: (id: string) => invoke<Picture | null>("picture", { id }),
   lyricsModelDelete: (model: LyricsModelName) => invoke<void>("lyrics_model_delete", { model }),
   translationSave: (id: string, lang: string, lines: string[]) => invoke<void>("translation_save", { id, lang, lines }),

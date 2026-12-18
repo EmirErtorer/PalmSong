@@ -4,6 +4,7 @@ import { save } from "@tauri-apps/plugin-dialog";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api, coverUrl } from "../lib/api";
 import { SIZES, film, loadImage, painter, pick, videoType, type Shape } from "../lib/shareCard";
+import { isMac } from "../lib/os";
 import { getState, livePosition, setState, toast, useStore } from "../lib/store";
 import type { Lyrics, Picture, Track } from "../lib/types";
 import { Segmented, Toggle } from "./Controls";
@@ -120,7 +121,10 @@ function ShareCard({ t }: { t: Track }) {
   const type = videoType();
   const copy = async () => {
     try {
-      await navigator.clipboard.write([new ClipboardItem({ "image/png": still() })]);
+      // The Mac's web view only allows it in the instant of the click, so the
+      // app does it there.
+      if (isMac) await api.copyPicture(new Uint8Array(await (await still()).arrayBuffer()));
+      else await navigator.clipboard.write([new ClipboardItem({ "image/png": still() })]);
       toast("Copied the picture");
     } catch {
       toast("The picture couldn't be copied. Save it instead.", "error");

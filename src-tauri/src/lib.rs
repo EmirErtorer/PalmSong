@@ -700,6 +700,35 @@ fn save_shared(request: tauri::ipc::Request<'_>) -> CmdResult<()> {
     std::fs::write(&path, bytes).map_err(|e| format!("It couldn't be saved: {e}"))
 }
 
+/// Put a PNG made in the window (the body of the request) on the clipboard.
+/// On the main thread, where the Mac wants its clipboard used.
+#[tauri::command]
+fn copy_picture(request: tauri::ipc::Request<'_>) -> CmdResult<()> {
+    let tauri::ipc::InvokeBody::Raw(png) = request.body() else {
+        return Err("There's nothing to copy.".into());
+    };
+    if !png.starts_with(b"\x89PNG") {
+        return Err("That isn't a picture.".into());
+    }
+    #[cfg(target_os = "macos")]
+    {
+        use objc2::{class, msg_send, rc::Retained, runtime::AnyObject};
+        // SAFETY: plain AppKit calls with the types they're declared with;
+        // NSData copies the bytes, and the string ends in 0.
+        let done: bool = unsafe {
+            let data: Retained<AnyObject> =
+                msg_send![class!(NSData), dataWithBytes: png.as_ptr().cast::<std::ffi::c_void>(), length: png.len()];
+            let kind: Retained<AnyObject> = msg_send![class!(NSString), stringWithUTF8String: c"public.png".as_ptr()];
+            let board: Retained<AnyObject> = msg_send![class!(NSPasteboard), generalPasteboard];
+            let _: isize = msg_send![&*board, clearContents];
+            msg_send![&*board, setData: &*data, forType: &*kind]
+        };
+        if done { Ok(()) } else { Err("The clipboard didn't take the picture.".into()) }
+    }
+    #[cfg(not(target_os = "macos"))]
+    Err("Copying is done by the window here.".into())
+}
+
 /// Write these songs as an .m3u8.
 #[tauri::command(async)]
 fn playlist_export(st: State<'_, AppState>, path: String, entries: Vec<Entry>) -> CmdResult<()> {
@@ -2015,6 +2044,7 @@ pub fn run() {
             playlist_import,
             playlist_export,
             save_shared,
+            copy_picture,
             playlist_share,
             storage_info,
             storage_clear,

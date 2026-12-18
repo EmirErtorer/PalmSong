@@ -1041,12 +1041,26 @@ h3 {
 
 .lib-row {
   display: grid;
-  grid-template-columns: 40px minmax(0, 2.2fr) minmax(0, 1.2fr) minmax(0, 1.2fr) 44px 96px 72px 78px 92px;
-  gap: 12px;
+  /* Artist and album are as wide as the names in the list (SongTable.tsx);
+     the title takes what's left. */
+  grid-template-columns: 40px minmax(150px, 1fr) minmax(0, var(--artist)) minmax(0, var(--album)) 36px 108px 92px 84px 44px 32px;
+  gap: 16px;
   align-items: center;
   padding: 6px 10px;
   border-radius: var(--radius-lg);
   cursor: default;
+}
+
+/* An album's own page doesn't name the album again. */
+.album-list .lib-row {
+  grid-template-columns: 40px minmax(150px, 1fr) minmax(0, var(--artist)) 36px 108px 92px 84px 44px 32px;
+}
+.album-list .lib-row > :nth-child(4) {
+  display: none;
+}
+
+.lib-time {
+  text-align: right;
 }
 
 .lib-row:hover {
@@ -2315,8 +2329,9 @@ kbd {
     grid-template-columns: 1fr;
   }
 
-  .lib-row {
-    grid-template-columns: 40px minmax(0, 2fr) minmax(0, 1.2fr) 72px 78px 92px;
+  .lib-row,
+  .album-list .lib-row {
+    grid-template-columns: 40px minmax(150px, 1fr) minmax(0, var(--artist)) 92px 84px 44px 32px;
   }
 
   /* Album, year and format. */

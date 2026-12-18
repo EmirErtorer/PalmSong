@@ -157,6 +157,11 @@ export function TapTiming({
   const done = line >= count;
   return (
     <>
+      <div className="tap-how muted">
+        {timed
+          ? "For words that come too early or too late. Click a line to play up to it, then press Space the moment it starts. Only the lines you tap change."
+          : "Press Space the moment each line starts. The words in it then follow the voice."}
+      </div>
       <div className="tap-lane">
         <VoiceLane picture={picture} marks={marks} />
       </div>

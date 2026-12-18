@@ -237,6 +237,12 @@ export const IconDownload = (p: P) => (
     <path d="M12 4v10.5M7.5 10.5 12 15l4.5-4.5M5 19.5h14" />
   </svg>
 );
+export const IconTap = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M9 11.5V6a1.6 1.6 0 0 1 3.2 0v5l4.3 1a2.4 2.4 0 0 1 1.8 2.8l-.6 3A3 3 0 0 1 14.800 20.300h-2.600a4 4 0 0 1-3.100-1.500L5.800 14.600a1.500 1.500 0 0 1 2.200-2Z" />
+    <path d="M6.300 8.200a4.600 4.600 0 1 1 8.600 0" />
+  </svg>
+);
 export const IconRefresh = (p: P) => (
   <svg {...base(p)}>
     <path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6" />

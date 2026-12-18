@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api, coverUrl } from "../lib/api";
 import { livePosition, openPicker, setState, toast, useStore } from "../lib/store";
 import { LyricsSettings } from "./LyricsSettings";
-import { IconClock, IconExpand, IconMinus, IconPencil, IconPlus, IconShare, IconSliders, IconSwap, IconX } from "./Icons";
+import { IconClock, IconExpand, IconMinus, IconPencil, IconPlus, IconShare, IconSliders, IconSwap, IconTap, IconX } from "./Icons";
 import type { Lyrics as LyricsData, LyricsState } from "../lib/types";
 import { shareLyric } from "./ShareCard";
 import { TapTiming } from "./TapTiming";
@@ -25,6 +25,7 @@ function readDelays(): Record<string, number> {
   }
 }
 const STEP = 0.25;
+const TAP = "Words out of time? Press Space as each line starts, and they follow";
 /** Singer colours there are (--singer-0..3); more singers reuse them. */
 const SINGERS = 4;
 
@@ -156,6 +157,9 @@ function StepButton({ label, onStep, children }: { label: string; onStep: (big: 
   );
 }
 
+/** Tap timing was asked for on Feel: the Lyrics page opens with it. */
+let tapNext = false;
+
 type Editing = { what: "words" | "timing" | "translation"; lines: string[] };
 
 /** Which line is on at `t`: the last one started, held until the next. */
@@ -256,11 +260,17 @@ export function Lyrics({ page = false }: { page?: boolean }) {
     setDelay(delayNow.current);
   };
 
-  // Again once the song map is ready: plain lyrics are lined up with it.
   useEffect(() => {
     setLyrics(null);
     setEditing(null);
-    if (!id) return;
+  }, [id]);
+
+  // Again once the song map is ready: plain lyrics are lined up with it.
+  // Not while they're being edited, which would put the work away: they come
+  // when that's done.
+  const busy = !!editing;
+  useEffect(() => {
+    if (!id || busy) return;
     let live = true;
     api
       .lyrics(id)
@@ -269,7 +279,7 @@ export function Lyrics({ page = false }: { page?: boolean }) {
     return () => {
       live = false;
     };
-  }, [id, ready, written, saved]);
+  }, [id, ready, written, saved, busy]);
 
   // What's happening when there are none yet.
   useEffect(() => {
@@ -294,6 +304,12 @@ export function Lyrics({ page = false }: { page?: boolean }) {
     for (let k = 0; k < words.length && words[k].start <= t; k++) word = k;
     if (line !== at.line || word !== at.word) setAt({ line, word });
   });
+
+  useEffect(() => {
+    if (!page || !lyrics || !tapNext) return;
+    tapNext = false;
+    setEditing({ what: "timing", lines: lyrics.lines.map((l) => l.text) });
+  }, [page, lyrics]);
 
   const settingsButton = (
     <button className={`lyrics-toggle lyrics-settings-toggle ${settingsOpen ? "on" : ""}`} aria-pressed={settingsOpen} onClick={() => setSettingsOpen(!settingsOpen)} title="Writing, timing and translating lyrics">
@@ -393,8 +409,14 @@ export function Lyrics({ page = false }: { page?: boolean }) {
     );
   }
   const tr = lyrics.translation && lyrics.translation.lines.some((x) => x) ? lyrics.translation : null;
-  const edit = (what: Editing["what"]) =>
+  const edit = (what: Editing["what"]) => {
+    // Tapping needs the room of the Lyrics page.
+    if (what === "timing" && !page) {
+      tapNext = true;
+      return setState({ view: "lyrics" });
+    }
     setEditing({ what, lines: what === "translation" && tr ? [...tr.lines] : lyrics.lines.map((l) => l.text) });
+  };
   const save = async () => {
     if (!editing || !id) return;
     try {
@@ -406,18 +428,19 @@ export function Lyrics({ page = false }: { page?: boolean }) {
         await api.lyricsSave(id, lines, lyrics.voices ?? []);
         toast("Saved the lyrics next to the song");
       }
+      setEditing(null);
       setSaved(Date.now());
     } catch (e) {
       toast(String(e), "error");
     }
   };
-  // What to edit, when there's a choice. The timing is for the big page.
+  // What to edit.
   const kinds: { value: Editing["what"]; label: string }[] = [
     { value: "words", label: "Words" },
-    ...(page ? [{ value: "timing" as const, label: "Timing" }] : []),
+    { value: "timing", label: "Tap timing" },
     ...(tr ? [{ value: "translation" as const, label: "Translation" }] : []),
   ];
-  const pickKind = editing && kinds.length > 1 && <Segmented id="lyrics-edit-what" value={editing.what} options={kinds} onChange={edit} />;
+  const pickKind = editing && <Segmented id="lyrics-edit-what" value={editing.what} options={kinds} onChange={edit} />;
   if (editing?.what === "timing" && id) {
     return shell(
       <div className="lyrics editing lyrics-page-edit">
@@ -426,7 +449,7 @@ export function Lyrics({ page = false }: { page?: boolean }) {
           path={path}
           lyrics={lyrics}
           delay={delay}
-          startAt={at.line}
+          startAt={lineAt(lyrics, livePosition() - delay)}
           onDone={(done) => {
             setEditing(null);
             if (!done) return;
@@ -470,12 +493,12 @@ export function Lyrics({ page = false }: { page?: boolean }) {
         <div className="row lyrics-edit-foot">
           {pickKind}
           <span className="faint" style={{ marginRight: "auto", fontSize: 12 }}>
-            Saved as an .lrc file next to the song.{editing.what === "words" ? " Empty a line to remove it." : ""}
+            {editing.what === "words" ? "Empty a line to remove it." : "Kept next to the song."}
           </span>
           <button className="btn small" onClick={() => setEditing(null)}>
             Cancel
           </button>
-          <button className="btn small primary" onClick={save}>
+          <button className="btn small primary" onClick={save} title="Saved as an .lrc file next to the song">
             Save
           </button>
         </div>
@@ -487,8 +510,8 @@ export function Lyrics({ page = false }: { page?: boolean }) {
       <div className={page ? "lyrics-page-msg" : "lyrics"}>
         <div className="lyrics-wait muted">The words will follow the singing once this song is prepared.</div>
         {page ? (
-          <button className="btn" onClick={() => edit("timing")} title="Press a key as each line starts">
-            <IconClock />
+          <button className="btn" onClick={() => edit("timing")} title={TAP}>
+            <IconTap />
             Tap the timing yourself
           </button>
         ) : (
@@ -548,6 +571,10 @@ export function Lyrics({ page = false }: { page?: boolean }) {
       </button>
       {page ? (
         <>
+          <button className="lyrics-toggle" onClick={() => edit("timing")} title={TAP}>
+            <IconTap />
+            <span>Tap timing</span>
+          </button>
           <button className="lyrics-toggle" onClick={() => track && shareLyric(track)} title="Put a line on the cover, as a picture or a short video">
             <IconShare />
             <span>Share</span>

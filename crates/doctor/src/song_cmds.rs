@@ -700,8 +700,14 @@ pub fn voices_cmd(songs: &[PathBuf], backend_name: &str) -> Result<()> {
             }
         }
         // The song's own lyrics lines, when it's prepared in the app's cache.
+        // One prepared before voice prints were kept gets its print there.
         let real = SongCache::new(cache_dir());
-        if let Some(l) = real.load_lyrics(&format!("{key}{}", chosen().key_suffix())) {
+        let real_key = format!("{key}{}", chosen().key_suffix());
+        if real.has(&real_key) && !real.has_print(&real_key) {
+            real.store_print(&real_key, &print)?;
+            println!("  voice print added to the app's cache");
+        }
+        if let Some(l) = real.load_lyrics(&real_key) {
             let spans: Vec<(f64, f64)> = l.lines.iter().map(|x| (x.start, x.end)).collect();
             let v = engine::voices::by_ear(&spans, &m.melody, Some(&print), singers);
             let strip: String = v.groups.iter().map(|x| match x { Some(0) => 'A', Some(_) => 'B', None => '.' }).collect();

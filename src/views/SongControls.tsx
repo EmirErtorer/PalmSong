@@ -45,6 +45,7 @@ export const STAGE: Record<string, string> = {
   instrument: "Following the instruments",
   lyrics: "Writing the lyrics",
   translate: "Translating the lyrics",
+  singers: "Telling the singers apart",
 };
 
 /** Asks for the download that splits songs into their parts. */
@@ -112,7 +113,8 @@ export function SongStatus() {
       </div>
     );
   }
-  if (building) {
+  // A prepared song can still get its words; that shows beside the words.
+  if (building && !song) {
     return (
       <div className="card song-status">
         <div className="card-head">

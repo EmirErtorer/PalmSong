@@ -333,6 +333,17 @@ pub struct VoiceParts {
     pub print: timbre::VoicePrint,
 }
 
+/// Only the voice print of a file, for a song that's prepared without one:
+/// the split is needed again, but not the melody, the drums or the bass.
+#[cfg(feature = "stems")]
+pub fn voice_print(path: &Path, sep: &mut stems::Separator, progress: impl FnMut(f32)) -> anyhow::Result<timbre::VoicePrint> {
+    let mix = decode_planar(path, stems::RATE)?;
+    let mut vocals = Vec::with_capacity(mix[0].len());
+    let voice = 2 * STEM_VOCALS;
+    sep.separate_streaming(&mix, |block| vocals.extend(block.iter().map(|f| 0.5 * (f[voice] + f[voice + 1]))), progress)?;
+    Ok(timbre::print(&vocals, stems::RATE))
+}
+
 /// `build`, also giving the voice stem at 16 kHz mono when `keep_voice`,
 /// for writing lyrics, and the voice print.
 #[cfg(feature = "stems")]
@@ -520,6 +531,10 @@ impl SongCache {
 
     fn print_path(&self, key: &str) -> PathBuf {
         self.dir.join(format!("{key}.voice.v1.bin"))
+    }
+
+    pub fn has_print(&self, key: &str) -> bool {
+        self.print_path(key).is_file()
     }
 
     /// The voice print of a prepared song, if it was made with one.

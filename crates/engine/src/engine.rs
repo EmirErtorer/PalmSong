@@ -569,6 +569,10 @@ impl Engine {
         let write: Option<()> = None;
         let stored = self.song_cache.has(&key) && (job.background || self.song_cache.load(&key).is_some());
         if stored && write.is_none() {
+            #[cfg(feature = "stems")]
+            if self.print_wanted(path, &key) {
+                lyrics_step(self.add_print(job, &key), path, "telling the singers apart")?;
+            }
             #[cfg(feature = "translate")]
             if let Some(to) = self.translation_wanted(path, &key) {
                 let r = self.translate_song(job, &key, &to, |p| {
@@ -642,6 +646,42 @@ impl Engine {
         }
         #[cfg(not(feature = "stems"))]
         anyhow::bail!("this build has no stem separation")
+    }
+
+    /// Whether a prepared song has no voice print to tell its singers apart
+    /// by: it was prepared before they were kept, and has words that don't
+    /// name who sings them.
+    #[cfg(feature = "stems")]
+    pub fn print_wanted(&self, path: &Path, key: &str) -> bool {
+        if self.song_cache.has_print(key) || !self.song_cache.has(key) || !self.separation().installed(&self.models_dir) {
+            return false;
+        }
+        let Ok(tags) = crate::decode::FileDecoder::open(path).map(|d| d.tags) else { return false };
+        let Some(mut l) = crate::lyrics::find(path, tags.lyrics.as_deref(), None, self.song_cache.load_lyrics(key), 0.0) else { return false };
+        crate::voices::label(&mut l, None, None, 2);
+        !l.lines.is_empty() && l.voices.is_empty()
+    }
+
+    /// Makes the voice print of a prepared song.
+    #[cfg(feature = "stems")]
+    fn add_print(&self, job: &Job, key: &str) -> anyhow::Result<()> {
+        use crate::song::stems::{Backend, Separator};
+        let mut sep = Separator::load_background(&self.models_dir, self.separation(), Backend::Cpu)?;
+        sep.cancel = Some(job.cancel.clone());
+        let mut last = -1.0f32;
+        let print = crate::song::voice_print(&job.path, &mut sep, |p| {
+            if p - last >= 0.01 || p >= 1.0 {
+                last = p;
+                let _ = self.events.send(EngineEvent::SongProgress {
+                    path: job.path.clone(),
+                    stage: "singers".into(),
+                    progress: p,
+                });
+            }
+        })?;
+        self.song_cache.store_print(key, &print)?;
+        let _ = self.events.send(EngineEvent::LyricsReady { path: job.path.clone() });
+        Ok(())
     }
 
     /// The model to write this song's lyrics with, if it should get some:
@@ -733,9 +773,14 @@ impl Engine {
         self.file_keys.known(path).map(|k| format!("{k}{}", self.key_suffix()))
     }
 
-    /// Whether a prepared song is missing written lyrics or a translation.
+    /// Whether a prepared song is missing written lyrics, a translation or
+    /// what tells its singers apart.
     fn lyrics_work_wanted(&self, path: &Path) -> bool {
         let Some(key) = self.known_key(path) else { return false };
+        #[cfg(feature = "stems")]
+        if self.print_wanted(path, &key) {
+            return true;
+        }
         #[cfg(feature = "whisper")]
         if self.lyrics_wanted(path, &key).is_some() {
             return true;
@@ -885,22 +930,9 @@ impl Engine {
     pub fn prepare_all(&self, paths: Vec<PathBuf>) {
         #[allow(unused_mut)]
         let mut ready: std::collections::HashSet<PathBuf> = self.prepared(&paths).into_iter().collect();
-        // Prepared songs still go through when they're waiting for lyrics
-        // or their translation.
-        #[cfg(feature = "whisper")]
-        if self.lyrics_model.lock().is_some() {
-            ready.retain(|p| {
-                let key = self.file_keys.known(p).map(|k| format!("{k}{}", self.key_suffix()));
-                key.is_none_or(|k| self.lyrics_wanted(p, &k).is_none())
-            });
-        }
-        #[cfg(feature = "translate")]
-        if self.translation_target().is_some() {
-            ready.retain(|p| {
-                let key = self.file_keys.known(p).map(|k| format!("{k}{}", self.key_suffix()));
-                key.is_none_or(|k| self.translation_wanted(p, &k).is_none())
-            });
-        }
+        // Prepared songs still go through when something's missing for their
+        // words.
+        ready.retain(|p| !self.lyrics_work_wanted(p));
         self.song_jobs
             .plan
             .lock()

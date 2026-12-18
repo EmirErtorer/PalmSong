@@ -5,11 +5,12 @@
 //! Otherwise the lines are told apart by ear: the pitch they're sung at and
 //! the colour of the voice (its voice print, see `song::timbre`), grouped
 //! into two. Listening alone can't tell one singer's chorus (higher, with
-//! harmonies) from a second singer, so the song's credits decide whether
-//! there are two people at all ("Tom Odell, AURORA", "feat. Siedah
-//! Garrett"); the ear only decides who sings which line, and only when the
-//! two groups stand clearly apart, each with a fair share of lines. When in
-//! doubt no line gets a voice, which is better than a wrong one.
+//! harmonies) from a second singer, so the song's credits say how sure it
+//! must be. With two people credited ("Tom Odell, AURORA", "feat. Siedah
+//! Garrett") the two groups must stand clearly apart, each with a fair share
+//! of lines. Many songs have a second singer nobody credits: without credits
+//! the groups must be as different as a man and a woman (`Sure::ALONE`).
+//! When in doubt no line gets a voice, which is better than a wrong one.
 
 use crate::lyrics::{Line, Lyrics};
 use crate::song::melody::{FRAME_RATE, Melody};
@@ -25,6 +26,24 @@ const PITCH_STEP: f32 = 5.0;
 const TIMBRE_STEP: f32 = 1.5;
 /// Steps between the two groups' middles for them to be two singers.
 const MIN_APART: f32 = 1.2;
+/// How different the two groups must be.
+struct Sure {
+    silhouette: f32,
+    apart: f32,
+    /// Semitones between their mean pitches.
+    gap: f32,
+    /// The smaller group's share of the singing.
+    share: f32,
+}
+
+impl Sure {
+    /// Two people are credited.
+    const CREDITED: Sure = Sure { silhouette: 0.3, apart: MIN_APART, gap: 0.0, share: 0.15 };
+    /// One is, or nobody knows. Chosen on 76 songs and checked on 60
+    /// others: one solo song in about a hundred passes (a chorus an octave up).
+    const ALONE: Sure = Sure { silhouette: 0.55, apart: 4.0, gap: 9.0, share: 0.2 };
+}
+
 /// Most swaps between singers per window (one every ten seconds or so).
 const MAX_SWAPS: f32 = 0.1;
 
@@ -226,13 +245,16 @@ pub fn by_ear(spans: &[(f64, f64)], melody: &Melody, print: Option<&VoicePrint>,
     v.pitch = [pitch(0), pitch(1)];
     let size = [g.iter().filter(|&&x| x == 0).count(), g.iter().filter(|&&x| x == 1).count()];
     let turns = g.windows(2).filter(|w| w[0] != w[1]).count();
-    let need = (known.len() as f32 * 0.15).ceil() as usize;
+    let sure = if singers < 2 { Sure::ALONE } else { Sure::CREDITED };
+    let need = (known.len() as f32 * sure.share).ceil() as usize;
     let gap = (v.pitch[0] - v.pitch[1]).abs();
     // Without a voice print only pitch tells, so it must tell a lot.
-    let enough = if print.is_some() { sil >= 0.3 && v.apart >= MIN_APART } else { sil >= 0.5 && gap >= 6.0 };
-    v.why = if singers < 2 {
-        "one singer credited"
-    } else if size[0].min(size[1]) < need.max(3) {
+    let enough = if print.is_some() {
+        sil >= sure.silhouette && v.apart >= sure.apart && gap >= sure.gap
+    } else {
+        singers >= 2 && sil >= 0.5 && gap >= 6.0
+    };
+    v.why = if size[0].min(size[1]) < need.max(3) {
         "one group too small"
     } else if turns < 1 {
         "the groups don't take turns"
@@ -475,13 +497,19 @@ mod tests {
     }
 
     #[test]
-    fn two_groups_need_two_people_credited() {
+    fn without_credits_only_very_different_voices_count() {
         let her = |t: f64| ((t / 16.0) as usize) % 2 == 1;
-        let (m, p) = sung(128.0, |t| if her(t) { 67.0 } else { 55.0 }, |t| if her(t) { 9.0 } else { 3.0 });
-        let v = by_ear(&spans(128.0), &m, Some(&p), 1);
-        assert!(!v.kept);
-        assert_eq!(v.why, "one singer credited");
-        assert!(v.groups.iter().any(|x| *x == Some(1)));
+        let hear = |high: f32, bright: f32, singers: usize, with_print: bool| {
+            let (m, p) = sung(128.0, |t| if her(t) { high } else { 55.0 }, |t| if her(t) { bright } else { 3.0 });
+            by_ear(&windows(&m), &m, with_print.then_some(&p), singers).kept
+        };
+        // A man and a woman an octave apart.
+        assert!(hear(67.0, 9.0, 1, true));
+        // Closer voices need the credits.
+        assert!(hear(61.0, 6.0, 2, true));
+        assert!(!hear(61.0, 6.0, 1, true));
+        // Pitch alone is never enough.
+        assert!(!hear(67.0, 9.0, 1, false));
     }
 
     #[test]
@@ -500,9 +528,9 @@ mod tests {
         assert_eq!(l.lines[0].voice, Some(0));
         assert_eq!(l.lines[9].voice, Some(1));
         assert_eq!(l.lines[64].voice, None);
-        // One credited singer: nobody gets a colour.
+        // Nothing to hear the voices by: nobody gets a colour.
         let mut l2 = lyrics(vec![line("a", 0.0), line("b", 20.0)]);
-        label(&mut l2, Some(&m), Some(&p), 1);
+        label(&mut l2, Some(&m), None, 1);
         assert!(l2.lines.iter().all(|x| x.voice.is_none()));
     }
 

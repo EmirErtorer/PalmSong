@@ -115,6 +115,17 @@ fn made_up(text: &str) -> bool {
     t.is_empty() || WHOLE.contains(&t) || ANYWHERE.iter().any(|s| t.contains(s))
 }
 
+/// The stretches to tell the language from: the longest in the beginning,
+/// the middle and the end of the singing. A song can start with humming or
+/// a few spoken words, so the first one alone often says the wrong thing.
+fn telling(spans: &[(f64, f64)]) -> Vec<(f64, f64)> {
+    let long = |s: &(f64, f64)| s.1 - s.0;
+    spans
+        .chunks(spans.len().div_ceil(3).max(1))
+        .filter_map(|part| part.iter().max_by(|x, y| long(x).total_cmp(&long(y))).copied())
+        .collect()
+}
+
 pub struct Writer {
     ctx: WhisperContext,
 }
@@ -128,6 +139,24 @@ impl Writer {
         Ok(Writer { ctx })
     }
 
+    /// The language most heard in the telling stretches of `voice`.
+    fn language(&self, state: &mut whisper_rs::WhisperState, voice: &[f32], spans: &[(f64, f64)], threads: usize) -> Option<String> {
+        let mut heard: Vec<f32> = Vec::new();
+        for (a, b) in telling(spans) {
+            let at = |t: f64| ((t * RATE as f64) as usize).min(voice.len());
+            let audio = &voice[at(a)..at(b)];
+            if audio.len() < RATE as usize {
+                continue;
+            }
+            let Ok((_, probs)) = state.pcm_to_mel(audio, threads).and_then(|_| state.lang_detect(0, threads)) else { continue };
+            heard.resize(probs.len().max(heard.len()), 0.0);
+            // A longer stretch says more.
+            heard.iter_mut().zip(&probs).for_each(|(h, p)| *h += p * (b - a) as f32);
+        }
+        let best = (0..heard.len()).max_by(|&i, &j| heard[i].total_cmp(&heard[j]))?;
+        whisper_rs::get_lang_str(best as i32).map(str::to_string)
+    }
+
     /// The words sung in `voice` (16 kHz mono), in the given spans. Times are
     /// seconds from the start of `voice`. `stop` is checked between spans.
     pub fn write(
@@ -139,7 +168,7 @@ impl Writer {
     ) -> anyhow::Result<(Vec<Line>, Option<String>)> {
         let mut state = self.ctx.create_state()?;
         let threads = std::thread::available_parallelism().map(|n| n.get().min(8)).unwrap_or(4) as i32;
-        let mut lang: Option<String> = None;
+        let mut lang = self.language(&mut state, voice, spans, threads as usize);
         let mut lines = Vec::new();
         let total: f64 = spans.iter().map(|(a, b)| b - a).sum::<f64>().max(1e-6);
         let mut done = 0.0;
@@ -168,7 +197,7 @@ impl Writer {
             p.set_print_realtime(false);
             p.set_print_timestamps(false);
             state.full(p, &audio)?;
-            // The language heard in the first stretch holds for the song.
+            // Nothing long enough to tell it from: the first stretch decides.
             if lang.is_none() {
                 lang = whisper_rs::get_lang_str(state.full_lang_id_from_state()).map(str::to_string);
             }
@@ -274,6 +303,14 @@ mod tests {
         let long: Vec<Note> = (0..70).map(|k| note(k as f64, k as f64 + 0.9)).collect();
         let s = sung_spans(&long, 100.0);
         assert!(s.len() >= 3 && s.iter().all(|(a, b)| b - a <= MAX_CHUNK + 1e-9));
+    }
+
+    #[test]
+    fn the_language_is_told_from_all_over_the_song() {
+        let s = [(0.0, 2.0), (5.0, 9.0), (10.0, 30.0), (31.0, 40.0), (50.0, 52.0), (60.0, 85.0)];
+        assert_eq!(telling(&s), [(5.0, 9.0), (10.0, 30.0), (60.0, 85.0)]);
+        assert_eq!(telling(&s[..1]), [(0.0, 2.0)]);
+        assert!(telling(&[]).is_empty());
     }
 
     #[test]

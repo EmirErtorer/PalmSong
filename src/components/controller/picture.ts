@@ -17,9 +17,9 @@ export async function takePicture(s: Scene, name: string): Promise<Blob> {
   g.fillRect(0, 0, W, H);
 
   const camera = new THREE.PerspectiveCamera(s.camera.fov, W / H, s.camera.near, s.camera.far);
-  const far = 82 / Math.tan((s.camera.fov * Math.PI) / 360);
+  const far = 90 / Math.tan((s.camera.fov * Math.PI) / 360);
   camera.position.copy(s.camera.position).setLength(far);
-  camera.lookAt(0, 0, 0);
+  camera.lookAt(0, -2, 0);
   const ratio = s.renderer.getPixelRatio();
   s.renderer.setPixelRatio(1);
   s.renderer.setSize(W, H, false);

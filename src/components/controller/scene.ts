@@ -142,8 +142,8 @@ function createScene(): Scene {
       const t = Math.tan((FOV * Math.PI) / 360);
       let [high, wide, middle] = [92, 112, -4];
       if (s.turn) {
-        // On its own page it's as big as fits under the buttons over it: 107 mm of it.
-        const mm = 107 / Math.max(120, h - OVER - UNDER);
+        // On its own page it's as big as fits under the buttons over it: 113 mm of it.
+        const mm = 113 / Math.max(120, h - OVER - UNDER);
         [high, wide, middle] = [(h * mm) / 2, 90, 7 + ((OVER - UNDER) / 2) * mm];
       }
       const d = Math.max(high / t, wide / (t * camera.aspect));

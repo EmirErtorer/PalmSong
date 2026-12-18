@@ -338,6 +338,13 @@
   pointer-events: none;
 }
 
+.stuck img {
+  position: absolute;
+  inset: 4px;
+  width: calc(100% - 8px);
+  height: calc(100% - 8px);
+}
+
 .tile.add {
   border-style: dashed;
   border-color: var(--line-strong);
@@ -392,6 +399,7 @@
 }
 
 .stuck button {
+  position: relative;
   aspect-ratio: 1;
   padding: 4px;
   min-width: 0;

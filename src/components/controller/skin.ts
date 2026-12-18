@@ -26,60 +26,78 @@ export type SkinPart = { geometry: THREE.BufferGeometry; is: "front" | "back" | 
 /** Which way out of the shell is. */
 export const outwards = (side: Side) => (side === "front" ? 1 : -1);
 
-/** Calls `put(cell, y)` for each cell under each triangle. */
-function cover(g: THREE.BufferGeometry, put: (cell: number, y: number, vertex: number) => void) {
+/** A mesh's corners as plain numbers, x and z counted in cells: three's own are read through
+ *  several calls each. */
+function corners(g: THREE.BufferGeometry) {
   const p = g.attributes.position;
-  const idx = g.index;
-  const n = idx ? idx.count : p.count;
-  const at = (i: number) => (idx ? idx.getX(i) : i);
-  for (let t = 0; t < n; t += 3) {
-    const a = at(t), b = at(t + 1), c = at(t + 2);
-    const ax = p.getX(a) - AREA.x, az = p.getZ(a) - AREA.z;
-    const bx = p.getX(b) - AREA.x, bz = p.getZ(b) - AREA.z;
-    const cx = p.getX(c) - AREA.x, cz = p.getZ(c) - AREA.z;
+  const at = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) {
+    at[i * 3] = p.getX(i) - AREA.x;
+    at[i * 3 + 1] = p.getY(i);
+    at[i * 3 + 2] = p.getZ(i) - AREA.z;
+  }
+  return { at, index: g.index?.array ?? Uint32Array.from({ length: p.count }, (_, i) => i) };
+}
+
+/** Calls `put` for each cell under each triangle, with the height there and one of its corners. */
+function cover({ at, index }: ReturnType<typeof corners>, put: (cell: number, y: number, vertex: number) => void) {
+  for (let t = 0; t < index.length; t += 3) {
+    const a = index[t] * 3, b = index[t + 1] * 3, c = index[t + 2] * 3;
+    const ax = at[a], bx = at[b], cx = at[c];
+    // Most are smaller than a cell and lie between the middles of two.
+    const x0 = Math.max(0, Math.ceil(Math.min(ax, bx, cx))), x1 = Math.min(W - 1, Math.floor(Math.max(ax, bx, cx)));
+    if (x0 > x1) continue;
+    const az = at[a + 2], bz = at[b + 2], cz = at[c + 2];
+    const z0 = Math.max(0, Math.ceil(Math.min(az, bz, cz))), z1 = Math.min(H - 1, Math.floor(Math.max(az, bz, cz)));
+    if (z0 > z1) continue;
     const area = (bx - ax) * (cz - az) - (cx - ax) * (bz - az);
     if (Math.abs(area) < 1e-9) continue;
-    const ay = p.getY(a), by = p.getY(b), cy = p.getY(c);
-    const x1 = Math.min(W - 1, Math.floor(Math.max(ax, bx, cx))), z1 = Math.min(H - 1, Math.floor(Math.max(az, bz, cz)));
-    for (let z = Math.max(0, Math.ceil(Math.min(az, bz, cz))); z <= z1; z++)
-      for (let x = Math.max(0, Math.ceil(Math.min(ax, bx, cx))); x <= x1; x++) {
+    const ay = at[a + 1], by = at[b + 1], cy = at[c + 1];
+    for (let z = z0; z <= z1; z++)
+      for (let x = x0; x <= x1; x++) {
         const v = ((x - ax) * (cz - az) - (cx - ax) * (z - az)) / area;
         const w = ((bx - ax) * (z - az) - (x - ax) * (bz - az)) / area;
         if (v < -1e-4 || w < -1e-4 || v + w > 1.0001) continue;
-        put(z * W + x, ay + v * (by - ay) + w * (cy - ay), a);
+        put(z * W + x, ay + v * (by - ay) + w * (cy - ay), index[t]);
       }
   }
 }
 
+/** How far from the shell its height is smoothed (cells): the wells round the sticks are the widest
+ *  holes in it. Further out only the rough height matters. */
+const FAR = 16;
+
 /** Gives every unknown cell a height that carries on smoothly from the known ones round it. */
 function fill(height: Float32Array, known: Uint8Array) {
-  const holes: number[] = [];
+  const last = W * H;
   const seen = known.slice();
-  let edge: number[] = [];
-  const around = (i: number) => {
-    const x = i % W;
-    return [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W].filter((j) => j >= 0 && j < W * H);
-  };
-  for (let i = 0; i < W * H; i++) if (!known[i] && around(i).some((j) => known[j])) edge.push(i);
-  while (edge.length) {
-    const next: number[] = [];
-    const values = edge.map((i) => {
-      const from = around(i).filter((j) => seen[j]);
-      return from.reduce((sum, j) => sum + height[j], 0) / from.length;
-    });
-    edge.forEach((i, k) => {
-      height[i] = values[k];
-      seen[i] = 1;
-      holes.push(i);
-    });
-    for (const i of edge) for (const j of around(i)) if (seen[j] === 0) (seen[j] = 2), next.push(j);
-    for (const j of next) seen[j] = 0;
-    edge = next;
-  }
-  for (let pass = 0; pass < 60; pass++)
-    for (const i of holes) {
+  const holes = new Int32Array(last);
+  let n = 0;
+  let smooth = 0;
+  // Ring by ring out from the known ones: each cell the average of those beside it.
+  for (let ring = 0, from = 0; ; ring++, from = n) {
+    for (let i = 0; i < last; i++) {
+      if (seen[i]) continue;
       const x = i % W;
-      if (x === 0 || x === W - 1 || i < W || i >= W * (H - 1)) continue;
+      let sum = 0;
+      let count = 0;
+      if (x > 0 && seen[i - 1]) (sum += height[i - 1]), count++;
+      if (x < W - 1 && seen[i + 1]) (sum += height[i + 1]), count++;
+      if (i >= W && seen[i - W]) (sum += height[i - W]), count++;
+      if (i < last - W && seen[i + W]) (sum += height[i + W]), count++;
+      if (!count) continue;
+      height[i] = sum / count;
+      holes[n++] = i;
+    }
+    if (n === from) break;
+    // Only now: a ring doesn't build on itself.
+    for (let k = from; k < n; k++) seen[holes[k]] = 1;
+    if (ring < FAR) smooth = n;
+  }
+  const inside = holes.subarray(0, smooth).filter((i) => i % W > 0 && i % W < W - 1 && i >= W && i < last - W);
+  for (let pass = 0; pass < 60; pass++)
+    for (let k = 0; k < inside.length; k++) {
+      const i = inside[k];
       height[i] = (height[i - 1] + height[i + 1] + height[i - W] + height[i + W]) / 4;
     }
 }
@@ -88,20 +106,21 @@ function fill(height: Float32Array, known: Uint8Array) {
 const STEEPEST = 0.4;
 
 export function makeSkin(parts: SkinPart[]): Skin {
+  const shapes = parts.map((part) => ({ ...part, corners: corners(part.geometry) }));
   const one = (side: Side): Map => {
     const out = outwards(side);
     const height = new Float32Array(W * H).fill(-1e9);
     const control = new Float32Array(W * H).fill(-1e9);
     const pad = new Uint8Array(W * H);
-    for (const part of parts) {
+    for (const part of shapes) {
       const part_ = part.geometry.attributes.aPart;
       if (part.is === side)
-        cover(part.geometry, (i, y, v) => {
+        cover(part.corners, (i, y, v) => {
           if (y * out <= height[i]) return;
           height[i] = y * out;
           pad[i] = part.pad !== undefined && part_?.getX(v) === part.pad ? 1 : 0;
         });
-      else if (part.is === "control") cover(part.geometry, (i, y) => (control[i] = Math.max(control[i], y * out)));
+      else if (part.is === "control") cover(part.corners, (i, y) => (control[i] = Math.max(control[i], y * out)));
     }
     const known = new Uint8Array(W * H);
     const free = new Uint8Array(W * H);

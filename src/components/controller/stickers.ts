@@ -129,6 +129,7 @@ export class Stickers {
   private changed = false;
   /** The pictures drawn so far; null ones can't be read. */
   private arts = new Map<string, Drawn | null | "loading">();
+  private drawing: Promise<void> = Promise.resolve();
   private sheets: Record<Side, THREE.WebGLRenderTarget | null> = { front: null, back: null };
   private on: Record<Side, string> = { front: "[]", back: "[]" };
   /** Keep the pictures: someone is about to move one. */
@@ -175,7 +176,10 @@ export class Stickers {
     const key = artKey(s);
     if (this.arts.has(key)) return;
     this.arts.set(key, "loading");
-    void drawArt(s)
+    // One after the other, with room for a frame between them.
+    this.drawing = this.drawing
+      .then(() => new Promise((r) => setTimeout(r)))
+      .then(() => drawArt(s))
       .catch(() => null)
       .then((art) => {
         if (!art) {

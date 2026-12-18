@@ -76,7 +76,7 @@ export async function drawArt({ art, cut, border }: Pick<Sticker, "art" | "cut" 
   const w = cut === "circle" ? room : iw * k;
   const h = cut === "circle" ? room : ih * k;
   const c = canvasOf(ART);
-  const g = c.getContext("2d", { willReadFrequently: true })!;
+  const g = c.getContext("2d")!;
   g.imageSmoothingQuality = "high";
   const outline = (grow: number) => {
     const rw = w + 2 * grow;

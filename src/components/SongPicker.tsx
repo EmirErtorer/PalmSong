@@ -12,7 +12,7 @@ import type { Track } from "../lib/types";
 import { pickFiles } from "../views/FeelView";
 import { Cover, clickable } from "./Controls";
 import { IconFolder, IconListen, IconPlay, IconPlus, IconX } from "./Icons";
-import { isMac, thisComputer, yourComputer } from "../lib/os";
+import { modKey, thisComputer, yourComputer } from "../lib/os";
 
 /** One playable song row: click plays, + adds to Up Next. */
 export function SongRow(props: {
@@ -252,7 +252,7 @@ export function SongPicker() {
                 <kbd>↑</kbd> <kbd>↓</kbd> choose · <kbd>↩</kbd> go · <kbd>esc</kbd> close
               </span>
               <span>
-                <kbd>{isMac ? "⌘" : "Ctrl"}</kbd> <kbd>K</kbd> opens this anywhere
+                <kbd>{modKey}</kbd> <kbd>K</kbd> opens this anywhere
               </span>
             </div>
           </motion.div>

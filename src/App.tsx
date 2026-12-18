@@ -94,7 +94,7 @@ export function App() {
       }
       // ⌘L: the queue.
       if (mod && e.key.toLowerCase() === "l") (e.preventDefault(), setState({ queueOpen: !getState().queueOpen }));
-      if (e.metaKey && e.key >= "1" && e.key <= String(VIEWS.length)) setView(VIEWS[Number(e.key) - 1].id);
+      if (mod && e.key >= "1" && e.key <= String(VIEWS.length)) setView(VIEWS[Number(e.key) - 1].id);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

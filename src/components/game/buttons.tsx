@@ -3,6 +3,9 @@
 // song; its notes take the shape and symbol of whatever plays it, so the
 // screen always shows the button to press.
 import { useStore } from "../../lib/store";
+import { os } from "../../lib/os";
+
+const metaName = os === "mac" ? "⌘" : os === "windows" ? "Win" : "Super";
 
 export interface Lane {
   /** What it is while drums play. */
@@ -80,8 +83,8 @@ export function keyName(code: string): string {
     ControlRight: "Right Ctrl",
     AltLeft: "Left Alt",
     AltRight: "Right Alt",
-    MetaLeft: "Left ⌘",
-    MetaRight: "Right ⌘",
+    MetaLeft: `Left ${metaName}`,
+    MetaRight: `Right ${metaName}`,
     Enter: "Return",
     Tab: "Tab",
     CapsLock: "Caps",

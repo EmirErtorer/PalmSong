@@ -12,7 +12,7 @@ import { Controller3D } from "./Controller3D";
 import { Key, Slider, useFrame } from "./Controls";
 import { IconBluetooth, IconFolder, IconLibrary, IconListen, IconPlay, IconPlus, IconUsb } from "./Icons";
 import { BluetoothHint, linkDot, linkName } from "./LinkStatus";
-import { bluetoothSettings, isMac, thisComputer, yourComputer } from "../lib/os";
+import { bluetoothSettings, isMac, modKey, thisComputer, yourComputer } from "../lib/os";
 
 const STEPS = ["Connect", "How it feels", "Four ways to feel", "Start"];
 
@@ -346,13 +346,13 @@ function Start({ head, finish }: Head & { finish: (then?: () => void) => void })
             </dt>
             <dd>Play or pause</dd>
             <dt>
-              <Key>⌘</Key> <Key>K</Key>
+              <Key>{modKey}</Key> <Key>K</Key>
             </dt>
             <dd>Find a song</dd>
             <dt>
-              <Key>⌘</Key> <Key>1</Key> to <Key>4</Key>
+              <Key>{modKey}</Key> <Key>1</Key> to <Key>6</Key>
             </dt>
-            <dd>Feel, Library, Play, Settings</dd>
+            <dd>Feel, Lyrics, Library, Playlists, Play, Settings</dd>
           </dl>
           <div className="faint">The play keys of {yourComputer} work too, also when PalmSong is in the back.</div>
         </div>

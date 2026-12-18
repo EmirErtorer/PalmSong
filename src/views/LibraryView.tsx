@@ -13,6 +13,7 @@ import { SongTable } from "../components/SongTable";
 import { pickFiles } from "./FeelView";
 import { textMatches, useSongSearch } from "../lib/search";
 import { copiesIn } from "../lib/duplicates";
+import { shortcut } from "../lib/os";
 import { SearchShowcase } from "../components/SearchShowcase";
 
 const go = (libraryAt: LibraryAt) => setState({ libraryAt });
@@ -227,7 +228,7 @@ export function LibraryView() {
           <input
             id="library-search"
             className="search"
-            placeholder="Search songs, artists, albums or lyrics  (⌘F)"
+            placeholder={`Search songs, artists, albums or lyrics  (${shortcut("F")})`}
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onFocus={() => setFocused(true)}

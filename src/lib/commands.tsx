@@ -8,7 +8,7 @@ import { pickFiles } from "../views/FeelView";
 import { api } from "./api";
 import { feltMode, startListening } from "./listen";
 import { albumsOf, artistsOf, isFav, setFav } from "./music";
-import { isMac, thisComputer } from "./os";
+import { shortcut as key, thisComputer } from "./os";
 import { BUILT_IN, songsOf } from "./playlists";
 import { fold, textMatches } from "./search";
 import { setSleep } from "./sleep";
@@ -25,7 +25,6 @@ export interface Command {
   run: () => void;
 }
 
-const key = (k: string) => `${isMac ? "⌘" : "Ctrl "}${k}`;
 const go = (view: ViewId, more: Partial<AppState> = {}) => setState({ view, ...more });
 
 function fixed(s: AppState): Command[] {

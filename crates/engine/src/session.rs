@@ -14,12 +14,12 @@ use std::time::{Duration, Instant};
 
 use crossbeam_channel::{Receiver, Sender};
 use dualsense::{InputState, triggers};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::clock::now_ns;
 use crate::device::{DeviceCmd, InputEvent};
 use crate::engine::Engine;
-use crate::chart::{self, Difficulty, L2, LANES, Note, R2, RIGHT, SQUARE};
+use crate::chart::{self, Difficulty, LANES, Note};
 use crate::feel::{FeelMode, FxKind, Focus};
 use crate::game::{self, Hit, Judge, Judgment, Score, Timing};
 use crate::library::Track;
@@ -31,6 +31,60 @@ pub struct GameTuning {
     pub offset_ms: f32,
     /// Flash the lightbar on hits and misses.
     pub flashes: bool,
+    /// The controller button for each of the four lanes.
+    pub buttons: [PadButton; LANES],
+}
+
+/// A controller button a lane of the game can be played with. Options,
+/// Create and PS stay for pausing and the system.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum PadButton {
+    L2,
+    R2,
+    L1,
+    R1,
+    Square,
+    Cross,
+    Circle,
+    Triangle,
+    Up,
+    Right,
+    Down,
+    Left,
+    L3,
+    R3,
+}
+
+/// L2 for the kick, the D-pad and Square for the tune, R2 for the snare.
+pub const DEFAULT_BUTTONS: [PadButton; LANES] = [PadButton::L2, PadButton::Right, PadButton::Square, PadButton::R2];
+
+impl PadButton {
+    /// Whether it's down. The triggers count from a light pull on, long
+    /// before they reach their end, and need to go back further than that,
+    /// so that a resting finger doesn't press twice. A D-pad direction also
+    /// counts with the thumb a little to either side.
+    fn down(self, s: &InputState, was: bool) -> bool {
+        let pulled = |v: u8| v >= if was { 14 } else { 30 };
+        let b = &s.buttons;
+        let hat = |dirs: [u8; 3]| dirs.contains(&b.hat);
+        match self {
+            PadButton::L2 => b.l2 || pulled(s.l2),
+            PadButton::R2 => b.r2 || pulled(s.r2),
+            PadButton::L1 => b.l1,
+            PadButton::R1 => b.r1,
+            PadButton::Square => b.square,
+            PadButton::Cross => b.cross,
+            PadButton::Circle => b.circle,
+            PadButton::Triangle => b.triangle,
+            PadButton::Up => hat([7, 0, 1]),
+            PadButton::Right => hat([1, 2, 3]),
+            PadButton::Down => hat([3, 4, 5]),
+            PadButton::Left => hat([5, 6, 7]),
+            PadButton::L3 => b.l3,
+            PadButton::R3 => b.r3,
+        }
+    }
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -108,9 +162,17 @@ pub struct SessionControl {
     stop: Arc<AtomicBool>,
     pause: Arc<AtomicBool>,
     handle: Option<JoinHandle<()>>,
+    keys: Sender<(u8, bool)>,
 }
 
 impl SessionControl {
+    /// A lane pressed or let go from the keyboard.
+    pub fn key(&self, lane: u8, down: bool) {
+        if (lane as usize) < LANES {
+            let _ = self.keys.send((lane, down));
+        }
+    }
+
     pub fn pause(&self, paused: bool) {
         self.pause.store(paused, Ordering::Release);
     }
@@ -123,17 +185,9 @@ impl SessionControl {
     }
 }
 
-/// Which buttons of the game are down. The triggers count from a light pull
-/// on, long before they reach their end, and need to go back further than
-/// that, so that a resting finger doesn't press twice.
-fn lanes_down(s: &InputState, before: &[bool; LANES]) -> [bool; LANES] {
-    let pulled = |v: u8, was: bool| v >= if was { 14 } else { 30 };
-    let mut d = [false; LANES];
-    d[L2 as usize] = s.buttons.l2 || pulled(s.l2, before[L2 as usize]);
-    d[RIGHT as usize] = matches!(s.buttons.hat, 1..=3);
-    d[SQUARE as usize] = s.buttons.square;
-    d[R2 as usize] = s.buttons.r2 || pulled(s.r2, before[R2 as usize]);
-    d
+/// Which lanes of the game the controller holds down, by their buttons.
+fn lanes_down(s: &InputState, before: &[bool; LANES], buttons: &[PadButton; LANES]) -> [bool; LANES] {
+    std::array::from_fn(|l| buttons[l].down(s, before[l]))
 }
 
 fn lane_pan(lane: u8) -> f32 {
@@ -178,10 +232,17 @@ pub fn start_game(
     let stop = Arc::new(AtomicBool::new(false));
     let pause = Arc::new(AtomicBool::new(false));
     let (st, pa) = (stop.clone(), pause.clone());
+    let (keys, keys_rx) = crossbeam_channel::unbounded();
+    #[cfg(debug_assertions)]
+    let bot_keys = keys.clone();
     let handle = std::thread::Builder::new()
         .name("game".into())
         .spawn(move || {
-            if let Err(e) = run_game(&engine, &track, difficulty, tuning, &events, &st, &pa) {
+            #[cfg(debug_assertions)]
+            let keys = (keys_rx, bot_keys);
+            #[cfg(not(debug_assertions))]
+            let keys = keys_rx;
+            if let Err(e) = run_game(&engine, &track, difficulty, tuning, &events, &st, &pa, keys) {
                 let _ = events.send(GameEvent::Error {
                     message: e.to_string(),
                 });
@@ -192,8 +253,14 @@ pub fn start_game(
         stop,
         pause,
         handle: Some(handle),
+        keys,
     }
 }
+
+#[cfg(debug_assertions)]
+type Keys = (Receiver<(u8, bool)>, Sender<(u8, bool)>);
+#[cfg(not(debug_assertions))]
+type Keys = Receiver<(u8, bool)>;
 
 fn run_game(
     engine: &Arc<Engine>,
@@ -203,7 +270,10 @@ fn run_game(
     events: &Sender<GameEvent>,
     stop: &AtomicBool,
     pause: &AtomicBool,
+    keys: Keys,
 ) -> anyhow::Result<()> {
+    #[cfg(debug_assertions)]
+    let (keys, bot_keys) = keys;
     if let Some(e) = &track.error {
         anyhow::bail!("{}: {e}", track.title);
     }
@@ -247,7 +317,10 @@ fn run_game(
 
     let (tx, rx): (Sender<InputEvent>, Receiver<InputEvent>) = crossbeam_channel::unbounded();
     #[cfg(debug_assertions)]
-    let _bot = bot::start(engine, &notes, tx.clone());
+    let _bot = bot::start(engine, &notes, bot_keys);
+    // Played on the keyboard, the game goes on without a controller; one
+    // that was there and goes away pauses it.
+    let had_controller = engine.device_status().connected;
     engine.device_cmd(DeviceCmd::SubscribeInput(Some(tx)));
     // A little click in the triggers, behind the point where they count.
     let trigger = |held: bool| if held { triggers::feedback(1, 3) } else { triggers::weapon(2, 3, 2) };
@@ -288,6 +361,9 @@ fn run_game(
 
     let mut timing = Timing::new(tuning.offset_ms as f64 / 1000.0);
     let mut hits = 0;
+    // Held on the controller, on the keyboard, and either (what counts).
+    let mut pad = [false; LANES];
+    let mut key = [false; LANES];
     let mut down = [false; LANES];
     let mut menu = [false; 3];
     let mut paused = false;
@@ -320,8 +396,19 @@ fn run_game(
             let no_controller = paused && !engine.device_status().connected;
             let _ = events.send(GameEvent::Paused { paused, no_controller });
         }
-        // Input, judged on the music timeline.
-        while let Ok(ev) = rx.recv_timeout(Duration::from_millis(2)) {
+        // Input, judged on the music timeline. Keys first: they come without
+        // a report time, so they're timed as they arrive.
+        let mut changes: Vec<(usize, bool, f64)> = Vec::new();
+        while let Ok((lane, is_down)) = keys.try_recv() {
+            key[lane as usize] = is_down;
+            let now = pad[lane as usize] || is_down;
+            if now != down[lane as usize] {
+                down[lane as usize] = now;
+                changes.push((lane as usize, now, sh.position()));
+            }
+        }
+        let mut next = rx.recv_timeout(Duration::from_millis(2)).ok();
+        while let Some(ev) = next.take() {
             let b = &ev.state.buttons;
             let now_menu = [b.options, b.cross, b.circle];
             let new = |i: usize| now_menu[i] && !menu[i];
@@ -334,22 +421,28 @@ fn run_game(
                 let _ = events.send(GameEvent::Quit);
             }
             menu = now_menu;
-            let lanes = lanes_down(&ev.state, &down);
+            pad = lanes_down(&ev.state, &pad, &tuning.buttons);
             let heard = sh.clock.time_at(ev.at_ns).unwrap_or_else(|| sh.position());
             for lane in 0..LANES {
-                if lanes[lane] == down[lane] {
-                    continue;
+                let now = pad[lane] || key[lane];
+                if now != down[lane] {
+                    down[lane] = now;
+                    changes.push((lane, now, heard));
                 }
-                down[lane] = lanes[lane];
+            }
+            next = rx.try_recv().ok();
+        }
+        {
+            for (lane, is_down, heard) in changes {
                 let _ = events.send(GameEvent::Press {
                     lane: lane as u8,
-                    down: lanes[lane],
+                    down: is_down,
                 });
                 if paused {
                     continue;
                 }
                 let t = heard - timing.offset();
-                if !lanes[lane] {
+                if !is_down {
                     judge.release(lane as u8, t);
                     continue;
                 }
@@ -376,9 +469,6 @@ fn run_game(
                     score: judge.score.clone(),
                 });
             }
-            if rx.is_empty() {
-                break;
-            }
         }
 
         let heard = sh.position();
@@ -398,7 +488,9 @@ fn run_game(
         sh.game_bed
             .set(BED + (1.0 - BED) * (judge.score.combo as f32 / 24.0).min(1.0));
 
-        let holding = [judge.holding(L2), judge.holding(R2)];
+        // The trigger that plays a lane tightens while that lane holds a note.
+        let on = |b: PadButton| tuning.buttons.iter().position(|&x| x == b).is_some_and(|l| judge.holding(l as u8));
+        let holding = [on(PadButton::L2), on(PadButton::R2)];
         if sent_triggers != holding {
             let t = (trigger(holding[0]), trigger(holding[1]));
             engine.device_cmd(DeviceCmd::TriggerOverride(Some(t)));
@@ -411,7 +503,7 @@ fn run_game(
         // Without a controller nobody can play on.
         if !paused && last_look.elapsed() >= Duration::from_millis(300) {
             last_look = Instant::now();
-            if !engine.device_status().connected && !crate::alone() {
+            if had_controller && !engine.device_status().connected && !crate::alone() {
                 pause.store(true, Ordering::Release);
             }
         }
@@ -457,7 +549,7 @@ fn run_game(
 
 /// Plays the game without a controller, to try it out in development builds:
 /// `PALMSONG_BOT=late,spread` presses that many ms late, up to `spread` ms
-/// off, and leaves out some notes. The app then takes the bot for a controller.
+/// off, and leaves out some notes. It presses like the keyboard does.
 #[cfg(debug_assertions)]
 mod bot {
     use super::*;
@@ -470,7 +562,7 @@ mod bot {
         }
     }
 
-    pub fn start(engine: &Arc<Engine>, notes: &[Note], tx: Sender<InputEvent>) -> Option<Bot> {
+    pub fn start(engine: &Arc<Engine>, notes: &[Note], tx: Sender<(u8, bool)>) -> Option<Bot> {
         let how = std::env::var("PALMSONG_BOT").ok()?;
         let (late, spread) = how.split_once(',')?;
         let (late, spread): (f64, f64) = (late.parse().ok()?, spread.parse().ok()?);
@@ -490,22 +582,11 @@ mod bot {
         let stop = Arc::new(AtomicBool::new(false));
         let (st, sh) = (stop.clone(), engine.player.shared.clone());
         std::thread::spawn(move || {
-            let mut report = [0u8; 64];
-            report[0] = 1;
             let mut left = todo.into_iter().peekable();
             while !st.load(Ordering::Acquire) && left.peek().is_some() {
                 std::thread::sleep(Duration::from_millis(1));
                 while let Some((_, lane, down)) = left.next_if(|t| sh.position() >= t.0) {
-                    match lane {
-                        L2 => report[5] = if down { 255 } else { 0 },
-                        R2 => report[6] = if down { 255 } else { 0 },
-                        _ => {}
-                    }
-                    let hat = if lane == RIGHT { down } else { report[8] & 15 == 2 };
-                    let square = if lane == SQUARE { down } else { report[8] & 16 != 0 };
-                    report[8] = if hat { 2 } else { 8 } | if square { 16 } else { 0 };
-                    let Some(state) = InputState::parse_usb(&report) else { return };
-                    let _ = tx.send(InputEvent { at_ns: now_ns(), state });
+                    let _ = tx.send((lane, down));
                 }
             }
         });
@@ -528,15 +609,26 @@ mod tests {
     #[test]
     fn the_four_buttons() {
         let up = [false; LANES];
-        assert_eq!(lanes_down(&report(8, 0, 0, 0), &up), up);
-        assert_eq!(lanes_down(&report(2, 0, 0, 0), &up), [false, true, false, false]);
+        assert_eq!(lanes_down(&report(8, 0, 0, 0), &up, &DEFAULT_BUTTONS), up);
+        assert_eq!(lanes_down(&report(2, 0, 0, 0), &up, &DEFAULT_BUTTONS), [false, true, false, false]);
         // A thumb that slips a little still presses right; up and left don't.
-        assert!(lanes_down(&report(1, 0, 0, 0), &up)[1] && lanes_down(&report(3, 0, 0, 0), &up)[1]);
-        assert_eq!(lanes_down(&report(0, 0, 0, 0), &up), up);
-        assert_eq!(lanes_down(&report(6, 0, 0, 0), &up), up);
-        // Square is on, cross isn't part of it.
-        assert_eq!(lanes_down(&report(8, 0x10, 0, 0), &up), [false, false, true, false]);
-        assert_eq!(lanes_down(&report(8, 0x20, 0, 0), &up), up);
+        assert!(lanes_down(&report(1, 0, 0, 0), &up, &DEFAULT_BUTTONS)[1] && lanes_down(&report(3, 0, 0, 0), &up, &DEFAULT_BUTTONS)[1]);
+        assert_eq!(lanes_down(&report(0, 0, 0, 0), &up, &DEFAULT_BUTTONS), up);
+        assert_eq!(lanes_down(&report(6, 0, 0, 0), &up, &DEFAULT_BUTTONS), up);
+        // Square is on, cross isn't part of it (unless a lane is put on it).
+        assert_eq!(lanes_down(&report(8, 0x10, 0, 0), &up, &DEFAULT_BUTTONS), [false, false, true, false]);
+        assert_eq!(lanes_down(&report(8, 0x20, 0, 0), &up, &DEFAULT_BUTTONS), up);
+    }
+
+    #[test]
+    fn lanes_follow_their_buttons() {
+        let up = [false; LANES];
+        let mine = [PadButton::L1, PadButton::Left, PadButton::Cross, PadButton::R1];
+        // Cross (0x20) on lane 2, the D-pad left (6) on lane 1.
+        assert_eq!(lanes_down(&report(8, 0x20, 0, 0), &up, &mine), [false, false, true, false]);
+        assert_eq!(lanes_down(&report(6, 0, 0, 0), &up, &mine), [false, true, false, false]);
+        // L2 isn't played any more.
+        assert_eq!(lanes_down(&report(8, 0, 255, 0), &up, &mine), up);
     }
 
     #[test]
@@ -545,7 +637,7 @@ mod tests {
         let mut presses = 0;
         // A pull that trembles around the point where it counts.
         for v in [0, 10, 28, 31, 27, 33, 26, 60, 200, 90, 31, 20, 16, 20, 5, 0] {
-            let now = lanes_down(&report(8, 0, v, 0), &d);
+            let now = lanes_down(&report(8, 0, v, 0), &d, &DEFAULT_BUTTONS);
             presses += (now[0] && !d[0]) as usize;
             d = now;
         }

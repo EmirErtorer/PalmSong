@@ -89,6 +89,7 @@ export const api = {
   gameStart: (trackId: string, difficulty: Difficulty) => invoke<void>("game_start", { trackId, difficulty }),
   gameStop: () => invoke<void>("game_stop"),
   gamePause: (paused: boolean) => invoke<void>("game_pause", { paused }),
+  gameKey: (lane: number, down: boolean) => invoke<void>("game_key", { lane, down }),
   gameScores: (trackId: string) => invoke<Partial<Record<Difficulty, Best>>>("game_scores", { trackId }),
   touring: (on: boolean) => invoke<void>("touring", { on }),
   calibrationStart: (bpm: number) => invoke<void>("calibration_start", { bpm }),

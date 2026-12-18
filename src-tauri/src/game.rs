@@ -151,17 +151,26 @@ pub fn game_start(
         .next()
         .ok_or("track not found")?;
     st.hush();
-    let (offset_ms, flashes) = {
+    let (offset_ms, flashes, buttons) = {
         let s = st.settings.lock();
-        (s.game.timing_ms, s.lights.flash_on_beats)
+        (s.game.timing_ms, s.lights.flash_on_beats, s.game.buttons)
     };
     let tuning = GameTuning {
         offset_ms,
         flashes,
+        buttons,
     };
     let ctl = session::start_game(st.engine.clone(), track, difficulty, tuning, gs.tx.clone());
     *gs.session.lock() = Some(ctl);
     Ok(())
+}
+
+/// A lane pressed or let go on the keyboard.
+#[tauri::command]
+pub fn game_key(gs: State<'_, GameState>, lane: u8, down: bool) {
+    if let Some(s) = gs.session.lock().as_ref() {
+        s.key(lane, down);
+    }
 }
 
 #[tauri::command]

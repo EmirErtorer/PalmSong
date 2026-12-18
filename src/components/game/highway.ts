@@ -5,7 +5,7 @@
 // dots that breathes with the haptics of each hand and ripples from a hit.
 import { meters } from "../../lib/store";
 import type { Chart, Hit, Judgment } from "../../lib/game";
-import { BUTTONS, outline } from "./buttons";
+import { DEFAULT_PAD, LANES, lookSize, outline, padLook, symbol, type Look } from "./buttons";
 
 /** How far ahead notes are seen (s). */
 const AHEAD = { easy: 2.3, medium: 2.1, hard: 1.8, expert: 1.6 };
@@ -57,6 +57,12 @@ export class Highway {
   private comboAt = 0;
   private rail = 0;
   private bars: Set<number>;
+  /** What each lane's notes look like: the button or key that plays it. */
+  private looks: Look[] = DEFAULT_PAD.map(padLook);
+
+  setLooks(looks: Look[]) {
+    this.looks = looks;
+  }
 
   constructor(
     private canvas: HTMLCanvasElement,
@@ -201,7 +207,7 @@ export class Highway {
       const on = Math.max(this.held[l] ? 0.13 : 0, this.flash[l] * 0.2);
       if (!on) continue;
       ctx.globalAlpha = on;
-      ctx.fillStyle = c(BUTTONS[l].color as "--c-bass");
+      ctx.fillStyle = c(LANES[l].color as "--c-bass");
       quad(mid(l) - lane / 2, mid(l) + lane / 2, 1, far);
       ctx.fill();
     }
@@ -281,7 +287,7 @@ export class Highway {
       if (end <= from) continue;
       const on = hit && this.held[n.lane];
       ctx.globalAlpha = on ? 0.95 : got ? 0.18 : 0.5;
-      ctx.fillStyle = c(BUTTONS[n.lane].color as "--c-bass");
+      ctx.fillStyle = c(LANES[n.lane].color as "--c-bass");
       const wide = lane * (on ? 0.2 : 0.16);
       quad(mid(n.lane) - wide, mid(n.lane) + wide, s(from), s(Math.min(1, end)));
       ctx.fill();
@@ -364,7 +370,7 @@ export class Highway {
     ctx.fill(plain);
     ctx.globalAlpha = 0.6;
     for (let l = 0; l < 4; l++) {
-      ctx.fillStyle = css[BUTTONS[l].color];
+      ctx.fillStyle = css[LANES[l].color];
       ctx.fill(groups[l]);
     }
     ctx.globalAlpha = 1;
@@ -422,9 +428,11 @@ export class Highway {
   /** Where the notes of a button have to be when it's pressed. */
   private target(l: number, px: number, py: number, lane: number) {
     const { ctx, css } = this;
-    const b = BUTTONS[l];
-    const [bw, bh] = [lane * b.w, lane * b.h];
-    const path = new Path2D(outline(l, bw, bh));
+    const b = LANES[l];
+    const look = this.looks[l];
+    const [sw, sh] = lookSize(look);
+    const [bw, bh] = [lane * sw, lane * sh];
+    const path = new Path2D(outline(look, bw, bh));
     const down = this.held[l];
     ctx.save();
     ctx.translate(px, py + (down ? 3 : 0));
@@ -440,15 +448,17 @@ export class Highway {
     ctx.strokeStyle = css[b.color];
     ctx.lineWidth = 2.5;
     ctx.stroke(path);
-    this.glyph(l, bh, fill > 0.5 ? css[b.ink] : css[b.color]);
+    this.glyph(look, bh, fill > 0.5 ? css[b.ink] : css[b.color]);
     ctx.restore();
   }
 
   private note(l: number, px: number, py: number, lane: number, alpha: number) {
     const { ctx, css } = this;
-    const b = BUTTONS[l];
-    const [bw, bh] = [lane * b.w, lane * b.h];
-    const path = new Path2D(outline(l, bw, bh));
+    const b = LANES[l];
+    const look = this.looks[l];
+    const [sw, sh] = lookSize(look);
+    const [bw, bh] = [lane * sw, lane * sh];
+    const path = new Path2D(outline(look, bw, bh));
     ctx.save();
     ctx.globalAlpha = alpha;
     // Its side, then its top.
@@ -460,30 +470,29 @@ export class Highway {
     ctx.translate(0, -lane * 0.045);
     ctx.fillStyle = css[b.color];
     ctx.fill(path);
-    this.glyph(l, bh, css[b.ink]);
+    this.glyph(look, bh, css[b.ink]);
     ctx.restore();
   }
 
-  private glyph(l: number, h: number, color: string) {
+  private glyph(look: Look, h: number, color: string) {
     const { ctx, css } = this;
     ctx.fillStyle = ctx.strokeStyle = color;
-    if (l === 1) {
-      const r = h * 0.24;
-      ctx.beginPath();
-      ctx.moveTo(-r * 1.2, -r);
-      ctx.lineTo(r * 0.8, 0);
-      ctx.lineTo(-r * 1.2, r);
-      ctx.fill();
-    } else if (l === 2) {
-      const r = h * 0.2;
-      ctx.lineWidth = Math.max(1, h * 0.08);
-      ctx.strokeRect(-r * 1.15, -r, r * 2.3, r * 2);
-    } else {
-      ctx.font = `750 ${h * 0.5}px ${css["--font"]}`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(BUTTONS[l].name, 0, h * 0.03);
+    const sym = symbol(look, h);
+    if (sym) {
+      const p = new Path2D(sym.d);
+      if (sym.fill) ctx.fill(p);
+      else {
+        ctx.lineWidth = Math.max(1, h * 0.08);
+        ctx.lineJoin = "round";
+        ctx.stroke(p);
+      }
+      return;
     }
+    const label = look.kind === "trigger" || look.kind === "cap" ? look.label : "";
+    ctx.font = `750 ${h * (label.length > 3 ? 0.3 : 0.5)}px ${css["--font"]}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, 0, h * 0.03);
   }
 
   private burst(b: Burst, t: number, px: number, py: number, lane: number) {
@@ -504,7 +513,7 @@ export class Highway {
       }
       ctx.fill();
     };
-    ring(14, 0.72, 0.04, css[BUTTONS[b.lane].color], 0);
+    ring(14, 0.72, 0.04, css[LANES[b.lane].color], 0);
     if (b.perfect) ring(14, 0.5, 0.026, css["--text"], 0.5);
   }
 

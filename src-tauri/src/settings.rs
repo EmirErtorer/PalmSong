@@ -17,6 +17,10 @@ pub struct GameSettings {
     /// learns it while playing.
     pub timing_ms: f32,
     pub scroll_speed: f32,
+    /// The controller button of each lane, left to right.
+    pub buttons: [engine::session::PadButton; 4],
+    /// The key of each lane (KeyboardEvent.code), for playing on the keyboard.
+    pub keys: [String; 4],
 }
 
 impl Default for GameSettings {
@@ -24,6 +28,8 @@ impl Default for GameSettings {
         GameSettings {
             timing_ms: 0.0,
             scroll_speed: 1.0,
+            buttons: engine::session::DEFAULT_BUTTONS,
+            keys: ["KeyD", "KeyF", "KeyJ", "KeyK"].map(String::from),
         }
     }
 }

@@ -2863,15 +2863,61 @@ kbd {
   text-align: center;
 }
 
-.play-buttons > div:not(.faint) {
+.lane-binding {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
 }
 
-.play-buttons .faint {
+.lane-keys {
+  display: flex;
+  gap: 4px;
+}
+
+.bind-chip {
+  height: var(--control-h-sm);
+  min-width: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--bg-solid);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.bind-chip:hover {
+  border-color: var(--line-strong, var(--muted));
+}
+
+.bind-chip kbd {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+}
+
+.bind-chip.waiting {
+  border-color: var(--accent);
+  color: var(--accent);
+  animation: bind-wait 1.1s ease-in-out infinite;
+}
+
+@keyframes bind-wait {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.play-buttons-foot {
   grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
 }
 
 @media (min-height: 960px) {

@@ -79,7 +79,7 @@ let settings: Settings = {
   hideDock: false,
   folders: ["/Users/you/Music/Albums", "/Users/you/Downloads/New music"],
   trayPulse: true,
-  game: { timingMs: 38, scrollSpeed: 1 },
+  game: { timingMs: 38, scrollSpeed: 1, buttons: ["l2", "right", "square", "r2"], keys: ["KeyD", "KeyF", "KeyJ", "KeyK"] },
   shuffle: false,
   repeat: "off",
   controllerRemote: true,
@@ -335,6 +335,9 @@ export function installMock() {
         case "game_stop":
           clearInterval(game.timer);
           return null;
+        case "game_key":
+          emit("game", { type: "press", lane: a.lane, down: a.down });
+          return null;
         case "game_pause":
           game.paused = a.paused as boolean;
           if (!game.paused) game.time -= 2;
@@ -543,6 +546,8 @@ export function installMock() {
       drums: playing ? Math.exp(-((beat * 2) % 1) * 9) * 0.45 : 0,
       orient: [1, 0, 0, 0],
       position,
+      // window.mockButtons holds buttons down (see MeterFrame.buttons).
+      buttons: (window as { mockButtons?: number }).mockButtons ?? 8 << 16,
     });
   }, 1000 / 60);
   setInterval(() => emit("status", { player: player(), other: other(), device }), 250);

@@ -71,6 +71,10 @@ export interface GameSettings {
   /** How late presses usually are with this sound output; learned. */
   timingMs: number;
   scrollSpeed: number;
+  /** The controller button of each lane, left to right. */
+  buttons: string[];
+  /** The key of each lane (KeyboardEvent.code). */
+  keys: string[];
 }
 
 /** Appearance: follow macOS, or always light or dark. */

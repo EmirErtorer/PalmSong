@@ -8,6 +8,7 @@ import { useStore } from "../../lib/store";
 import type { Track } from "../../lib/types";
 import { Cover, Key } from "../Controls";
 import { IconPause } from "../Icons";
+import { useLooks } from "./buttons";
 import { Highway } from "./highway";
 
 export interface Paused {
@@ -29,6 +30,9 @@ export function Stage(props: {
   const speed = useStore((s) => s.settings?.game.scrollSpeed ?? 1);
   const canvas = useRef<HTMLCanvasElement>(null);
   const fill = useRef<HTMLDivElement>(null);
+  const looks = useLooks();
+  const looksNow = useRef(looks);
+  looksNow.current = looks;
   const clock = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const total = Math.max(1, chart.duration - chart.start);
@@ -38,12 +42,15 @@ export function Stage(props: {
       const left = fmtTime(total - at);
       if (clock.current && clock.current.textContent !== left) clock.current.textContent = left;
     });
+    h.setLooks(looksNow.current);
     highway.current = h;
     return () => {
       h.destroy();
       highway.current = null;
     };
   }, [chart, speed, highway]);
+
+  useEffect(() => highway.current?.setLooks(looks), [looks, highway]);
 
   const combo = score?.combo ?? 0;
   const times = score?.multiplier ?? 1;

@@ -11,7 +11,8 @@ import { Cover, Key, clickable, listKeys } from "../components/Controls";
 import { IconCheck, IconGame } from "../components/Icons";
 import { onBluetooth } from "../components/LinkStatus";
 import { useSongSearch } from "../lib/search";
-import { BUTTONS, ButtonCap } from "../components/game/buttons";
+import { keyName, useBindings } from "../components/game/buttons";
+import { LaneBindings, choosing } from "../components/game/Bindings";
 import type { Highway } from "../components/game/highway";
 import { ResultsPage } from "../components/game/Results";
 import { Stage, type Paused } from "../components/game/Stage";
@@ -48,7 +49,8 @@ function Picker({ choice, setChoice, onStart }: { choice: Choice | null; setChoi
   const playable = useMemo(() => library.filter((t) => !t.error), [library]);
   const list = useSongSearch(playable, q, true);
   const { track, difficulty } = choice ?? { track: null, difficulty: "easy" as Difficulty };
-  const ready = !!track && !!model?.installed && connected;
+  const ready = !!track && !!model?.installed;
+  const { keys } = useBindings();
 
   useEffect(() => {
     if (!track) return;
@@ -61,7 +63,7 @@ function Picker({ choice, setChoice, onStart }: { choice: Choice | null; setChoi
   }, [track]);
 
   usePad((b) => {
-    if (!track || getState().picker || getState().askFlash) return;
+    if (!track || getState().picker || getState().askFlash || choosing.pad) return;
     const step = b === "up" || b === "left" ? -1 : 1;
     if (b === "up" || b === "down") {
       const next = list[list.findIndex((t) => t.id === track.id) + step];
@@ -159,24 +161,24 @@ function Picker({ choice, setChoice, onStart }: { choice: Choice | null; setChoi
           ) : (
             <div className="play-go">
               <button className="btn primary" disabled={!ready} onClick={onStart}>
-                <IconGame /> {connected ? "Start" : "Connect the controller to play"}
+                <IconGame /> Start
               </button>
-              {connected && remote && (
+              {connected && remote ? (
                 <span className="faint">
                   <Key>▲</Key> <Key>▼</Key> song <Key>◀</Key> <Key>▶</Key> difficulty <Key>✕</Key> start
                 </span>
+              ) : (
+                !connected && (
+                  <span className="faint">
+                    Played on the keyboard with {keys.map((k, i) => (
+                      <Key key={i}>{keyName(k)}</Key>
+                    ))}
+                  </span>
+                )
               )}
             </div>
           )}
-          <div className="play-buttons">
-            {BUTTONS.map((b, i) => (
-              <div key={b.name}>
-                <ButtonCap lane={i} size={74} />
-                <span className="stage-label">{b.part}</span>
-              </div>
-            ))}
-            <div className="faint">Where no drums play, all four follow the tune, from low to high.</div>
-          </div>
+          <LaneBindings />
         </div>
       </div>
     </div>
@@ -310,6 +312,39 @@ export function GameView() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [paused, back]);
+
+  // The lanes on the keyboard, while a game runs.
+  const { keys } = useBindings();
+  const playing = phase.is === "playing";
+  useEffect(() => {
+    if (!playing) return;
+    const held = new Set<number>();
+    const press = (e: KeyboardEvent, down: boolean) => {
+      const lane = keys.indexOf(e.code);
+      if (lane < 0 || e.metaKey || e.ctrlKey) return;
+      e.preventDefault();
+      if (e.repeat || held.has(lane) === down) return;
+      if (down) held.add(lane);
+      else held.delete(lane);
+      api.gameKey(lane, down);
+    };
+    const down = (e: KeyboardEvent) => press(e, true);
+    const up = (e: KeyboardEvent) => press(e, false);
+    // A key let go outside the window would stay down.
+    const away = () => {
+      held.forEach((l) => api.gameKey(l, false));
+      held.clear();
+    };
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    window.addEventListener("blur", away);
+    return () => {
+      away();
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", away);
+    };
+  }, [playing, keys]);
 
   usePad((b) => {
     if (phase.is !== "over") return;

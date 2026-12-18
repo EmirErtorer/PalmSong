@@ -1621,6 +1621,7 @@ pub fn run() {
             bootstrap,
             song_facts,
             song_facts_refresh,
+            game::game_key,
             get_status,
             library_add,
             library_remove,

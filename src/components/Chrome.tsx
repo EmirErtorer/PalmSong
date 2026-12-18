@@ -12,6 +12,7 @@ import { isFav, setFav, useMusic } from "../lib/music";
 import { setSleep, useSleep } from "../lib/sleep";
 import { LRMeter } from "./Visualizer";
 import { NowLyricLine } from "./Lyrics";
+import { MiniScore } from "./Stage";
 
 function seekTo(t: number) {
   api.seek(t);
@@ -203,6 +204,7 @@ export function NowPlayingBar({ inert }: { inert?: boolean }) {
               : "Click to choose a song"}
           </div>
         </div>
+        {!live && <MiniScore />}
       </div>
       <div className="np-center">
         <div className="transport">

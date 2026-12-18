@@ -2,7 +2,7 @@
 // Glow, with the switch between them. One component for the Feel page and
 // the menu-bar panel, so both always show the same thing the same way.
 import { useEffect, useState, type ReactNode } from "react";
-import { useStore } from "../lib/store";
+import { setState, useStore } from "../lib/store";
 import { Controller3D } from "./Controller3D";
 import { GlowScene, MusicLegend, ScoreScene, usePicture } from "./MusicScene";
 
@@ -23,14 +23,42 @@ export function useStageView(): [StageView, (v: StageView) => void] {
   useEffect(() => {
     const other = (e: StorageEvent) =>
       e.key === STAGE_KEY && setPicked(stored());
+    const here = () => setPicked(stored());
     window.addEventListener("storage", other);
-    return () => window.removeEventListener("storage", other);
+    window.addEventListener(STAGE_KEY, here);
+    return () => {
+      window.removeEventListener("storage", other);
+      window.removeEventListener(STAGE_KEY, here);
+    };
   }, []);
-  const pick = (v: StageView) => {
-    localStorage.setItem(STAGE_KEY, v);
-    setPicked(v);
-  };
-  return [picked ?? (connected ? "controller" : "score"), pick];
+  return [picked ?? (connected ? "controller" : "score"), pickStageView];
+}
+
+/** Shows `v` on every stage, in this window and the others. */
+export function pickStageView(v: StageView) {
+  localStorage.setItem(STAGE_KEY, v);
+  window.dispatchEvent(new Event(STAGE_KEY));
+}
+
+/** The song's Score, small, in the player bar: a click opens it on Feel. */
+export function MiniScore() {
+  const picture = usePicture();
+  const onFeel = useStore((s) => s.view === "feel");
+  if (!picture || onFeel) return null;
+  return (
+    <button
+      className="mini-score"
+      title="The song's Score: open it on Feel"
+      aria-label="Open the song's Score"
+      onClick={(e) => {
+        e.stopPropagation();
+        pickStageView("score");
+        setState({ view: "feel" });
+      }}
+    >
+      <ScoreScene picture={picture} mini />
+    </button>
+  );
 }
 
 /** `head`: what sits in the stage's top row (the link readouts on Feel).

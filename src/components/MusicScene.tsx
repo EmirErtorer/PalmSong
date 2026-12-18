@@ -119,7 +119,8 @@ function fit(c: HTMLCanvasElement) {
 
 const AHEAD = 6;
 
-export function ScoreScene({ picture }: { picture: Picture | null }) {
+/** `mini`: the small one in the player bar, without lane names or words. */
+export function ScoreScene({ picture, mini = false }: { picture: Picture | null; mini?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const st = useRef({});
 
@@ -133,7 +134,8 @@ export function ScoreScene({ picture }: { picture: Picture | null }) {
     if (!p) return;
     const t = livePosition();
     // Lane names live in a gutter on the left; the song scrolls right of it.
-    const gutter = 58;
+    const k = mini ? 0.5 : 1;
+    const gutter = mini ? 0 : 58;
     const nowX = gutter + (W - gutter) * 0.28;
     const pps = (W - nowX) / AHEAD;
     const X = (time: number) => nowX + (time - t) * pps;
@@ -141,8 +143,8 @@ export function ScoreScene({ picture }: { picture: Picture | null }) {
     const t1 = t + AHEAD;
 
     // Bands, top to bottom.
-    const top = 54;
-    const bottom = H - 16;
+    const top = mini ? 4 : 54;
+    const bottom = H - (mini ? 4 : 16);
     const h = bottom - top;
     const band = {
       inst: [top, top + h * 0.2],
@@ -155,7 +157,7 @@ export function ScoreScene({ picture }: { picture: Picture | null }) {
     g.font = "600 9px ui-monospace, monospace";
     g.fillStyle = col.text;
     g.textBaseline = "middle";
-    const label = (name: string, b: readonly [number, number]) => g.fillText(name, 14, (b[0] + b[1]) / 2);
+    const label = (name: string, b: readonly [number, number]) => !mini && g.fillText(name, 14, (b[0] + b[1]) / 2);
     if (p.has_notes) {
       label("INSTR.", band.inst);
       label("VOICE", band.voice);
@@ -191,11 +193,11 @@ export function ScoreScene({ picture }: { picture: Picture | null }) {
         const on = a <= t && t < e;
         const past = e <= t;
         const alpha = on ? 1 : past ? 0.28 : 0.45 + level * 0.4;
-        const th = thick * (0.7 + level * 0.6) * (on ? 1.35 : 1);
+        const th = k * thick * (0.7 + level * 0.6) * (on ? 1.35 : 1);
         g.fillStyle = rgba(hex, alpha);
         if (on) {
           g.shadowColor = rgba(hex, 0.9);
-          g.shadowBlur = 12;
+          g.shadowBlur = 12 * k;
         }
         g.beginPath();
         g.roundRect(x0, y - th / 2, x1 - x0, th, th / 2);
@@ -212,13 +214,13 @@ export function ScoreScene({ picture }: { picture: Picture | null }) {
         const y = band.voice[1] - pitchY(n[2], p.voice_range) * (band.voice[1] - band.voice[0]);
         g.fillStyle = col.drums;
         g.shadowColor = rgba(col.voice, 1);
-        g.shadowBlur = 16;
+        g.shadowBlur = 16 * k;
         g.beginPath();
-        g.arc(nowX, y, 5, 0, Math.PI * 2);
+        g.arc(nowX, y, 5 * k, 0, Math.PI * 2);
         g.fill();
         g.shadowBlur = 0;
       }
-    } else {
+    } else if (!mini) {
       g.fillStyle = col.text;
       g.font = "13px var(--font), system-ui";
       g.textAlign = "center";
@@ -237,7 +239,7 @@ export function ScoreScene({ picture }: { picture: Picture | null }) {
       const hit = age >= 0 && age < 0.25 ? 1 - age / 0.25 : 0;
       const a = age > 0 ? 0.3 + hit * 0.7 : 0.75;
       if (kinds & KICK) {
-        const r = (kinds & BEAT ? 6 : 5) + hit * 5;
+        const r = k * ((kinds & BEAT ? 6 : 5) + hit * 5);
         g.fillStyle = rgba(col.drums, a);
         g.beginPath();
         g.arc(x, dTop + dH * 0.75, r, 0, Math.PI * 2);
@@ -245,12 +247,12 @@ export function ScoreScene({ picture }: { picture: Picture | null }) {
       }
       if (kinds & SNARE) {
         g.fillStyle = rgba(col.drums, a);
-        g.fillRect(x - 1.5 - hit, dTop + dH * 0.15, 3 + hit * 2, dH * 0.55);
+        g.fillRect(x - k * (1.5 + hit), dTop + dH * 0.15, k * (3 + hit * 2), dH * 0.55);
       }
       if (kinds & HAT && !(kinds & (KICK | SNARE))) {
         g.fillStyle = rgba(col.drums, a * 0.7);
         g.beginPath();
-        g.arc(x, dTop + dH * 0.1, 1.8 + hit * 1.5, 0, Math.PI * 2);
+        g.arc(x, dTop + dH * 0.1, k * (1.8 + hit * 1.5), 0, Math.PI * 2);
         g.fill();
       }
     }
@@ -280,13 +282,13 @@ export function ScoreScene({ picture }: { picture: Picture | null }) {
     g.restore();
     // Now.
     g.fillStyle = rgba(col.drums, 0.55);
-    g.fillRect(nowX - 0.5, top - 6, 1, h + 6);
+    g.fillRect(nowX - 0.5, top - (mini ? 0 : 6), 1, h + (mini ? 0 : 6));
   });
 
   return (
     <div className="music-scene">
       <canvas ref={canvas} />
-      {!picture && <div className="music-scene-msg muted">Play a song from your library to see its parts.</div>}
+      {!picture && !mini && <div className="music-scene-msg muted">Play a song from your library to see its parts.</div>}
     </div>
   );
 }

@@ -554,3 +554,84 @@ fn plot(mel: &melody::Melody, from: f64, secs: f64) {
     }
     println!();
 }
+
+/// Captions for every analysed song in `dir`, with the song map when there
+/// is one: counts per kind, the slowest song, and anything odd.
+pub fn captions_cmd(dir: Option<std::path::PathBuf>, all: bool, songs: &[PathBuf]) -> Result<()> {
+    use std::collections::BTreeMap;
+    let dir = dir.unwrap_or_else(|| {
+        dirs_home().join("Library/Caches/dev.emir.palmsong/analysis")
+    });
+    let analyses = engine::cache::AnalysisCache::new(&dir);
+    let maps = engine::song::SongCache::new(&dir);
+    let mut keys: Vec<String> = std::fs::read_dir(&dir)?
+        .filter_map(|e| e.ok()?.file_name().into_string().ok())
+        .filter(|n| n.len() > 32 && n[32..].starts_with(".v") && n.ends_with(".bin"))
+        .map(|n| n[..32].to_string())
+        .collect();
+    keys.sort();
+    keys.dedup();
+    let mut names = std::collections::HashMap::new();
+    if !songs.is_empty() {
+        keys = songs
+            .iter()
+            .filter_map(|p| {
+                let k = engine::cache::file_key(p).ok()?;
+                names.insert(k.clone(), p.file_stem()?.to_string_lossy().to_string());
+                Some(k)
+            })
+            .collect();
+    }
+    let all = all || !songs.is_empty();
+    let mut count: BTreeMap<String, usize> = BTreeMap::new();
+    let (mut songs, mut with_map, mut none) = (0, 0, 0);
+    let mut slowest = (0.0f64, String::new());
+    let mut total = 0.0f64;
+    let mut per_min = Vec::new();
+    for k in &keys {
+        let Some(a) = analyses.load(k) else { continue };
+        let map = maps.load(&format!("{k}-spleeter")).or_else(|| maps.load(k));
+        let t = std::time::Instant::now();
+        let c = engine::captions::build(map.as_ref(), Some(&a), 0.0);
+        let ms = t.elapsed().as_secs_f64() * 1000.0;
+        total += ms;
+        if ms > slowest.0 {
+            slowest = (ms, k.clone());
+        }
+        songs += 1;
+        with_map += map.is_some() as usize;
+        none += c.is_empty() as usize;
+        per_min.push(c.len() as f64 / (a.duration / 60.0).max(0.5));
+        // Nothing overlaps, nothing outside the song, nothing too close.
+        for w in c.windows(2) {
+            if w[0].end > w[1].start || w[1].start - w[0].start < 3.9 {
+                println!("OVERLAP {k}: {:?}", w);
+            }
+        }
+        for x in &c {
+            if x.start < 0.0 || x.end as f64 > a.duration + 0.5 || x.end <= x.start {
+                println!("OUTSIDE {k}: {x:?} (song {:.1} s)", a.duration);
+            }
+            *count.entry(format!("{:?}", x.cue)).or_default() += 1;
+        }
+        if all {
+            let list: Vec<String> = c.iter().map(|x| format!("{:.0}s {:?}", x.start, x.cue)).collect();
+            let name = names.get(k).cloned().unwrap_or_else(|| k.clone());
+            println!("{name} {}{:.0}s: {}", if map.is_some() { "map " } else { "" }, a.duration, list.join(", "));
+        }
+    }
+    per_min.sort_by(|a, b| a.total_cmp(b));
+    let mid = per_min.get(per_min.len() / 2).copied().unwrap_or(0.0);
+    let top = per_min.last().copied().unwrap_or(0.0);
+    println!("{songs} songs ({with_map} with a song map), {none} with no caption");
+    println!("captions per minute: median {mid:.2}, most {top:.2}");
+    println!("time: {total:.0} ms in all, slowest {:.1} ms ({})", slowest.0, slowest.1);
+    for (k, n) in count {
+        println!("  {k}: {n}");
+    }
+    Ok(())
+}
+
+fn dirs_home() -> std::path::PathBuf {
+    std::env::var_os("HOME").map(std::path::PathBuf::from).unwrap_or_default()
+}

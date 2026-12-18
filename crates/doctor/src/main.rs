@@ -145,6 +145,18 @@ enum Cmd {
         #[arg(long, default_value = "cpu")]
         backend: String,
     },
+    /// The sound captions of every song in a cache folder (the app's by
+    /// default), with how long finding them took: a check over many songs.
+    Captions {
+        /// Cache folder holding the analyses and song maps.
+        dir: Option<std::path::PathBuf>,
+        /// Print every caption, not only the totals.
+        #[arg(long)]
+        all: bool,
+        /// Only these songs (audio files), each with its captions.
+        #[arg(long, num_args = 1..)]
+        songs: Vec<std::path::PathBuf>,
+    },
     /// A song's lyrics with the times PalmSong gives them (plain lyrics are
     /// lined up with the singing, so the song map is built or loaded).
     Lyrics {
@@ -336,6 +348,7 @@ fn main() -> Result<()> {
         Cmd::WriteLyrics { path, whisper, backend } => song_cmds::write_lyrics_cmd(&path, &whisper, &backend),
         Cmd::Translate { path, to, from } => song_cmds::translate_cmd(&path, &to, from.as_deref()),
         Cmd::PhotoData { path, out, backend } => song_cmds::photo_data_cmd(&path, &out, &backend),
+        Cmd::Captions { dir, all, songs } => song_cmds::captions_cmd(dir, all, &songs),
         Cmd::Lyrics { path, backend, text, written } => song_cmds::lyrics_cmd(&path, &backend, text.as_deref(), written),
         Cmd::Song {
             path,

@@ -30,6 +30,8 @@ pub struct Picture {
     pub sections: Vec<[f32; 3]>,
     /// Whether notes are known (the song was prepared).
     pub has_notes: bool,
+    /// What happens that the words don't say (see `captions`).
+    pub captions: Vec<crate::captions::Caption>,
 }
 
 fn notes(m: &Melody, offset: f64) -> Vec<[f32; 4]> {
@@ -79,5 +81,6 @@ pub fn build(map: Option<&SongMap>, analysis: Option<&Analysis>, offset: f64) ->
             (ACTIVITY_RATE / PICTURE_RATE).round() as usize,
         );
     }
+    p.captions = crate::captions::build(map, analysis, offset);
     Some(p)
 }

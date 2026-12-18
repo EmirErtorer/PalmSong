@@ -1029,7 +1029,10 @@ impl Engine {
         let map = self
             .song_for(path)
             .or_else(|| self.known_key(path).and_then(|k| self.song_cache.load(&k)).map(Arc::new));
-        let analysis = self.analysis_for(path);
+        // A song that isn't loaded is drawn from its cached analysis.
+        let analysis = self
+            .analysis_for(path)
+            .or_else(|| self.file_keys.known(path).and_then(|k| self.cache.load(&k)).map(Arc::new));
         crate::picture::build(map.as_deref(), analysis.as_deref(), offset)
     }
 

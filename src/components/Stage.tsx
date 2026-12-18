@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { setState, useStore } from "../lib/store";
 import { Controller3D } from "./Controller3D";
 import { GlowScene, MusicLegend, ScoreScene, usePicture } from "./MusicScene";
+import { SoundCaption } from "./SoundCaption";
 
 export type StageView = "controller" | "score" | "glow";
 const STAGE_KEY = "palmsong.stageView";
@@ -38,6 +39,11 @@ export function useStageView(): [StageView, (v: StageView) => void] {
 export function pickStageView(v: StageView) {
   localStorage.setItem(STAGE_KEY, v);
   window.dispatchEvent(new Event(STAGE_KEY));
+}
+
+/** The caption of the moment, beside the song's title in the player bar. */
+export function BarCaption() {
+  return <SoundCaption picture={usePicture()} variant="bar" />;
 }
 
 /** The song's Score, small, in the player bar: a click opens it on Feel. */
@@ -94,6 +100,7 @@ export function Stage({
       ) : (
         <Controller3D head={head} />
       )}
+      {!live && <SoundCaption picture={picture} variant="stage" />}
       <div
         className="stage-view-switch"
         role="group"

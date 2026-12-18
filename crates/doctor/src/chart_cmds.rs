@@ -153,6 +153,7 @@ pub fn game(path: &Path, difficulty: &str, secs: f32) -> Result<()> {
     let tuning = GameTuning {
         offset_ms: 0.0,
         flashes: false,
+        buttons: engine::session::DEFAULT_BUTTONS,
     };
     let ctl = start_game(eng.clone(), track, d, tuning, tx);
     let mut t0 = Instant::now();

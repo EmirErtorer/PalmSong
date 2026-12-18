@@ -12,7 +12,7 @@ import { isFav, setFav, useMusic } from "../lib/music";
 import { setSleep, useSleep } from "../lib/sleep";
 import { LRMeter } from "./Visualizer";
 import { NowLyricLine } from "./Lyrics";
-import { MiniScore } from "./Stage";
+import { BarCaption, MiniScore } from "./Stage";
 
 function seekTo(t: number) {
   api.seek(t);
@@ -193,7 +193,10 @@ export function NowPlayingBar({ inert }: { inert?: boolean }) {
       <div className="np-track clickable" {...clickable(() => openPicker(true))} title="Choose a song (⌘K)">
         <NowCover />
         <div style={{ minWidth: 0 }}>
-          <div className="np-title">{live ? listenTitle(live, other) : t ? t.title : "Nothing playing"}</div>
+          <div className="np-title-row">
+            <div className="np-title">{live ? listenTitle(live, other) : t ? t.title : "Nothing playing"}</div>
+            {t && !live && <BarCaption />}
+          </div>
           <div className="np-artist">
             {live
               ? listenLine(live, other)

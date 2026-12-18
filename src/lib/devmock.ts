@@ -473,6 +473,12 @@ export function installMock() {
             bass: Array.from({ length: 235 * 20 }, (_, i) => Math.round(255 * (0.4 + 0.35 * Math.sin(i / 37) ** 2))),
             sections: [[0, 60, 0.4], [60, 120, 0.9], [120, 235, 0.6]],
             has_notes: true,
+            // Every kind of caption once, a few seconds apart (?captions=0 for none).
+            captions:
+              params.get("captions") === "0"
+                ? []
+                : (["fadeIn", "drumsIn", "buildUp", "drop", "instrumental", "solo", "silence", "voiceAlone", "drumsOut", "fadeOut"] as const).flatMap((cue, i) => [0, 1, 2].map((r) => ({ start: 2 + i * 7 + r * 75, end: 6 + i * 7 + r * 75, cue })))
+                    .sort((x, y) => x.start - y.start),
           };
         }
         case "song_facts": {

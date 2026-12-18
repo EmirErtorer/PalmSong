@@ -164,6 +164,15 @@ export interface Picture {
   bass: number[];
   sections: [number, number, number][];
   has_notes: boolean;
+  /** What happens that the words don't say, by time. */
+  captions: Caption[];
+}
+
+export type Cue = "fadeIn" | "fadeOut" | "silence" | "buildUp" | "drop" | "drumsIn" | "drumsOut" | "instrumental" | "solo" | "voiceAlone";
+export interface Caption {
+  start: number;
+  end: number;
+  cue: Cue;
 }
 
 export type LyricsState = "own" | "written" | "noneFound" | "waiting" | "off";

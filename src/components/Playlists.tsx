@@ -7,6 +7,7 @@ import { energyOf, langName, useFacts } from "../lib/facts";
 import { totalTime } from "../lib/music";
 import { IconPlay, IconPlus, IconShuffle } from "./Icons";
 import { AddSongs } from "./AddSongs";
+import { ListReady, PrepareButton } from "./Prepare";
 import { Mosaic } from "../views/PlaylistsView";
 
 function RuleEditor({ p }: { p: Playlist }) {
@@ -122,7 +123,10 @@ export function PlaylistHead({ p, songs, onGone, about }: { p: Playlist; songs: 
   };
   return (
     <div className="pl-head">
-      <Mosaic songs={songs} size={150} />
+      <div className="pl-head-art">
+        <Mosaic songs={songs} size={150} />
+        <ListReady songs={songs} />
+      </div>
       <div className="col" style={{ gap: 10, minWidth: 0, flex: 1 }}>
         <div className="kicker-sm">{fixed ? "Kept for you" : p.smart ? "Smart playlist" : "Playlist"}</div>
         {fixed ? (
@@ -157,6 +161,7 @@ export function PlaylistHead({ p, songs, onGone, about }: { p: Playlist; songs: 
               <IconPlus /> Add songs
             </button>
           )}
+          <PrepareButton list={playable} filtered={false} />
           <button className="btn" disabled={!songs.length} onClick={() => exportM3u(p, songs)} title="Save as an .m3u8 file other players can open">
             Export
           </button>

@@ -4917,6 +4917,54 @@ button.lyrics-delay-value:hover {
   opacity: 0.6;
 }
 
+.pl-head-art {
+  position: relative;
+  flex: none;
+}
+
+.list-ready {
+  position: absolute;
+  pointer-events: auto;
+}
+
+.list-ready.busy {
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  background: rgba(0, 0, 0, 0.62);
+  backdrop-filter: blur(6px);
+  color: #fff;
+  font-size: 11px;
+}
+
+.list-ready.busy .progress {
+  flex: 1;
+  margin: 0;
+}
+
+.list-ready.done {
+  top: 8px;
+  left: 8px;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.list-ready.done svg {
+  width: 14px;
+  height: 14px;
+}
+
 .pl-card-play {
   position: absolute;
   right: 10px;
@@ -5014,8 +5062,8 @@ button.lyrics-delay-value:hover {
   align-items: flex-end;
 }
 
-.pl-head > .cover,
-.pl-head > .mosaic {
+.pl-head-art > .cover,
+.pl-head-art > .mosaic {
   flex: none;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
 }

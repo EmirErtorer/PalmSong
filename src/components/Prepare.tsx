@@ -30,6 +30,39 @@ export function PrepareButton({ list, filtered }: { list: Track[]; filtered: boo
   );
 }
 
+/** On a list's cover: how far preparing its songs has got while it runs,
+ * and a mark once they're all ready. */
+export function ListReady({ songs }: { songs: Track[] }) {
+  const prepared = useStore((s) => s.prepared);
+  const s = useStore((s) => s.prepare);
+  const at = useStore((st) => (st.prepare?.running ? (st.songProgress[st.prepare.running]?.progress ?? 0) : 0));
+  const playable = useMemo(() => songs.filter((t) => !t.error), [songs]);
+  const ready = useMemo(() => playable.filter((t) => prepared[t.path]).length, [playable, prepared]);
+  if (!playable.length) return null;
+  const paths = new Set(playable.map((t) => t.path));
+  const busy = !!s?.active && ((s.running != null && paths.has(s.running)) || s.waiting.some((p) => paths.has(p)));
+  if (busy) {
+    const running = s!.running != null && paths.has(s!.running) && !prepared[s!.running] ? at : 0;
+    const value = (ready + running) / playable.length;
+    return (
+      <div className="list-ready busy" title={`Preparing: ${ready} of ${playable.length} ready for Song mode`}>
+        <span className="list-ready-count tabular">
+          {ready}/{playable.length}
+        </span>
+        <div className="progress">
+          <div className="progress-fill" style={{ width: `${Math.min(100, value * 100)}%` }} />
+        </div>
+      </div>
+    );
+  }
+  if (ready < playable.length) return null;
+  return (
+    <div className="list-ready done" title="Every song is ready for Song mode">
+      <IconCheck />
+    </div>
+  );
+}
+
 function fmtLeft(secs: number) {
   const min = Math.max(1, Math.round(secs / 60));
   if (min < 60) return `about ${min} min left`;

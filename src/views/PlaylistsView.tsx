@@ -7,6 +7,7 @@ import { playAll, setState, useStore } from "../lib/store";
 import type { Playlist, Track } from "../lib/types";
 import { BackButton, Cover } from "../components/Controls";
 import { useFacts } from "../lib/facts";
+import { ListReady, PrepareStrip } from "../components/Prepare";
 import { IconList, IconPlay, IconPlus, IconSpark } from "../components/Icons";
 import { PlaylistHead } from "../components/Playlists";
 import { SongTable } from "../components/SongTable";
@@ -33,6 +34,7 @@ function Card({ p, songs }: { p: Playlist; songs: Track[] }) {
     <div className="pl-card" role="button" tabIndex={0} onClick={() => setState({ playlistOpen: p.id })} onKeyDown={(e) => e.key === "Enter" && setState({ playlistOpen: p.id })}>
       <div className="pl-card-art">
         <Mosaic songs={songs} />
+        {p.id !== "built:ready" && <ListReady songs={songs} />}
         {songs.some((t) => !t.error) && (
           <button
             className="pl-card-play"
@@ -76,6 +78,7 @@ export function PlaylistsView() {
       <div className="col" style={{ gap: 16 }}>
         <BackButton to="Playlists" onClick={() => setState({ playlistOpen: null })} />
         <PlaylistHead p={open} songs={songs} onGone={() => setState({ playlistOpen: null })} about={BUILT_IN_ABOUT[open.id]} />
+        <PrepareStrip />
         {songs.length > 8 && <input className="search" placeholder={`Search ${open.name}`} value={q} onChange={(e) => setQ(e.target.value)} />}
         <SongTable
           songs={songs}

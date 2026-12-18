@@ -6,6 +6,7 @@ import { Row } from "../components/Controls";
 import { api } from "../lib/api";
 import { thisComputer, yourComputer } from "../lib/os";
 import { askConfirm, loadPrepared, toast } from "../lib/store";
+import { kept } from "../lib/updates";
 import type { BackupContents, BugReport, Space } from "../lib/types";
 import { size } from "../lib/size";
 
@@ -97,9 +98,6 @@ function StorageCard() {
     </div>
   );
 }
-
-/** What this window keeps: favourites, plays and how things are shown. */
-const kept = () => Object.fromEntries(Object.entries(localStorage).filter(([k]) => k.startsWith("palmsong.")));
 
 const FILTERS = [{ name: "PalmSong backup", extensions: ["palmsong"] }];
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;

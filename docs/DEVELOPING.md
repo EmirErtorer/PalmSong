@@ -219,6 +219,32 @@ A universal (Intel + Apple silicon) build was tested before Song mode added ONNX
 pnpm tauri build --target universal-apple-darwin
 ```
 
+## Releasing
+
+PalmSong looks at this repository's releases, offers a newer one, and installs it when asked. That works only while the repository is public, and only with files signed with the key whose public half is in `src-tauri/tauri.conf.json`.
+
+The private key is in `~/.tauri/palmsong.key` on the Mac that makes the releases, never in the repository. Keep a copy somewhere safe: without it, the PalmSongs people already have can't be updated from inside the app again.
+
+1. Set the version in `Cargo.toml` (under `[workspace.package]`), `src-tauri/tauri.conf.json` and `package.json`. A version with a dash, like `0.2.0-beta.1`, is an early version: only people who switched on **Early versions** in Settings get it.
+2. Build the Mac app, signed:
+
+   ```bash
+   TAURI_SIGNING_PRIVATE_KEY="$(cat ~/.tauri/palmsong.key)" TAURI_SIGNING_PRIVATE_KEY_PASSWORD="" pnpm tauri build --config src-tauri/tauri.release.conf.json
+   ```
+
+   It makes `PalmSong.app.tar.gz` and `PalmSong.app.tar.gz.sig` in `target/release/bundle/macos/`.
+3. Run the **Build Windows and Linux** workflow and download its results. It signs them when the repository has a secret called `TAURI_SIGNING_PRIVATE_KEY` with the contents of `~/.tauri/palmsong.key` (GitHub: Settings, Secrets and variables, Actions).
+4. Make a folder, here called `out`, with the two Mac files in `out/arm64/` and the unzipped workflow results next to it. Add `PalmSong.zip`, the zipped app that the README points to.
+5. Write what's new in `notes.md`, as `## Heading` and `- point` lines, then:
+
+   ```bash
+   python3 tools/release.py out --notes notes.md
+   ```
+
+   It checks the versions and signatures, writes `out/release`, and prints the command that makes a draft release. Nobody sees the draft until you publish it on GitHub.
+
+Songs people prepared must keep working: see `SONG_VERSION` in `crates/engine/src/song/mod.rs`. A test reads a song prepared with 0.1.0, and `tools/release.py` refuses a version that can't.
+
 ## README art
 
 The title and divider are drawn by `tools/readme/banners.py` (see the top of that file for the font).

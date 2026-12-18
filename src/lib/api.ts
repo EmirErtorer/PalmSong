@@ -76,6 +76,11 @@ export const api = {
   openSupport: () => invoke<void>("open_support"),
   /** Whether there's a newer version. `now`: ask GitHub whatever the setting. */
   updateLook: (now: boolean) => invoke<Update>("update_look", { now }),
+  updateTold: () => invoke<Update>("update_told"),
+  updateArrived: () => invoke<{ version: string; ok: boolean } | null>("update_arrived"),
+  updateGet: () => invoke<void>("update_get"),
+  updateCancel: () => invoke<void>("update_cancel"),
+  updateInstall: (page: Record<string, string>) => invoke<void>("update_install", { page }),
   openUpdate: () => invoke<void>("open_update"),
   lyrics: (id: string) => invoke<Lyrics | null>("lyrics", { id }),
   /** `voices`: the singers' names. `singersSet`: who sings what was set by
@@ -155,6 +160,7 @@ export const on = {
   queue: (f: (q: [Track[], number | null]) => void) => listen<[Track[], number | null]>("queue", (e) => f(e.payload)),
   settings: (f: (s: Settings) => void) => listen<Settings>("settings", (e) => f(e.payload)),
   engine: (f: (e: EngineEvent) => void) => listen<EngineEvent>("engine-event", (e) => f(e.payload)),
+  update: (f: (u: Update) => void) => listen<Update>("update", (e) => f(e.payload)),
   hud: (f: (h: Hud) => void) => listen<Hud>("hud", (e) => f(e.payload)),
   pad: (f: (b: Pad) => void) => listen<Pad>("pad", (e) => f(e.payload)),
   game: (f: (e: GameEvent) => void) => listen<GameEvent>("game", (e) => f(e.payload)),

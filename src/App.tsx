@@ -1,5 +1,6 @@
 import { listen } from "@tauri-apps/api/event";
 import { TranslationWindow } from "./components/TranslationWindow";
+import { UpdateWindow } from "./components/UpdateWindow";
 import { ConfirmBox } from "./components/ConfirmBox";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, type ComponentType } from "react";
@@ -106,6 +107,8 @@ export function App() {
 
   // A newer version shows above Support.
   const newer = useStore(newerVersion);
+  const updateReady = useStore((s) => s.update?.step.at === "ready");
+  const got = useStore((s) => (s.update?.step.at === "getting" ? `${Math.floor((100 * s.update.step.got) / (s.update.step.total || 1))}%` : null));
   useEffect(() => (ready ? startLookingForUpdates() : undefined), [ready]);
 
   // The menu-bar panel's "Choose a song" opens the picker here.
@@ -136,9 +139,9 @@ export function App() {
         ))}
         <div className="nav-spacer" />
         {newer && (
-          <button className="nav-item nav-support nav-update" title={`PalmSong ${newer} is out: see what's in it and download it (opens your browser)`} onClick={() => api.openUpdate()} style={{ WebkitAppRegion: "no-drag" } as never}>
+          <button className="nav-item nav-support nav-update" title={updateReady ? `PalmSong ${newer.version} is downloaded: restart to use it` : `PalmSong ${newer.version} is out: see what's in it`} onClick={() => setState({ updateOpen: true })} style={{ WebkitAppRegion: "no-drag" } as never}>
             <IconDownload />
-            <span>Update</span>
+            <span className="tabular">{updateReady ? "Restart" : got ?? "Update"}</span>
           </button>
         )}
         <button className="nav-item nav-support" title="Support PalmSong on Buy Me a Coffee (opens your browser)" onClick={() => api.openSupport()} style={{ WebkitAppRegion: "no-drag" } as never}>
@@ -181,6 +184,7 @@ export function App() {
       <Welcome />
       <FlashWarning />
       <TranslationWindow />
+      <UpdateWindow />
       <ConfirmBox />
       <Toasts />
     </div>

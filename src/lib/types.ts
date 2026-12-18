@@ -116,6 +116,7 @@ export interface Settings {
   shrinkCovers?: boolean;
   /** Ask GitHub once a day whether there's a newer PalmSong. */
   lookForUpdates?: boolean;
+  earlyVersions?: boolean;
   /** Whose mode and intensity is used now: "song:…", "genre:…", or all songs'. */
   feelOf?: string | null;
 }
@@ -136,10 +137,25 @@ export interface BackupContents {
 export interface Update {
   /** The version that's running. */
   version: string;
-  /** The newest one, when it's newer than this. */
-  newer: string | null;
+  newer: {
+    version: string;
+    /** Still being tried out. */
+    early: boolean;
+    notes: string;
+    /** The download (bytes). */
+    size: number;
+    /** Songs have to be prepared again in it. */
+    songsAgain: boolean;
+    /** What it downloads besides itself, in words. */
+    downloads: string | null;
+    /** It hasn't been pointed out yet, and is worth it. */
+    tell: boolean;
+  } | null;
   /** When GitHub last answered (s since 1970). */
   checkedAt: number | null;
+  /** Updating from in here, once the app is in Applications, or by hand. */
+  way: "here" | "move" | "page";
+  step: { at: "none" | "ready" | "installing" } | { at: "getting"; got: number; total: number } | { at: "failed"; why: string };
 }
 
 export interface BugReport {

@@ -3,7 +3,7 @@
 // the app: main.tsx only imports it when Tauri is absent in a dev build.
 import { emit } from "@tauri-apps/api/event";
 import { mockConvertFileSrc, mockIPC, mockWindows } from "@tauri-apps/api/mocks";
-import type { ListenSettings, ListenStatus, DeviceStatus, OtherSong, PlayerStatus, PrepareStatus, Settings, Track } from "./types";
+import type { ListenSettings, ListenStatus, DeviceStatus, OtherSong, PlayerStatus, PrepareStatus, Settings, Track, Update } from "./types";
 import type { Chart, Difficulty, Note } from "./game";
 import { PRESETS } from "./types";
 
@@ -144,6 +144,7 @@ let playing = true;
 let clicks = false;
 let position = 42;
 let speed = 1;
+let mockUpdate: Update = { version: "0.1.0", newer: null, checkedAt: null, way: "here", step: { at: "none" } };
 /** What lyrics_save was last given, shown as the song's lyrics from then on. */
 let savedLyrics: { lines: unknown[]; voices: string[]; singersSet: boolean } | null = null;
 const start = performance.now();
@@ -604,11 +605,48 @@ export function installMock() {
           };
         }
         case "update_look": {
-          // ?update=1: there's a newer version; ?update=no: GitHub can't be reached.
-          const want = new URLSearchParams(location.search).get("update");
+          // ?update=1: there's a newer version (also early, again, move, page, fail);
+          // ?update=no: GitHub can't be reached.
+          const want = params.get("update");
           if (want === "no" && a.now) throw "GitHub couldn't be reached. Check your internet connection and try again.";
-          return { version: "0.1.0", newer: want === "1" ? "0.2.0" : null, checkedAt: want === "no" ? null : Math.floor(Date.now() / 1000) };
+          if (want && want !== "no" && !mockUpdate.newer) {
+            mockUpdate = {
+              ...mockUpdate,
+              way: want === "move" || want === "page" ? want : "here",
+              newer: {
+                version: want === "early" ? "0.3.0-beta.1" : "0.2.0",
+                early: want === "early",
+                tell: want !== "early",
+                size: 15_200_000,
+                songsAgain: want === "again",
+                downloads: want === "early" ? "Song mode has a better model. It asks before downloading it (180 MB)." : null,
+                notes: "## Lyrics\n- Say who sings each line\n- **Share** a line as a picture or a [short video](https://example.com)\n\n## Fixes\n- The song list keeps its place",
+              },
+            };
+          }
+          mockUpdate.checkedAt = want === "no" ? null : Math.floor(Date.now() / 1000);
+          return mockUpdate;
         }
+        case "update_told":
+          mockUpdate = { ...mockUpdate, newer: mockUpdate.newer && { ...mockUpdate.newer, tell: false } };
+          return mockUpdate;
+        case "update_get": {
+          const say = (step: Update["step"]) => emit("update", (mockUpdate = { ...mockUpdate, step }));
+          let got = 0;
+          const t = setInterval(() => {
+            if (got && mockUpdate.step.at !== "getting") return clearInterval(t);
+            got += 1_300_000;
+            if (got < 15_200_000) return say({ at: "getting", got, total: 15_200_000 });
+            clearInterval(t);
+            say(params.get("update") === "fail" ? { at: "failed", why: "The download stopped. Check your internet connection and try again." } : { at: "ready" });
+          }, 250);
+          return null;
+        }
+        case "update_cancel":
+          emit("update", (mockUpdate = { ...mockUpdate, step: { at: "none" } }));
+          return null;
+        case "update_install":
+          throw "PalmSong wasn't allowed to replace itself. Try again, or use the download page.";
         case "open_update":
           console.log("open_update");
           return null;

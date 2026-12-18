@@ -2596,6 +2596,57 @@ kbd {
   font-size: 13.5px;
 }
 
+/* What's in a newer version. */
+.sheet.update {
+  width: min(520px, calc(100vw - 48px));
+}
+
+.update-notes {
+  overflow-y: auto;
+  min-height: 60px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.update-notes h4 {
+  margin: 10px 0 4px;
+  font-size: 13px;
+}
+.update-notes h4:first-child {
+  margin-top: 0;
+}
+.update-notes p {
+  margin: 4px 0;
+}
+.update-point {
+  position: relative;
+  padding-left: 14px;
+}
+.update-point::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.62em;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.update-note {
+  padding: 10px 12px;
+  border-left: 3px solid var(--accent);
+  background: var(--surface);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.update-note.bad {
+  border-left-color: var(--bad);
+}
+
 /* ---------- settings ---------- */
 
 /* Two columns that fill the window. */

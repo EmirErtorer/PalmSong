@@ -263,6 +263,7 @@ function LibrarySettings() {
 /** The version, and whether there's a newer one. */
 function UpdateSettings() {
   const on = useStore((st) => st.settings?.lookForUpdates !== false);
+  const early = useStore((st) => !!st.settings?.earlyVersions);
   const u = useStore((st) => st.update);
   const [busy, setBusy] = useState(false);
   const check = async () => {
@@ -276,10 +277,10 @@ function UpdateSettings() {
       <div className="card-head">
         <h3>Updates</h3>
       </div>
-      <Row title={u?.newer ? `PalmSong ${u.newer} is out` : `PalmSong ${u?.version ?? ""}`} sub={u?.newer ? `You have ${u.version}. The download page says what's in it.` : checked}>
+      <Row title={u?.newer ? `PalmSong ${u.newer.version} is out` : `PalmSong ${u?.version ?? ""}`} sub={u?.newer ? `You have ${u.version}.${u.newer.early ? " It's an early version." : ""}` : checked}>
         {u?.newer ? (
-          <button className="btn primary" onClick={() => api.openUpdate()}>
-            <IconDownload /> Download
+          <button className="btn primary" onClick={() => setState({ updateOpen: true })}>
+            <IconDownload /> See what's in it
           </button>
         ) : (
           <button className="btn" disabled={busy} onClick={check}>
@@ -289,6 +290,9 @@ function UpdateSettings() {
       </Row>
       <Row title="Look for updates" sub="Asks GitHub once a day. Nothing about you or your music is sent, and nothing installs by itself.">
         <Toggle label="Look for updates" on={on} onChange={(v) => updateSettings((x) => ({ ...x, lookForUpdates: v }))} />
+      </Row>
+      <Row title="Early versions" sub="Try what's next before it's finished. Switched off, you stay on yours until a finished one passes it.">
+        <Toggle label="Early versions" on={early} onChange={(v) => updateSettings((x) => ({ ...x, earlyVersions: v }))} />
       </Row>
     </div>
   );

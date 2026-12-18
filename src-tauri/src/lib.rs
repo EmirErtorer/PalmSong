@@ -7,6 +7,7 @@ mod backup;
 mod game;
 mod covers;
 mod facts;
+mod keep;
 mod library;
 mod playlists;
 mod media;
@@ -1063,19 +1064,58 @@ fn open_support() -> CmdResult<()> {
 
 /// Whether there's a newer PalmSong. `now`: ask GitHub whatever the setting.
 #[tauri::command(async)]
-fn update_look(st: State<'_, AppState>, now: bool) -> CmdResult<updates::Update> {
-    let data = st.library.lock().data_dir().to_path_buf();
+fn update_look(app: AppHandle, st: State<'_, AppState>, now: bool) -> CmdResult<updates::Update> {
     if !now && !st.settings.lock().look_for_updates {
-        return Ok(updates::known(&data));
+        return Ok(updates::known(&app));
     }
-    updates::look(&data, now).or_else(|e| {
+    updates::look(&app, now).or_else(|e| {
         log::info!("couldn't look for updates: {e}");
         if now {
             Err("GitHub couldn't be reached. Check your internet connection and try again.".into())
         } else {
-            Ok(updates::known(&data))
+            Ok(updates::known(&app))
         }
     })
+}
+
+/// The window about the newer version was shown.
+#[tauri::command(async)]
+fn update_told(app: AppHandle) -> updates::Update {
+    updates::told(&app);
+    updates::known(&app)
+}
+
+/// How the last update went, once, right after it.
+#[tauri::command(async)]
+fn update_arrived(app: AppHandle) -> Option<updates::Arrived> {
+    updates::arrived(&app)
+}
+
+/// Download the newer version.
+#[tauri::command(async)]
+fn update_get(app: AppHandle) -> CmdResult<()> {
+    updates::get(&app)
+}
+
+/// Stop downloading it, or drop it.
+#[tauri::command(async)]
+fn update_cancel(app: AppHandle) {
+    updates::forget(&app);
+}
+
+/// Put the downloaded version in place and start it. `page`: what the window
+/// keeps.
+#[tauri::command(async)]
+fn update_install(app: AppHandle, page: Page) -> CmdResult<()> {
+    let others = [
+        MODEL.lock().downloading,
+        LYRICS_MODEL.lock().as_ref().is_some_and(|m| m.downloading),
+        TRANSLATION_DL.lock().as_ref().is_some_and(|d| d.downloading),
+    ];
+    if others.contains(&true) {
+        return Err("Something else is still downloading, and would have to start over. Restart when it's done.".into());
+    }
+    updates::install(&app, page)
 }
 
 /// The page with the newest version, in the default browser.
@@ -1529,9 +1569,13 @@ fn set_settings(app: AppHandle, st: State<'_, AppState>, settings: Settings) {
     }
     let shrink = settings.shrink_covers;
     let was = st.settings.lock().shrink_covers;
+    let early = st.settings.lock().early_versions != settings.early_versions;
     st.change(&app, |s| *s = settings.keeping_output(s));
     if shrink != was {
         covers::start(app.clone());
+    }
+    if early {
+        updates::another_channel(&app);
     }
 }
 
@@ -1885,6 +1929,17 @@ fn follow_output(app: &AppHandle, st: &AppState) {
     }
 }
 
+/// What has to be done before PalmSong closes.
+fn leave(app: &AppHandle) {
+    let st = app.state::<AppState>();
+    st.resume.save(&st.engine);
+    st.now.stop();
+    // A rumble level stays until the next one comes.
+    let (tx, rx) = crossbeam_channel::bounded(1);
+    st.engine.device_cmd(DeviceCmd::Quiet(tx));
+    let _ = rx.recv_timeout(Duration::from_millis(400));
+}
+
 pub fn run() {
     report::start_logging();
     let builder = tauri::Builder::default();
@@ -1897,6 +1952,8 @@ pub fn run() {
     builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_positioner::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(updates::Updates::default())
         .setup(|app| {
             report::keep_log(&app.path().app_log_dir()?);
             let cache = app.path().app_cache_dir()?;
@@ -2024,6 +2081,11 @@ pub fn run() {
             open_listen_permission,
             open_support,
             update_look,
+            update_told,
+            update_arrived,
+            update_get,
+            update_cancel,
+            update_install,
             open_update,
             lyrics,
             lyrics_model_status,
@@ -2094,13 +2156,7 @@ pub fn run() {
             #[cfg(target_os = "macos")]
             tauri::RunEvent::Reopen { .. } => tray::show_main(app),
             tauri::RunEvent::Exit => {
-                let st = app.state::<AppState>();
-                st.resume.save(&st.engine);
-                st.now.stop();
-                // A rumble level stays until the next one comes.
-                let (tx, rx) = crossbeam_channel::bounded(1);
-                app.state::<AppState>().engine.device_cmd(DeviceCmd::Quiet(tx));
-                let _ = rx.recv_timeout(Duration::from_millis(400));
+                leave(app);
             }
             _ => {}
         });

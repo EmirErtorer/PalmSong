@@ -17,10 +17,12 @@ tauri-build = { version = "2", features = [] }
 base64 = "0.22"
 percent-encoding = "2"
 ureq = "3.4"
+semver = { version = "1", features = ["serde"] }
 engine.workspace = true
 dualsense.workspace = true
 tauri = { version = "2", features = ["tray-icon", "macos-private-api", "image-png", "protocol-asset"] }
 tauri-plugin-dialog = "2"
+tauri-plugin-updater = "2.14"
 tauri-plugin-positioner = { version = "2", features = ["tray-icon"] }
 serde.workspace = true
 serde_json.workspace = true

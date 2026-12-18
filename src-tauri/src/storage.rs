@@ -5,7 +5,7 @@ use std::path::Path;
 use std::time::Duration;
 
 use engine::analysis::ANALYSIS_VERSION;
-use engine::song::SONG_VERSION;
+use engine::song::{FIRST_KEPT, SONG_VERSION};
 use serde::{Deserialize, Serialize};
 
 use crate::{AppState, covers};
@@ -38,7 +38,7 @@ fn kind_of(name: &str) -> Option<Kind> {
         return Some(Kind::Leftovers);
     }
     if let Some(v) = version(".song.v") {
-        return Some(if v == SONG_VERSION { Kind::Prepared } else { Kind::Leftovers });
+        return Some(if (FIRST_KEPT..=SONG_VERSION).contains(&v) { Kind::Prepared } else { Kind::Leftovers });
     }
     if version(".voice.v").is_some() {
         return Some(Kind::Prepared);

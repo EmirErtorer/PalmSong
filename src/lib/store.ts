@@ -46,6 +46,8 @@ export interface AppState {
   duplicatesOpen: boolean;
   /** Whether there's a newer PalmSong (see updates.ts). */
   update: Update | null;
+  /** The window about it is open. */
+  updateOpen: boolean;
   /** The song whose lyric is being shared. */
   sharing: Track | null;
   prepare: PrepareStatus | null;
@@ -104,6 +106,7 @@ let state: AppState = {
   editing: null,
   duplicatesOpen: false,
   update: null,
+  updateOpen: false,
   sharing: null,
   prepare: null,
   prepareLater: null,

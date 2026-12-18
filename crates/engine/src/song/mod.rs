@@ -30,7 +30,22 @@ use crate::decode::{DecodeError, FileDecoder};
 use crate::resample::StreamResampler;
 pub use melody::{Melody, Note};
 
+/// The form of a prepared song. Preparing a whole library takes hours, so an
+/// update never asks for it again: songs from `FIRST_KEPT` on are used as they
+/// are until something prepares them anew. To change `SongMap`, or what it
+/// points to, raise this, keep a copy of the old types for `read_map`, and
+/// leave the files in `testdata` alone (`prepared_songs_outlive_updates`).
 pub const SONG_VERSION: u32 = 13;
+/// The oldest form that can still be read.
+pub const FIRST_KEPT: u32 = 13;
+
+fn read_map(version: u32, bytes: &[u8]) -> Option<SongMap> {
+    match version {
+        13 => postcard::from_bytes(bytes).ok(),
+        _ => None,
+    }
+}
+
 /// Sample rate of the stored bass stem.
 pub const BASS_RATE: u32 = 2_000;
 /// Frame rate of the activity envelopes (same as the melody).
@@ -479,19 +494,22 @@ impl SongCache {
         &self.dir
     }
 
-    fn path_for(&self, key: &str) -> PathBuf {
-        self.dir.join(format!("{key}.song.v{SONG_VERSION}.bin"))
+    fn path_for(&self, key: &str, version: u32) -> PathBuf {
+        self.dir.join(format!("{key}.song.v{version}.bin"))
+    }
+
+    /// The forms this version reads, newest first.
+    fn kept() -> impl Iterator<Item = u32> {
+        (FIRST_KEPT..=SONG_VERSION).rev()
     }
 
     /// Whether a song is prepared, without reading its map.
     pub fn has(&self, key: &str) -> bool {
-        self.path_for(key).is_file()
+        Self::kept().any(|v| self.path_for(key, v).is_file())
     }
 
     pub fn load(&self, key: &str) -> Option<SongMap> {
-        let bytes = fs::read(self.path_for(key)).ok()?;
-        let m: SongMap = postcard::from_bytes(&bytes).ok()?;
-        (m.version == SONG_VERSION).then_some(m)
+        Self::kept().find_map(|v| read_map(v, &fs::read(self.path_for(key, v)).ok()?).filter(|m| m.version == v))
     }
 
     fn lyrics_path(&self, key: &str) -> PathBuf {
@@ -554,10 +572,10 @@ impl SongCache {
         let bytes = postcard::to_stdvec(m).map_err(io::Error::other)?;
         let tmp = self.dir.join(format!("{key}.song.tmp"));
         fs::write(&tmp, bytes)?;
-        fs::rename(tmp, self.path_for(key))?;
-        // Maps from older versions of the format are dead weight now.
+        fs::rename(tmp, self.path_for(key, SONG_VERSION))?;
+        // This song's maps from older versions are dead weight now.
         for v in 1..SONG_VERSION {
-            let _ = fs::remove_file(self.dir.join(format!("{key}.song.v{v}.bin")));
+            let _ = fs::remove_file(self.path_for(key, v));
         }
         Ok(())
     }
@@ -582,6 +600,44 @@ mod tests {
             build_secs: 0.0,
             syllables: Vec::new(),
         }
+    }
+
+    /// A prepared song and a voice print as version 0.1.0 wrote them must
+    /// always be readable, or everyone's prepared songs are lost with an
+    /// update. When this fails, don't write new files: see `SONG_VERSION`.
+    #[test]
+    fn prepared_songs_outlive_updates() {
+        let note = Note { start: 0.5, end: 1.25, midi: 64.5, level: 0.75, attack: true };
+        let melody = Melody { level: vec![0.0, 0.5], midi: vec![0.0, 64.5], notes: vec![note], low: 60.0, high: 70.0 };
+        let hit = Onset { time: 1.5, strength: 0.75, kinds: crate::analysis::KICK | BEAT, low: 1.0, mid: 0.5, high: 0.25, pan: -0.5 };
+        let was = SongMap {
+            version: 13,
+            duration: 2.5,
+            instrument: Melody { low: 40.0, ..melody.clone() },
+            melody,
+            bass: vec![0, 300, -32767],
+            bass_scale: 0.5,
+            bass_loudness: 0.125,
+            drums: vec![hit],
+            activity: [vec![1, 255], vec![2], vec![], vec![200]],
+            stem_loudness: [0.5, 0.25, 0.125, 1.0],
+            build_secs: 11.5,
+            syllables: Vec::new(),
+        };
+        let dir = std::env::temp_dir().join(format!("palmsong-kept-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("k.song.v13.bin"), include_bytes!("testdata/song.v13.bin")).unwrap();
+        fs::write(dir.join("old.song.v12.bin"), b"from before").unwrap();
+        let cache = SongCache::new(&dir);
+        assert!(cache.has("k") && !cache.has("old"));
+        let m = cache.load("k").expect("a song prepared with 0.1.0 can't be read any more");
+        // In a newer form new fields may be there; what was known still is.
+        assert_eq!((m.duration, m.melody, m.instrument, m.bass), (was.duration, was.melody, was.instrument, was.bass));
+        assert_eq!((m.drums, m.activity, m.stem_loudness, m.bass_scale), (was.drums, was.activity, was.stem_loudness, was.bass_scale));
+        let p: timbre::VoicePrint = postcard::from_bytes(include_bytes!("testdata/voice.v1.bin")).expect("a voice print from 0.1.0 can't be read any more");
+        assert_eq!(p.frames, vec![[7i8; timbre::COEFFS], [-3; timbre::COEFFS]]);
+        let _ = fs::remove_dir_all(dir);
     }
 
     #[test]

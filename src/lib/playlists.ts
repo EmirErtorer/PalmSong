@@ -125,6 +125,9 @@ export function createSmart(): Playlist {
   return p;
 }
 
+/** A list's own cover (a copy in the app's cache), or null for the mosaic. */
+export const setPlaylistCover = (p: Playlist, cover: string | null) => put({ ...p, cover });
+
 export const renamePlaylist = (p: Playlist, name: string) => name.trim() && name.trim() !== p.name && put({ ...p, name: name.trim() });
 export const setRule = (p: Playlist, smart: SmartRule) => put({ ...p, smart });
 export const deletePlaylist = (p: Playlist) => api.playlistDelete(p.id);

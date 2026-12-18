@@ -517,6 +517,8 @@ export interface Playlist {
   name: string;
   entries: PlaylistEntry[];
   smart?: SmartRule | null;
+  /** A cover chosen for it (a copy in the app's cache); none: the mosaic. */
+  cover?: string | null;
 }
 
 /** Space the cover art uses, and how a shrink or restore is going. */

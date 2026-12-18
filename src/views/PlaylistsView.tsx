@@ -5,35 +5,20 @@ import { useMusic, totalTime } from "../lib/music";
 import { BUILT_IN, BUILT_IN_ABOUT, createPlaylist, createSmart, importM3u, isBuiltIn, songsOf } from "../lib/playlists";
 import { playAll, setState, useStore } from "../lib/store";
 import type { Playlist, Track } from "../lib/types";
-import { BackButton, Cover } from "../components/Controls";
+import { BackButton } from "../components/Controls";
 import { useFacts } from "../lib/facts";
 import { ListReady, PrepareStrip } from "../components/Prepare";
 import { IconList, IconPlay, IconPlus, IconSpark } from "../components/Icons";
 import { PlaylistHead } from "../components/Playlists";
+import { PlaylistArt } from "../components/PlaylistCover";
 import { SongTable } from "../components/SongTable";
 
 /** Up to four different covers from a list's songs. */
-export function Mosaic({ songs, size = 168 }: { songs: Track[]; size?: number }) {
-  const covers: string[] = [];
-  for (const t of songs) {
-    if (t.cover && !covers.includes(t.cover)) covers.push(t.cover);
-    if (covers.length === 4) break;
-  }
-  if (covers.length < 4) return <Cover path={covers[0]} size={size} radius={10} />;
-  return (
-    <div className="mosaic" style={{ width: size, height: size }}>
-      {covers.map((c) => (
-        <Cover key={c} path={c} />
-      ))}
-    </div>
-  );
-}
-
 function Card({ p, songs }: { p: Playlist; songs: Track[] }) {
   return (
     <div className="pl-card" role="button" tabIndex={0} onClick={() => setState({ playlistOpen: p.id })} onKeyDown={(e) => e.key === "Enter" && setState({ playlistOpen: p.id })}>
       <div className="pl-card-art">
-        <Mosaic songs={songs} />
+        <PlaylistArt p={p} songs={songs} />
         {p.id !== "built:ready" && <ListReady songs={songs} />}
         {songs.some((t) => !t.error) && (
           <button

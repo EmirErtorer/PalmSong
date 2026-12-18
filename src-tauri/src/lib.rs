@@ -524,6 +524,7 @@ fn playlist_put(app: AppHandle, st: State<'_, AppState>, playlist: Playlist) {
     let mut pl = st.playlists.lock();
     pl.put(playlist);
     pl.save();
+    pl.tidy_covers(&playlist_cover_dir(&st));
     let _ = app.emit("playlists", pl.lists.clone());
 }
 
@@ -532,7 +533,39 @@ fn playlist_delete(app: AppHandle, st: State<'_, AppState>, id: String) {
     let mut pl = st.playlists.lock();
     pl.delete(&id);
     pl.save();
+    pl.tidy_covers(&playlist_cover_dir(&st));
     let _ = app.emit("playlists", pl.lists.clone());
+}
+
+/// Playlist covers are kept apart from the songs' covers, which the cover
+/// tidy-up removes when no song uses them.
+fn playlist_cover_dir(st: &AppState) -> PathBuf {
+    let covers = st.library.lock().cover_dir.clone();
+    covers.parent().unwrap_or(&covers).join("playlist-covers")
+}
+
+/// Make a playlist cover from a picture file or a song's cover art, and
+/// give the copy's file (the list itself is saved by playlist_put).
+#[tauri::command(async)]
+fn playlist_cover_make(st: State<'_, AppState>, file: Option<String>, song: Option<String>) -> CmdResult<PathBuf> {
+    let from = match (file, song) {
+        (Some(f), _) => PathBuf::from(f),
+        (None, Some(id)) => st
+            .library
+            .lock()
+            .tracks
+            .iter()
+            .find(|t| t.id == id)
+            .and_then(|t| t.cover.clone())
+            .ok_or("That song has no cover art.")?,
+        (None, None) => return Err("No picture given.".into()),
+    };
+    let len = std::fs::metadata(&from).map_err(|_| "That file isn't there any more.".to_string())?.len();
+    if len > engine::covers::MAX_CHOSEN_BYTES {
+        return Err(format!("That picture is too big (over {} MB).", engine::covers::MAX_CHOSEN_BYTES >> 20));
+    }
+    let data = std::fs::read(&from).map_err(|e| format!("Couldn't read that file: {e}"))?;
+    Ok(engine::covers::save_chosen(&playlist_cover_dir(&st), &data)?)
 }
 
 /// Read an .m3u: songs that exist join the library, the rest stay in the
@@ -570,7 +603,7 @@ fn playlist_import(app: AppHandle, st: State<'_, AppState>, path: String) -> Cmd
     let id = playlists::new_id();
     let name = path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "Imported".into());
     let mut pl = st.playlists.lock();
-    pl.put(Playlist { id: id.clone(), name, entries, smart: None });
+    pl.put(Playlist { id: id.clone(), name, entries, smart: None, cover: None });
     pl.save();
     let _ = app.emit("playlists", pl.lists.clone());
     Ok(id)
@@ -1657,6 +1690,7 @@ pub fn run() {
             playlists_get,
             playlist_put,
             playlist_delete,
+            playlist_cover_make,
             playlist_import,
             playlist_export,
             set_params,

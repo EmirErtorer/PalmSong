@@ -5149,6 +5149,69 @@ button.lyrics-delay-value:hover {
   flex: none;
 }
 
+/* Changing a playlist's cover: a round button on the art, shown on hover. */
+.cover-chooser {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+}
+.cover-chooser-btn {
+  width: var(--control-h);
+  height: var(--control-h);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: none;
+  cursor: pointer;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  transition: opacity 0.15s, background 0.15s;
+}
+.cover-chooser-btn svg {
+  width: 15px;
+  height: 15px;
+}
+.pl-head-art:hover .cover-chooser-btn,
+.cover-chooser-btn:focus-visible,
+.cover-chooser-btn[aria-expanded="true"],
+.cover-chooser-btn.busy {
+  opacity: 1;
+}
+.cover-chooser-btn:hover {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.cover-chooser-btn.busy {
+  animation: cap-pulse 1s ease-in-out infinite;
+}
+.cover-chooser .menu {
+  left: 0;
+}
+.cover-pick {
+  max-width: none;
+  width: 272px;
+}
+.cover-pick-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 56px);
+  gap: 8px;
+  padding: 4px 6px 6px;
+}
+.cover-pick-grid button {
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: transform 0.1s, box-shadow 0.15s;
+}
+.cover-pick-grid button:hover {
+  box-shadow: 0 0 0 2px var(--accent);
+  transform: scale(1.04);
+}
+
 .list-ready {
   position: absolute;
   pointer-events: auto;

@@ -47,6 +47,15 @@ const library: Track[] = params.has("empty") ? [] : [
   { ...track(5, "broken file", "", "", 0), artist: null, album: null, error: "file is damaged: file ends before the audio starts" },
 ];
 
+// ?covers=1: album art for each album, as pictures the page can show.
+const art = (hue: number) =>
+  "data:image/svg+xml," +
+  encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="hsl(${hue} 60% 35%)"/><circle cx="5" cy="5" r="3" fill="hsl(${hue + 40} 70% 60%)"/></svg>`);
+if (params.has("covers")) {
+  const hues: Record<string, number> = { "The Beautiful Machine": 340, Ashes: 20, "Dirty Wings": 200, "Paper Boats": 140 };
+  for (const t of library) if (t.album && hues[t.album] != null) t.cover = art(hues[t.album]);
+}
+
 // The queue, kept for the page's life.
 const mockQueue: Track[] = library.slice(0, 7).filter((t) => !t.error);
 const mockQi = 0;
@@ -266,6 +275,10 @@ function simulatePrepare(paths: string[]) {
 export function installMock() {
   mockWindows("main");
   mockConvertFileSrc("macos");
+  // Mock pictures are data URLs: shown as they are.
+  const internals = (window as unknown as { __TAURI_INTERNALS__: { convertFileSrc: (p: string, protocol?: string) => string } }).__TAURI_INTERNALS__;
+  const toAsset = internals.convertFileSrc;
+  internals.convertFileSrc = (p, protocol) => (p.startsWith("data:") ? p : toAsset(p, protocol));
   mockIPC(
     (cmd, args) => {
       const a = (args ?? {}) as Record<string, unknown>;
@@ -430,6 +443,15 @@ export function installMock() {
           mockQueue.splice((args as { index: number }).index, 1);
           emit("queue", [mockQueue, mockQi]);
           return null;
+        case "playlist_cover_make": {
+          // A picked file named .png or .jpg makes a cover; anything else
+          // is refused, as the app does after looking inside the file.
+          const { file, song } = args as { file?: string; song?: string };
+          if (song) return library.find((t) => t.id === song)?.cover ?? Promise.reject("That song has no cover art.");
+          return /\.(png|jpe?g)$/i.test(file ?? "") ? art(280) : Promise.reject("That file isn't a JPEG or PNG picture.");
+        }
+        case "plugin:dialog|open":
+          return params.get("pick") ?? "/Users/me/Pictures/night.png";
         case "playlist_put": {
           const p = (args as { playlist: (typeof playlists)[number] }).playlist;
           playlists = playlists.some((x) => x.id === p.id) ? playlists.map((x) => (x.id === p.id ? p : x)) : [...playlists, p];

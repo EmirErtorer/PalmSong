@@ -76,6 +76,7 @@ export const api = {
   translationSave: (id: string, lang: string, lines: string[]) => invoke<void>("translation_save", { id, lang, lines }),
   playlists: () => invoke<Playlist[]>("playlists_get"),
   playlistPut: (playlist: Playlist) => invoke<void>("playlist_put", { playlist }),
+  playlistCoverMake: (from: { file?: string; song?: string }) => invoke<string>("playlist_cover_make", from),
   playlistDelete: (id: string) => invoke<void>("playlist_delete", { id }),
   playlistImport: (path: string) => invoke<string>("playlist_import", { path }),
   playlistExport: (path: string, entries: PlaylistEntry[]) => invoke<void>("playlist_export", { path, entries }),

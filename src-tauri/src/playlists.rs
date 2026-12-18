@@ -65,6 +65,10 @@ pub struct Playlist {
     pub entries: Vec<Entry>,
     #[serde(default)]
     pub smart: Option<Rule>,
+    /// A cover chosen for the list (a copy in the app's cache); none: the
+    /// mosaic of its songs' covers.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cover: Option<PathBuf>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -122,6 +126,25 @@ impl Playlists {
 
     pub fn delete(&mut self, id: &str) {
         self.lists.retain(|p| p.id != id);
+    }
+
+    /// Remove chosen covers in `dir` that no list uses any more (changed,
+    /// put back to the mosaic, or the list deleted). Files made in the
+    /// last minute stay: a cover is made just before its list is saved.
+    pub fn tidy_covers(&self, dir: &Path) {
+        let used: Vec<&PathBuf> = self.lists.iter().filter_map(|p| p.cover.as_ref()).collect();
+        let Ok(rd) = std::fs::read_dir(dir) else { return };
+        let now = std::time::SystemTime::now();
+        for e in rd.flatten() {
+            let p = e.path();
+            let fresh = e
+                .metadata()
+                .and_then(|m| m.modified())
+                .is_ok_and(|t| now.duration_since(t).unwrap_or_default() < std::time::Duration::from_secs(60));
+            if !fresh && !used.contains(&&p) {
+                let _ = std::fs::remove_file(&p);
+            }
+        }
     }
 
     /// Point entries at songs again after the library changed: a song read
@@ -264,6 +287,27 @@ mod tests {
     }
 
     #[test]
+    fn tidies_unused_covers() {
+        let dir = std::env::temp_dir().join(format!("palmsong-plcovers-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let (kept, old) = (dir.join("kept.jpg"), dir.join("old.jpg"));
+        std::fs::write(&kept, b"x").unwrap();
+        std::fs::write(&old, b"x").unwrap();
+        let past = std::time::SystemTime::now() - std::time::Duration::from_secs(120);
+        for f in [&kept, &old] {
+            std::fs::File::options().write(true).open(f).unwrap().set_modified(past).unwrap();
+        }
+        let fresh = dir.join("fresh.jpg");
+        std::fs::write(&fresh, b"x").unwrap();
+        let mut p = Playlists::load(&dir);
+        p.put(Playlist { id: "a".into(), name: "A".into(), entries: vec![], smart: None, cover: Some(kept.clone()) });
+        p.tidy_covers(&dir);
+        assert!(kept.exists() && fresh.exists() && !old.exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn saves_and_loads_again() {
         let dir = std::env::temp_dir().join(format!("palmsong-pl-{}", new_id()));
         let mut p = Playlists::load(&dir);
@@ -273,10 +317,13 @@ mod tests {
             name: "Night".into(),
             entries: vec![Entry { id: "t1".into(), path: "/x/a.flac".into(), title: "A".into(), artist: None }],
             smart: None,
+            cover: Some("/cache/playlist-covers/c.jpg".into()),
         });
-        p.put(Playlist { id: "b".into(), name: "Ready".into(), entries: vec![], smart: Some(Rule { ready: true, ..Rule::default() }) });
+        p.put(Playlist { id: "b".into(), name: "Ready".into(), entries: vec![], smart: Some(Rule { ready: true, ..Rule::default() }), cover: None });
         p.save();
         let again = Playlists::load(&dir);
+        assert_eq!(again.lists[0].cover.as_deref(), Some(Path::new("/cache/playlist-covers/c.jpg")));
+        assert_eq!(again.lists[1].cover, None);
         assert_eq!(again.lists, p.lists);
         // A broken file is kept aside, not lost.
         std::fs::write(dir.join("playlists.json"), b"{nope").unwrap();

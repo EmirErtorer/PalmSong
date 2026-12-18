@@ -105,6 +105,52 @@ fn encode(img: &DynamicImage) -> Option<(Vec<u8>, &'static str)> {
     }
 }
 
+/// Biggest picture file taken as a playlist cover.
+pub const MAX_CHOSEN_BYTES: u64 = 40 << 20;
+/// Biggest side of a picture taken as a playlist cover (bigger ones would
+/// take a lot of memory to open).
+const MAX_CHOSEN_SIDE: u32 = 12_000;
+
+/// A picture someone chose as a cover (a playlist's), from a file or a
+/// song's art: checked to really be a JPEG or PNG whatever its name says,
+/// cut to a square from the middle, made `MAX_SIDE` across at most, and
+/// kept in `dir` under the hash of what was written. See-through pictures
+/// stay see-through. The error says what's wrong, for the person.
+pub fn save_chosen(dir: &Path, data: &[u8]) -> Result<PathBuf, String> {
+    if data.len() as u64 > MAX_CHOSEN_BYTES {
+        return Err(format!("That picture is too big (over {} MB).", MAX_CHOSEN_BYTES >> 20));
+    }
+    let reader = ImageReader::new(std::io::Cursor::new(data))
+        .with_guessed_format()
+        .map_err(|_| "That file couldn't be read.".to_string())?;
+    match reader.format() {
+        // A JPEG cut short still opens, grey where it stops: a whole one
+        // ends with its end mark (some have a little after it).
+        Some(ImageFormat::Jpeg) => {
+            let tail = &data[data.len().saturating_sub(64 << 10)..];
+            if !tail.windows(2).any(|w| w == [0xFF, 0xD9]) {
+                return Err("That picture is damaged and can't be opened.".into());
+            }
+        }
+        Some(ImageFormat::Png) => {}
+        _ => return Err("That file isn't a JPEG or PNG picture.".into()),
+    }
+    let (w, h) = reader.into_dimensions().map_err(|_| "That picture is damaged and can't be opened.".to_string())?;
+    if w == 0 || h == 0 || w.max(h) > MAX_CHOSEN_SIDE {
+        return Err(format!("That picture is too large ({w} × {h}); pick one under {MAX_CHOSEN_SIDE} pixels across."));
+    }
+    let img = image::load_from_memory(data).map_err(|_| "That picture is damaged and can't be opened.".to_string())?;
+    let side = w.min(h).min(MAX_SIDE);
+    let square = img.resize_to_fill(side, side, FilterType::Lanczos3);
+    let (bytes, ext) = encode(&square).ok_or("That picture couldn't be saved.")?;
+    std::fs::create_dir_all(dir).map_err(|e| format!("Couldn't save the cover: {e}"))?;
+    let p = dir.join(format!("{}.{ext}", key(&bytes)));
+    if !p.exists() {
+        write_atomic(&p, &bytes).map_err(|e| format!("Couldn't save the cover: {e}"))?;
+    }
+    Ok(p)
+}
+
 // Never leave half a file where the app looks for covers.
 fn write_atomic(p: &Path, data: &[u8]) -> std::io::Result<()> {
     let tmp = p.with_extension("tmp");
@@ -122,6 +168,33 @@ mod tests {
         let mut b = Vec::new();
         JpegEncoder::new_with_quality(&mut b, 95).encode_image(&img).unwrap();
         b
+    }
+
+    #[test]
+    fn chosen_covers() {
+        let d = dir("chosen");
+        // A big photo: a square of MAX_SIDE.
+        let wide = RgbImage::from_fn(1600, 900, |x, _| Rgb([(x % 256) as u8, 10, 10]));
+        let mut b = Vec::new();
+        JpegEncoder::new_with_quality(&mut b, 90).encode_image(&wide).unwrap();
+        let p = save_chosen(&d, &b).unwrap();
+        assert_eq!(image::image_dimensions(&p).unwrap(), (MAX_SIDE, MAX_SIDE));
+        assert_eq!(p.extension().unwrap(), "jpg");
+        // The same picture again is the same file.
+        assert_eq!(save_chosen(&d, &b).unwrap(), p);
+        // Small pictures aren't blown up; see-through stays PNG.
+        let clear = RgbaImage::from_fn(120, 80, |x, _| Rgba([200, 0, 0, if x < 60 { 0 } else { 255 }]));
+        let mut c = Vec::new();
+        DynamicImage::ImageRgba8(clear).write_to(&mut std::io::Cursor::new(&mut c), ImageFormat::Png).unwrap();
+        let q = save_chosen(&d, &c).unwrap();
+        assert_eq!(q.extension().unwrap(), "png");
+        assert_eq!(image::image_dimensions(&q).unwrap(), (80, 80));
+        // Not pictures, broken ones, and ones too big.
+        assert!(save_chosen(&d, b"hello, this is text").unwrap_err().contains("isn't a JPEG or PNG"));
+        assert!(save_chosen(&d, &[]).is_err());
+        assert!(save_chosen(&d, &b[..b.len() / 3]).unwrap_err().contains("damaged"));
+        assert!(save_chosen(&d, &vec![0u8; (MAX_CHOSEN_BYTES + 1) as usize]).unwrap_err().contains("too big"));
+        let _ = std::fs::remove_dir_all(&d);
     }
 
     fn dir(name: &str) -> PathBuf {

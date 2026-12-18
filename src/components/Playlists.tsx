@@ -8,7 +8,7 @@ import { totalTime } from "../lib/music";
 import { IconPlay, IconPlus, IconShuffle } from "./Icons";
 import { AddSongs } from "./AddSongs";
 import { ListReady, PrepareButton } from "./Prepare";
-import { Mosaic } from "../views/PlaylistsView";
+import { CoverChooser, PlaylistArt } from "./PlaylistCover";
 
 function RuleEditor({ p }: { p: Playlist }) {
   const r = p.smart!;
@@ -124,7 +124,8 @@ export function PlaylistHead({ p, songs, onGone, about }: { p: Playlist; songs: 
   return (
     <div className="pl-head">
       <div className="pl-head-art">
-        <Mosaic songs={songs} size={150} />
+        <PlaylistArt p={p} songs={songs} size={150} />
+        <CoverChooser p={p} songs={songs} />
         <ListReady songs={songs} />
       </div>
       <div className="col" style={{ gap: 10, minWidth: 0, flex: 1 }}>

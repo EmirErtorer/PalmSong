@@ -78,9 +78,10 @@ export const api = {
   updateLook: (now: boolean) => invoke<Update>("update_look", { now }),
   openUpdate: () => invoke<void>("open_update"),
   lyrics: (id: string) => invoke<Lyrics | null>("lyrics", { id }),
-  /** `voices`: the singers' names. `taps`: the lines whose starts were tapped. */
-  lyricsSave: (id: string, lines: LyricsLine[], voices: string[], taps?: { lines: number[]; timed: boolean; end: number }) =>
-    invoke<void>("lyrics_save", { id, lines, voices, taps }),
+  /** `voices`: the singers' names. `singersSet`: who sings what was set by
+   *  hand. `taps`: the lines whose starts were tapped. */
+  lyricsSave: (id: string, lines: LyricsLine[], voices: string[], singersSet: boolean, taps?: { lines: number[]; timed: boolean; end: number }) =>
+    invoke<void>("lyrics_save", { id, lines, voices, singersSet, taps }),
   lyricsModelStatus: (model: LyricsModelName) => invoke<LyricsModelStatus>("lyrics_model_status", { model }),
   lyricsModelDownload: (model: LyricsModelName) => invoke<void>("lyrics_model_download", { model }),
   translationCatalog: () => invoke<TranslationCatalog>("translation_catalog"),

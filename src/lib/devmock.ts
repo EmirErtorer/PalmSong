@@ -144,6 +144,8 @@ let playing = true;
 let clicks = false;
 let position = 42;
 let speed = 1;
+/** What lyrics_save was last given, shown as the song's lyrics from then on. */
+let savedLyrics: { lines: unknown[]; voices: string[]; singersSet: boolean } | null = null;
 const start = performance.now();
 
 const player = (): PlayerStatus => ({
@@ -388,6 +390,8 @@ export function installMock() {
           speed = (args as { speed: number }).speed;
           return null;
         case "lyrics_save":
+          savedLyrics = a as unknown as typeof savedLyrics;
+          return null;
         case "translation_save":
         case "translation_download":
           return null;
@@ -594,7 +598,8 @@ export function installMock() {
             // ?untimed=1: lyrics that found no times.
             timing: params.has("untimed") ? "none" : "words",
             source: "written",
-            ...(duet === "names" ? { voices: ["Donna", "Sam"] } : {}),
+            ...(savedLyrics ? { source: "file", lines: savedLyrics.lines, voices: savedLyrics.voices, singersSet: savedLyrics.singersSet } : {}),
+            ...(!savedLyrics && duet === "names" ? { voices: ["Donna", "Sam"] } : {}),
             translation: { lang: "tr", lines: lines.map((_, k) => `Sözlerin ${k + 1}. satırı, tam burada söylendi`), edited: false },
           };
         }

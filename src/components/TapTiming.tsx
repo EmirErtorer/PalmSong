@@ -20,6 +20,15 @@ const drafts = new Map<string, { text: string; taps: Record<number, number>; lin
 
 const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}.${Math.floor((t % 1) * 10)}`;
 
+/** Pauses at the end of the song: the next one would put the work on this
+ *  one away. */
+export function useStayOnSong() {
+  useFrame(() => {
+    const p = getState().player;
+    if (p && songPlaying(p) && p.duration > 1 && livePosition() > p.duration - 0.4) api.transport("pause").catch(() => {});
+  });
+}
+
 export function TapTiming({
   id,
   path,
@@ -107,7 +116,7 @@ export function TapTiming({
         words: l.words.map((w) => ({ ...w, start: w.start + move, end: w.end + move })),
       }));
       const end = getState().player?.duration || lines[count - 1].start + 10;
-      await api.lyricsSave(id, lines, lyrics.voices ?? [], { lines: tapped, timed, end });
+      await api.lyricsSave(id, lines, lyrics.voices ?? [], !!lyrics.singersSet, { lines: tapped, timed, end });
       // A translation fixed by hand is found by its lines' times.
       const tr = lyrics.translation;
       if (tr?.edited) await api.translationSave(id, tr.lang, tr.lines);
@@ -138,11 +147,7 @@ export function TapTiming({
     return () => window.removeEventListener("keydown", onKey, true);
   }, []);
 
-  // Stay on this song: the next one would put the tapping away.
-  useFrame(() => {
-    const p = getState().player;
-    if (p && songPlaying(p) && p.duration > 1 && livePosition() > p.duration - 0.4) api.transport("pause").catch(() => {});
-  });
+  useStayOnSong();
 
   const list = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {

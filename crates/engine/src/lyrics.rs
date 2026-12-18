@@ -18,6 +18,11 @@ pub struct Word {
     pub text: String,
 }
 
+/// `Line::voice` of a line the singers share.
+pub const TOGETHER: u8 = 255;
+/// Singers a song can have.
+pub const MOST_SINGERS: usize = 4;
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Line {
     pub start: f64,
@@ -26,6 +31,7 @@ pub struct Line {
     pub words: Vec<Word>,
     /// Who sings it, in duets: an index into `Lyrics::voices` when the
     /// lyrics name the singers, else one of two voices told apart by ear.
+    /// `TOGETHER`: all of them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub voice: Option<u8>,
 }
@@ -69,6 +75,10 @@ pub struct Lyrics {
     /// The singers' names, when the lyrics give them (see `voices`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub voices: Vec<String>,
+    /// Who sings what was set by hand: it's used as it is, even when that's
+    /// one singer, and nothing is guessed.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub singers_set: bool,
 }
 
 /// A machine translation as stored in the song cache: `from` is the
@@ -344,13 +354,34 @@ pub fn has_own(song: &Path, tag: Option<&str>) -> bool {
 
 /// Edited lines as an .lrc: line times, plus word times where the words of
 /// a line are the ones that were timed. `offset` is added back (cue tracks).
-/// `voices`: the singers' names, written in front of their lines again.
-pub fn to_lrc(lines: &[Line], voices: &[String], offset: f64) -> String {
+/// `voices`: the singers' names, written in front of their lines again, or,
+/// when who sings was set by hand (`singers_set`), in tags of their own.
+pub fn to_lrc(lines: &[Line], voices: &[String], singers_set: bool, offset: f64) -> String {
     let stamp = |t: f64| {
         let t = (t + offset).max(0.0);
         format!("{:02}:{:05.2}", (t / 60.0) as u32, t % 60.0)
     };
     let mut s = String::new();
+    if singers_set {
+        // "[singers:Donna|Sam]", "[sung:00:12.30=1 00:15.00=2 00:18.20=all]".
+        // Players skip tags they don't know. Each line's time is there so
+        // the marks still find their lines when another app edits the file.
+        let names: Vec<String> =
+            voices.iter().take(MOST_SINGERS).map(|n| n.replace(['[', ']', '|', '\n', '\r'], " ").trim().to_string()).collect();
+        let marks: Vec<String> = lines
+            .iter()
+            .map(|l| {
+                let who = match l.voice {
+                    None => "-".to_string(),
+                    Some(TOGETHER) => "all".to_string(),
+                    Some(v) => (v as usize + 1).to_string(),
+                };
+                format!("{}={who}", stamp(l.start))
+            })
+            .collect();
+        s.push_str(&format!("[singers:{}]\n[sung:{}]\n", names.join("|"), marks.join(" ")));
+    }
+    let voices = if singers_set { &[] } else { voices };
     for l in lines {
         let words: Vec<&str> = l.text.split_whitespace().collect();
         let timed = !l.words.is_empty() && words.len() == l.words.len();
@@ -373,6 +404,53 @@ pub fn to_lrc(lines: &[Line], voices: &[String], offset: f64) -> String {
         s.push('\n');
     }
     s
+}
+
+/// Who sings which line, as set by hand and kept in the .lrc's tags.
+struct Singers {
+    names: Vec<String>,
+    /// Line start and who sings it, in the order of the lines.
+    marks: Vec<(f64, Option<u8>)>,
+}
+
+/// The singers set by hand in an .lrc (see `to_lrc`).
+fn singers_in(text: &str) -> Option<Singers> {
+    let tag = |name: &str| text.lines().find_map(|l| l.trim().strip_prefix(name)?.strip_suffix(']'));
+    let marks = tag("[sung:")?
+        .split_whitespace()
+        .filter_map(|m| {
+            let (t, who) = m.split_once('=')?;
+            let who = match who {
+                "all" => Some(TOGETHER),
+                n => n.parse::<u8>().ok().filter(|n| (1..=MOST_SINGERS as u8).contains(n)).map(|n| n - 1),
+            };
+            Some((stamp(t)?, who))
+        })
+        .collect();
+    let mut names: Vec<String> = tag("[singers:").unwrap_or("").split('|').take(MOST_SINGERS).map(|n| n.trim().to_string()).collect();
+    if names.iter().all(String::is_empty) {
+        names.clear();
+    }
+    Some(Singers { names, marks })
+}
+
+impl Singers {
+    /// Marks the lines and gives the names back. In order when the lines
+    /// are the ones that were marked; by time when another app added or
+    /// took away some: the mark at the line's start, else the last before it.
+    fn give_to(self, lines: &mut [Line]) -> Vec<String> {
+        let same = lines.len() == self.marks.len();
+        for (k, l) in lines.iter_mut().enumerate() {
+            l.voice = if same {
+                self.marks[k].1
+            } else {
+                let off = |m: &&(f64, Option<u8>)| (m.0 - l.start).abs();
+                let near = self.marks.iter().min_by(|a, b| off(a).total_cmp(&off(b))).filter(|m| off(m) < 0.75);
+                near.or_else(|| self.marks.iter().rev().find(|m| m.0 <= l.start)).and_then(|m| m.1)
+            };
+        }
+        self.names
+    }
 }
 
 /// Text files in UTF-8, or Latin-1 for old ones.
@@ -422,7 +500,10 @@ pub fn from_text(text: &str, source: Source, melody: Option<&Melody>) -> Option<
             return None;
         }
         let timing = if words_timed { Timing::Words } else { Timing::Lines };
-        return Some(Lyrics { lines, timing, source, lang: None, translation: None, voices: Vec::new() });
+        let set = singers_in(text);
+        let singers_set = set.is_some();
+        let voices = set.map(|s| s.give_to(&mut lines)).unwrap_or_default();
+        return Some(Lyrics { lines, timing, source, lang: None, translation: None, voices, singers_set });
     }
     let plain: Vec<String> = text
         .lines()
@@ -455,6 +536,7 @@ pub fn from_text(text: &str, source: Source, melody: Option<&Melody>) -> Option<
             lang: None,
             translation: None,
             voices: Vec::new(),
+            singers_set: false,
         });
     }
     Some(Lyrics {
@@ -473,6 +555,7 @@ pub fn from_text(text: &str, source: Source, melody: Option<&Melody>) -> Option<
         translation: None,
         source,
         voices: Vec::new(),
+        singers_set: false,
     })
 }
 
@@ -756,7 +839,7 @@ pub fn by_transcript(text: &str, source: Source, heard: &Lyrics) -> Option<Lyric
         l.start = l.words[0].start;
         l.end = l.words[l.words.len() - 1].end;
     }
-    Some(Lyrics { lines, timing: Timing::Aligned, source, lang: None, translation: None, voices: Vec::new() })
+    Some(Lyrics { lines, timing: Timing::Aligned, source, lang: None, translation: None, voices: Vec::new(), singers_set: false })
 }
 
 /// Silence that ends a sung phrase.
@@ -1042,7 +1125,7 @@ mod tests {
         }
         place_tapped(&mut l, &[0, 1, 2, 3], false, 20.0, &notes);
         let names = ["Billie Joe".to_string(), "Mike".to_string()];
-        let mut back = from_text(&to_lrc(&l, &names, 0.0), Source::File, None).unwrap();
+        let mut back = from_text(&to_lrc(&l, &names, false, 0.0), Source::File, None).unwrap();
         crate::voices::label(&mut back, None, None, 2);
         assert_eq!(back.voices, names);
         assert_eq!(back.timing, Timing::Words);
@@ -1050,6 +1133,47 @@ mod tests {
             assert_eq!((&a.text, a.voice, a.words.len()), (&b.text, b.voice, b.words.len()));
             assert!((a.start - b.start).abs() < 0.006);
         }
+    }
+
+    /// Singers set by hand come back from the file as they were, whatever
+    /// PalmSong would have guessed, and outlive edits to the file.
+    #[test]
+    fn singers_set_by_hand_always_win() {
+        let mut l = untimed(&["one", "two", "three", "four", "five"]);
+        for (k, v) in [None, Some(0), Some(1), Some(TOGETHER), Some(1)].into_iter().enumerate() {
+            (l[k].start, l[k].voice) = (k as f64 * 4.0 + 1.0, v);
+        }
+        let who = |x: &Lyrics| x.lines.iter().map(|l| l.voice).collect::<Vec<_>>();
+        let read = |text: &str| {
+            let mut x = from_text(text, Source::File, None).unwrap();
+            crate::voices::label(&mut x, None, None, 2);
+            x
+        };
+        let names = ["Barış [Manço]|".to_string(), String::new()];
+        let text = to_lrc(&l, &names, true, 0.0);
+        let back = read(&text);
+        assert!(back.singers_set);
+        assert_eq!(who(&back), l.iter().map(|x| x.voice).collect::<Vec<_>>());
+        assert_eq!(back.voices, ["Barış  Manço", ""]);
+        assert_eq!(back.lines[1].text, "two");
+        // Saved again (words edited, timing tapped): the same.
+        let again = read(&to_lrc(&back.lines, &back.voices, back.singers_set, 0.0));
+        assert_eq!((who(&again), &again.voices), (who(&back), &back.voices));
+        // One singer said by hand isn't the same as nobody having said.
+        let mut solo = l.clone();
+        solo.iter_mut().for_each(|x| x.voice = None);
+        let back = read(&to_lrc(&solo, &[], true, 0.0));
+        assert!(back.singers_set && back.voices.is_empty() && who(&back).iter().all(Option::is_none));
+        assert!(!read(&to_lrc(&solo, &[], false, 0.0)).singers_set);
+        // Words that look like a singer's name stay words.
+        let mut named = l.clone();
+        named.iter_mut().for_each(|x| x.text = format!("Sam: {}", x.text));
+        assert_eq!(read(&to_lrc(&named, &[], true, 0.0)).lines[2].text, "Sam: three");
+        // Another app took out the second line and added one at the end.
+        let cut: String = text.lines().filter(|x| !x.ends_with("two")).map(|x| format!("{x}\n")).collect::<String>() + "[00:18.50]six\n[00:30.00]seven\n";
+        assert_eq!(who(&read(&cut)), [None, Some(1), Some(TOGETHER), Some(1), Some(1), Some(1)]);
+        // Damaged tags don't lose the words.
+        assert_eq!(read("[sung:x=1 00:01.00=9 =]\n[00:01.00]hi\n").lines[0].voice, None);
     }
 
     fn note(start: f64, end: f64) -> Note {
@@ -1145,6 +1269,7 @@ mod tests {
             lang: None,
             translation: None,
             voices: Vec::new(),
+            singers_set: false,
         };
         let l = by_transcript("Brucie dreams, life's a highway\nToo many roads", Source::Tags, &heard).unwrap();
         assert_eq!(l.lines.len(), 2);
@@ -1171,6 +1296,7 @@ mod tests {
             lang: None,
             translation: None,
             voices: Vec::new(),
+            singers_set: false,
         };
         fit_to_voice(&mut l, &[note(12.0, 12.5), note(12.6, 13.0), note(13.2, 14.0), note(14.1, 15.5)]);
         let line = &l.lines[0];
@@ -1197,7 +1323,7 @@ mod tests {
             // Edited to more words: only the line time is kept.
             Line { start: 65.25, end: 67.0, text: "and now it reads well".into(), words: vec![w(65.25, "now"), w(66.0, "reads")], voice: None },
         ];
-        let lrc = to_lrc(&lines, &[], 0.0);
+        let lrc = to_lrc(&lines, &[], false, 0.0);
         assert_eq!(lrc, "[00:12.50]<00:12.50>hold <00:13.00>the <00:13.50>line\n[01:05.25]and now it reads well\n");
         let back = from_text(&lrc, Source::File, None).unwrap();
         assert_eq!(back.lines.len(), 2);

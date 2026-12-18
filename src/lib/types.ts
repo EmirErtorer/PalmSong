@@ -525,6 +525,8 @@ export interface LyricsLine {
    *  name the singers, else one of two voices told apart by ear. */
   voice?: number;
 }
+/** `LyricsLine.voice` of a line the singers share. */
+export const TOGETHER = 255;
 export interface Lyrics {
   lines: LyricsLine[];
   /** words/lines: from the file; aligned: from the singing; none: no times yet. */
@@ -535,6 +537,8 @@ export interface Lyrics {
   translation?: { lang: string; lines: string[]; edited: boolean };
   /** The singers' names, when the lyrics give them. */
   voices?: string[];
+  /** Who sings what was set by hand. */
+  singersSet?: boolean;
 }
 
 /** A song in a playlist, kept by id and file so a missing one still shows. */

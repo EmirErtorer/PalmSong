@@ -659,7 +659,7 @@ impl Engine {
         let Ok(tags) = crate::decode::FileDecoder::open(path).map(|d| d.tags) else { return false };
         let Some(mut l) = crate::lyrics::find(path, tags.lyrics.as_deref(), None, self.song_cache.load_lyrics(key), 0.0) else { return false };
         crate::voices::label(&mut l, None, None, 2);
-        !l.lines.is_empty() && l.voices.is_empty()
+        !l.lines.is_empty() && l.voices.is_empty() && !l.singers_set
     }
 
     /// Makes the voice print of a prepared song.
@@ -731,6 +731,7 @@ impl Engine {
             lang,
             translation: None,
             voices: Vec::new(),
+            singers_set: false,
         };
         self.song_cache.store_lyrics(key, &l)?;
         let _ = self.events.send(EngineEvent::LyricsReady { path: job.path.clone() });

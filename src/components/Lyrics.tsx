@@ -5,8 +5,9 @@ import { api, coverUrl } from "../lib/api";
 import { livePosition, openPicker, setState, toast, useStore } from "../lib/store";
 import { LyricsSettings } from "./LyricsSettings";
 import { IconClock, IconExpand, IconMinus, IconPencil, IconPlus, IconShare, IconSliders, IconSwap, IconTap, IconX } from "./Icons";
-import type { Lyrics as LyricsData, LyricsState } from "../lib/types";
+import { TOGETHER, type Lyrics as LyricsData, type LyricsState } from "../lib/types";
 import { shareLyric } from "./ShareCard";
+import { SingersEdit, singerClass } from "./SingersEdit";
 import { TapTiming } from "./TapTiming";
 import { HideButton, Segmented, useDismiss, useFrame, useHidden } from "./Controls";
 
@@ -26,28 +27,29 @@ function readDelays(): Record<string, number> {
 }
 const STEP = 0.25;
 const TAP = "Words out of time? Press Space as each line starts, and they follow";
-/** Singer colours there are (--singer-0..3); more singers reuse them. */
-const SINGERS = 4;
 
 /** How much later this song's words were set to come (s). */
 export const delayOf = (path: string) => readDelays()[path] ?? 0;
 
 /** Who sings, with each singer's colour: their names when the lyrics give
- *  them, else "Two voices". Nothing for a song with one singer. */
-function Singers({ lyrics }: { lyrics: LyricsData }) {
+ *  them, else "Two voices". Nothing for a song with one singer. A click
+ *  corrects it. */
+function Singers({ lyrics, onEdit }: { lyrics: LyricsData; onEdit: () => void }) {
   const used = [...new Set(lyrics.lines.map((l) => l.voice).filter((v): v is number => v != null))].sort((a, b) => a - b);
   if (used.length < 2) return null;
   const names = lyrics.voices ?? [];
+  const named = names.some((n) => n);
+  const count = used.filter((v) => v !== TOGETHER).length;
   return (
-    <span className="lyrics-singers" title={names.length ? "Each singer's lines in their own colour" : "Two voices heard, each line in the colour of who sings it"}>
+    <button className="lyrics-singers" onClick={onEdit} title="Each line in the colour of who sings it. Click to change who sings what">
       {used.map((v) => (
-        <span key={v} className={`singer-tag s${v % SINGERS}`}>
+        <span key={v} className={`singer-tag ${singerClass(v)}`}>
           <i />
-          {names[v] ?? null}
+          {named && <span>{v === TOGETHER ? "Together" : names[v] || `Singer ${v + 1}`}</span>}
         </span>
       ))}
-      {!names.length && <span>Two voices</span>}
-    </span>
+      {!named && <span>{count < 3 ? "Two voices" : `${count} voices`}</span>}
+    </button>
   );
 }
 
@@ -145,7 +147,7 @@ function Roll({
           return (
             <div
               key={k}
-              className={`ly-line d${dist} ${on ? "on" : k < at.line ? "past" : ""} ${l.voice != null ? `singer s${l.voice % SINGERS}` : ""}`}
+              className={`ly-line d${dist} ${on ? "on" : k < at.line ? "past" : ""} ${singerClass(l.voice)}`}
               onClick={() => api.seek(Math.max(0, l.start + delay - 0.2)).catch(() => {})}
               title="Go to this line"
             >
@@ -193,10 +195,11 @@ function StepButton({ label, onStep, children }: { label: string; onStep: (big: 
   );
 }
 
-/** Tap timing was asked for on Feel: the Lyrics page opens with it. */
-let tapNext = false;
+type Editing = { what: "words" | "timing" | "singers" | "translation"; lines: string[] };
 
-type Editing = { what: "words" | "timing" | "translation"; lines: string[] };
+/** Tap timing or the singers were asked for on Feel: the Lyrics page opens
+ *  with them. */
+let editNext: "timing" | "singers" | null = null;
 
 /** Which line is on at `t`: the last one started, held until the next. */
 export function lineAt(l: LyricsData, t: number): number {
@@ -342,9 +345,10 @@ export function Lyrics({ page = false }: { page?: boolean }) {
   });
 
   useEffect(() => {
-    if (!page || !lyrics || !tapNext) return;
-    tapNext = false;
-    setEditing({ what: "timing", lines: lyrics.lines.map((l) => l.text) });
+    if (!page || !lyrics || !editNext) return;
+    const what = editNext;
+    editNext = null;
+    setEditing({ what, lines: lyrics.lines.map((l) => l.text) });
   }, [page, lyrics]);
 
   const settingsButton = (
@@ -446,9 +450,9 @@ export function Lyrics({ page = false }: { page?: boolean }) {
   }
   const tr = lyrics.translation && lyrics.translation.lines.some((x) => x) ? lyrics.translation : null;
   const edit = (what: Editing["what"]) => {
-    // Tapping needs the room of the Lyrics page.
-    if (what === "timing" && !page) {
-      tapNext = true;
+    // These need the room of the Lyrics page.
+    if ((what === "timing" || what === "singers") && !page) {
+      editNext = what;
       return setState({ view: "lyrics" });
     }
     setEditing({ what, lines: what === "translation" && tr ? [...tr.lines] : lyrics.lines.map((l) => l.text) });
@@ -461,7 +465,7 @@ export function Lyrics({ page = false }: { page?: boolean }) {
         toast("Saved the translation next to the song");
       } else {
         const lines = lyrics.lines.map((l, k) => ({ ...l, text: editing.lines[k].trim() })).filter((l) => l.text);
-        await api.lyricsSave(id, lines, lyrics.voices ?? []);
+        await api.lyricsSave(id, lines, lyrics.voices ?? [], !!lyrics.singersSet);
         toast("Saved the lyrics next to the song");
       }
       setEditing(null);
@@ -474,9 +478,11 @@ export function Lyrics({ page = false }: { page?: boolean }) {
   const kinds: { value: Editing["what"]; label: string }[] = [
     { value: "words", label: "Words" },
     { value: "timing", label: "Tap timing" },
+    { value: "singers", label: "Singers" },
     ...(tr ? [{ value: "translation" as const, label: "Translation" }] : []),
   ];
-  const pickKind = editing && <Segmented id="lyrics-edit-what" value={editing.what} options={kinds} onChange={edit} />;
+  // Lines without times can't be kept in an .lrc: those come first.
+  const pickKind = editing && lyrics.timing !== "none" && <Segmented id="lyrics-edit-what" value={editing.what} options={kinds} onChange={edit} />;
   if (editing?.what === "timing" && id) {
     return shell(
       <div className="lyrics editing lyrics-page-edit">
@@ -495,6 +501,25 @@ export function Lyrics({ page = false }: { page?: boolean }) {
         >
           {pickKind}
         </TapTiming>
+      </div>,
+    );
+  }
+  if (editing?.what === "singers" && id) {
+    return shell(
+      <div className="lyrics editing lyrics-page-edit">
+        <SingersEdit
+          id={id}
+          path={path}
+          lyrics={lyrics}
+          delay={delay}
+          lineNow={() => lineAt(lyrics, livePosition() - delay)}
+          onDone={(done) => {
+            setEditing(null);
+            if (done) setSaved(Date.now());
+          }}
+        >
+          {pickKind}
+        </SingersEdit>
       </div>,
     );
   }
@@ -562,6 +587,7 @@ export function Lyrics({ page = false }: { page?: boolean }) {
     lyrics.source === "written" ? "Written by PalmSong" : lyrics.source === "file" ? "From the .lrc file" : "From the song's tags",
     lyrics.timing === "aligned" ? "Timed from the singing" : null,
     tr ? (tr.edited ? "Your translation" : "Machine translated") : null,
+    lyrics.singersSet ? "Singers set by you" : null,
   ].filter(Boolean);
   const swap = () => {
     localStorage.setItem(ORIGINAL_KEY, originalFirst ? "0" : "1");
@@ -601,7 +627,7 @@ export function Lyrics({ page = false }: { page?: boolean }) {
         </StepButton>
       </div>
       <i className="lyrics-tools-sep" />
-      <button className="lyrics-toggle" onClick={() => edit("words")} title="Fix the words">
+      <button className="lyrics-toggle" onClick={() => edit("words")} title="Fix the words, their timing or who sings them">
         <IconPencil />
         <span>Edit</span>
       </button>
@@ -633,7 +659,7 @@ export function Lyrics({ page = false }: { page?: boolean }) {
       <span className="lyrics-by" title="Made by PalmSong on this computer; some words may be wrong">
         {marks.join(" · ")}
       </span>
-      <Singers lyrics={lyrics} />
+      <Singers lyrics={lyrics} onEdit={() => edit("singers")} />
       {tools}
     </div>
   );

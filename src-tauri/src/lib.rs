@@ -777,7 +777,7 @@ fn playlist_share(st: State<'_, AppState>, path: String, entries: Vec<Entry>) ->
         let text = if l.timing == engine::lyrics::Timing::None {
             l.lines.iter().map(|x| format!("{}\n", x.text)).collect()
         } else {
-            engine::lyrics::to_lrc(&l.lines, &l.voices, 0.0)
+            engine::lyrics::to_lrc(&l.lines, &l.voices, l.singers_set, 0.0)
         };
         std::fs::write(dir.join(format!("{name}.lrc")), text).map_err(cant)?;
         with += 1;
@@ -1347,15 +1347,23 @@ struct Taps {
 }
 
 /// Save edited lyrics as an .lrc next to the song, which then comes first.
+/// `singers_set`: who sings each line was set by hand.
 #[tauri::command(async)]
-fn lyrics_save(st: State<'_, AppState>, id: String, mut lines: Vec<engine::lyrics::Line>, voices: Vec<String>, taps: Option<Taps>) -> CmdResult<()> {
+fn lyrics_save(
+    st: State<'_, AppState>,
+    id: String,
+    mut lines: Vec<engine::lyrics::Line>,
+    voices: Vec<String>,
+    singers_set: bool,
+    taps: Option<Taps>,
+) -> CmdResult<()> {
     let track = track_by_id(&st, id)?;
     if let Some(t) = taps {
         st.engine.place_tapped(&track.path, track.start, &mut lines, &t.lines, t.timed, t.end);
     }
     // An .lrc that's there already is the one being edited.
     let file = engine::lyrics::lrc_path(&track.path).unwrap_or_else(|| track.path.with_extension("lrc"));
-    std::fs::write(&file, engine::lyrics::to_lrc(&lines, &voices, track.start))
+    std::fs::write(&file, engine::lyrics::to_lrc(&lines, &voices, singers_set, track.start))
         .map_err(|e| format!("Couldn't save the lyrics next to the song ({}): {e}", file.display()))?;
     st.engine.lyrics_changed(&track.path);
     // New words need a new translation.
@@ -1390,7 +1398,7 @@ fn translation_save(st: State<'_, AppState>, id: String, lang: String, lines: Ve
         .map(|(l, t)| engine::lyrics::Line { text: t.trim().to_string(), words: Vec::new(), ..l.clone() })
         .collect();
     let file = engine::lyrics::translation_lrc(&track.path, &lang).ok_or("That song's file name can't be used.")?;
-    std::fs::write(&file, engine::lyrics::to_lrc(&out, &[], track.start))
+    std::fs::write(&file, engine::lyrics::to_lrc(&out, &[], false, track.start))
         .map_err(|e| format!("Couldn't save the translation next to the song ({}): {e}", file.display()))?;
     Ok(())
 }

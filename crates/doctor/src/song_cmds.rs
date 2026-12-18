@@ -289,6 +289,7 @@ pub fn write_lyrics_cmd(path: &Path, model: &str, backend_name: &str) -> Result<
         lang: lang.clone(),
         translation: None,
         voices: Vec::new(),
+        singers_set: false,
     };
     SongCache::new(cache_dir()).store_lyrics(&key, &l)?;
     println!(

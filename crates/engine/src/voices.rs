@@ -10,6 +10,7 @@
 //! Garrett") the two groups must stand clearly apart, each with a fair share
 //! of lines. Many songs have a second singer nobody credits: without credits
 //! the groups must be as different as a man and a woman (`Sure::ALONE`).
+//! Singers set by hand (`Lyrics::singers_set`) come before all of this.
 //! When in doubt no line gets a voice, which is better than a wrong one.
 
 use crate::lyrics::{Line, Lyrics};
@@ -333,6 +334,10 @@ fn by_name(lines: &mut [Line]) -> Option<Vec<String>> {
 /// otherwise (`melody` and `print` on the lyrics' timeline).
 /// `singers`: how many people the song credits (see `credited`).
 pub fn label(l: &mut Lyrics, melody: Option<&Melody>, print: Option<&VoicePrint>, singers: usize) {
+    // Set by hand: never guessed over.
+    if l.singers_set {
+        return;
+    }
     if let Some(names) = by_name(&mut l.lines) {
         l.voices = names;
         return;
@@ -441,7 +446,7 @@ mod tests {
     }
 
     fn lyrics(lines: Vec<Line>) -> Lyrics {
-        Lyrics { lines, timing: Timing::Lines, source: Source::File, lang: None, translation: None, voices: vec![] }
+        Lyrics { lines, timing: Timing::Lines, source: Source::File, lang: None, translation: None, voices: vec![], singers_set: false }
     }
 
     /// A melody singing `pitch(t)` for 3 s of every 4, and a voice print
@@ -532,6 +537,25 @@ mod tests {
         let mut l2 = lyrics(vec![line("a", 0.0), line("b", 20.0)]);
         label(&mut l2, Some(&m), None, 1);
         assert!(l2.lines.iter().all(|x| x.voice.is_none()));
+    }
+
+    #[test]
+    fn set_by_hand_beats_what_is_heard() {
+        let her = |t: f64| ((t / 16.0) as usize) % 2 == 1;
+        let (m, p) = sung(128.0, |t| if her(t) { 67.0 } else { 55.0 }, |t| if her(t) { 9.0 } else { 3.0 });
+        let lines: Vec<Line> = (0..32).map(|i| Line { end: i as f64 * 4.0 + 3.0, ..line("a b", i as f64 * 4.0) }).collect();
+        let who = |x: &Lyrics| x.lines.iter().map(|l| l.voice).collect::<Vec<_>>();
+        let mut heard = lyrics(lines.clone());
+        label(&mut heard, Some(&m), Some(&p), 2);
+        assert!(who(&heard).contains(&Some(1)), "two voices are heard here");
+        // The other way round, and one singer: both stay as they were set.
+        for set in [who(&heard).iter().map(|v| v.map(|v| 1 - v)).collect::<Vec<_>>(), vec![None; 32]] {
+            let mut l = lyrics(lines.clone());
+            l.singers_set = true;
+            l.lines.iter_mut().zip(&set).for_each(|(x, v)| x.voice = *v);
+            label(&mut l, Some(&m), Some(&p), 2);
+            assert_eq!(who(&l), set);
+        }
     }
 
     #[test]

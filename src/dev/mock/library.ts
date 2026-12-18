@@ -54,3 +54,7 @@ if (params.has("copies"))
   library.push(
     ...library.slice(0, 4).map((t, i) => ({ ...t, id: `${t.id}-copy`, path: `/music/Liked Songs/${i} - ${t.title}.mp3`, codec: "mp3", bits: null, album: i === 3 ? "Best of 2011" : t.album })),
   );
+
+// ?big=3000: that many songs on top, to feel how a large library does.
+for (let i = 0; i < Number(params.get("big") ?? 0); i++)
+  library.push(track(1000 + i, `Song number ${i}`, `Artist ${i % 400}`, `Album ${i % 600}`, 180 + (i % 120), i % 2 ? "flac" : "mp3"));

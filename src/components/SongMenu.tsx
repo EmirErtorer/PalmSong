@@ -1,6 +1,7 @@
 // The menu for songs: right-click a song (or a selection of songs) anywhere,
 // or use its "…" button. One place for every song action.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useDismiss } from "./Controls";
 import { createPortal } from "react-dom";
 import { api } from "../lib/api";
 import { albumKey, isFav, setFav } from "../lib/music";
@@ -39,22 +40,9 @@ export function SongMenuHost() {
   const lists = useStore((s) => s.playlists).filter((p) => !p.smart);
 
   useEffect(() => {
-    if (!open) return;
-    setSub(false);
-    const away = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(null);
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(null);
-    const gone = () => setOpen(null);
-    document.addEventListener("mousedown", away, true);
-    document.addEventListener("keydown", esc);
-    window.addEventListener("blur", gone);
-    window.addEventListener("resize", gone);
-    return () => {
-      document.removeEventListener("mousedown", away, true);
-      document.removeEventListener("keydown", esc);
-      window.removeEventListener("blur", gone);
-      window.removeEventListener("resize", gone);
-    };
+    if (open) setSub(false);
   }, [open]);
+  useDismiss(!!open, () => setOpen(null), [ref], true);
 
   // Keep the menu on screen.
   useLayoutEffect(() => {

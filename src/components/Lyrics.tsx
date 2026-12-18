@@ -6,7 +6,7 @@ import { livePosition, openPicker, setState, toast, useStore } from "../lib/stor
 import { LyricsSettings } from "./LyricsSettings";
 import { IconClock, IconExpand, IconEyeOff, IconMinus, IconPencil, IconPlus, IconSliders, IconSwap, IconX } from "./Icons";
 import type { Lyrics as LyricsData, LyricsState } from "../lib/types";
-import { Segmented, useFrame } from "./Controls";
+import { Segmented, useDismiss, useFrame } from "./Controls";
 
 const HIDE_KEY = "palmsong.lyricsHidden";
 // v2: the translation leads again for everyone; an older switch came from testing.
@@ -205,6 +205,7 @@ export function Lyrics({ page = false }: { page?: boolean }) {
   // Hide is for the band on Feel; the Lyrics page always shows the words.
   const hide = hidden && !page;
   const [settingsOpen, setSettingsOpen] = useState(false);
+  useDismiss(settingsOpen, () => setSettingsOpen(false), [".lyrics-page-settings", ".lyrics-settings-toggle"]);
   const [at, setAt] = useState<{ line: number; word: number }>({ line: -1, word: -1 });
   const track = useStore((s) => s.player?.track);
   const cover = coverUrl(track?.cover);
@@ -268,7 +269,7 @@ export function Lyrics({ page = false }: { page?: boolean }) {
   });
 
   const settingsButton = (
-    <button className={`lyrics-toggle ${settingsOpen ? "on" : ""}`} aria-pressed={settingsOpen} onClick={() => setSettingsOpen(!settingsOpen)} title="Writing, timing and translating lyrics">
+    <button className={`lyrics-toggle lyrics-settings-toggle ${settingsOpen ? "on" : ""}`} aria-pressed={settingsOpen} onClick={() => setSettingsOpen(!settingsOpen)} title="Writing, timing and translating lyrics">
       <IconSliders />
       <span>Settings</span>
     </button>

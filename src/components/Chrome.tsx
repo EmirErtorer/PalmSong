@@ -6,7 +6,7 @@ import { api, fmtTime } from "../lib/api";
 import { listenLine, listenTitle, startListening } from "../lib/listen";
 import { thisComputer } from "../lib/os";
 import { livePosition, openPicker, setState, songPlaying, toast, updateSettings, useStore } from "../lib/store";
-import { Cover, clickable, useFrame } from "./Controls";
+import { Cover, clickable, useDismiss, useFrame } from "./Controls";
 import { IconHeart, IconLibrary, IconListen, IconMoon, IconNext, IconPause, IconPlay, IconPrev, IconQueue, IconRepeat, IconShuffle, IconSpeaker, IconStop } from "./Icons";
 import { isFav, setFav, useMusic } from "../lib/music";
 import { setSleep, useSleep } from "../lib/sleep";
@@ -216,7 +216,7 @@ export function NowPlayingBar({ inert }: { inert?: boolean }) {
       <div className="np-right">
         {t && !live && <NowHeart id={t.id} />}
         <SleepButton />
-        <button className={`icon-btn ${queueOpen ? "on-soft" : ""}`} aria-pressed={queueOpen} onClick={() => setState({ queueOpen: !queueOpen })} title="Queue: what's next, and what played">
+        <button className={`icon-btn queue-toggle ${queueOpen ? "on-soft" : ""}`} aria-pressed={queueOpen} onClick={() => setState({ queueOpen: !queueOpen })} title="Queue: what's next, and what played">
           <IconQueue />
         </button>
         {canListen && (
@@ -268,12 +268,7 @@ function SleepButton() {
   const s = useSleep();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const away = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
-    document.addEventListener("mousedown", away);
-    return () => document.removeEventListener("mousedown", away);
-  }, [open]);
+  useDismiss(open, () => setOpen(false), [ref]);
   const pick = (v: number | "song" | null) => {
     setSleep(v);
     setOpen(false);

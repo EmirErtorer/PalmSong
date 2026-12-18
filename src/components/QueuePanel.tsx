@@ -1,13 +1,13 @@
 // The queue, from the player bar on any page: what's playing, what's next
 // (drag to reorder, × to remove, clear, save as a playlist), and what played.
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { api, fmtTime } from "../lib/api";
 import { recentlyPlayed, totalTime, useMusic } from "../lib/music";
 import { createPlaylist } from "../lib/playlists";
 import { playTrack, setState, songPlaying, toast, useStore } from "../lib/store";
 import type { Track } from "../lib/types";
-import { Cover } from "./Controls";
+import { Cover, useDismiss } from "./Controls";
 import { IconPlay, IconX } from "./Icons";
 import { openSongMenu } from "./SongMenu";
 
@@ -84,12 +84,7 @@ export function QueuePanel() {
   const [tab, setTab] = useState<"next" | "played">("next");
   const close = () => setState({ queueOpen: false });
 
-  useEffect(() => {
-    if (!open) return;
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && close();
-    window.addEventListener("keydown", esc);
-    return () => window.removeEventListener("keydown", esc);
-  }, [open]);
+  useDismiss(open, close, [".queue-panel", ".queue-toggle"]);
 
   const start = (index ?? -1) + 1;
   const next = queue.slice(start);

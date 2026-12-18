@@ -146,7 +146,8 @@ const player = (): PlayerStatus => ({
   offset_ms: settings.offsetMs,
   analysis: { tempo: 129.1, beats: 507, kicks: 871, snares: 816, hats: 296, drops: [11.1], bass_loudness: 0.162, cached: true },
   analyzing: false,
-  song: null,
+  // ?prepared=1: the song is ready for Song mode.
+  song: params.has("prepared") ? { voiced: 0.64, notes: 420, low: 54, high: 75, drum_hits: 619, build_secs: 15, cached: false } : null,
   song_building: false,
   waiting_for_song: false,
   listening,

@@ -1633,8 +1633,28 @@ kbd {
 
 .song-facts {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, auto);
   gap: 8px;
+}
+
+.song-facts b {
+  white-space: nowrap;
+}
+
+/* Hide at the end of the card's heading; hidden, only its pill is left. */
+.song-status h3 {
+  margin-right: auto;
+}
+
+.song-status .hide-btn,
+.facts-hidden .hide-btn {
+  position: static;
+  flex: none;
+}
+
+.facts-hidden {
+  display: flex;
+  justify-content: flex-end;
 }
 
 .song-facts div {
@@ -4924,6 +4944,7 @@ button.lyrics-delay-value:hover {
 }
 
 .lib-row:hover .song-cover-play,
+.lib-row.selected .song-cover-play,
 .q-row:hover .song-cover-play {
   opacity: 1;
 }

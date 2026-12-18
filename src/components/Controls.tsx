@@ -2,7 +2,7 @@
 import { motion, useReducedMotion, useSpring } from "motion/react";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { coverUrl } from "../lib/api";
-import { IconBack, IconNote } from "./Icons";
+import { IconBack, IconEyeOff, IconNote } from "./Icons";
 
 /** Makes a plain element work like a button, with the keyboard too. */
 export const clickable = (f: () => void) => ({
@@ -154,6 +154,33 @@ export function Cover({ path, size, radius }: { path: string | null | undefined;
     );
   }
   return <img className="cover" style={style} src={url} onError={() => setFailed(true)} draggable={false} />;
+}
+
+/** Whether a part of the page is hidden, remembered under `key`. */
+export function useHidden(key: string): [boolean, () => void] {
+  const [hidden, setHidden] = useState(() => localStorage.getItem(key) === "1");
+  const toggle = () => {
+    localStorage.setItem(key, hidden ? "0" : "1");
+    setHidden(!hidden);
+  };
+  return [hidden, toggle];
+}
+
+/** Hides a part of the page; while it's hidden, the same pill carries its
+ *  `name` and brings it back. */
+export function HideButton({ hidden, onToggle, name, title }: { hidden: boolean; onToggle: () => void; name: string; title: string }) {
+  return (
+    <button className="lyrics-toggle hide-btn" onClick={onToggle} title={title} aria-expanded={!hidden}>
+      {hidden ? (
+        name
+      ) : (
+        <>
+          <IconEyeOff />
+          <span>Hide</span>
+        </>
+      )}
+    </button>
+  );
 }
 
 /** A key, or a button of the controller. */

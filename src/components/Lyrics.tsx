@@ -4,9 +4,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api, coverUrl } from "../lib/api";
 import { livePosition, openPicker, setState, toast, useStore } from "../lib/store";
 import { LyricsSettings } from "./LyricsSettings";
-import { IconClock, IconExpand, IconEyeOff, IconMinus, IconPencil, IconPlus, IconSliders, IconSwap, IconX } from "./Icons";
+import { IconClock, IconExpand, IconMinus, IconPencil, IconPlus, IconSliders, IconSwap, IconX } from "./Icons";
 import type { Lyrics as LyricsData, LyricsState } from "../lib/types";
-import { Segmented, useDismiss, useFrame } from "./Controls";
+import { HideButton, Segmented, useDismiss, useFrame, useHidden } from "./Controls";
 
 const HIDE_KEY = "palmsong.lyricsHidden";
 // v2: the translation leads again for everyone; an older switch came from testing.
@@ -223,7 +223,7 @@ export function Lyrics({ page = false }: { page?: boolean }) {
   const [state, setLyricsState] = useState<LyricsState | null>(null);
   const work = useStore((s) => s.songProgress[path]);
   const stage = work?.stage ?? null;
-  const [hidden, setHidden] = useState(() => localStorage.getItem(HIDE_KEY) === "1");
+  const [hidden, toggle] = useHidden(HIDE_KEY);
   // Hide is for the band on Feel; the Lyrics page always shows the words.
   const hide = hidden && !page;
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -380,16 +380,10 @@ export function Lyrics({ page = false }: { page?: boolean }) {
       </div>,
     );
   }
-  const toggle = () => {
-    localStorage.setItem(HIDE_KEY, hidden ? "0" : "1");
-    setHidden(!hidden);
-  };
   if (hide) {
     return (
       <div className="lyrics hidden">
-        <button className="lyrics-toggle" onClick={toggle} title="Show the song's words">
-          Lyrics
-        </button>
+        <HideButton hidden onToggle={toggle} name="Lyrics" title="Show the song's words" />
       </div>
     );
   }
@@ -398,9 +392,7 @@ export function Lyrics({ page = false }: { page?: boolean }) {
       <div className={page ? "lyrics-page-msg" : "lyrics"}>
         <div className="lyrics-wait muted">The words will follow the singing once this song is prepared.</div>
         {!page && (
-          <button className="lyrics-toggle" onClick={toggle} title="Hide the words">
-            Hide
-          </button>
+          <HideButton hidden={false} onToggle={toggle} name="Lyrics" title="Hide the words" />
         )}
       </div>,
     );
@@ -529,10 +521,7 @@ export function Lyrics({ page = false }: { page?: boolean }) {
         settingsButton
       ) : (
         <>
-          <button className="lyrics-toggle" onClick={toggle} title={lyrics.timing === "aligned" ? "Timed from the singing. Hide the words" : "Hide the words"}>
-            <IconEyeOff />
-            <span>Hide</span>
-          </button>
+          <HideButton hidden={false} onToggle={toggle} name="Lyrics" title={lyrics.timing === "aligned" ? "Timed from the singing. Hide the words" : "Hide the words"} />
           <button className="lyrics-toggle" onClick={() => setState({ view: "lyrics" })} title="Open the Lyrics page">
             <IconExpand />
             <span>Expand</span>

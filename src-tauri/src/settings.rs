@@ -2,6 +2,8 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::time::Duration;
 
 use engine::device::HapticsPath;
 use engine::feel::{FeelMode, FeelParams};
@@ -9,6 +11,7 @@ use engine::library::Track;
 use engine::lights::{LightSettings, TriggerSettings};
 use engine::listen::ListenSettings;
 use engine::queue::Repeat;
+use parking_lot::{Condvar, Mutex};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
@@ -309,30 +312,61 @@ impl Default for Settings {
 
 pub struct SettingsStore {
     path: PathBuf,
+    waiting: Arc<(Mutex<Option<Settings>>, Condvar)>,
 }
+
+/// How long settings must stay as they are before they're written: a slider changes them many
+/// times a second.
+const SETTLE: Duration = Duration::from_millis(400);
 
 impl SettingsStore {
     pub fn new(dir: &Path) -> SettingsStore {
-        SettingsStore { path: dir.join("settings.json") }
+        let store = SettingsStore { path: dir.join("settings.json"), waiting: Arc::default() };
+        let (path, waiting) = (store.path.clone(), store.waiting.clone());
+        let _ = std::thread::Builder::new().name("settings".into()).spawn(move || {
+            let (next, bell) = &*waiting;
+            loop {
+                let mut s = next.lock();
+                while s.is_none() {
+                    bell.wait(&mut s);
+                }
+                while !bell.wait_for(&mut s, SETTLE).timed_out() {}
+                // Still locked, so that `flush` waits until it's on disk.
+                write(&path, s.take());
+            }
+        });
+        store
     }
 
     pub fn load(&self) -> Settings {
         crate::keep::read(&self.path)
     }
 
+    /// Write these once they settle.
     pub fn save(&self, s: &Settings) {
-        if let Some(dir) = self.path.parent() {
-            let _ = std::fs::create_dir_all(dir);
-        }
-        match serde_json::to_vec_pretty(s) {
-            Ok(b) => {
-                let tmp = self.path.with_extension("json.tmp");
-                if std::fs::write(&tmp, b).is_ok() {
-                    let _ = std::fs::rename(tmp, &self.path);
-                }
+        *self.waiting.0.lock() = Some(s.clone());
+        self.waiting.1.notify_one();
+    }
+
+    /// Write what's waiting now: before PalmSong closes or the file is read.
+    pub fn flush(&self) {
+        write(&self.path, self.waiting.0.lock().take());
+    }
+}
+
+fn write(path: &Path, s: Option<Settings>) {
+    let Some(s) = s else { return };
+    if let Some(dir) = path.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    match serde_json::to_vec_pretty(&s) {
+        Ok(b) => {
+            let tmp = path.with_extension("json.tmp");
+            if std::fs::write(&tmp, b).is_ok() {
+                let _ = std::fs::rename(tmp, path);
             }
-            Err(e) => log::warn!("settings not saved: {e}"),
         }
+        Err(e) => log::warn!("settings not saved: {e}"),
     }
 }
 

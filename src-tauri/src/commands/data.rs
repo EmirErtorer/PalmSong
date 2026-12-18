@@ -30,6 +30,7 @@ pub fn bug_report(st: State<'_, AppState>) -> report::Report {
 }
 
 pub fn backup_places(app: &AppHandle, st: &AppState) -> CmdResult<backup::Places> {
+    st.store.flush();
     let (data, covers) = {
         let lib = st.library.lock();
         (lib.data_dir().to_path_buf(), lib.cover_dir.clone())

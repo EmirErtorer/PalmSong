@@ -249,6 +249,7 @@ pub type CmdResult<T> = Result<T, String>;
 /// What has to be done before PalmSong closes.
 pub fn leave(app: &AppHandle) {
     let st = app.state::<AppState>();
+    st.store.flush();
     st.resume.save(&st.engine);
     st.now.stop();
     // A rumble level stays until the next one comes.

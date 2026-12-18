@@ -183,7 +183,8 @@ pub fn save_chosen(dir: &Path, data: &[u8]) -> Result<PathBuf, String> {
 
 // Never leave half a file where the app looks for covers.
 fn write_atomic(p: &Path, data: &[u8]) -> std::io::Result<()> {
-    let tmp = p.with_extension("tmp");
+    // Two threads may write the same cover.
+    let tmp = p.with_extension(format!("{:?}.tmp", std::thread::current().id()));
     std::fs::write(&tmp, data)?;
     std::fs::rename(&tmp, p)
 }

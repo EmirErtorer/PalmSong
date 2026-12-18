@@ -15,6 +15,9 @@ use crate::queue::Repeat;
 use crate::song::SongMap;
 use crate::source::LocalFileSource;
 
+/// Songs kept in memory before the old ones go.
+const KEPT_SONGS: usize = 8;
+
 impl Engine {
     pub(super) fn spawn_analysis_worker(this: &Arc<Engine>) {
         let weak = Arc::downgrade(this);
@@ -40,8 +43,10 @@ impl Engine {
                     *eng.running_job.lock() = Some(path.clone());
                     let ev = eng.events.clone();
                     let p2 = path.clone();
-                    let res = eng.cache.get_or_analyze(&path, |p| {
-                        let _ = ev.send(EngineEvent::AnalysisProgress { path: p2.clone(), progress: p });
+                    let res = eng.file_keys.key(&path).map_err(Into::into).and_then(|key| {
+                        eng.cache.get_or_analyze_as(key, &path, |p| {
+                            let _ = ev.send(EngineEvent::AnalysisProgress { path: p2.clone(), progress: p });
+                        })
                     });
                     *eng.running_job.lock() = None;
                     match res {
@@ -49,6 +54,7 @@ impl Engine {
                             let summary = AnalysisSummary::of(&a, cached);
                             let a = Arc::new(a);
                             eng.results.lock().insert(path.clone(), (a.clone(), cached));
+                            eng.forget_old_songs(&path);
                             if eng.current_path().as_deref() == Some(path.as_path()) {
                                 eng.player.set_analysis(Some(a));
                             }
@@ -362,11 +368,32 @@ impl Engine {
         let summary = SongSummary::of(&m, cached);
         let m = Arc::new(with_syllables(path, m, self.written_lyrics(path)));
         self.songs.lock().insert(path.to_path_buf(), (m.clone(), cached));
+        self.forget_old_songs(path);
         if self.current_path().as_deref() == Some(path) {
             self.player.set_song(Some(m));
         }
         self.release_autoplay(path);
         let _ = self.events.send(EngineEvent::SongReady { path: path.to_path_buf(), summary: Some(summary) });
+    }
+
+    /// Songs take megabytes each, so only a few stay in memory: the current one, the next, and
+    /// `latest`. The others are read from the disk again when they're played.
+    fn forget_old_songs(&self, latest: &Path) {
+        let near: Vec<PathBuf> = {
+            let q = self.queue.lock();
+            let next = q.next(true).and_then(|i| q.tracks.get(i));
+            q.current().into_iter().chain(next).map(|t| t.path.clone()).collect()
+        };
+        let stays = |p: &PathBuf| p == latest || near.contains(p);
+        let mut songs = self.songs.lock();
+        if songs.len() > KEPT_SONGS {
+            songs.retain(|p, _| stays(p));
+        }
+        drop(songs);
+        let mut results = self.results.lock();
+        if results.len() > KEPT_SONGS {
+            results.retain(|p, _| stays(p));
+        }
     }
 
     /// Start the song that was held for its song map, if it's this one and

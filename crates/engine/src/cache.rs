@@ -54,7 +54,16 @@ impl AnalysisCache {
         path: &Path,
         progress: impl FnMut(f32),
     ) -> Result<(String, Analysis, bool), DecodeError> {
-        let key = file_key(path)?;
+        self.get_or_analyze_as(file_key(path)?, path, progress)
+    }
+
+    /// The same for a file whose key is known, so that it isn't read for it again.
+    pub fn get_or_analyze_as(
+        &self,
+        key: String,
+        path: &Path,
+        progress: impl FnMut(f32),
+    ) -> Result<(String, Analysis, bool), DecodeError> {
         if let Some(a) = self.load(&key) {
             return Ok((key, a, true));
         }

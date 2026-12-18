@@ -1,5 +1,6 @@
 // The menu-bar panel: now feeling, mode, intensity, preset, triggers,
-// a small live controller, controller status and transport.
+// the stage (controller, Score or Glow, shared with Feel), the line being
+// sung, controller status and transport.
 import { emit } from "@tauri-apps/api/event";
 import { MotionConfig, motion } from "motion/react";
 import React from "react";
@@ -14,7 +15,8 @@ import { linkDot, linkName, linkText, onBluetooth } from "./components/LinkStatu
 import { NowCover, TimeLine, TransportButtons } from "./components/Chrome";
 import { feltMode, listenLine, listenTitle, startListening } from "./lib/listen";
 import { LRMeter } from "./components/Visualizer";
-import { Controller3D } from "./components/Controller3D";
+import { Stage } from "./components/Stage";
+import { NowLyricLine } from "./components/Lyrics";
 import { followTheme } from "./lib/theme";
 import "./styles.css";
 
@@ -40,7 +42,7 @@ function Panel() {
             Now feeling
           </div>
           <div className="np-title">{live ? listenTitle(live, other) : (t?.title ?? "Nothing playing")}</div>
-          <div className="np-artist">{live ? listenLine(live, other) : (t?.artist ?? " ")}</div>
+          <div className="np-artist">{live ? listenLine(live, other) : t ? <NowLyricLine always fallback={t.artist ?? "Unknown artist"} /> : " "}</div>
         </div>
         <LRMeter width={56} height={22} />
       </div>
@@ -116,7 +118,7 @@ function Panel() {
         />
       </div>
       <div className="panel-controller">
-        <Controller3D />
+        <Stage songMode={mode === "song"} />
       </div>
       <div className="panel-foot">
         <div className="row" style={{ gap: 6, color: "var(--text-2)", fontSize: 12 }}>

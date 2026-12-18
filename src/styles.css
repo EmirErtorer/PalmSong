@@ -1135,9 +1135,14 @@ html.panel body {
   background: transparent;
 }
 
+/* The app's own colours, not the system's grey popover material; the
+   corners follow the window's (tauri.conf.json, radius 14). */
 .panel-root {
   height: 100%;
   padding: 16px;
+  background: var(--bg-solid);
+  border-radius: 14px;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -5393,4 +5398,18 @@ button.lyrics-delay-value:hover {
   font-size: 12px;
   color: var(--text-2);
   padding-left: 21px;
+}
+
+/* The shared stage, in the panel's space. */
+.panel-controller .stage-controller {
+  height: calc(100% - 42px);
+  margin-top: 42px;
+}
+
+/* The switch gets its own row above the stage. */
+.panel-controller .stage-view-switch {
+  top: -42px;
+  right: auto;
+  left: 50%;
+  transform: translateX(-50%);
 }

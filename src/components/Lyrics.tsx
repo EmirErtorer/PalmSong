@@ -145,13 +145,14 @@ function lineAt(l: LyricsData, t: number): number {
 }
 
 /** The line being sung, small, for the player bar: a song can be followed
- * from any page. Not on Feel or Lyrics, which show the words already. */
-export function NowLyricLine({ fallback }: { fallback: React.ReactNode }) {
+ * from any page. Not on Feel or Lyrics, which show the words already;
+ * `always` for the menu-bar panel, which has no pages. */
+export function NowLyricLine({ fallback, always = false }: { fallback: React.ReactNode; always?: boolean }) {
   const id = useStore((s) => (s.player?.listening ? null : (s.player?.track?.id ?? null)));
   const path = useStore((s) => s.player?.track?.path ?? "");
   const ready = useStore((s) => !!s.prepared[path]);
   const written = useStore((s) => s.lyricsAt[path] ?? 0);
-  const shown = useStore((s) => s.view !== "feel" && s.view !== "lyrics");
+  const shown = useStore((s) => always || (s.view !== "feel" && s.view !== "lyrics"));
   const [lyrics, setLyrics] = useState<LyricsData | null>(null);
   const [line, setLine] = useState(-1);
   useEffect(() => {

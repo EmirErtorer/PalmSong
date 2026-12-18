@@ -5,7 +5,6 @@ import { AUDIO_EXTENSIONS, api } from "../lib/api";
 import { startListening } from "../lib/listen";
 import { openPicker, updateParams, updateSettings, useStore } from "../lib/store";
 import { PRESETS, matchPreset, type FeelMode, type FeelParams, type Hand, type Preset } from "../lib/types";
-import { Controller3D } from "../components/Controller3D";
 import { Lyrics } from "../components/Lyrics";
 import { Segmented, Slider, Toggle } from "../components/Controls";
 import { IconFolder, IconLibrary, IconListen, IconPlus } from "../components/Icons";
@@ -16,27 +15,8 @@ import { Visualizer } from "../components/Visualizer";
 import { SongControls } from "./SongControls";
 import { SongFacts } from "../components/SongFacts";
 import { thisComputer } from "../lib/os";
-import { GlowScene, MusicLegend, ScoreScene, usePicture } from "../components/MusicScene";
-import { useState } from "react";
+import { Stage } from "../components/Stage";
 
-type StageView = "controller" | "score" | "glow";
-const STAGE_KEY = "palmsong.stageView";
-
-/** The stage shows the controller or the music on its own. Until someone
- * picks, it follows whether a controller is connected. */
-function useStageView(): [StageView, (v: StageView) => void] {
-  const connected = useStore((s) => !!s.device?.connected);
-  const [picked, setPicked] = useState<StageView | null>(() => {
-    const v = localStorage.getItem(STAGE_KEY);
-    if (v === "music") return "score";
-    return v === "controller" || v === "score" || v === "glow" ? v : null;
-  });
-  const pick = (v: StageView) => {
-    localStorage.setItem(STAGE_KEY, v);
-    setPicked(v);
-  };
-  return [picked ?? (connected ? "controller" : "score"), pick];
-}
 
 export async function pickFiles(folder = false) {
   const res = await open(
@@ -279,9 +259,6 @@ export function FeelView() {
   const library = useStore((s) => s.library);
   const libraryEmpty = library.length === 0;
   const canListen = useStore((s) => s.canListen);
-  const [stageView, setStageView] = useStageView();
-  const music = stageView !== "controller";
-  const picture = usePicture();
   if (!settings) return null;
   const live = !!player?.listening;
   const mode = live && settings.params.mode === "song" ? "hybrid" : settings.params.mode;
@@ -324,34 +301,9 @@ export function FeelView() {
         </div>
         <BluetoothHint />
         <div className="stage">
-          <div className={`stage-controller ${music ? "stage-music" : ""}`}>
-            {music ? (
+          <Stage songMode={mode === "song"} head={<Readouts />}>
+            {(music) => (
               <>
-                {stageView === "score" && !live ? <ScoreScene picture={picture} /> : <GlowScene picture={live ? null : picture} />}
-                <div className="controller-3d-tools">
-                  <Readouts />
-                </div>
-                {(stageView === "glow" || live) && (hasTrack || live) && <MusicLegend song={mode === "song"} />}
-              </>
-            ) : (
-              <Controller3D head={<Readouts />} />
-            )}
-            <div className="stage-view-switch" role="group" aria-label="What the stage shows">
-              <button className={!music ? "on" : ""} aria-pressed={!music} onClick={() => setStageView("controller")} title="Show the controller and what each hand feels">
-                Controller
-              </button>
-              <button
-                className={stageView === "score" ? "on" : ""}
-                aria-pressed={stageView === "score"}
-                onClick={() => setStageView("score")}
-                title="The song's notes, drums and bass scrolling past a line, so you see what's coming"
-              >
-                Score
-              </button>
-              <button className={stageView === "glow" ? "on" : ""} aria-pressed={stageView === "glow"} onClick={() => setStageView("glow")} title="The song as a calm picture of light">
-                Glow
-              </button>
-            </div>
             {mode === "song" && hasTrack && <SongNotice />}
             {!music && (hasTrack || live) && <HandLabels mode={mode} params={settings.params} />}
             {!live && !hasTrack && libraryEmpty && (
@@ -383,7 +335,9 @@ export function FeelView() {
                 )}
               </motion.div>
             )}
-          </div>
+              </>
+            )}
+          </Stage>
           {hasTrack && !live && <Lyrics />}
           <Visualizer />
         </div>

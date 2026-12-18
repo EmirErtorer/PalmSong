@@ -1,0 +1,102 @@
+// The stage: the live controller, or the music on its own as a Score or a
+// Glow, with the switch between them. One component for the Feel page and
+// the menu-bar panel, so both always show the same thing the same way.
+import { useEffect, useState, type ReactNode } from "react";
+import { useStore } from "../lib/store";
+import { Controller3D } from "./Controller3D";
+import { GlowScene, MusicLegend, ScoreScene, usePicture } from "./MusicScene";
+
+export type StageView = "controller" | "score" | "glow";
+const STAGE_KEY = "palmsong.stageView";
+
+function stored(): StageView | null {
+  const v = localStorage.getItem(STAGE_KEY);
+  if (v === "music") return "score";
+  return v === "controller" || v === "score" || v === "glow" ? v : null;
+}
+
+/** What the stage shows. Until someone picks, it follows whether a
+ * controller is connected. A pick in one window shows in the other. */
+export function useStageView(): [StageView, (v: StageView) => void] {
+  const connected = useStore((s) => !!s.device?.connected);
+  const [picked, setPicked] = useState<StageView | null>(stored);
+  useEffect(() => {
+    const other = (e: StorageEvent) =>
+      e.key === STAGE_KEY && setPicked(stored());
+    window.addEventListener("storage", other);
+    return () => window.removeEventListener("storage", other);
+  }, []);
+  const pick = (v: StageView) => {
+    localStorage.setItem(STAGE_KEY, v);
+    setPicked(v);
+  };
+  return [picked ?? (connected ? "controller" : "score"), pick];
+}
+
+/** `head`: what sits in the stage's top row (the link readouts on Feel).
+ * `children` get whether the music is shown instead of the controller. */
+export function Stage({
+  songMode,
+  head,
+  children,
+}: {
+  songMode: boolean;
+  head?: ReactNode;
+  children?: (music: boolean) => ReactNode;
+}) {
+  const [view, setView] = useStageView();
+  const live = useStore((s) => !!s.player?.listening);
+  const hasTrack = useStore((s) => !!s.player?.track);
+  const picture = usePicture();
+  const music = view !== "controller";
+  return (
+    <div className={`stage-controller ${music ? "stage-music" : ""}`}>
+      {music ? (
+        <>
+          {view === "score" && !live ? (
+            <ScoreScene picture={picture} />
+          ) : (
+            <GlowScene picture={live ? null : picture} />
+          )}
+          {head && <div className="controller-3d-tools">{head}</div>}
+          {(view === "glow" || live) && (hasTrack || live) && (
+            <MusicLegend song={songMode} />
+          )}
+        </>
+      ) : (
+        <Controller3D head={head} />
+      )}
+      <div
+        className="stage-view-switch"
+        role="group"
+        aria-label="What the stage shows"
+      >
+        <button
+          className={!music ? "on" : ""}
+          aria-pressed={!music}
+          onClick={() => setView("controller")}
+          title="Show the controller and what each hand feels"
+        >
+          Controller
+        </button>
+        <button
+          className={view === "score" ? "on" : ""}
+          aria-pressed={view === "score"}
+          onClick={() => setView("score")}
+          title="The song's notes, drums and bass scrolling past a line, so you see what's coming"
+        >
+          Score
+        </button>
+        <button
+          className={view === "glow" ? "on" : ""}
+          aria-pressed={view === "glow"}
+          onClick={() => setView("glow")}
+          title="The song as a calm picture of light"
+        >
+          Glow
+        </button>
+      </div>
+      {children?.(music)}
+    </div>
+  );
+}

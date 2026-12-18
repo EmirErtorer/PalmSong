@@ -6,7 +6,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { api, fmtTime } from "../lib/api";
 import { listenLine, listenTitle, startListening } from "../lib/listen";
-import { thisComputer } from "../lib/os";
+import { os, thisComputer } from "../lib/os";
 import { livePosition, openPicker, setState, songPlaying, toast, updateSettings, useStore } from "../lib/store";
 import { Cover, clickable, useDismiss, useFrame } from "./Controls";
 import { IconHeart, IconLibrary, IconListen, IconMoon, IconNext, IconPause, IconPlay, IconPrev, IconQueue, IconRepeat, IconShuffle, IconSpeaker, IconStop } from "./Icons";
@@ -325,7 +325,8 @@ export function DropTarget() {
       lit = el;
     };
     const albumAt = (at: { x: number; y: number }) => {
-      const k = window.devicePixelRatio || 1;
+      // Called physical everywhere, but only Windows counts in pixels.
+      const k = os === "windows" ? window.devicePixelRatio || 1 : 1;
       return document.elementFromPoint(at.x / k, at.y / k)?.closest("[data-album]") ?? null;
     };
     const un = getCurrentWebview().onDragDropEvent((e) => {

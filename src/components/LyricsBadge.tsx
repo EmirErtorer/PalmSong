@@ -2,7 +2,6 @@
 // it, its tags, or written by PalmSong. Shared by the library and the
 // Lyrics page so both say the same thing.
 import { langName, type Facts } from "../lib/facts";
-import type { Lyrics } from "../lib/types";
 
 type From = "file" | "tags" | "written";
 
@@ -28,9 +27,4 @@ export function LyricsBadge({ facts }: { facts: Facts | undefined }) {
       {tr.length > 0 && <i>+{tr.length === 1 ? tr[0].toUpperCase() : tr.length}</i>}
     </span>
   );
-}
-
-/** The same, for lyrics already loaded (the Lyrics page). */
-export function lyricsBadgeOf(l: Lyrics): { label: string; title: string } {
-  return { label: LABEL[l.source], title: lyricsSourceText(l.source, l.timing === "words" || l.timing === "lines") };
 }

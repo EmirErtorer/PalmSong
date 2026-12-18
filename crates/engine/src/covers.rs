@@ -125,6 +125,29 @@ pub fn small(cover: &Path, side: u32) -> Option<Vec<u8>> {
     Some(bytes)
 }
 
+/// The cover as it lies behind the lyrics: blurred, dark and with stronger colours. Made once, so
+/// that the graphics card doesn't blur it again for every frame.
+pub fn backdrop(cover: &Path) -> Option<Vec<u8>> {
+    const SIDE: u32 = 192;
+    let dir = small_dir(cover.parent()?);
+    let kept = dir.join(format!("{}-backdrop.png", cover.file_stem()?.to_string_lossy()));
+    if let Ok(b) = std::fs::read(&kept) {
+        return Some(b);
+    }
+    let img = image::open(cover).ok()?.thumbnail(SIDE, SIDE).to_rgb8();
+    let mut soft = image::imageops::blur(&img, SIDE as f32 * 0.05);
+    for p in soft.pixels_mut() {
+        let [r, g, b] = p.0.map(f32::from);
+        let grey = 0.213 * r + 0.715 * g + 0.072 * b;
+        p.0 = [r, g, b].map(|c| ((grey + (c - grey) * 1.5).clamp(0.0, 255.0) * 0.45).round() as u8);
+    }
+    let mut out = Vec::new();
+    soft.write_to(&mut std::io::Cursor::new(&mut out), ImageFormat::Png).ok()?;
+    let _ = std::fs::create_dir_all(&dir);
+    let _ = write_atomic(&kept, &out);
+    Some(out)
+}
+
 fn encode(img: &DynamicImage) -> Option<(Vec<u8>, &'static str)> {
     let mut buf = Vec::new();
     let see_through = img.color().has_alpha() && img.to_rgba8().pixels().any(|p| p.0[3] < 255);

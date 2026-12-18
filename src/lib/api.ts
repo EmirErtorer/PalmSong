@@ -200,3 +200,6 @@ export function formatBadge(t: Track): string {
 
 /** A small copy of a cover, `side` pixels across at most (see thumbs.rs). */
 export const smallCoverUrl = (path: string, side: number) => convertFileSrc(`${side}/${path}`, "thumb");
+
+/** A cover blurred and darkened, as it lies behind the lyrics. */
+export const backdropUrl = (path: string) => convertFileSrc(`backdrop/${path}`, "thumb");

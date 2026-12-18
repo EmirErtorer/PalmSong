@@ -1,7 +1,7 @@
 // What surrounds the words on the Lyrics page: the song's blurred cover, its
 // name, and the settings a button away. And what shows while there are none.
 import { useState, type ReactNode } from "react";
-import { coverUrl } from "../../lib/api";
+import { backdropUrl, coverUrl } from "../../lib/api";
 import { openPicker, useStore } from "../../lib/store";
 import type { LyricsState } from "../../lib/types";
 import { useDismiss } from "../Controls";
@@ -26,7 +26,7 @@ export function LyricsPage({ settings, bar, children }: { settings: ReturnType<t
   const cover = coverUrl(track?.cover);
   return (
     <div className="lyrics-page">
-      {cover && <div className="lyrics-full-art" style={{ backgroundImage: `url("${cover}")` }} />}
+      {track?.cover && <div className="lyrics-full-art" style={{ backgroundImage: `url("${backdropUrl(track.cover)}")` }} />}
       {track && (
         <div className="lyrics-full-head">
           {cover && <img src={cover} alt="" />}

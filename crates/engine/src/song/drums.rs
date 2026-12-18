@@ -15,6 +15,7 @@
 use rustfft::{FftPlanner, num_complex::Complex32};
 
 use crate::analysis::{HAT, KICK, Onset, SNARE};
+use crate::stats::percentile;
 
 const FFT_LEN: usize = 1024;
 const HOP: usize = 256;
@@ -119,15 +120,6 @@ fn generic_shapes(hz: &[f32], hop_s: f32) -> Vec<Rows> {
             w
         })
         .collect()
-}
-
-fn percentile(v: &[f32], p: f32) -> f32 {
-    if v.is_empty() {
-        return 0.0;
-    }
-    let mut s = v.to_vec();
-    s.sort_by(f32::total_cmp);
-    s[((s.len() - 1) as f32 * p).round() as usize]
 }
 
 /// How strongly each drum is used at each hop, and how loud each drum's own

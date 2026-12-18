@@ -713,15 +713,8 @@ impl Engine {
             t0.elapsed().as_secs_f32(),
             spans.iter().map(|(a, b)| b - a).sum::<f64>()
         );
-        let l = crate::lyrics::Lyrics {
-            lines,
-            timing: crate::lyrics::Timing::Words,
-            source: crate::lyrics::Source::Written,
-            lang,
-            translation: None,
-            voices: Vec::new(),
-            singers_set: false,
-        };
+        let mut l = crate::lyrics::Lyrics::new(lines, crate::lyrics::Timing::Words, crate::lyrics::Source::Written);
+        l.lang = lang;
         self.song_cache.store_lyrics(key, &l)?;
         let _ = self.events.send(EngineEvent::LyricsReady { path: job.path.clone() });
         Ok(())

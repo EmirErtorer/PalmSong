@@ -344,8 +344,7 @@ pub fn sound_apps() -> Vec<SoundApp> {
             }),
         }
     }
-    apps.sort_by_key(|a| (!a.playing, a.name.to_lowercase()));
-    apps
+    super::in_order(apps)
 }
 
 /// The ones worth offering. Windows' own sounds are already left out.

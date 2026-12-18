@@ -32,6 +32,7 @@ pub mod session;
 pub mod shuffle;
 pub mod song;
 pub mod source;
+mod stats;
 pub mod stretch;
 pub mod tap;
 pub mod testsignals;

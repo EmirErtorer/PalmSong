@@ -295,29 +295,7 @@ pub(crate) mod tests {
     use super::*;
 
     pub(crate) fn track(id: usize) -> Track {
-        Track {
-            id: id.to_string(),
-            path: format!("/{id}").into(),
-            title: String::new(),
-            artist: None,
-            album: None,
-            track_number: None,
-            start: 0.0,
-            end: None,
-            duration: None,
-            sample_rate: None,
-            bits: None,
-            channels: None,
-            codec: None,
-            cover: None,
-            error: None,
-            year: None,
-            genre: None,
-            album_artist: None,
-            disc_number: None,
-            tags: 0,
-            edited: false,
-        }
+        Track { id: id.to_string(), path: format!("/{id}").into(), ..Track::default() }
     }
 
     fn ids(q: &Queue) -> Vec<usize> {

@@ -12,6 +12,7 @@ use serde::Serialize;
 
 use crate::analysis::Analysis;
 use crate::song::{ACTIVITY_RATE, STEM_BASS, STEM_DRUMS, STEM_OTHER, STEM_VOCALS, SongMap};
+use crate::stats::moving_mean;
 
 /// What a caption says; the app writes the words.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -80,22 +81,6 @@ fn frames(v: impl ExactSizeIterator<Item = f32>, rate: f32) -> Vec<f32> {
     out
 }
 
-/// Centred moving average over `w` frames.
-fn smooth(v: &[f32], w: usize) -> Vec<f32> {
-    let h = w / 2;
-    let mut sum = vec![0.0f64; v.len() + 1];
-    for (i, &x) in v.iter().enumerate() {
-        sum[i + 1] = sum[i] + x as f64;
-    }
-    (0..v.len())
-        .map(|i| {
-            let a = i.saturating_sub(h);
-            let b = (i + h + 1).min(v.len());
-            ((sum[b] - sum[a]) / (b - a) as f64) as f32
-        })
-        .collect()
-}
-
 fn percentile(v: &[f32], p: f32) -> f32 {
     let mut s: Vec<f32> = v.iter().copied().filter(|x| x.is_finite()).collect();
     if s.is_empty() {
@@ -145,7 +130,7 @@ const fn at(s: f32) -> usize {
 fn loudness(a: &Analysis) -> Vec<f32> {
     let e = frames(a.energy.iter().copied(), a.env_rate.max(1.0));
     let top = percentile(&e, 0.9).max(1e-6);
-    smooth(&e, 5).into_iter().map(|x| (x / top).min(1.5)).collect()
+    moving_mean(&e, 2).into_iter().map(|x| (x / top).min(1.5)).collect()
 }
 
 /// [fades in] and [fades out]: a steady climb out of quiet at the start, a
@@ -200,7 +185,7 @@ fn silences(e: &[f32], out: &mut Vec<Caption>) {
 fn part(map: &SongMap, stem: usize, offset: f64) -> Vec<f32> {
     let skip = (offset * ACTIVITY_RATE as f64).max(0.0) as usize;
     let v: Vec<f32> = map.activity[stem].iter().skip(skip).map(|&x| x as f32 / 255.0).collect();
-    smooth(&frames(v.into_iter(), ACTIVITY_RATE), 10)
+    moving_mean(&frames(v.into_iter(), ACTIVITY_RATE), 5)
 }
 
 /// Lead-line notes per second around each frame.
@@ -212,7 +197,7 @@ fn note_rate(m: &crate::song::melody::Melody, offset: f64, n: usize) -> Vec<f32>
             hits[i] += 1.0;
         }
     }
-    smooth(&hits, 40).into_iter().map(|x| x * RATE).collect()
+    moving_mean(&hits, 20).into_iter().map(|x| x * RATE).collect()
 }
 
 /// [beat drops] (and the [building up] before one): a loud bar after a
@@ -360,7 +345,7 @@ pub fn build(map: Option<&SongMap>, analysis: Option<&Analysis>, offset: f64) ->
     let mix_bass = {
         let b = frames(a.bass.iter().copied(), a.env_rate.max(1.0));
         let top = percentile(&b, 0.9).max(1e-6);
-        let b: Vec<f32> = smooth(&b, 5).into_iter().map(|x| (x / top).min(1.5)).collect();
+        let b: Vec<f32> = moving_mean(&b, 2).into_iter().map(|x| (x / top).min(1.5)).collect();
         b[skip.min(b.len())..].to_vec()
     };
     let mut all = Vec::new();

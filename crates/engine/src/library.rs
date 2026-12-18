@@ -11,7 +11,7 @@ use crate::decode::FileDecoder;
 pub const AUDIO_EXTENSIONS: &[&str] =
     &["mp3", "flac", "wav", "wave", "aif", "aiff", "aifc", "m4a", "mp4", "aac", "alac", "ogg", "oga", "caf"];
 
-#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
 pub struct Track {
     /// Stable id: hash of path + range.
     pub id: String,
@@ -172,24 +172,9 @@ pub fn scan_file(path: &Path, cover_dir: &Path) -> Vec<Track> {
                 id: id_for(path, 0.0),
                 path: path.to_path_buf(),
                 title: file_stem(path),
-                artist: None,
-                album: None,
-                track_number: None,
-                start: 0.0,
-                end: None,
-                duration: None,
-                sample_rate: None,
-                bits: None,
-                channels: None,
-                codec: None,
-                cover: None,
                 error: Some(e.to_string()),
-                year: None,
-                genre: None,
-                album_artist: None,
-                disc_number: None,
                 tags: TAGS_VERSION,
-                edited: false,
+                ..Track::default()
             }];
         }
     };

@@ -2,7 +2,7 @@
 //! (so renamed or moved files keep their analysis, and edited files don't).
 
 use std::fs;
-use std::io::{self, Read};
+use std::io;
 use std::path::{Path, PathBuf};
 
 use crate::analysis::{ANALYSIS_VERSION, Analysis, analyze_file};
@@ -14,16 +14,8 @@ pub struct AnalysisCache {
 
 /// BLAKE3 of the file contents, first 128 bits as hex.
 pub fn file_key(path: &Path) -> io::Result<String> {
-    let mut f = fs::File::open(path)?;
     let mut h = blake3::Hasher::new();
-    let mut buf = vec![0u8; 1 << 16];
-    loop {
-        let n = f.read(&mut buf)?;
-        if n == 0 {
-            break;
-        }
-        h.update(&buf[..n]);
-    }
+    h.update_reader(fs::File::open(path)?)?;
     Ok(h.finalize().to_hex()[..32].to_string())
 }
 

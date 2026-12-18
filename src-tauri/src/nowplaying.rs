@@ -63,6 +63,42 @@ struct Line {
     cover: Option<PathBuf>,
 }
 
+/// Follows one app ("" for whichever plays) until the input ends, telling
+/// `emit` when its song changes. `ask` does something to the app's player, or
+/// with nothing to do, reads what it plays.
+#[cfg(any(windows, target_os = "linux"))]
+fn follow(
+    rx: &crossbeam_channel::Receiver<String>,
+    emit: &mut dyn FnMut(Option<Line>),
+    ask: impl Fn(&str, Option<&str>) -> Option<Line>,
+) {
+    use crossbeam_channel::RecvTimeoutError;
+    let mut app = String::new();
+    let mut last: Option<Line> = None;
+    let mut fresh = true;
+    loop {
+        match rx.recv_timeout(std::time::Duration::from_millis(500)) {
+            Ok(cmd) => match cmd.strip_prefix("app") {
+                Some(a) => {
+                    app = a.trim().to_lowercase();
+                    fresh = true;
+                }
+                None => {
+                    ask(&app, Some(cmd.trim()));
+                }
+            },
+            Err(RecvTimeoutError::Timeout) => {}
+            Err(RecvTimeoutError::Disconnected) => return,
+        }
+        let line = ask(&app, None);
+        if fresh || news(&last, &line) {
+            emit(line.clone());
+            last = line;
+            fresh = false;
+        }
+    }
+}
+
 /// What another app plays, for the windows.
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]

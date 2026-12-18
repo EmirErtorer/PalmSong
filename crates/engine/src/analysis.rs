@@ -16,6 +16,7 @@ use serde::{Deserialize, Serialize};
 use crate::decode::{DecodeError, FileDecoder};
 use crate::dsp::{Biquad, Lr4};
 use crate::resample::StreamResampler;
+use crate::stats::{moving_mean, percentile};
 
 pub const ANALYSIS_VERSION: u32 = 3;
 pub const RATE: u32 = 48_000;
@@ -306,31 +307,6 @@ impl Analyzer {
     pub fn finish(self) -> Analysis {
         finish(&self.hops, self.frames)
     }
-}
-
-fn percentile(v: &[f32], p: f32) -> f32 {
-    if v.is_empty() {
-        return 0.0;
-    }
-    let mut s: Vec<f32> = v.to_vec();
-    s.sort_by(f32::total_cmp);
-    let i = ((s.len() - 1) as f32 * p).round() as usize;
-    s[i]
-}
-
-fn moving_mean(x: &[f32], half: usize) -> Vec<f32> {
-    let n = x.len();
-    let mut prefix = vec![0.0f64; n + 1];
-    for i in 0..n {
-        prefix[i + 1] = prefix[i] + x[i] as f64;
-    }
-    (0..n)
-        .map(|i| {
-            let a = i.saturating_sub(half);
-            let b = (i + half + 1).min(n);
-            ((prefix[b] - prefix[a]) / (b - a) as f64) as f32
-        })
-        .collect()
 }
 
 /// Log-energy rise per hop: the low band's onset novelty.

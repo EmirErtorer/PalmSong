@@ -113,6 +113,15 @@ pub struct UsbHid {
     pub info: ControllerInfo,
 }
 
+/// Write a whole report.
+pub(crate) fn write_all(dev: &HidDevice, report: &[u8]) -> Result<()> {
+    let n = dev.write(report)?;
+    if n < report.len() {
+        return Err(Error::ShortWrite(n));
+    }
+    Ok(())
+}
+
 impl UsbHid {
     pub fn open(api: &HidApi, info: &ControllerInfo) -> Result<UsbHid> {
         if info.link == Link::Bluetooth {
@@ -134,11 +143,7 @@ impl UsbHid {
     }
 
     pub fn write_raw(&self, report: &[u8]) -> Result<()> {
-        let n = self.dev.write(report)?;
-        if n < report.len() {
-            return Err(Error::ShortWrite(n));
-        }
-        Ok(())
+        write_all(&self.dev, report)
     }
 
     pub fn feature(&self, id: u8, len: usize) -> Result<Vec<u8>> {

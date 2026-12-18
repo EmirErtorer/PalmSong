@@ -28,6 +28,7 @@ use serde::{Deserialize, Serialize};
 use crate::analysis::Onset;
 use crate::decode::{DecodeError, FileDecoder};
 use crate::resample::StreamResampler;
+use crate::stats::percentile;
 pub use melody::{Melody, Note};
 
 /// The form of a prepared song. Preparing a whole library takes hours, so an
@@ -147,15 +148,6 @@ pub fn decode_planar(path: &Path, rate: u32) -> Result<[Vec<f32>; 2], DecodeErro
 /// RMS per frame of `hop` samples.
 fn rms_frames(x: &[f32], hop: usize) -> Vec<f32> {
     x.chunks(hop).map(|c| (c.iter().map(|v| v * v).sum::<f32>() / c.len() as f32).sqrt()).collect()
-}
-
-fn percentile(v: &[f32], p: f32) -> f32 {
-    if v.is_empty() {
-        return 0.0;
-    }
-    let mut s = v.to_vec();
-    s.sort_by(|a, b| a.total_cmp(b));
-    s[((s.len() - 1) as f32 * p).round() as usize]
 }
 
 /// Turn per-frame RMS into 0..255 activity. The reference is the stem's own

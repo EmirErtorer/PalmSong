@@ -6,6 +6,15 @@
 
 use std::path::PathBuf;
 
+/// What plays first, then by name.
+fn in_order(mut apps: Vec<SoundApp>) -> Vec<SoundApp> {
+    for a in &mut apps {
+        a.objects.sort_unstable();
+    }
+    apps.sort_by_key(|a| (!a.playing, a.name.to_lowercase()));
+    apps
+}
+
 #[cfg(target_os = "macos")]
 mod mac;
 #[cfg(target_os = "macos")]

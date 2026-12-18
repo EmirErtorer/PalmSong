@@ -1,9 +1,8 @@
 //! Windows: the system media controls (the media flyout's sessions).
 
 use std::path::Path;
-use std::time::Duration;
 
-use crossbeam_channel::{Receiver, RecvTimeoutError};
+use crossbeam_channel::Receiver;
 use windows::Media::Control::{
     GlobalSystemMediaTransportControlsSession as Session, GlobalSystemMediaTransportControlsSessionManager as Manager,
     GlobalSystemMediaTransportControlsSessionPlaybackStatus as Status,
@@ -11,7 +10,7 @@ use windows::Media::Control::{
 use windows::Storage::Streams::DataReader;
 use windows::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx};
 
-use super::{Line, cover_file, news, unix};
+use super::{Line, cover_file, follow, unix};
 
 /// Windows' clock starts in 1601, in 100 ns steps.
 const UNIX_EPOCH_100NS: i64 = 116_444_736_000_000_000;
@@ -24,32 +23,16 @@ pub fn run(rx: &Receiver<String>, covers: &Path, emit: &mut dyn FnMut(Option<Lin
         log::warn!("can't see what other apps play: no media sessions");
         return;
     };
-    let mut app = String::new();
-    let mut last: Option<Line> = None;
-    let mut fresh = true;
-    loop {
-        match rx.recv_timeout(Duration::from_millis(500)) {
-            Ok(cmd) => match cmd.strip_prefix("app") {
-                Some(a) => {
-                    app = a.trim().to_lowercase();
-                    fresh = true;
-                }
-                None => {
-                    if let Some(s) = session(&manager, &app) {
-                        act(&s, cmd.trim());
-                    }
-                }
-            },
-            Err(RecvTimeoutError::Timeout) => {}
-            Err(RecvTimeoutError::Disconnected) => return,
+    follow(rx, emit, |app, what| {
+        let p = session(&manager, app)?;
+        match what {
+            Some(what) => {
+                act(&p, what);
+                None
+            }
+            None => read(&p, covers),
         }
-        let line = session(&manager, &app).and_then(|s| read(&s, covers));
-        if fresh || news(&last, &line) {
-            emit(line.clone());
-            last = line;
-            fresh = false;
-        }
-    }
+    });
 }
 
 /// The followed app's session (its id contains the program's name, like

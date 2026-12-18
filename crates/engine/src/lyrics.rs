@@ -108,6 +108,10 @@ pub struct Translation {
 }
 
 impl Lyrics {
+    pub fn new(lines: Vec<Line>, timing: Timing, source: Source) -> Lyrics {
+        Lyrics { lines, timing, source, lang: None, translation: None, voices: Vec::new(), singers_set: false }
+    }
+
     /// When each sung syllable starts, in order: for the melody hand.
     pub fn syllable_times(&self) -> Vec<f64> {
         if self.timing == Timing::None {
@@ -532,28 +536,11 @@ pub fn from_text(text: &str, source: Source, melody: Option<&Melody>) -> Option<
                 }
             })
             .collect();
-        return Some(Lyrics {
-            lines,
-            timing: Timing::Aligned,
-            source,
-            lang: None,
-            translation: None,
-            voices: Vec::new(),
-            singers_set: false,
-        });
+        return Some(Lyrics::new(lines, Timing::Aligned, source));
     }
-    Some(Lyrics {
-        lines: plain
-            .into_iter()
-            .map(|text| Line { start: 0.0, end: 0.0, words: Vec::new(), text, voice: None })
-            .collect(),
-        timing: Timing::None,
-        lang: None,
-        translation: None,
-        source,
-        voices: Vec::new(),
-        singers_set: false,
-    })
+    let lines =
+        plain.into_iter().map(|text| Line { start: 0.0, end: 0.0, words: Vec::new(), text, voice: None }).collect();
+    Some(Lyrics::new(lines, Timing::None, source))
 }
 
 /// "[Chorus]", "(Verse 2)": headings in plain lyrics, not sung.
@@ -832,15 +819,7 @@ pub fn by_transcript(text: &str, source: Source, heard: &Lyrics) -> Option<Lyric
         l.start = l.words[0].start;
         l.end = l.words[l.words.len() - 1].end;
     }
-    Some(Lyrics {
-        lines,
-        timing: Timing::Aligned,
-        source,
-        lang: None,
-        translation: None,
-        voices: Vec::new(),
-        singers_set: false,
-    })
+    Some(Lyrics::new(lines, Timing::Aligned, source))
 }
 
 /// Silence that ends a sung phrase.

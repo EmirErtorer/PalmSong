@@ -13,6 +13,7 @@
 //! resolution (librosa uses 10), which halves the decoding work without
 //! losing anything the hands could feel.
 
+use crate::stats::percentile;
 use std::sync::Arc;
 
 use rustfft::num_complex::Complex32;
@@ -303,15 +304,6 @@ fn frame_rms(x: &[f32], hop: usize, frames: usize) -> Vec<f32> {
         .collect()
 }
 
-fn percentile(v: &[f32], p: f32) -> f32 {
-    if v.is_empty() {
-        return 0.0;
-    }
-    let mut s = v.to_vec();
-    s.sort_by(|a, b| a.total_cmp(b));
-    s[((s.len() - 1) as f32 * p).round() as usize]
-}
-
 fn smoothstep(lo: f32, hi: f32, x: f32) -> f32 {
     let t = ((x - lo) / (hi - lo)).clamp(0.0, 1.0);
     t * t * (3.0 - 2.0 * t)
@@ -473,6 +465,11 @@ pub fn track(x: &[f32], rate: u32, mut progress: impl FnMut(f32)) -> Melody {
     Melody { midi, level, notes, low, high }
 }
 
+/// The end of the voiced run that starts at `i`.
+fn run_end(midi: &[f32], i: usize) -> usize {
+    midi[i..].iter().position(|&m| m <= 0.0).map_or(midi.len(), |k| i + k)
+}
+
 /// Remove voiced runs shorter than 50 ms and median-filter each run over
 /// 5 frames, which removes one-frame glitches but keeps vibrato and steps.
 fn clean_contour(midi: &mut [f32]) {
@@ -483,10 +480,7 @@ fn clean_contour(midi: &mut [f32]) {
             i += 1;
             continue;
         }
-        let mut j = i;
-        while j < n && midi[j] > 0.0 {
-            j += 1;
-        }
+        let j = run_end(midi, i);
         if j - i < 5 {
             midi[i..j].iter_mut().for_each(|m| *m = 0.0);
         } else {
@@ -517,10 +511,7 @@ fn segment(midi: &[f32], level: &[f32]) -> Vec<Note> {
             i += 1;
             continue;
         }
-        let mut j = i;
-        while j < n && midi[j] > 0.0 {
-            j += 1;
-        }
+        let j = run_end(midi, i);
         // Voiced run [i, j): find boundaries inside it.
         let mut cuts = vec![i];
         let mut k = i;

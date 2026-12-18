@@ -2,13 +2,12 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
 
-use crossbeam_channel::{Receiver, RecvTimeoutError};
+use crossbeam_channel::Receiver;
 use zbus::blocking::{Connection, Proxy, fdo::DBusProxy};
 use zbus::zvariant::{OwnedValue, Value};
 
-use super::{Line, news, unix};
+use super::{Line, follow, unix};
 
 const PREFIX: &str = "org.mpris.MediaPlayer2.";
 const PATH: &str = "/org/mpris/MediaPlayer2";
@@ -19,32 +18,16 @@ pub fn run(rx: &Receiver<String>, _covers: &Path, emit: &mut dyn FnMut(Option<Li
         log::warn!("can't see what other apps play: no session bus");
         return;
     };
-    let mut app = String::new();
-    let mut last: Option<Line> = None;
-    let mut fresh = true;
-    loop {
-        match rx.recv_timeout(Duration::from_millis(500)) {
-            Ok(cmd) => match cmd.strip_prefix("app") {
-                Some(a) => {
-                    app = a.trim().to_lowercase();
-                    fresh = true;
-                }
-                None => {
-                    if let Some(p) = player(&conn, &app) {
-                        act(&conn, &p, cmd.trim());
-                    }
-                }
-            },
-            Err(RecvTimeoutError::Timeout) => {}
-            Err(RecvTimeoutError::Disconnected) => return,
+    follow(rx, emit, |app, what| {
+        let p = player(&conn, app)?;
+        match what {
+            Some(what) => {
+                act(&conn, &p, what);
+                None
+            }
+            None => read(&conn, &p),
         }
-        let line = player(&conn, &app).and_then(|p| read(&conn, &p));
-        if fresh || news(&last, &line) {
-            emit(line.clone());
-            last = line;
-            fresh = false;
-        }
-    }
+    });
 }
 
 fn proxy<'a>(conn: &'a Connection, name: &'a str, interface: &'a str) -> Option<Proxy<'a>> {

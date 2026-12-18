@@ -178,11 +178,7 @@ impl BtHid {
     }
 
     pub fn write_raw(&self, report: &[u8]) -> Result<()> {
-        let n = self.dev.write(report)?;
-        if n < report.len() {
-            return Err(Error::ShortWrite(n));
-        }
-        Ok(())
+        transport::write_all(&self.dev, report)
     }
 
     /// Ask for full input reports (motion, touchpad, battery). Until then the

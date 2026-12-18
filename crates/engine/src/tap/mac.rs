@@ -538,11 +538,7 @@ pub fn sound_apps() -> Vec<SoundApp> {
             }),
         }
     }
-    for a in &mut apps {
-        a.objects.sort_unstable();
-    }
-    apps.sort_by_key(|a| (!a.playing, a.name.to_lowercase()));
-    apps
+    super::in_order(apps)
 }
 
 /// The ones worth offering: without the parts of macOS and the menu-bar tools

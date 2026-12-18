@@ -75,7 +75,7 @@ pub fn report() -> Result<()> {
                             fw.rumble_v2()
                         );
                         match c.body_colour(&fw) {
-                            Some(col) => println!("body colour: {} (code {})", col.name.unwrap_or("unknown"), col.code),
+                            Some(col) => println!("body colour: code {}", col.code),
                             None => println!("body colour: not reported (older firmware?)"),
                         }
                     }

@@ -3,6 +3,7 @@
 pub mod data;
 pub mod device;
 pub mod library;
+pub mod looks;
 pub mod lyrics;
 pub mod models;
 pub mod playback;

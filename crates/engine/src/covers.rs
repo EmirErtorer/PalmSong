@@ -166,6 +166,11 @@ pub const MAX_CHOSEN_BYTES: u64 = 40 << 20;
 /// take a lot of memory to open).
 const MAX_CHOSEN_SIDE: u32 = 12_000;
 
+/// How big a JPEG or PNG is, across and down, without opening all of it.
+pub fn picture_size(data: &[u8]) -> Option<(u32, u32)> {
+    ImageReader::new(std::io::Cursor::new(data)).with_guessed_format().ok()?.into_dimensions().ok()
+}
+
 /// A picture someone chose as a cover: checked to really be a JPEG or PNG, cut to a square, made
 /// `MAX_SIDE` across at most, and kept in `dir` under the hash of what was written. The error
 /// says what's wrong, for the person.
@@ -205,7 +210,7 @@ pub fn save_chosen(dir: &Path, data: &[u8]) -> Result<PathBuf, String> {
 }
 
 // Never leave half a file where the app looks for covers.
-fn write_atomic(p: &Path, data: &[u8]) -> std::io::Result<()> {
+pub fn write_atomic(p: &Path, data: &[u8]) -> std::io::Result<()> {
     // Two threads may write the same cover.
     let tmp = p.with_extension(format!("{:?}.tmp", std::thread::current().id()));
     std::fs::write(&tmp, data)?;

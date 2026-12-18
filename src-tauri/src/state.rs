@@ -13,6 +13,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::library::Library;
+use crate::looks::Looks;
 use crate::nowplaying::{NowPlaying, OtherSong};
 use crate::playlists::Playlists;
 use crate::remote::Press;
@@ -23,6 +24,8 @@ pub struct AppState {
     pub engine: Arc<Engine>,
     pub library: Arc<Mutex<Library>>,
     pub playlists: Mutex<Playlists>,
+    /// How the controller looks.
+    pub looks: Mutex<Looks>,
     pub settings: Mutex<Settings>,
     pub store: SettingsStore,
     /// Which songs the windows were last told are queued, as a hash.

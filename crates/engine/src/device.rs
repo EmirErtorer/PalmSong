@@ -68,6 +68,16 @@ pub struct DeviceStatus {
     pub test_playing: Option<String>,
     /// Body colour read from the factory serial, if the controller says.
     pub colour: Option<dualsense::BodyColour>,
+    /// Tells this controller from others, the same over the cable and Bluetooth.
+    pub id: Option<String>,
+}
+
+/// A controller's id, from its Bluetooth address however that's written (a hash: the address itself
+/// isn't needed anywhere).
+fn id_of(address: &str) -> Option<String> {
+    let hex: String = address.chars().filter(char::is_ascii_hexdigit).collect::<String>().to_uppercase();
+    let real = hex.len() == 12 && hex.bytes().any(|b| b != b'0');
+    real.then(|| blake3::hash(hex.as_bytes()).to_hex()[..12].to_string())
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -398,7 +408,10 @@ impl Worker {
         let colour = fw.as_ref().and_then(|f| h.body_colour(f));
         self.motion_cal = h.motion_calibration();
         self.set_firmware(fw);
-        self.status.lock().colour = colour;
+        let mut st = self.status.lock();
+        st.colour = colour;
+        st.id = h.mac().ok().and_then(|m| id_of(&m));
+        drop(st);
         Ok(Conn::Usb(h))
     }
 
@@ -408,6 +421,8 @@ impl Worker {
         self.motion_cal = input.motion_calibration();
         let fw = input.firmware().ok();
         self.set_firmware(fw);
+        // Over Bluetooth its serial number is its address.
+        self.status.lock().id = info.serial.as_deref().and_then(id_of);
         let output = BtHid::open(api, info)?;
         self.link_speed = LinkSpeed::default();
         Ok(Conn::Bt { input, out: BtOutput::start(output, self.shared.clone(), self.core.clone(), self.test.clone()) })
@@ -428,6 +443,7 @@ impl Worker {
         self.shared.meters.buttons.store(NONE_HELD, Ordering::Relaxed);
         let mut st = self.status.lock();
         st.connected = false;
+        st.id = None;
         st.link = None;
         st.battery = None;
         st.charging = None;
@@ -779,5 +795,18 @@ impl Worker {
                 self.status.lock().test_playing = None;
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::id_of;
+
+    #[test]
+    fn one_controller_has_one_id() {
+        let id = id_of("A0:AB:51:0C:22:9F").unwrap();
+        assert_eq!(id_of("a0-ab-51-0c-22-9f"), Some(id.clone()));
+        assert_ne!(id_of("A0:AB:51:0C:22:9E"), Some(id));
+        assert_eq!((id_of(""), id_of("00:00:00:00:00:00")), (None, None));
     }
 }

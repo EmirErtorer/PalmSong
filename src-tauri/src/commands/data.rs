@@ -36,6 +36,7 @@ pub fn backup_places(app: &AppHandle, st: &AppState) -> CmdResult<backup::Places
         (lib.data_dir().to_path_buf(), lib.cover_dir.clone())
     };
     Ok(backup::Places {
+        stickers: crate::looks::pictures_dir(&data),
         data,
         config: app.path().app_config_dir().map_err(|e| e.to_string())?,
         covers,

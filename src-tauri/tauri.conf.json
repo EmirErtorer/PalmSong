@@ -44,7 +44,7 @@
     ],
     "security": {
       "csp": null,
-      "assetProtocol": { "enable": true, "scope": ["$APPCACHE/**", "$APPDATA/chosen-covers/**"] }
+      "assetProtocol": { "enable": true, "scope": ["$APPCACHE/**", "$APPDATA/chosen-covers/**", "$APPDATA/stickers/**"] }
     }
   },
   "plugins": {

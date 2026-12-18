@@ -15,33 +15,7 @@ const STATUS_COMPLETE: u8 = 0x02;
 pub struct BodyColour {
     /// The two characters from the serial, e.g. "00" for white.
     pub code: String,
-    /// Sony's name for it, or None for a code we don't know.
-    pub name: Option<&'static str>,
 }
-
-const NAMES: &[(&str, &str)] = &[
-    ("00", "White"),
-    ("01", "Midnight Black"),
-    ("02", "Cosmic Red"),
-    ("03", "Nova Pink"),
-    ("04", "Galactic Purple"),
-    ("05", "Starlight Blue"),
-    ("06", "Grey Camouflage"),
-    ("07", "Volcanic Red"),
-    ("08", "Sterling Silver"),
-    ("09", "Cobalt Blue"),
-    ("10", "Chroma Teal"),
-    ("11", "Chroma Indigo"),
-    ("12", "Chroma Pearl"),
-    ("30", "30th Anniversary"),
-    ("Z1", "God of War Ragnarök"),
-    ("Z2", "Spider-Man 2"),
-    ("Z3", "Astro Bot"),
-    ("Z4", "Fortnite"),
-    ("Z6", "The Last of Us"),
-    ("ZB", "Icon Blue"),
-    ("ZE", "Genshin Impact"),
-];
 
 /// Only firmware from about 2023 on answers the serial request; older
 /// controllers would just leave us polling.
@@ -71,9 +45,7 @@ pub fn parse_serial_reply(r: &[u8]) -> Option<String> {
 
 /// The body colour from a factory serial.
 pub fn colour_from_serial(serial: &str) -> Option<BodyColour> {
-    let code = serial.get(4..6)?.to_string();
-    let name = NAMES.iter().find(|(c, _)| *c == code).map(|(_, n)| *n);
-    Some(BodyColour { code, name })
+    Some(BodyColour { code: serial.get(4..6)?.to_string() })
 }
 
 #[cfg(test)]
@@ -91,9 +63,7 @@ mod tests {
     fn reads_the_colour_from_a_reply() {
         let s = parse_serial_reply(&reply("A3BC02X1234567", STATUS_COMPLETE)).unwrap();
         assert_eq!(s, "A3BC02X1234567");
-        let c = colour_from_serial(&s).unwrap();
-        assert_eq!(c.code, "02");
-        assert_eq!(c.name, Some("Cosmic Red"));
+        assert_eq!(colour_from_serial(&s).unwrap().code, "02");
         // Also without the report ID in front.
         assert!(parse_serial_reply(&reply("A3BCZ2X1", STATUS_COMPLETE)[1..]).is_some());
     }
@@ -108,9 +78,8 @@ mod tests {
     }
 
     #[test]
-    fn unknown_codes_keep_the_code() {
-        let c = colour_from_serial("A3BCQ9X1").unwrap();
-        assert_eq!((c.code.as_str(), c.name), ("Q9", None));
+    fn only_newer_firmware_is_asked() {
+        assert_eq!(colour_from_serial("A3B"), None);
         assert!(firmware_has_serial(777, 65655) && !firmware_has_serial(776, 70000));
     }
 }

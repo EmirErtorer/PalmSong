@@ -1,5 +1,5 @@
 //! One file with everything that can't be found out again: the library with its edits, playlists,
-//! settings, chosen covers, scores, lyrics and translations, favourites and plays. Not the songs
+//! settings, chosen covers, the controller's looks, scores, lyrics and translations, favourites and plays. Not the songs
 //! themselves.
 
 use std::collections::BTreeMap;
@@ -11,7 +11,7 @@ use serde_json::Value;
 
 const VERSION: u32 = 1;
 /// The data files, as they are.
-const FILES: [&str; 4] = ["library.json", "removed.json", "playlists.json", "scores.json"];
+const FILES: [&str; 5] = ["library.json", "removed.json", "playlists.json", "scores.json", crate::looks::FILE];
 const SETTINGS: &str = "settings.json";
 
 #[derive(Serialize, Deserialize)]
@@ -20,6 +20,9 @@ pub struct Backup {
     files: BTreeMap<String, Value>,
     /// Chosen covers, by file name (base64).
     covers: BTreeMap<String, String>,
+    /// Pictures of stickers, the same way.
+    #[serde(default)]
+    stickers: BTreeMap<String, String>,
     /// Written lyrics and translations, by file name.
     words: BTreeMap<String, Value>,
     /// What the window keeps.
@@ -32,6 +35,7 @@ pub struct Places {
     pub config: PathBuf,
     pub covers: PathBuf,
     pub chosen: PathBuf,
+    pub stickers: PathBuf,
     pub analysis: PathBuf,
 }
 
@@ -58,6 +62,11 @@ fn each(dir: &Path) -> impl Iterator<Item = (String, PathBuf)> {
         .map(|e| (e.file_name().to_string_lossy().into_owned(), e.path()))
 }
 
+/// The files in `dir`, as base64.
+fn encoded(dir: &Path) -> BTreeMap<String, String> {
+    each(dir).filter_map(|(n, p)| Some((n, STANDARD.encode(std::fs::read(p).ok()?)))).collect()
+}
+
 fn is_words(name: &str) -> bool {
     name.ends_with(".lyrics.json") || (name.contains(".tr-") && name.ends_with(".json"))
 }
@@ -82,7 +91,8 @@ impl Backup {
         Backup {
             palmsong: VERSION,
             files,
-            covers: each(&at.chosen).filter_map(|(n, p)| Some((n, STANDARD.encode(std::fs::read(p).ok()?)))).collect(),
+            covers: encoded(&at.chosen),
+            stickers: encoded(&at.stickers),
             words: each(&at.analysis).filter(|(n, _)| is_words(n)).filter_map(|(n, p)| Some((n, json(&p)?))).collect(),
             page,
         }
@@ -126,12 +136,14 @@ impl Backup {
 
     /// Put it all in place. PalmSong has to start again afterwards.
     pub fn restore(&self, at: &Places, now: &crate::settings::Settings) -> Result<(), String> {
-        for d in [&at.data, &at.config, &at.chosen, &at.analysis] {
+        for d in [&at.data, &at.config, &at.chosen, &at.stickers, &at.analysis] {
             std::fs::create_dir_all(d).map_err(|e| format!("Couldn't write {}: {e}", d.display()))?;
         }
-        for (name, b64) in self.covers.iter().filter(|(n, _)| plain_name(n)) {
-            if let Ok(bytes) = STANDARD.decode(b64) {
-                write(&at.chosen.join(name), &bytes)?;
+        for (dir, pictures) in [(&at.chosen, &self.covers), (&at.stickers, &self.stickers)] {
+            for (name, b64) in pictures.iter().filter(|(n, _)| plain_name(n)) {
+                if let Ok(bytes) = STANDARD.decode(b64) {
+                    write(&dir.join(name), &bytes)?;
+                }
             }
         }
         for (name, v) in self.words.iter().filter(|(n, _)| plain_name(n) && is_words(n)) {
@@ -197,9 +209,10 @@ mod tests {
             config: root.join("config"),
             covers: root.join("covers"),
             chosen: root.join("data/chosen-covers"),
+            stickers: root.join("data/stickers"),
             analysis: root.join("analysis"),
         };
-        for d in [&p.data, &p.config, &p.covers, &p.chosen, &p.analysis] {
+        for d in [&p.data, &p.config, &p.covers, &p.chosen, &p.stickers, &p.analysis] {
             std::fs::create_dir_all(d).unwrap();
         }
         p
@@ -216,6 +229,9 @@ mod tests {
         std::fs::write(a.data.join("playlists.json"), pl.to_string()).unwrap();
         let s = Settings { volume: 0.4, output: "old speakers".into(), offset_ms: 80.0, ..Default::default() };
         std::fs::write(a.config.join(SETTINGS), serde_json::to_vec(&s).unwrap()).unwrap();
+        std::fs::write(a.stickers.join("cat.png"), b"a cat").unwrap();
+        std::fs::write(a.data.join(crate::looks::FILE), r#"{"looks":[],"current":"x","pictures":["cat.png"]}"#)
+            .unwrap();
         std::fs::write(a.analysis.join("k.lyrics.json"), r#"{"lines":[]}"#).unwrap();
         std::fs::write(a.analysis.join("k.song.v13.bin"), b"big").unwrap();
 
@@ -238,6 +254,8 @@ mod tests {
             serde_json::json!(b.chosen.join("mine.jpg"))
         );
         assert!(b.analysis.join("k.lyrics.json").exists() && !b.analysis.join("k.song.v13.bin").exists());
+        assert_eq!(std::fs::read(b.stickers.join("cat.png")).unwrap(), b"a cat");
+        assert_eq!(json(&b.data.join(crate::looks::FILE)).unwrap()["current"], "x");
         // What wasn't there before isn't there after.
         assert!(!b.data.join("scores.json").exists());
         let s: Settings = serde_json::from_value(json(&b.config.join(SETTINGS)).unwrap()).unwrap();

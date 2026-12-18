@@ -12,6 +12,7 @@ mod feed;
 mod game;
 mod keep;
 mod library;
+mod looks;
 mod media;
 mod nowplaying;
 mod playlists;
@@ -70,6 +71,7 @@ pub fn run() {
                 engine,
                 library: Arc::new(Mutex::new(Library::load(&data, &cache))),
                 playlists: Mutex::new(Playlists::load(&data)),
+                looks: Mutex::new(looks::load(&data)),
                 settings: Mutex::new(settings.clone()),
                 store,
                 queue_sent: Default::default(),
@@ -196,6 +198,10 @@ pub fn run() {
             commands::lyrics::translation_save,
             commands::lyrics::lyrics_save,
             commands::playback::playback_speed,
+            commands::looks::looks_get,
+            commands::looks::looks_put,
+            commands::looks::picture_read,
+            commands::looks::sticker_save,
             commands::playlists::playlists_get,
             commands::playlists::playlist_put,
             commands::playlists::playlist_delete,

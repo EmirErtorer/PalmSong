@@ -10,6 +10,25 @@ src-tauri          app shell: commands, menu-bar panel, settings, library, score
 src/               UI (React + Motion); renders and sends commands only
 ```
 
+### Inside them
+
+```
+engine/engine.rs        the one entry point (Engine); engine/ has its songs, lyrics and transport
+engine/player.rs        real-time playback; player/ has the feeder thread, the haptic core and the output
+engine/song/            the song map: stems, melody, drums (build.rs), and how it's stored (store.rs)
+engine/lyrics/          reading and writing .lrc files (files.rs), putting words on the singing (fit.rs)
+engine/tap/, clock/     one file per system behind the same functions
+
+src-tauri/commands/     what the UI can ask for, one file per topic
+src-tauri/background.rs the threads that run next to the window
+
+src/views/              the pages
+src/components/         what they're made of; game/, lyrics/, music/ and controller/ are parts of their own
+src/lib/                state, the commands (api.ts) and everything that isn't drawn
+src/styles/             one file per part of the app; tokens.css has the colours and sizes, index.css the order
+src/dev/mock/           a fake engine, to run the UI in a plain browser (`pnpm dev`)
+```
+
 The Rust side owns audio, haptics, timing and input. The UI never sits in a timing path: it gets meters and status as events, and its commands change engine state.
 
 ## Threads
@@ -132,7 +151,7 @@ Focus routes one layer to both hands (Voice, Bass or Drums) for learning.
 
 ## Other apps' sound
 
-`tap.rs` reads what other apps play through a Core Audio process tap (macOS 14.2) on the current output device. `listen.rs` decides what is tapped and gives the sound to the player in one of two ways:
+`tap.rs` reads what other apps play: on the Mac through a Core Audio process tap (macOS 14.2) on the current output device. `listen.rs` decides what is tapped and gives the sound to the player in one of two ways:
 
 - **Direct:** the apps stay audible. The tap callback publishes the music clock (when each captured sample is heard), the music callback plays silence, and the feeder resamples the sound and passes it on at once. The haptic core keeps its read head just as far behind as this haptic output turns out to need, 1 to 2 ms with the Mac's speakers and the cable. Core Audio sends nothing while no app plays, so a gap counts as silence.
 - **Held** (for Bluetooth): the apps are muted, and `HeldSource` plays their sound 0.16 s later through the same path as a file. Everything after that works as usual.
@@ -170,4 +189,4 @@ Without the library, or on a macOS where it no longer works, the bar says what i
 
 ## Extension points
 
-- **Other platforms:** cpal, hidapi and symphonia are cross-platform. The macOS-specific parts are `clock.rs` (mach time), `tap.rs` (other apps' sound), the tray/panel code and the bundle config.
+- **Other platforms:** cpal, hidapi and symphonia are cross-platform. The macOS-specific parts are `clock/mac.rs` (mach time), `tap/mac.rs` (other apps' sound), the tray/panel code and the bundle config.

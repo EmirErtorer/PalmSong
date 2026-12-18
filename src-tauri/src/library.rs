@@ -19,10 +19,7 @@ pub struct Library {
 impl Library {
     pub fn load(data_dir: &Path, cache_dir: &Path) -> Library {
         let file = data_dir.join("library.json");
-        let mut tracks: Vec<Track> = std::fs::read(&file)
-            .ok()
-            .and_then(|b| serde_json::from_slice(&b).ok())
-            .unwrap_or_default();
+        let mut tracks: Vec<Track> = crate::keep::read_list(&file);
         // Files deleted since last run show as errors instead of vanishing.
         for t in &mut tracks {
             if !t.path.exists() {
@@ -31,7 +28,7 @@ impl Library {
         }
         Library {
             tracks,
-            removed: std::fs::read(data_dir.join("removed.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default(),
+            removed: crate::keep::read_list(&data_dir.join("removed.json")).into_iter().collect(),
             file,
             cover_dir: cache_dir.join("covers"),
         }

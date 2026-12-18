@@ -30,10 +30,7 @@ pub struct Scores {
 impl Scores {
     pub fn load(dir: &Path) -> Scores {
         let file = dir.join("scores.json");
-        let map = std::fs::read(&file)
-            .ok()
-            .and_then(|b| serde_json::from_slice(&b).ok())
-            .unwrap_or_default();
+        let map = crate::keep::read(&file);
         Scores { file, map }
     }
 

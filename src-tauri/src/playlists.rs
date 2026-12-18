@@ -71,7 +71,7 @@ pub struct Playlist {
     pub cover: Option<PathBuf>,
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Default, Serialize, Deserialize)]
 struct File {
     version: u32,
     playlists: Vec<Playlist>,
@@ -85,18 +85,7 @@ pub struct Playlists {
 impl Playlists {
     pub fn load(data_dir: &Path) -> Playlists {
         let file = data_dir.join("playlists.json");
-        let lists = match std::fs::read(&file) {
-            Ok(b) => match serde_json::from_slice::<File>(&b) {
-                Ok(f) => f.playlists,
-                Err(e) => {
-                    // Keep the unreadable file instead of writing over it.
-                    log::warn!("playlists.json unreadable ({e}); kept as playlists.unreadable.json");
-                    let _ = std::fs::copy(&file, data_dir.join("playlists.unreadable.json"));
-                    Vec::new()
-                }
-            },
-            Err(_) => Vec::new(),
-        };
+        let lists = crate::keep::open::<File>(&file, |v| File { version: VERSION, playlists: crate::keep::list(&v["playlists"]) }).playlists;
         Playlists { lists, file }
     }
 

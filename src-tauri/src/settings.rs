@@ -78,6 +78,8 @@ pub struct Settings {
     pub shrink_covers: bool,
     /// Ask GitHub once a day whether there's a newer PalmSong.
     pub look_for_updates: bool,
+    /// Versions that are still being tried out count too.
+    pub early_versions: bool,
     /// The mode and intensity kept for songs and genres (`feel_key`).
     pub feels: BTreeMap<String, Feel>,
     /// Whose feel `params` has now; None: the one for all songs.
@@ -293,6 +295,7 @@ impl Default for Settings {
             folders: Vec::new(),
             shrink_covers: false,
             look_for_updates: true,
+            early_versions: false,
             feels: BTreeMap::new(),
             feel_of: None,
             usual: None,
@@ -312,10 +315,7 @@ impl SettingsStore {
     }
 
     pub fn load(&self) -> Settings {
-        std::fs::read(&self.path)
-            .ok()
-            .and_then(|b| serde_json::from_slice(&b).ok())
-            .unwrap_or_default()
+        crate::keep::read(&self.path)
     }
 
     pub fn save(&self, s: &Settings) {

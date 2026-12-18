@@ -17,6 +17,7 @@ pub fn start(app: AppHandle) {
     let (tx, rx) = unbounded::<()>();
     let _ = WAKE.set(tx);
     let _ = std::thread::Builder::new().name("facts".into()).spawn(move || {
+        engine::work::go_easy();
         let st = app.state::<AppState>();
         let mut first = true;
         loop {

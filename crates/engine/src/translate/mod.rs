@@ -261,7 +261,7 @@ impl Translator {
             Session::builder(&env)?
                 .with_optimization_level(GraphOptimizationLevel::All)
                 .map_err(err)?
-                .with_intra_threads(4)
+                .with_intra_threads(crate::work::threads().min(4))
                 .map_err(err)?
                 .commit_from_file(p)
                 .with_context(|| format!("loading {}", p.display()))

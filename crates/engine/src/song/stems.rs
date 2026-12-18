@@ -96,13 +96,13 @@ impl Separator {
     /// Load a model from the models folder. Core ML is tried first when asked for; if it can't
     /// take the model, the CPU is used and `backend` says so.
     pub fn load(dir: &Path, model: Model, backend: Backend) -> Result<Separator> {
-        Self::load_with(dir, model, backend, cores().min(8))
+        Self::load_with(dir, model, backend, crate::work::threads())
     }
 
     /// Like `load`, for work in the background: half the cores, which is a
     /// quarter slower but leaves the Mac free for everything else.
     pub fn load_background(dir: &Path, model: Model, backend: Backend) -> Result<Separator> {
-        Self::load_with(dir, model, backend, (cores() / 2).clamp(1, 4))
+        Self::load_with(dir, model, backend, crate::work::few_threads())
     }
 
     fn load_with(dir: &Path, model: Model, backend: Backend, threads: usize) -> Result<Separator> {
@@ -293,10 +293,6 @@ impl Separator {
         progress(1.0);
         Ok(())
     }
-}
-
-fn cores() -> usize {
-    std::thread::available_parallelism().map_or(4, |n| n.get())
 }
 
 /// Mean and standard deviation of the mono mix.

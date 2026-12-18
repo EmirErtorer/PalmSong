@@ -122,6 +122,7 @@ impl Engine {
         std::thread::Builder::new()
             .name("song-map".into())
             .spawn(move || {
+                crate::work::go_easy();
                 let mut awake = None;
                 let mut power_checked: Option<Instant> = None;
                 loop {

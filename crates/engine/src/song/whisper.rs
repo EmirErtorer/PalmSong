@@ -180,7 +180,7 @@ impl Writer {
         mut progress: impl FnMut(f32),
     ) -> anyhow::Result<(Vec<Line>, Option<String>)> {
         let mut state = self.ctx.create_state()?;
-        let threads = std::thread::available_parallelism().map(|n| n.get().min(8)).unwrap_or(4) as i32;
+        let threads = crate::work::threads() as i32;
         let mut lang = self.language(&mut state, voice, spans, threads as usize);
         let mut lines = Vec::new();
         let total: f64 = spans.iter().map(|(a, b)| b - a).sum::<f64>().max(1e-6);

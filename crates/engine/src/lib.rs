@@ -41,6 +41,7 @@ pub mod tour;
 pub mod translate;
 pub mod voices;
 pub mod wav;
+pub mod work;
 
 pub use engine::{Engine, EngineEvent, MeterFrame, PlayerStatus};
 

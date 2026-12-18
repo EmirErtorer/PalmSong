@@ -73,7 +73,10 @@ fn emit(app: &AppHandle, dir: &Path) {
 /// Start a pass in the background (the setting changed).
 pub fn start(app: AppHandle) {
     let run = RUN.fetch_add(1, Ordering::SeqCst) + 1;
-    let _ = std::thread::Builder::new().name("covers".into()).spawn(move || tidy(&app, run));
+    let _ = std::thread::Builder::new().name("covers".into()).spawn(move || {
+        engine::work::go_easy();
+        tidy(&app, run)
+    });
 }
 
 /// Run a pass here (at start, on the library thread).

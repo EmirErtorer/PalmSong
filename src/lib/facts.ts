@@ -16,6 +16,12 @@ export interface Facts {
   lang: string | null;
   words: string | null;
   translations: string[];
+  /** Where the words come from; null when the song has none. */
+  words_from: "file" | "tags" | "written" | null;
+  /** The words have times of their own. */
+  timed: boolean;
+  /** Languages of translation .lrc files next to the song. */
+  lrc_translations: string[];
 }
 
 export type FactsMap = Record<string, Facts>;

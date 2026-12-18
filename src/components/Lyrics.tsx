@@ -479,7 +479,8 @@ export function Lyrics({ page = false }: { page?: boolean }) {
   }
   const marks = [
     stage === "translate" ? `Translating ${Math.round((work?.progress ?? 0) * 100)}%` : null,
-    lyrics.source === "written" ? "Written by PalmSong" : null,
+    lyrics.source === "written" ? "Written by PalmSong" : lyrics.source === "file" ? "From the .lrc file" : "From the song's tags",
+    lyrics.timing === "aligned" ? "Timed from the singing" : null,
     tr ? (tr.edited ? "Your translation" : "Machine translated") : null,
   ].filter(Boolean);
   const swap = () => {

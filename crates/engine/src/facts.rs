@@ -34,10 +34,18 @@ pub struct Facts {
     pub words: Option<String>,
     /// Languages the words were translated to.
     pub translations: Vec<String>,
+    /// Where the words come from: an .lrc file beside the song, its tags,
+    /// or written by PalmSong from the singing. None when it has none.
+    pub words_from: Option<crate::lyrics::Source>,
+    /// The words come with times of their own (PalmSong's always do);
+    /// plain ones are timed from the singing once the song is prepared.
+    pub timed: bool,
+    /// Languages of translation .lrc files beside the song.
+    pub lrc_translations: Vec<String>,
 }
 
 /// Raised when `Facts` changes shape: the stored file is then read afresh.
-const VERSION: u32 = 1;
+const VERSION: u32 = 2;
 
 #[derive(Default, Serialize, Deserialize)]
 struct Stored {

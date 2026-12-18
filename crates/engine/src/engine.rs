@@ -1094,10 +1094,14 @@ impl Engine {
         let heard_lang = written.as_ref().and_then(|w| w.lang.clone());
         if let Some(l) = crate::lyrics::find(p, lyrics_tag(p).as_deref(), None, written, 0.0) {
             f.words = crate::facts::words_of(&l);
+            f.words_from = f.words.is_some().then_some(l.source);
+            f.timed = matches!(l.timing, crate::lyrics::Timing::Words | crate::lyrics::Timing::Lines);
             let own = !matches!(l.source, crate::lyrics::Source::Written);
             f.lang = if own { None } else { heard_lang.clone() }.or_else(|| f.words.as_deref().and_then(crate::facts::guess_lang)).or(heard_lang);
         }
-        f.translations.extend(ls.lrc_translations(p));
+        f.lrc_translations = ls.lrc_translations(p);
+        f.lrc_translations.sort();
+        f.translations.extend(f.lrc_translations.iter().cloned());
         f.translations.sort();
         f.translations.dedup();
         f

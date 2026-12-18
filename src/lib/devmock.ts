@@ -520,7 +520,12 @@ export function installMock() {
               ready: i % 2 === 0,
               lang: i < 3 ? ["en", "en", "es"][i] : null,
               words: i < 3 ? words[i] : null,
-              translations: [],
+              translations: i === 0 ? ["tr"] : [],
+              // One of each kind of words: an .lrc with a translation file,
+              // plain tags, PalmSong's, and none.
+              words_from: i < 3 ? (["file", "tags", "written"] as const)[i] : null,
+              timed: i !== 1,
+              lrc_translations: i === 0 ? ["tr"] : [],
             };
           });
           return out;

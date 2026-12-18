@@ -12,6 +12,7 @@ import type { Playlist, Track } from "../lib/types";
 import { Cover } from "./Controls";
 import { IconHeart, IconMore, IconPlay } from "./Icons";
 import { PrepareMark } from "./Prepare";
+import { LyricsBadge } from "./LyricsBadge";
 import { LyricHit } from "./LyricHit";
 import { searchBy } from "../lib/search";
 import { useFacts } from "../lib/facts";
@@ -185,6 +186,7 @@ export function SongTable({
         {albumView ? <span /> : head("album", "Album")}
         {head("year", "Year")}
         <span>Format</span>
+        <span>Lyrics</span>
         <span className="lib-mid" title="Ready for Song mode without a wait">Song mode</span>
         {head("time", "Time", true)}
       </div>
@@ -284,6 +286,7 @@ export function SongTable({
               <div className="ellipsis muted">{albumView ? "" : (t.album ?? "–")}</div>
               <div className="muted tabular">{t.year ?? ""}</div>
               <div>{!t.error && <span className="badge">{formatBadge(t)}</span>}</div>
+              <div>{!t.error && <LyricsBadge facts={facts[t.path]} />}</div>
               <div className="lib-mid">{!t.error && <PrepareMark path={t.path} />}</div>
               <div className="tabular muted row" style={{ justifyContent: "flex-end", gap: 2 }}>
                 <button

@@ -176,6 +176,16 @@ Without the library, or on a macOS where it no longer works, the bar says what i
 - `tour.rs` renders the six instruments of the welcome with the voices that also play them in Song mode, so they feel the same as in a song. Nothing is audible.
 - For a debug build next to a PalmSong that's in use, set `PALMSONG_ALONE=1`: it leaves the controller and the media keys alone. `PALMSONG_ALONE=keys` only leaves the controller.
 
+## The controller's look
+
+- `looks.rs` keeps the looks (colours, stickers, the light used with them, which controller wears which) in `looks.json`, and the stickers' pictures as files named after what's in them. Pictures nothing uses are removed at start, because undo may still bring one back before that.
+- `src/lib/looks.ts` has the state and undo, for every window. `views/ControllerView.tsx` is the page, `components/design/` its cards.
+- There's one 3D scene per window (`components/controller/scene.ts`), handed from page to page. On the Controller page `turn.ts` moves it instead of the real controller's motion, and `editor.ts` handles the pointer.
+- `skin.ts` maps the shell's height in 1 mm cells. Stickers lie on that map and the pointer is looked up in it, so the model's triangles are never searched.
+- `stickers.ts` presses the stickers that lie still into one picture per side. The one being moved is drawn by the shell's shader from a few numbers. The look is saved when it's let go.
+- The vibration dots are drawn over the stickers, always.
+- Sony's colour names are never shown: `bodyColours.ts` has our own.
+
 ## Game
 
 - `chart.rs` makes the notes from the song map (the separated stems) and the beats:

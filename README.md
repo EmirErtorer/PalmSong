@@ -98,7 +98,7 @@ The buttons are **L2** (kick), **D-pad right** (the tune goes down), **□** (th
 | D-pad up, down | stronger or weaker |
 | D-pad left, right | change the mode |
 
-On the keyboard: **Space** plays or pauses, **⌘K** finds a song, **⌘1** to **⌘4** open the pages. The Mac's play keys work too.
+On the keyboard: **Space** plays or pauses, **⌘K** finds a song, **⌘1** to **⌘7** open the pages. The Mac's play keys work too.
 
 **Flash on beats** makes the lightbar flash, which can cause seizures in some people. It's off until you turn it on, and PalmSong warns you first.
 </details>

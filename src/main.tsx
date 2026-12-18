@@ -2,6 +2,7 @@ import { MotionConfig } from "motion/react";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { App } from "./App";
+import { api } from "./lib/api";
 import { connect, toast } from "./lib/store";
 import "./lib/os";
 import { followTheme } from "./lib/theme";
@@ -20,6 +21,10 @@ async function start() {
       </MotionConfig>
     </React.StrictMode>,
   );
+  // What breaks here is found in the log, and so in bug reports.
+  const tell = (what: unknown) => api.windowError(what instanceof Error ? `${what.message}\n${what.stack ?? ""}` : String(what)).catch(() => {});
+  window.addEventListener("error", (e) => tell(e.error ?? e.message));
+  window.addEventListener("unhandledrejection", (e) => tell(e.reason));
   connect().catch((e) => toast(`Could not reach the engine: ${e}`, "error"));
 }
 

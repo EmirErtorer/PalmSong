@@ -7,7 +7,9 @@ import { Segmented, Slider, Toggle } from "../components/Controls";
 import { switchFlash } from "../components/Overlays";
 import { ButtonGuide } from "../components/Welcome";
 import { CheckTab } from "./CheckTab";
+import { DataTab } from "./DataTab";
 import { SyncTab } from "./SyncTab";
+import { size } from "../lib/size";
 import { isMac, yourComputer } from "../lib/os";
 
 const SWATCHES: [number, number, number][] = [
@@ -34,6 +36,7 @@ export function SettingsView() {
             { value: "general", label: "General" },
             { value: "sync", label: "Sync" },
             { value: "check", label: "Controller check" },
+            { value: "data", label: "Storage and backup" },
           ]}
           onChange={(settingsTab) => setState({ settingsTab })}
         />
@@ -41,6 +44,7 @@ export function SettingsView() {
       {tab === "general" && <General />}
       {tab === "sync" && <SyncTab />}
       {tab === "check" && <CheckTab />}
+      {tab === "data" && <DataTab />}
     </div>
   );
 }
@@ -257,9 +261,6 @@ function LibrarySettings() {
   );
 }
 
-// A space that never breaks keeps "174 MB" on one line.
-const mb = (bytes: number) => (bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)}\u00a0GB` : `${Math.max(1, Math.round(bytes / 1e6))}\u00a0MB`);
-
 /** Smaller cover art: the space covers use, and the shrink or restore going on. */
 function CoverSetting() {
   const on = useStore((st) => !!st.settings?.shrinkCovers);
@@ -282,7 +283,7 @@ function CoverSetting() {
             : on
               ? "Covers are kept at 600 px, enough for anything PalmSong shows. Turn it off to bring back the full-size art from your songs."
               : "Keeps cover art at 600 px to save space. Your song files are never changed."}
-          {info && !busy && info.files > 0 && ` Covers use ${mb(info.bytes)} now.`}
+          {info && !busy && info.files > 0 && ` Covers use ${size(info.bytes)} now.`}
           {info && !busy && !on && info.keptSmall > 0 &&
             ` ${info.keptSmall} ${info.keptSmall === 1 ? "cover stays" : "covers stay"} small: ${info.keptSmall === 1 ? "its song" : "their songs"} couldn't be read (moved, or on a drive that isn't connected).`}
         </div>

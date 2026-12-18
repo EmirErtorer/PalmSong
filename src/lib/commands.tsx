@@ -44,6 +44,7 @@ function fixed(s: AppState): Command[] {
         ["general", "Settings", "page preferences lightbar triggers lyrics translation language"],
         ["sync", "Sync settings", "delay bluetooth late early"],
         ["check", "Controller check", "test buttons settings"],
+        ["data", "Storage and backup", "space clear cache restore bug report log settings"],
       ] as [SettingsTab, string, string][]
     ).map(([settingsTab, name, also]) => ({ name, also, hint: settingsTab === "general" ? key("6") : undefined, icon: I.IconSliders, run: () => go("settings", { settingsTab }) })),
     { name: "Shuffle everything", also: "play all random mix", icon: I.IconShuffle, run: () => playShuffled(getState().library) },

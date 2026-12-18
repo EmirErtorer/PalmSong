@@ -1,5 +1,6 @@
 // Lyrics in your language: pick the language lyrics show in, add models for
 // the languages songs are sung in, and manage what's downloaded.
+import { size } from "../lib/size";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
@@ -7,7 +8,6 @@ import { askConfirm, setState, toast, updateSettings, useStore } from "../lib/st
 import type { TranslationCatalog, TranslationLanguage } from "../lib/types";
 import { IconCheck, IconX } from "./Icons";
 
-const size = (bytes: number) => (bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.round(bytes / 1e6)} MB`);
 
 export const openTranslation = () => setState({ translationOpen: true });
 

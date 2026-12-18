@@ -142,6 +142,15 @@ impl Settings {
         self.game.timing_ms = o.timing_ms;
     }
 
+    /// Settings from a backup, with this computer's sound outputs and sync.
+    pub fn on_this_computer(mut self, now: &Settings) -> Settings {
+        self.output = now.output.clone();
+        self.outputs = now.outputs.clone();
+        self.offset_ms = now.offset_ms;
+        self.game.timing_ms = now.game.timing_ms;
+        self
+    }
+
     fn feel(&self) -> Feel {
         Feel { mode: self.params.mode, master: self.params.master }
     }

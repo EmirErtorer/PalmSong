@@ -165,13 +165,21 @@ export async function importM3u(): Promise<string | null> {
   }
 }
 
-export async function exportM3u(p: Playlist, songs: Track[]) {
-  const path = await save({ defaultPath: `${p.name.replace(/[/\\:*?"<>|]/g, "-")}.m3u8`, filters: [{ name: "Playlist", extensions: ["m3u8", "m3u"] }] });
+/** Save a list: for this computer's players, or as a folder to pass on, with
+ *  the words of its songs beside it. */
+export async function exportM3u(p: Playlist, songs: Track[], withWords = false) {
+  const name = p.name.replace(/[/\\:*?"<>|]/g, "-");
+  const path = await save(withWords ? { defaultPath: name } : { defaultPath: `${name}.m3u8`, filters: [{ name: "Playlist", extensions: ["m3u8", "m3u"] }] });
   if (!path) return;
   const entries = p.smart ? songs.map(entryOf) : p.entries;
   try {
-    await api.playlistExport(path, entries);
-    toast(`Saved ${p.name}`);
+    if (withWords) {
+      const n = await api.playlistShare(path, entries);
+      toast(`Saved ${p.name} with the lyrics of ${n} ${n === 1 ? "song" : "songs"}`);
+    } else {
+      await api.playlistExport(path, entries);
+      toast(`Saved ${p.name}`);
+    }
   } catch (e) {
     toast(String(e), "error");
   }

@@ -75,7 +75,7 @@ export type LibraryAt =
   | { tab: "artist"; name: string };
 
 export type ViewId = "feel" | "lyrics" | "library" | "playlists" | "game" | "settings";
-export type SettingsTab = "general" | "sync" | "check";
+export type SettingsTab = "general" | "sync" | "check" | "data";
 
 let state: AppState = {
   ready: false,
@@ -348,7 +348,7 @@ function loadPreparedSoon() {
   }, 400);
 }
 
-async function loadPrepared() {
+export async function loadPrepared() {
   const { ready, status } = await api.prepared();
   const prepared: Record<string, true> = {};
   for (const path of ready) prepared[path] = true;

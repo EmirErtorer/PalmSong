@@ -3,6 +3,7 @@
 
 #[cfg(debug_assertions)]
 mod devbridge;
+mod backup;
 mod game;
 mod covers;
 mod facts;
@@ -11,8 +12,10 @@ mod playlists;
 mod media;
 mod nowplaying;
 mod remote;
+mod report;
 mod resume;
 mod settings;
+mod storage;
 mod tray;
 
 use std::collections::{HashMap, HashSet};
@@ -464,13 +467,17 @@ fn refresh_tags(app: &AppHandle) {
         {
             let mut lib = st.library.lock();
             for t in lib.tracks.iter_mut().filter(|t| &t.path == path) {
+                let Some(f) = fresh.iter().find(|f| f.id == t.id) else { continue };
+                t.cover = t.cover.take().or_else(|| f.cover.clone());
                 // Details changed by hand stay.
-                if let Some(f) = fresh.iter().find(|f| f.id == t.id).filter(|_| !t.edited) {
+                if !t.edited {
                     t.year = f.year;
                     t.genre = f.genre.clone();
                     t.album_artist = f.album_artist.clone();
                     t.disc_number = f.disc_number;
                 }
+            }
+            for t in lib.tracks.iter_mut().filter(|t| &t.path == path) {
                 t.tags = engine::library::TAGS_VERSION;
             }
         }
@@ -648,9 +655,15 @@ fn playlist_import(app: AppHandle, st: State<'_, AppState>, path: String) -> Cmd
         let _ = app.emit("library", st.library.lock().tracks.clone());
     }
     let tracks = st.library.lock().tracks.clone();
+    // A list from someone else: their songs are found here by name.
+    let names = playlists::ByName::new(&tracks);
     let mut entries = Vec::new();
     for it in items {
         let mut matched: Vec<Entry> = tracks.iter().filter(|t| t.path == it.path).map(Entry::of).collect();
+        if matched.is_empty() && let Some(t) = it.title.as_deref().and_then(|n| names.find(n)) {
+            take_lyrics(&st, t, &it.path.with_extension("lrc"));
+            matched.push(Entry::of(t));
+        }
         if matched.is_empty() {
             let stem = it.path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
             matched.push(Entry {
@@ -689,8 +702,132 @@ fn save_shared(request: tauri::ipc::Request<'_>) -> CmdResult<()> {
 /// Write these songs as an .m3u8.
 #[tauri::command(async)]
 fn playlist_export(st: State<'_, AppState>, path: String, entries: Vec<Entry>) -> CmdResult<()> {
-    let text = playlists::write_m3u(&entries, &st.library.lock().tracks);
+    let text = playlists::write_m3u(&entries, &st.library.lock().tracks, |_, e| e.path.display().to_string());
     std::fs::write(&path, text).map_err(|e| format!("Couldn't save the playlist: {e}"))
+}
+
+/// Lyrics that came with a list go beside a song that has none.
+fn take_lyrics(st: &AppState, t: &Track, lrc: &std::path::Path) {
+    let own = t.path.with_extension("lrc");
+    if !lrc.is_file() || own.exists() || st.engine.lyrics_for(&t.path, t.start).is_some() {
+        return;
+    }
+    if std::fs::copy(lrc, &own).is_ok() {
+        st.engine.lyrics_changed(&t.path);
+    }
+}
+
+/// Make a folder to pass on: the list, and the lyrics of its songs beside it.
+/// Anyone with the same songs gets the list and the words by importing it.
+/// Returns how many songs have lyrics in it.
+#[tauri::command(async)]
+fn playlist_share(st: State<'_, AppState>, path: String, entries: Vec<Entry>) -> CmdResult<usize> {
+    let dir = PathBuf::from(path);
+    let cant = |e: std::io::Error| format!("Couldn't save the playlist: {e}");
+    let tracks = st.library.lock().tracks.clone();
+    let mut seen = HashSet::new();
+    let names: Vec<String> = entries
+        .iter()
+        .map(|e| {
+            let name = playlists::file_name(&playlists::name_of(e, &tracks));
+            (1..).map(|n| if n == 1 { name.clone() } else { format!("{name} ({n})") }).find(|n| seen.insert(n.to_lowercase())).unwrap_or(name.clone())
+        })
+        .collect();
+    std::fs::create_dir_all(&dir).map_err(cant)?;
+    let list = playlists::file_name(&dir.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default());
+    let text = playlists::write_m3u(&entries, &tracks, |i, e| {
+        let ext = e.path.extension().map(|x| x.to_string_lossy().into_owned()).unwrap_or_else(|| "mp3".into());
+        format!("{}.{ext}", names[i])
+    });
+    std::fs::write(dir.join(format!("{list}.m3u8")), text).map_err(cant)?;
+    let mut with = 0;
+    for (e, name) in entries.iter().zip(&names) {
+        let Some(t) = tracks.iter().find(|t| t.id == e.id) else { continue };
+        let Some(l) = st.engine.lyrics_for(&t.path, t.start) else { continue };
+        let text = if l.timing == engine::lyrics::Timing::None {
+            l.lines.iter().map(|x| format!("{}\n", x.text)).collect()
+        } else {
+            engine::lyrics::to_lrc(&l.lines, &l.voices, 0.0)
+        };
+        std::fs::write(dir.join(format!("{name}.lrc")), text).map_err(cant)?;
+        with += 1;
+    }
+    Ok(with)
+}
+
+#[tauri::command(async)]
+fn storage_info(st: State<'_, AppState>) -> Vec<storage::Space> {
+    storage::info(&st)
+}
+
+#[tauri::command(async)]
+fn storage_clear(st: State<'_, AppState>, kind: storage::Kind) -> Vec<storage::Space> {
+    storage::clear(&st, kind);
+    if kind == storage::Kind::Words
+        && let Some(p) = st.engine.current_path()
+    {
+        st.engine.lyrics_changed(&p);
+    }
+    facts::refresh();
+    storage::info(&st)
+}
+
+#[tauri::command(async)]
+fn bug_report(st: State<'_, AppState>) -> report::Report {
+    report::make(&st)
+}
+
+/// Something went wrong in a window: into the log with it.
+#[tauri::command]
+fn window_error(text: String) {
+    log::error!("window: {}", text.chars().take(2000).collect::<String>());
+}
+
+fn backup_places(app: &AppHandle, st: &AppState) -> CmdResult<backup::Places> {
+    let (data, covers) = {
+        let lib = st.library.lock();
+        (lib.data_dir().to_path_buf(), lib.cover_dir.clone())
+    };
+    Ok(backup::Places {
+        data,
+        config: app.path().app_config_dir().map_err(|e| e.to_string())?,
+        covers,
+        chosen: covers::chosen_dir(st),
+        analysis: st.engine.cache().dir().to_path_buf(),
+    })
+}
+
+type Page = std::collections::BTreeMap<String, String>;
+
+#[tauri::command(async)]
+fn backup_make(app: AppHandle, st: State<'_, AppState>, path: String, page: Page) -> CmdResult<backup::Contents> {
+    let b = backup::Backup::make(&backup_places(&app, &st)?, page);
+    b.save(&PathBuf::from(path))?;
+    Ok(b.contents())
+}
+
+/// What's in a backup, without using it.
+#[tauri::command(async)]
+fn backup_look(path: String) -> CmdResult<backup::Contents> {
+    Ok(backup::Backup::read(&PathBuf::from(path))?.contents())
+}
+
+/// Use a backup in place of what's here, which is kept as a backup itself.
+/// Returns what the window kept; PalmSong must start again right after.
+#[tauri::command(async)]
+fn backup_restore(app: AppHandle, st: State<'_, AppState>, path: String, page: Page) -> CmdResult<Page> {
+    let b = backup::Backup::read(&PathBuf::from(path))?;
+    let at = backup_places(&app, &st)?;
+    backup::Backup::make(&at, page).save(&at.data.join("before-restore.palmsong"))?;
+    let now = st.settings.lock().clone();
+    st.engine.prepare_stop();
+    b.restore(&at, &now)?;
+    Ok(b.page)
+}
+
+#[tauri::command]
+fn start_again(app: AppHandle) {
+    app.restart();
 }
 
 /// Keep one copy of songs that are there twice: each `[gone, kept]` pair is
@@ -1688,7 +1825,7 @@ fn follow_output(app: &AppHandle, st: &AppState) {
 }
 
 pub fn run() {
-    env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info")).init();
+    report::start_logging();
     let builder = tauri::Builder::default();
     // A debug build started with PALMSONG_BACKGROUND stays behind the
     // windows in use (for recording and tests that must not take focus).
@@ -1700,6 +1837,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_positioner::init())
         .setup(|app| {
+            report::keep_log(&app.path().app_log_dir()?);
             let cache = app.path().app_cache_dir()?;
             let data = app.path().app_data_dir()?;
             let config = app.path().app_config_dir()?;
@@ -1851,6 +1989,15 @@ pub fn run() {
             playlist_import,
             playlist_export,
             save_shared,
+            playlist_share,
+            storage_info,
+            storage_clear,
+            bug_report,
+            window_error,
+            backup_make,
+            backup_look,
+            backup_restore,
+            start_again,
             set_params,
             set_settings,
             feel_for,

@@ -118,6 +118,24 @@ export interface Settings {
   feelOf?: string | null;
 }
 
+export interface Space {
+  kind: "models" | "prepared" | "covers" | "words" | "leftovers";
+  bytes: number;
+  files: number;
+}
+
+export interface BackupContents {
+  songs: number;
+  /** Songs whose file is on this computer. */
+  here: number;
+  playlists: number;
+}
+
+export interface BugReport {
+  text: string;
+  folder: string | null;
+}
+
 export type FeelFor = "all" | "genre" | "song";
 
 /** What a translation model is for: showing lyrics in a language ("to"), or songs sung in one ("from"). */

@@ -32,6 +32,10 @@ impl AnalysisCache {
         AnalysisCache { dir: dir.into() }
     }
 
+    pub fn dir(&self) -> &Path {
+        &self.dir
+    }
+
     fn path_for(&self, key: &str) -> PathBuf {
         self.dir.join(format!("{key}.v{ANALYSIS_VERSION}.bin"))
     }

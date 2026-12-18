@@ -251,19 +251,57 @@ fn percent_decode(s: &str) -> String {
     String::from_utf8_lossy(&out).into_owned()
 }
 
-/// An .m3u8 for these songs, with full paths so it opens anywhere on this computer.
-pub fn write_m3u(entries: &[Entry], tracks: &[Track]) -> String {
+/// Words for comparing titles: no case, no punctuation.
+fn plain(s: &str) -> String {
+    s.to_lowercase().split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).collect::<Vec<_>>().join(" ")
+}
+
+/// Finds songs a list names ("Artist - Title") but whose files aren't here.
+pub struct ByName<'a>(std::collections::HashMap<String, &'a Track>);
+
+impl<'a> ByName<'a> {
+    pub fn new(tracks: &'a [Track]) -> Self {
+        let mut map = std::collections::HashMap::new();
+        for t in tracks.iter().filter(|t| t.error.is_none()) {
+            let artist = t.artist.as_deref().unwrap_or("");
+            // Also by its first artist alone.
+            for a in [artist, artist.split([';', ',', '/', '&']).next().unwrap_or("")] {
+                map.entry(plain(&format!("{a} {}", t.title))).or_insert(t);
+            }
+        }
+        ByName(map)
+    }
+
+    pub fn find(&self, name: &str) -> Option<&'a Track> {
+        self.0.get(&plain(name)).copied().filter(|_| !plain(name).is_empty())
+    }
+}
+
+/// "Artist - Title" of an entry.
+pub fn name_of(e: &Entry, tracks: &[Track]) -> String {
+    let t = tracks.iter().find(|t| t.id == e.id);
+    let who = t.and_then(|t| t.artist.clone()).or_else(|| e.artist.clone());
+    let title = t.map(|t| t.title.clone()).unwrap_or_else(|| e.title.clone());
+    match who {
+        Some(a) => format!("{a} - {title}"),
+        None => title,
+    }
+}
+
+/// A name a file can have on every system.
+pub fn file_name(s: &str) -> String {
+    let s: String = s.chars().map(|c| if c.is_control() || "/\\:*?\"<>|".contains(c) { '-' } else { c }).take(120).collect();
+    let s = s.trim().trim_matches('.').trim();
+    if s.is_empty() { "Song".into() } else { s.into() }
+}
+
+/// An .m3u8 for these songs, each at the file `at` gives.
+pub fn write_m3u(entries: &[Entry], tracks: &[Track], at: impl Fn(usize, &Entry) -> String) -> String {
     let mut s = String::from("#EXTM3U\n");
-    for e in entries {
+    for (i, e) in entries.iter().enumerate() {
         let t = tracks.iter().find(|t| t.id == e.id);
         let secs = t.and_then(|t| t.duration).map(|d| d.round() as i64).unwrap_or(-1);
-        let who = t.and_then(|t| t.artist.clone()).or_else(|| e.artist.clone());
-        let title = t.map(|t| t.title.clone()).unwrap_or_else(|| e.title.clone());
-        let name = match who {
-            Some(a) => format!("{a} - {title}"),
-            None => title,
-        };
-        s.push_str(&format!("#EXTINF:{secs},{name}\n{}\n", e.path.display()));
+        s.push_str(&format!("#EXTINF:{secs},{}\n{}\n", name_of(e, tracks), at(i, e)));
     }
     s
 }
@@ -284,6 +322,21 @@ mod tests {
                 M3uItem { path: PathBuf::from("/Users/me/My Song.m4a"), title: None },
             ]
         );
+    }
+
+    #[test]
+    fn finds_songs_by_name() {
+        let song = |id: &str, artist: &str, title: &str| -> Track {
+            serde_json::from_value(serde_json::json!({"id": id, "path": format!("/{id}.mp3"), "title": title, "artist": artist, "start": 0.0})).unwrap()
+        };
+        let tracks = [song("1", "Aleah", "Vapour - Acoustic"), song("2", "Duman; Guest", "Elleri Ellerime"), song("3", "米津玄師", "Lemon")];
+        let n = ByName::new(&tracks);
+        let id = |s: &str| n.find(s).map(|t| t.id.as_str());
+        assert_eq!(id("ALEAH - Vapour (Acoustic)"), Some("1"));
+        assert_eq!(id("Duman - Elleri Ellerime"), Some("2"));
+        assert_eq!(id("米津玄師 - Lemon"), Some("3"));
+        assert_eq!((id("Aleah - Vapour"), id(" - "), id("")), (None, None, None));
+        assert_eq!((file_name("AC/DC - T.N.T."), file_name("...")), ("AC-DC - T.N.T".into(), "Song".into()));
     }
 
     #[test]
@@ -327,6 +380,6 @@ mod tests {
     #[test]
     fn writes_m3u() {
         let e = vec![Entry { id: "gone".into(), path: "/x/a.flac".into(), title: "A".into(), artist: Some("B".into()) }];
-        assert_eq!(write_m3u(&e, &[]), "#EXTM3U\n#EXTINF:-1,B - A\n/x/a.flac\n");
+        assert_eq!(write_m3u(&e, &[], |_, e| e.path.display().to_string()), "#EXTM3U\n#EXTINF:-1,B - A\n/x/a.flac\n");
     }
 }

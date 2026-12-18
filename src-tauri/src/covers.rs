@@ -195,12 +195,18 @@ pub fn chosen_dir(st: &AppState) -> PathBuf {
     st.library.lock().data_dir().join("chosen-covers")
 }
 
+/// The covers songs and playlists have.
+pub fn used(st: &AppState) -> HashSet<PathBuf> {
+    let mut used: HashSet<PathBuf> = st.library.lock().tracks.iter().filter_map(|t| t.cover.clone()).collect();
+    used.extend(st.playlists.lock().lists.iter().filter_map(|p| p.cover.clone()));
+    used.extend(st.engine.queue().0.into_iter().filter_map(|t| t.cover));
+    used
+}
+
 /// Remove chosen covers nothing uses any more. Ones made in the last minute
 /// stay: a cover is made just before what it's for is saved.
 pub fn tidy_chosen(st: &AppState) {
-    let mut used: HashSet<PathBuf> = st.library.lock().tracks.iter().filter_map(|t| t.cover.clone()).collect();
-    used.extend(st.playlists.lock().lists.iter().filter_map(|p| p.cover.clone()));
-    sweep(&chosen_dir(st), &used, Duration::from_secs(60));
+    sweep(&chosen_dir(st), &used(st), Duration::from_secs(60));
 }
 
 /// Removes the files in `dir` that aren't `used` and are older than `age`.

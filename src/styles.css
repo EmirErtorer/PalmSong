@@ -6221,3 +6221,46 @@ button.lyrics-delay-value:hover {
 .share-go .btn.primary {
   flex: 1.6;
 }
+
+/* Storage: what takes the space, as one bar and a row each. */
+.space-bar {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  margin: 2px 0 8px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: var(--line);
+}
+
+.space-bar i {
+  min-width: 3px;
+}
+
+.space-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+}
+
+.space-size {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+/* What goes into a bug report, to read before copying it. */
+.report {
+  max-height: 260px;
+  margin: 0;
+  padding: 12px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  color: var(--text-2);
+  font: 400 11px/1.5 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}

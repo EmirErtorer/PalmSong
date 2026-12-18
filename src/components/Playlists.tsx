@@ -1,10 +1,11 @@
 // The open playlist's header (cover, name, actions) and the smart rule.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Feel, Playlist, SmartRule, TempoBand, Track } from "../lib/types";
 import { playAll, playShuffled, useStore } from "../lib/store";
 import { asksMusic, deletePlaylist, exportM3u, isBuiltIn, renamePlaylist, setRule, tempoOf } from "../lib/playlists";
 import { energyOf, langName, useFacts } from "../lib/facts";
 import { totalTime } from "../lib/music";
+import { useDismiss } from "./Controls";
 import { IconPlay, IconPlus, IconShuffle } from "./Icons";
 import { AddSongs } from "./AddSongs";
 import { ListReady, PrepareButton } from "./Prepare";
@@ -159,9 +160,7 @@ export function PlaylistHead({ p, songs, onGone, about }: { p: Playlist; songs: 
             </button>
           )}
           <PrepareButton list={playable} filtered={false} />
-          <button className="btn" disabled={!songs.length} onClick={() => exportM3u(p, songs)} title="Save as an .m3u8 file other players can open">
-            Export
-          </button>
+          <ExportButton p={p} songs={songs} />
           {!fixed &&
             (sure ? (
               <button className="btn danger" onClick={() => (deletePlaylist(p), onGone())}>
@@ -176,6 +175,31 @@ export function PlaylistHead({ p, songs, onGone, about }: { p: Playlist; songs: 
         {p.smart && !fixed && <RuleEditor p={p} />}
       </div>
       {adding && <AddSongs list={p} onClose={() => setAdding(false)} />}
+    </div>
+  );
+}
+
+/** Save the list for other players, or with its lyrics for someone else. */
+function ExportButton({ p, songs }: { p: Playlist; songs: Track[] }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useDismiss(open, () => setOpen(false), [ref]);
+  const go = (withWords: boolean) => (setOpen(false), exportM3u(p, songs, withWords));
+  return (
+    <div className="menu-wrap" ref={ref}>
+      <button className="btn" disabled={!songs.length} aria-expanded={open} onClick={() => setOpen(!open)}>
+        Export
+      </button>
+      {open && (
+        <div className="menu left">
+          <button onClick={() => go(false)} title="An .m3u8 file other players on this computer can open">
+            Playlist file…
+          </button>
+          <button onClick={() => go(true)} title="A folder with the list and the lyrics. Someone with the same songs gets both by importing the list.">
+            Folder with lyrics…
+          </button>
+        </div>
+      )}
     </div>
   );
 }

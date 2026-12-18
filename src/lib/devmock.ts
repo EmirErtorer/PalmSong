@@ -62,6 +62,9 @@ if (params.has("copies"))
     ...library.slice(0, 4).map((t, i) => ({ ...t, id: `${t.id}-copy`, path: `/music/Liked Songs/${i} - ${t.title}.mp3`, codec: "mp3", bits: null, album: i === 3 ? "Best of 2011" : t.album })),
   );
 
+// What takes space, kept for the page's life.
+const space: Record<string, number> = { models: 1.7e9, prepared: 3.1e8, covers: 1.74e8, words: 2.1e6, leftovers: 4.2e7 };
+
 // The queue, kept for the page's life.
 const mockQueue: Track[] = library.slice(0, 7).filter((t) => !t.error);
 const mockQi = 0;
@@ -496,6 +499,17 @@ export function installMock() {
           return null;
         case "plugin:dialog|save":
           return params.get("save");
+        case "storage_clear":
+        case "storage_info":
+          if (a.kind) space[a.kind as string] = 0;
+          return Object.entries(space).map(([kind, bytes]) => ({ kind, bytes, files: 3 }));
+        case "bug_report":
+          return { text: `PalmSong 0.1.0\nmacos 26.5, Mac16,1 (aarch64)\n\nLog\n${"[INFO palmsong] something happened in ~/Music/a.flac\n".repeat(40)}`, folder: "/x" };
+        case "playlist_share":
+          return 3;
+        case "backup_look":
+        case "backup_make":
+          return { songs: 12, here: 10, playlists: 2 };
         case "save_shared":
           console.info("saved", (args as unknown as Uint8Array).length);
           return null;

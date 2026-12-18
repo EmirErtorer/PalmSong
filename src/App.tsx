@@ -10,7 +10,7 @@ import { linkDot, linkName, linkText } from "./components/LinkStatus";
 import { FlashWarning, Hud } from "./components/Overlays";
 import { SongPicker } from "./components/SongPicker";
 import { Welcome } from "./components/Welcome";
-import { IconBattery, IconCup, IconGame, IconLibrary, IconList, IconLyrics, IconSliders, IconWave } from "./components/Icons";
+import { IconBattery, IconCup, IconDownload, IconGame, IconLibrary, IconList, IconLyrics, IconSliders, IconWave } from "./components/Icons";
 import { PlaylistsView } from "./views/PlaylistsView";
 import { DuplicatesHost } from "./components/Duplicates";
 import { ShareCardHost } from "./components/ShareCard";
@@ -18,6 +18,7 @@ import { EditDetailsHost } from "./components/EditDetails";
 import { SongMenuHost } from "./components/SongMenu";
 import { QueuePanel } from "./components/QueuePanel";
 import { startPlayCounting } from "./lib/music";
+import { newerVersion, startLookingForUpdates } from "./lib/updates";
 import { LyricsView } from "./views/LyricsView";
 import { FeelView } from "./views/FeelView";
 import { GameView } from "./views/GameView";
@@ -103,6 +104,10 @@ export function App() {
   // Plays are counted for Recently played and Most played.
   useEffect(() => startPlayCounting(), []);
 
+  // A newer version shows above Support.
+  const newer = useStore(newerVersion);
+  useEffect(() => (ready ? startLookingForUpdates() : undefined), [ready]);
+
   // The menu-bar panel's "Choose a song" opens the picker here.
   useEffect(() => {
     const un = listen("open-picker", () => openPicker(true));
@@ -130,6 +135,12 @@ export function App() {
           </button>
         ))}
         <div className="nav-spacer" />
+        {newer && (
+          <button className="nav-item nav-support nav-update" title={`PalmSong ${newer} is out: see what's in it and download it (opens your browser)`} onClick={() => api.openUpdate()} style={{ WebkitAppRegion: "no-drag" } as never}>
+            <IconDownload />
+            <span>Update</span>
+          </button>
+        )}
         <button className="nav-item nav-support" title="Support PalmSong on Buy Me a Coffee (opens your browser)" onClick={() => api.openSupport()} style={{ WebkitAppRegion: "no-drag" } as never}>
           <IconCup />
           <span>Support</span>

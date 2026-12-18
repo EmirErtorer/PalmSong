@@ -17,6 +17,7 @@ mod resume;
 mod settings;
 mod storage;
 mod tray;
+mod updates;
 
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
@@ -1031,6 +1032,29 @@ fn open_support() -> CmdResult<()> {
     open_link("https://buymeacoffee.com/emirertorer")
 }
 
+/// Whether there's a newer PalmSong. `now`: ask GitHub whatever the setting.
+#[tauri::command(async)]
+fn update_look(st: State<'_, AppState>, now: bool) -> CmdResult<updates::Update> {
+    let data = st.library.lock().data_dir().to_path_buf();
+    if !now && !st.settings.lock().look_for_updates {
+        return Ok(updates::known(&data));
+    }
+    updates::look(&data, now).or_else(|e| {
+        log::info!("couldn't look for updates: {e}");
+        if now {
+            Err("GitHub couldn't be reached. Check your internet connection and try again.".into())
+        } else {
+            Ok(updates::known(&data))
+        }
+    })
+}
+
+/// The page with the newest version, in the default browser.
+#[tauri::command]
+fn open_update() -> CmdResult<()> {
+    open_link(updates::PAGE)
+}
+
 /// The words of a song in the library or the queue, with their times.
 #[tauri::command(async)]
 fn lyrics(st: State<'_, AppState>, id: String) -> Option<engine::lyrics::Lyrics> {
@@ -1962,6 +1986,8 @@ pub fn run() {
             listen_stop,
             open_listen_permission,
             open_support,
+            update_look,
+            open_update,
             lyrics,
             lyrics_model_status,
             lyrics_model_download,

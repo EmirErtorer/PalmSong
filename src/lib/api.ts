@@ -22,6 +22,7 @@ import type {
   EngineEvent,
   BackupContents,
   BugReport,
+  Update,
   FeelFor,
   Space,
   FeelParams,
@@ -73,6 +74,9 @@ export const api = {
   listenStop: () => invoke<void>("listen_stop"),
   openListenPermission: () => invoke<void>("open_listen_permission"),
   openSupport: () => invoke<void>("open_support"),
+  /** Whether there's a newer version. `now`: ask GitHub whatever the setting. */
+  updateLook: (now: boolean) => invoke<Update>("update_look", { now }),
+  openUpdate: () => invoke<void>("open_update"),
   lyrics: (id: string) => invoke<Lyrics | null>("lyrics", { id }),
   /** `voices`: the singers' names. `taps`: the lines whose starts were tapped. */
   lyricsSave: (id: string, lines: LyricsLine[], voices: string[], taps?: { lines: number[]; timed: boolean; end: number }) =>

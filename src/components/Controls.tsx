@@ -252,3 +252,16 @@ export function useDismiss(open: boolean, close: () => void, inside: (RefObject<
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, gone]);
 }
+
+/** One setting on a card: its name, what it does, and its control. */
+export function Row({ title, sub, children }: { title: ReactNode; sub: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="setting">
+      <div className="setting-text">
+        <div className="setting-title">{title}</div>
+        <div className="setting-sub">{sub}</div>
+      </div>
+      {children}
+    </div>
+  );
+}

@@ -3,7 +3,7 @@
 // canvas/rAF loops read directly, so 120 Hz updates never re-render React.
 import { useSyncExternalStore } from "react";
 import { api, on } from "./api";
-import type { DeviceStatus, EngineEvent, Hud, MeterFrame, ModelStatus, OtherSong, LyricsModelStatus, PlayerStatus, TranslationDownload, Playlist, PrepareStatus, Settings, Track } from "./types";
+import type { DeviceStatus, EngineEvent, Hud, MeterFrame, ModelStatus, OtherSong, LyricsModelStatus, PlayerStatus, TranslationDownload, Playlist, PrepareStatus, Settings, Track, Update } from "./types";
 
 export interface Toast {
   id: number;
@@ -44,6 +44,8 @@ export interface AppState {
   /** The songs whose details are being changed. */
   editing: string[] | null;
   duplicatesOpen: boolean;
+  /** Whether there's a newer PalmSong (see updates.ts). */
+  update: Update | null;
   /** The song whose lyric is being shared. */
   sharing: Track | null;
   prepare: PrepareStatus | null;
@@ -101,6 +103,7 @@ let state: AppState = {
   confirm: null,
   editing: null,
   duplicatesOpen: false,
+  update: null,
   sharing: null,
   prepare: null,
   prepareLater: null,

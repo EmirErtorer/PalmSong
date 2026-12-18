@@ -16,6 +16,7 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 base64 = "0.22"
 percent-encoding = "2"
+ureq = "3.4"
 engine.workspace = true
 dualsense.workspace = true
 tauri = { version = "2", features = ["tray-icon", "macos-private-api", "image-png", "protocol-asset"] }

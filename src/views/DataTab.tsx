@@ -1,7 +1,8 @@
 // Settings › Storage and backup: what takes space, one file with everything
 // PalmSong knows, and a text for bug reports.
 import { open, save } from "@tauri-apps/plugin-dialog";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { Row } from "../components/Controls";
 import { api } from "../lib/api";
 import { thisComputer, yourComputer } from "../lib/os";
 import { askConfirm, loadPrepared, toast } from "../lib/store";
@@ -18,18 +19,6 @@ export function DataTab() {
         <BackupCard />
         <ReportCard />
       </div>
-    </div>
-  );
-}
-
-function Row({ title, sub, children }: { title: ReactNode; sub: ReactNode; children?: ReactNode }) {
-  return (
-    <div className="setting">
-      <div className="setting-text">
-        <div className="setting-title">{title}</div>
-        <div className="setting-sub">{sub}</div>
-      </div>
-      {children}
     </div>
   );
 }

@@ -116,7 +116,7 @@ On the keyboard: **Space** plays or pauses, **⌘K** finds a song, **⌘1** to *
 <details>
 <summary><b>Privacy</b></summary>
 
-PalmSong works offline. The only download is the Song mode model, once. Your music, your library and the sound of other apps never leave your Mac.
+PalmSong works offline. It goes online only to download the models you ask for (Song mode, writing lyrics, translation), once each, and to ask GitHub once a day whether there's a newer version, which you can turn off in Settings. Your music, your library and the sound of other apps never leave your computer.
 </details>
 
 ## Building it yourself

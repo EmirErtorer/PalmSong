@@ -232,6 +232,11 @@ export const IconBattery = (p: P & { level?: number }) => {
     </svg>
   );
 };
+export const IconDownload = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M12 4v10.5M7.5 10.5 12 15l4.5-4.5M5 19.5h14" />
+  </svg>
+);
 export const IconRefresh = (p: P) => (
   <svg {...base(p)}>
     <path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6" />

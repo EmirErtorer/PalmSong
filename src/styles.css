@@ -1817,6 +1817,11 @@ table.devices th,
   transition: color 0.18s, opacity 0.18s;
 }
 
+.nav-update {
+  color: var(--accent);
+  opacity: 1;
+}
+
 .nav-support svg {
   width: 18px;
   height: 18px;

@@ -76,6 +76,8 @@ pub struct Settings {
     pub folders: Vec<String>,
     /// Keep cover art at 600 px to save space (off: kept as it came).
     pub shrink_covers: bool,
+    /// Ask GitHub once a day whether there's a newer PalmSong.
+    pub look_for_updates: bool,
     /// The mode and intensity kept for songs and genres (`feel_key`).
     pub feels: BTreeMap<String, Feel>,
     /// Whose feel `params` has now; None: the one for all songs.
@@ -290,6 +292,7 @@ impl Default for Settings {
             level_volume: true,
             folders: Vec::new(),
             shrink_covers: false,
+            look_for_updates: true,
             feels: BTreeMap::new(),
             feel_of: None,
             usual: None,

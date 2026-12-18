@@ -28,11 +28,11 @@ const STEP = 0.25;
 /** Singer colours there are (--singer-0..3); more singers reuse them. */
 const SINGERS = 4;
 
-/** Who sings, with each singer's colour: their names when the lyrics give
- *  them, else "Two voices". Nothing for a song with one singer. */
 /** How much later this song's words were set to come (s). */
 export const delayOf = (path: string) => readDelays()[path] ?? 0;
 
+/** Who sings, with each singer's colour: their names when the lyrics give
+ *  them, else "Two voices". Nothing for a song with one singer. */
 function Singers({ lyrics }: { lyrics: LyricsData }) {
   const used = [...new Set(lyrics.lines.map((l) => l.voice).filter((v): v is number => v != null))].sort((a, b) => a - b);
   if (used.length < 2) return null;

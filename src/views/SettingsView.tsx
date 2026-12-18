@@ -3,7 +3,9 @@ import { api } from "../lib/api";
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useState } from "react";
 import type { CoverInfo } from "../lib/types";
-import { Segmented, Slider, Toggle } from "../components/Controls";
+import { Row, Segmented, Slider, Toggle } from "../components/Controls";
+import { IconDownload } from "../components/Icons";
+import { checkForUpdates } from "../lib/updates";
 import { switchFlash } from "../components/Overlays";
 import { ButtonGuide } from "../components/Welcome";
 import { CheckTab } from "./CheckTab";
@@ -155,16 +157,13 @@ function General() {
           <div className="card-head">
             <h3>Lyrics</h3>
           </div>
-          <div className="setting">
-            <div>
-              <div className="setting-title">Lyrics settings</div>
-              <div className="setting-sub">Models, timing and translation are set on the Lyrics page, beside the words.</div>
-            </div>
-            <button className="btn small" onClick={() => setState({ view: "lyrics" })}>
+          <Row title="Lyrics settings" sub="Models, timing and translation are set on the Lyrics page, beside the words.">
+            <button className="btn" onClick={() => setState({ view: "lyrics" })}>
               Open Lyrics
             </button>
-          </div>
+          </Row>
         </div>
+        <UpdateSettings />
       </div>
       <div className="col">
         <div className="card">
@@ -257,6 +256,40 @@ function LibrarySettings() {
         <Toggle label="Even out loudness" on={s.levelVolume !== false} onChange={(v) => updateSettings((x) => ({ ...x, levelVolume: v }))} />
       </div>
       <CoverSetting />
+    </div>
+  );
+}
+
+/** The version, and whether there's a newer one. */
+function UpdateSettings() {
+  const on = useStore((st) => st.settings?.lookForUpdates !== false);
+  const u = useStore((st) => st.update);
+  const [busy, setBusy] = useState(false);
+  const check = async () => {
+    setBusy(true);
+    await checkForUpdates();
+    setBusy(false);
+  };
+  const checked = u?.checkedAt ? `Last checked ${new Date(u.checkedAt * 1000).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}.` : "Not checked yet.";
+  return (
+    <div className="card">
+      <div className="card-head">
+        <h3>Updates</h3>
+      </div>
+      <Row title={u?.newer ? `PalmSong ${u.newer} is out` : `PalmSong ${u?.version ?? ""}`} sub={u?.newer ? `You have ${u.version}. The download page says what's in it.` : checked}>
+        {u?.newer ? (
+          <button className="btn primary" onClick={() => api.openUpdate()}>
+            <IconDownload /> Download
+          </button>
+        ) : (
+          <button className="btn" disabled={busy} onClick={check}>
+            {busy ? "Checking…" : "Check now"}
+          </button>
+        )}
+      </Row>
+      <Row title="Look for updates" sub="Asks GitHub once a day. Nothing about you or your music is sent, and nothing installs by itself.">
+        <Toggle label="Look for updates" on={on} onChange={(v) => updateSettings((x) => ({ ...x, lookForUpdates: v }))} />
+      </Row>
     </div>
   );
 }

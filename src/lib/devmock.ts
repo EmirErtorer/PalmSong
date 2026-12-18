@@ -598,6 +598,15 @@ export function installMock() {
             translation: { lang: "tr", lines: lines.map((_, k) => `Sözlerin ${k + 1}. satırı, tam burada söylendi`), edited: false },
           };
         }
+        case "update_look": {
+          // ?update=1: there's a newer version; ?update=no: GitHub can't be reached.
+          const want = new URLSearchParams(location.search).get("update");
+          if (want === "no" && a.now) throw "GitHub couldn't be reached. Check your internet connection and try again.";
+          return { version: "0.1.0", newer: want === "1" ? "0.2.0" : null, checkedAt: want === "no" ? null : Math.floor(Date.now() / 1000) };
+        }
+        case "open_update":
+          console.log("open_update");
+          return null;
         case "open_support":
           console.log("open_support");
           return null;

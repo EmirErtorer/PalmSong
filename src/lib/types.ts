@@ -114,6 +114,8 @@ export interface Settings {
   folders?: string[];
   /** Keep cover art at 600 px to save space. */
   shrinkCovers?: boolean;
+  /** Ask GitHub once a day whether there's a newer PalmSong. */
+  lookForUpdates?: boolean;
   /** Whose mode and intensity is used now: "song:…", "genre:…", or all songs'. */
   feelOf?: string | null;
 }
@@ -129,6 +131,15 @@ export interface BackupContents {
   /** Songs whose file is on this computer. */
   here: number;
   playlists: number;
+}
+
+export interface Update {
+  /** The version that's running. */
+  version: string;
+  /** The newest one, when it's newer than this. */
+  newer: string | null;
+  /** When GitHub last answered (s since 1970). */
+  checkedAt: number | null;
 }
 
 export interface BugReport {

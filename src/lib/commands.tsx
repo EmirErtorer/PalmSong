@@ -14,6 +14,7 @@ import { fold, textMatches } from "./search";
 import { setSleep } from "./sleep";
 import { getState, playAll, playShuffled, setState, updateParams, updateSettings, type AppState, type SettingsTab, type ViewId } from "./store";
 import type { FeelMode, Track } from "./types";
+import { checkForUpdates } from "./updates";
 
 export interface Command {
   name: string;
@@ -51,6 +52,7 @@ function fixed(s: AppState): Command[] {
     { name: "Add files", also: "songs music import", icon: I.IconPlus, run: () => pickFiles(false) },
     { name: "Add a folder", also: "songs music import", icon: I.IconFolder, run: () => pickFiles(true) },
     { name: "Songs you have more than once", also: "duplicates copies double", icon: I.IconList, run: () => setState({ duplicatesOpen: true }) },
+    { name: "Check for updates", also: "version newest download", hint: s.update?.version, icon: I.IconDownload, run: checkForUpdates },
   ];
   if (s.canListen && !s.player?.listening) {
     out.push({ name: `Any sound on ${thisComputer}`, also: "listen spotify youtube", icon: I.IconListen, run: () => startListening({ app: null }) });

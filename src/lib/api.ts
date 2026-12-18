@@ -2,6 +2,7 @@
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type { Best, Difficulty, GameEvent, Over } from "./game";
+import type { FactsMap } from "./facts";
 import type { CoverInfo,
   Lyrics,
   LyricsLine,
@@ -38,6 +39,8 @@ type Status = { player: PlayerStatus; other: OtherSong | null; device: DeviceSta
 
 export const api = {
   bootstrap: () => invoke<Bootstrap>("bootstrap"),
+  songFacts: () => invoke<FactsMap>("song_facts"),
+  songFactsRefresh: () => invoke<void>("song_facts_refresh"),
   status: () => invoke<Status>("get_status"),
   libraryAdd: (paths: string[], play = false) => invoke<void>("library_add", { paths, play }),
   libraryRemove: (ids: string[]) => invoke<void>("library_remove", { ids }),

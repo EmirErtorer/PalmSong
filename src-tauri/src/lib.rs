@@ -5,6 +5,7 @@
 mod devbridge;
 mod game;
 mod covers;
+mod facts;
 mod library;
 mod playlists;
 mod media;
@@ -760,6 +761,18 @@ fn lyrics(st: State<'_, AppState>, id: String) -> Option<engine::lyrics::Lyrics>
     st.engine.lyrics_for(&track.path, track.start)
 }
 
+/// What's known about each song in the library, by file.
+#[tauri::command(async)]
+fn song_facts(st: State<'_, AppState>) -> std::collections::HashMap<PathBuf, engine::facts::Facts> {
+    st.engine.facts()
+}
+
+/// Look again soon (the library changed, lyrics were saved).
+#[tauri::command]
+fn song_facts_refresh() {
+    facts::refresh();
+}
+
 /// What's needed to draw a song: notes, drum hits, beats, bass.
 #[tauri::command(async)]
 fn picture(st: State<'_, AppState>, id: String) -> Option<engine::picture::Picture> {
@@ -1422,6 +1435,12 @@ fn spawn_emitter(app: AppHandle, todo: Sender<Do>) {
                 }
                 while let Ok(ev) = events.try_recv() {
                     let queue_changed = matches!(ev, engine::EngineEvent::TrackChanged { .. });
+                    if matches!(
+                        ev,
+                        engine::EngineEvent::AnalysisReady { .. } | engine::EngineEvent::SongReady { .. } | engine::EngineEvent::LyricsReady { .. }
+                    ) {
+                        facts::refresh();
+                    }
                     let _ = app.emit("engine-event", ev);
                     if queue_changed {
                         emit_queue(&app, &st);
@@ -1538,6 +1557,7 @@ pub fn run() {
             let (todo, asked) = crossbeam_channel::unbounded();
             spawn_doer(app.handle().clone(), asked);
             spawn_caretaker(app.handle().clone());
+            facts::start(app.handle().clone());
             spawn_emitter(app.handle().clone(), todo);
             // The library catches up: older tags, then new files in its
             // folders, again every ten minutes.
@@ -1599,6 +1619,8 @@ pub fn run() {
             #[cfg(debug_assertions)]
             devbridge::dev_hold,
             bootstrap,
+            song_facts,
+            song_facts_refresh,
             get_status,
             library_add,
             library_remove,

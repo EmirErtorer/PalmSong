@@ -454,6 +454,10 @@ impl SongCache {
         SongCache { dir: dir.into() }
     }
 
+    pub fn dir(&self) -> &Path {
+        &self.dir
+    }
+
     fn path_for(&self, key: &str) -> PathBuf {
         self.dir.join(format!("{key}.song.v{SONG_VERSION}.bin"))
     }

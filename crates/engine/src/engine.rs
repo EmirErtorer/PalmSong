@@ -275,6 +275,8 @@ pub struct Engine {
     lyrics_model: Mutex<Option<crate::song::whisper::LyricsModel>>,
     /// The language to translate lyrics to, if any.
     translate_to: Mutex<Option<String>>,
+    /// What's known about each song from work done (see facts.rs).
+    facts: crate::facts::FactsStore,
 }
 
 impl Engine {
@@ -288,6 +290,7 @@ impl Engine {
             parked_at: Mutex::new(0.0),
             player,
             device,
+            facts: crate::facts::FactsStore::load(cache_dir.join("facts.bin")),
             song_cache: Arc::new(SongCache::new(cache_dir.clone())),
             file_keys: Arc::new(FileKeys::load(cache_dir.join("file-keys.bin"))),
             cache: Arc::new(AnalysisCache::new(cache_dir)),
@@ -1028,6 +1031,63 @@ impl Engine {
             .or_else(|| self.known_key(path).and_then(|k| self.song_cache.load(&k)).map(Arc::new));
         let analysis = self.analysis_for(path);
         crate::picture::build(map.as_deref(), analysis.as_deref(), offset)
+    }
+
+    /// What's known about each song, by file.
+    pub fn facts(&self) -> HashMap<PathBuf, crate::facts::Facts> {
+        self.facts.all()
+    }
+
+    /// Bring the facts of these songs up to date, reading again only songs
+    /// whose files changed; songs not listed are forgotten. True when
+    /// anything changed.
+    pub fn refresh_facts(&self, paths: &[PathBuf]) -> bool {
+        let mut ls = crate::facts::Listings::with_cache(self.song_cache.dir());
+        let suffix = self.key_suffix();
+        let mut fresh = Vec::new();
+        for p in paths {
+            let raw = self.file_keys.known(p);
+            let Some(stamp) = ls.stamp(p, raw.as_deref(), suffix) else { continue };
+            if self.facts.stamp_of(p) == Some(stamp) {
+                continue;
+            }
+            let f = self.facts_now(p, raw.as_deref(), suffix, &mut ls);
+            fresh.push((p.clone(), stamp, f));
+        }
+        self.facts.update(paths, fresh)
+    }
+
+    fn facts_now(&self, p: &Path, raw: Option<&str>, suffix: &str, ls: &mut crate::facts::Listings) -> crate::facts::Facts {
+        let mut f = crate::facts::Facts::default();
+        let mut written = None;
+        if let Some(k) = raw {
+            if let Some(a) = self.analysis_for(p).or_else(|| self.cache.load(k).map(Arc::new)) {
+                f.tempo = (a.tempo > 0.0).then_some(a.tempo);
+                f.loudness = (a.loudness > 0.0).then_some(a.loudness);
+            }
+            let key = format!("{k}{suffix}");
+            f.ready = self.song_cache.has(&key);
+            if f.ready {
+                if let Some(m) = self.song_for(p).or_else(|| self.song_cache.load(&key).map(Arc::new)) {
+                    f.singing = Some(m.melody.voiced_fraction());
+                    f.drums = (m.duration > 1.0).then(|| m.drums.len() as f32 / m.duration as f32);
+                }
+            }
+            written = self.song_cache.load_lyrics(&key);
+            f.translations = crate::facts::translations(ls.cache_files(k), &key, |lang| {
+                self.song_cache.load_translation(&key, lang).is_some_and(|t| !t.lines.is_empty())
+            });
+        }
+        let heard_lang = written.as_ref().and_then(|w| w.lang.clone());
+        if let Some(l) = crate::lyrics::find(p, lyrics_tag(p).as_deref(), None, written, 0.0) {
+            f.words = crate::facts::words_of(&l);
+            let own = !matches!(l.source, crate::lyrics::Source::Written);
+            f.lang = if own { None } else { heard_lang.clone() }.or_else(|| f.words.as_deref().and_then(crate::facts::guess_lang)).or(heard_lang);
+        }
+        f.translations.extend(ls.lrc_translations(p));
+        f.translations.sort();
+        f.translations.dedup();
+        f
     }
 
     pub fn song_for(&self, path: &Path) -> Option<Arc<SongMap>> {

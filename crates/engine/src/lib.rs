@@ -11,6 +11,7 @@ pub mod decode;
 pub mod device;
 pub mod dsp;
 pub mod engine;
+pub mod facts;
 pub mod feel;
 pub mod game;
 pub mod library;

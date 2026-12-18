@@ -10,7 +10,7 @@ use anyhow::{Context, Result, anyhow, bail};
 use dualsense::{HidApi, OutputState, Transport, UsbHid};
 use engine::palette::{self, SENSATIONS};
 
-use crate::{AudioDev, Path, audio_devices, is_controller_audio, play_samples};
+use crate::controller::{AudioDev, Path, audio_devices, is_controller_audio, play_samples};
 
 /// The controller, ready to play buffers on its voice coils.
 struct Coils {

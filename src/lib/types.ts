@@ -6,13 +6,13 @@ export type FeelMode = "subwoofer" | "beat" | "hybrid" | "song";
 export type Hand = "left" | "right" | "both";
 export type SongFocus = "all" | "voice" | "instrument" | "bass" | "drums";
 export type Preset = "punchy" | "deep" | "rumble" | "clean";
-export type PlayState = "playing" | "paused" | "stopped";
-export type HapticsPath = "audio" | "rumble" | "off";
+type PlayState = "playing" | "paused" | "stopped";
+type HapticsPath = "audio" | "rumble" | "off";
 export type TestRoute = "audio" | "rumble" | "front";
-export type LightMode = "off" | "energy" | "static";
-export type TriggerMode = "off" | "downbeats" | "tension" | "both";
+type LightMode = "off" | "energy" | "static";
+type TriggerMode = "off" | "downbeats" | "tension" | "both";
 
-export interface SubwooferParams {
+interface SubwooferParams {
   intensity: number;
   punch: number;
   depth: number;
@@ -22,7 +22,7 @@ export interface SubwooferParams {
   mono: boolean;
 }
 
-export interface BeatParams {
+interface BeatParams {
   kick: number;
   snare: number;
   hat: number;
@@ -54,7 +54,7 @@ export interface FeelParams {
   song?: SongParams;
 }
 
-export interface LightSettings {
+interface LightSettings {
   mode: LightMode;
   flash_on_beats: boolean;
   color: [number, number, number];
@@ -62,12 +62,12 @@ export interface LightSettings {
   led_meter: boolean;
 }
 
-export interface TriggerSettings {
+interface TriggerSettings {
   mode: TriggerMode;
   strength: number;
 }
 
-export interface GameSettings {
+interface GameSettings {
   /** How late presses usually are with this sound output; learned. */
   timingMs: number;
   scrollSpeed: number;
@@ -240,7 +240,7 @@ export type SeparationModel = "spleeter" | "htdemucs";
 
 export type Repeat = "off" | "all" | "one";
 
-export interface OutputSync {
+interface OutputSync {
   name: string;
   offsetMs: number;
   timingMs: number;
@@ -304,7 +304,7 @@ export interface ModelStatus {
   error: string | null;
 }
 
-export interface SongSummary {
+interface SongSummary {
   voiced: number;
   notes: number;
   low: number;
@@ -314,7 +314,7 @@ export interface SongSummary {
   cached: boolean;
 }
 
-export interface AnalysisSummary {
+interface AnalysisSummary {
   tempo: number;
   beats: number;
   kicks: number;
@@ -325,7 +325,7 @@ export interface AnalysisSummary {
   cached: boolean;
 }
 
-export interface EngineStats {
+interface EngineStats {
   music_underruns: number;
   haptic_underruns: number;
   music_callbacks: number;

@@ -109,7 +109,7 @@ export function padLook(b: PadButton): Look {
   return { kind: "cap", label: PAD[b].label };
 }
 
-export const keyLook = (code: string): Look => ({ kind: "cap", label: keyName(code) });
+const keyLook = (code: string): Look => ({ kind: "cap", label: keyName(code) });
 
 /** Size of a note, as a share of a lane at the hit line. */
 export function lookSize(look: Look): [number, number] {
@@ -181,7 +181,7 @@ export function symbol(look: Look, h: number): { d: string; fill: boolean } | nu
 }
 
 /** What a look says in words, for screen readers and titles. */
-export const lookName = (look: Look) =>
+const lookName = (look: Look) =>
   look.kind === "trigger" || look.kind === "cap" ? look.label : look.kind === "dpad" ? `D-pad ${look.dir}` : look.face[0].toUpperCase() + look.face.slice(1);
 
 /** A lane's button as a small picture. */

@@ -9,7 +9,7 @@ import { IconPlus, IconX } from "./Icons";
 import { useStayOnSong } from "./TapTiming";
 
 /** Singers a song can have, each with a colour (--singer-0..3). */
-export const MOST_SINGERS = 4;
+const MOST_SINGERS = 4;
 
 /** The classes a line or a tag gets for who sings it. */
 export const singerClass = (v: number | null | undefined) => (v == null ? "" : v === TOGETHER ? "singer all" : `singer s${v % MOST_SINGERS}`);

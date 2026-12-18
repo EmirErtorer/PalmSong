@@ -10,7 +10,7 @@ import { useFrame } from "./Controls";
 import { MUSIC } from "./MusicScene";
 
 /** Each cue's words and the part of the music it belongs to (its colour). */
-export const CUES: Record<Cue, { text: string; part: keyof typeof MUSIC }> = {
+const CUES: Record<Cue, { text: string; part: keyof typeof MUSIC }> = {
   fadeIn: { text: "fades in", part: "inst" },
   fadeOut: { text: "fades out", part: "inst" },
   silence: { text: "silence", part: "text" },
@@ -24,7 +24,7 @@ export const CUES: Record<Cue, { text: string; part: keyof typeof MUSIC }> = {
 };
 
 /** The caption showing at `t`, if any (captions are sorted and apart). */
-export function captionAt(list: Caption[], t: number): Caption | null {
+function captionAt(list: Caption[], t: number): Caption | null {
   let lo = 0;
   let hi = list.length;
   while (lo < hi) {
@@ -37,7 +37,7 @@ export function captionAt(list: Caption[], t: number): Caption | null {
 }
 
 /** The caption of this moment; the page redraws only when it changes. */
-export function useCaption(picture: Picture | null): Caption | null {
+function useCaption(picture: Picture | null): Caption | null {
   const [now, setNow] = useState<Caption | null>(null);
   const shown = useRef<Caption | null>(null);
   useFrame(() => {

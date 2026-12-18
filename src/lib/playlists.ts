@@ -26,7 +26,7 @@ export const BUILT_IN_ABOUT: Record<string, string> = {
 };
 export const isBuiltIn = (p: Playlist) => p.id.startsWith("built:");
 
-export const entryOf = (t: Track): PlaylistEntry => ({ id: t.id, path: t.path, title: t.title, artist: t.artist ?? null });
+const entryOf = (t: Track): PlaylistEntry => ({ id: t.id, path: t.path, title: t.title, artist: t.artist ?? null });
 
 /** The band of a song's feel, from how driven it is next to the others. */
 export function feelOf(path: string): Feel | null {
@@ -138,8 +138,6 @@ export function addToPlaylist(p: Playlist, tracks: Track[]) {
   put({ ...p, entries: [...p.entries, ...add] });
   toast(add.length === 1 ? `Added ${add[0].title} to ${p.name}` : `Added ${add.length} songs to ${p.name}`);
 }
-
-export const removeAt = (p: Playlist, index: number) => put({ ...p, entries: p.entries.filter((_, i) => i !== index) });
 
 export function removeIndexes(p: Playlist, indexes: number[]) {
   const drop = new Set(indexes);

@@ -21,7 +21,7 @@ export const COLOURS = {
 };
 
 /** What the frame loop drives every frame. */
-export type VibeUniforms = {
+type VibeUniforms = {
   uHandL: { value: THREE.Vector4 };
   uHandR: { value: THREE.Vector4 };
   uColL: { value: THREE.Color };
@@ -63,7 +63,7 @@ export const PARTS = 20;
 /** What a patched material is: the procedural body (painted two-tone, with
  * dots), the model's top or back shell (recoloured, with dots) or its
  * buttons and sticks (recoloured only). */
-export type VibeKind = "procedural" | "shell" | "back" | "parts";
+type VibeKind = "procedural" | "shell" | "back" | "parts";
 
 export type ControllerModel = {
   group: THREE.Group;

@@ -23,7 +23,7 @@ export async function pickPicture(): Promise<{ file: string } | null> {
 export const isPicture = (path: string) => PICTURES.some((x) => path.toLowerCase().endsWith(`.${x}`));
 
 /** Up to four different covers of the songs, in a square. */
-export function Mosaic({ songs, size = 168 }: { songs: Track[]; size?: number }) {
+function Mosaic({ songs, size = 168 }: { songs: Track[]; size?: number }) {
   const covers = songCovers(songs, 4);
   if (covers.length < 4) return <Cover path={covers[0]} size={size} radius={10} />;
   return (

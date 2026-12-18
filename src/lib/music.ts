@@ -89,7 +89,7 @@ export const mostPlayed = (library: Track[], max = 50) =>
     .sort((a, b) => plays[b.id].n - plays[a.id].n || plays[b.id].last - plays[a.id].last)
     .slice(0, max);
 
-export const playCount = (id: string) => plays[id]?.n ?? 0;
+const playCount = (id: string) => plays[id]?.n ?? 0;
 
 /** Counts a play once a song has played for 30 seconds (or half of a
  * shorter one). Playing it again from the start counts again. */
@@ -142,7 +142,7 @@ export function splitArtists(tag: string): string[] {
 }
 
 /** Everyone a song is by: its artists, else its album artist. */
-export const artistNames = (t: Track) => splitArtists(t.artist ?? t.album_artist ?? "Unknown artist");
+const artistNames = (t: Track) => splitArtists(t.artist ?? t.album_artist ?? "Unknown artist");
 
 /** Whether `name` is among the song's artists or its album's. */
 export function byArtist(t: Track, name: string) {
@@ -159,7 +159,7 @@ export const sameSong = (t: Track) => `${plain(t.title)}\u0000${plain(artistName
 export const albumKey = (t: Track) => `${(t.album ?? "").toLowerCase()}\u0000${albumArtist(t).toLowerCase()}`;
 
 /** Songs in album order: disc, then track number, then title. */
-export function albumOrder(a: Track, b: Track) {
+function albumOrder(a: Track, b: Track) {
   return (
     (a.disc_number ?? 1) - (b.disc_number ?? 1) ||
     (a.track_number ?? 999) - (b.track_number ?? 999) ||

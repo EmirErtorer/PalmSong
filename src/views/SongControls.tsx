@@ -83,7 +83,7 @@ export function ModelSetup({ children }: { children: ReactNode }) {
   );
 }
 
-export function SongStatus() {
+function SongStatus() {
   const model = useStore((s) => s.model);
   const player = useStore((s) => s.player);
   const songProgress = useStore((s) => s.songProgress);

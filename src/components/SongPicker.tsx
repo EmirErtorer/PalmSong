@@ -15,7 +15,7 @@ import { IconFolder, IconListen, IconPlay, IconPlus, IconX } from "./Icons";
 import { modKey, thisComputer, yourComputer } from "../lib/os";
 
 /** One playable song row: click plays, + adds to Up Next. */
-export function SongRow(props: {
+function SongRow(props: {
   t: Track;
   current: boolean;
   playing: boolean;

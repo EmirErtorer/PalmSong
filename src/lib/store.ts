@@ -5,7 +5,7 @@ import { useSyncExternalStore } from "react";
 import { api, on } from "./api";
 import type { DeviceStatus, EngineEvent, Hud, MeterFrame, ModelStatus, OtherSong, LyricsModelStatus, PlayerStatus, TranslationDownload, Playlist, PrepareStatus, Settings, Track, Update } from "./types";
 
-export interface Toast {
+interface Toast {
   id: number;
   text: string;
   kind: "info" | "error";
@@ -158,7 +158,7 @@ export const meters: { raw: MeterFrame; smooth: MeterFrame; at: number } = {
 };
 
 /** Smooth meters towards the latest values; call once per animation frame. */
-export function stepMeters(dt: number) {
+function stepMeters(dt: number) {
   const r = meters.raw;
   const s = meters.smooth;
   const att = 1 - Math.exp(-dt / 0.02);
@@ -174,7 +174,7 @@ export function stepMeters(dt: number) {
 }
 
 let toastId = 0;
-export interface Confirm {
+interface Confirm {
   title: string;
   text: string;
   yes: string;
@@ -438,7 +438,7 @@ export function updateParams(f: (p: Settings["params"]) => Settings["params"]) {
 
 let meterLoop = 0;
 /** One rAF loop smooths meters for every component that draws them. */
-export function startMeterLoop() {
+function startMeterLoop() {
   if (meterLoop) return;
   let last = performance.now();
   const loop = (now: number) => {

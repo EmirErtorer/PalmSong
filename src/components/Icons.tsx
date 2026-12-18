@@ -259,11 +259,6 @@ export const IconLight = (p: P) => (
     <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3Z" />
   </svg>
 );
-export const IconTrigger = (p: P) => (
-  <svg {...base(p)}>
-    <path d="M7 20c0-6 2-12 7-15h3c1.5 0 2.5 1.6 1.8 3L15 15c-.8 1.6-1 3.3-1 5" />
-  </svg>
-);
 export const IconList = (p: P) => (
   <svg {...base(p)}>
     <path d="M4 6h11M4 11h11M4 16h7M17 14v6M14 17h6" />

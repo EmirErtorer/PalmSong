@@ -20,7 +20,7 @@ import { openSongMenu, type SongPlace } from "./SongMenu";
 import { yourComputer } from "../lib/os";
 
 /** Height of a song row (fixed, so only the rows on screen are drawn). */
-export const ROW_H = 48;
+const ROW_H = 48;
 
 /** The rows of a long list that are on screen, plus some either side:
  * [first, end). Follows the nearest scrolling parent. */

@@ -21,7 +21,7 @@ function cached(): ThemeChoice {
 }
 
 /** The theme actually shown for the current choice. */
-export function shownTheme(): "light" | "dark" {
+function shownTheme(): "light" | "dark" {
   return choice === "system" ? (darkQuery.matches ? "dark" : "light") : choice;
 }
 

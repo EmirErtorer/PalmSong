@@ -6,7 +6,7 @@
 // The body is the photo-traced outline inflated into a rounded solid, which
 // keeps the silhouette exact while every edge stays soft like the moulding.
 
-export type Sdf = (x: number, y: number, z: number) => number;
+type Sdf = (x: number, y: number, z: number) => number;
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
@@ -88,7 +88,7 @@ function outlineDistanceGrid(): Float32Array {
   return g;
 }
 
-export function outlineDistance(x: number, z: number): number {
+function outlineDistance(x: number, z: number): number {
   const g = outlineDistanceGrid();
   const fx = (x - GRID.x0) / GRID.step;
   const fz = (z - GRID.z0) / GRID.step;
@@ -108,7 +108,7 @@ const smoothstep = (a: number, b: number, v: number) => {
 
 /** How far the face drops below the touchpad's level at (x, z): the wings'
  * outer shoulders round off, and the grips plunge towards the player. */
-export function faceDrop(x: number, z: number) {
+function faceDrop(x: number, z: number) {
   const w = smoothstep(20, 44, Math.abs(x));
   const t = Math.max(0, z + 4) / 62;
   return 22 * w * Math.pow(t, 1.6) + 0.0007 * x * x;
@@ -137,7 +137,7 @@ export const body: Sdf = (x, y, z) => {
 /** Bounds that safely contain the body. */
 export const BODY_BOUNDS = { lo: [-84, -54, -56] as const, hi: [84, 20, 66] as const };
 
-export function gradient(f: Sdf, x: number, y: number, z: number, e = 0.2): [number, number, number] {
+function gradient(f: Sdf, x: number, y: number, z: number, e = 0.2): [number, number, number] {
   const gx = f(x + e, y, z) - f(x - e, y, z);
   const gy = f(x, y + e, z) - f(x, y - e, z);
   const gz = f(x, y, z + e) - f(x, y, z - e);

@@ -53,7 +53,6 @@ export const api = {
   /** Each [gone, kept]: the first leaves, the second takes its place in lists. */
   libraryMerge: (pairs: [string, string][]) => invoke<void>("library_merge", { pairs }),
   libraryRemove: (ids: string[]) => invoke<void>("library_remove", { ids }),
-  libraryClear: () => invoke<void>("library_clear"),
   /** Play these songs in a shuffled order. */
   playShuffled: (ids: string[]) => invoke<void>("play_shuffled", { ids }),
   /** The favourites, which shuffle plays a little sooner. */
@@ -129,7 +128,6 @@ export const api = {
   feelFor: (what: FeelFor) => invoke<void>("feel_for", { what }),
   setSettings: (settings: Settings) => invoke<void>("set_settings", { settings }),
   deviceTest: (signal: string, route: TestRoute) => invoke<void>("device_test", { signal, route }),
-  deviceStopTest: () => invoke<void>("device_stop_test"),
   tourPlay: (instrument: Instrument) => invoke<[number[], number[]]>("tour_play", { instrument }),
   pads: (on: boolean) => invoke<void>("pads", { on }),
   gameStart: (trackId: string, difficulty: Difficulty) => invoke<void>("game_start", { trackId, difficulty }),
@@ -150,7 +148,6 @@ export const api = {
   prepareAll: (ids: string[]) => invoke<void>("prepare_all", { ids }),
   prepareStop: () => invoke<void>("prepare_stop"),
   openMain: () => invoke<void>("open_main"),
-  quit: () => invoke<void>("quit_app"),
 };
 
 export const on = {

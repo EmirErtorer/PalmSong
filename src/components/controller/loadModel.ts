@@ -10,7 +10,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { addVibration, vibeUniforms, type ControllerModel } from "./build";
 
-export const MODEL_URL = "/models/dualsense.glb";
+const MODEL_URL = "/models/dualsense.glb";
 
 /** Turns the file's pose (face away from the viewer, grips down) into ours:
  * stood face up, then rolled over about the grips' axis. */

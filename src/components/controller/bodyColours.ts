@@ -6,7 +6,7 @@
 // Special editions are printed with artwork, so they get a close base
 // colour only.
 
-export type BodyColour = { name: string; wing: string; core: string; buttons: string; back?: string };
+type BodyColour = { name: string; wing: string; core: string; buttons: string; back?: string };
 
 const BLACK_CORE = "#17161b";
 

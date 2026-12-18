@@ -333,10 +333,6 @@ h3 {
   gap: 10px;
 }
 
-.grow {
-  flex: 1;
-}
-
 .btn {
   height: var(--control-h);
   padding: 0 14px;
@@ -913,37 +909,6 @@ h3 {
   height: 360px;
   display: grid;
   place-items: center;
-}
-
-.stage-readouts {
-  position: absolute;
-  top: 16px;
-  left: 18px;
-  right: 18px;
-  display: flex;
-  justify-content: flex-end;
-  align-items: flex-start;
-  pointer-events: none;
-}
-
-.readout {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.readout-value {
-  font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-}
-
-.readout-label {
-  font-size: 10.5px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--text-3);
 }
 
 .visualizer {
@@ -1624,15 +1589,6 @@ kbd {
   color: var(--text);
 }
 
-.lib-queue {
-  align-self: start;
-  position: sticky;
-  top: 0;
-  max-height: calc(100vh - 170px);
-  overflow: auto;
-  padding: 14px;
-}
-
 /* ---------- Song mode panel ---------- */
 
 .progress {
@@ -1774,12 +1730,10 @@ h2 {
 }
 
 h3,
-.readout-label,
 .picker-section,
 .lib-head,
 table.devices th,
-.hand-label b,
-.np-kicker {
+.hand-label b {
   font-family: var(--mono);
   font-size: 10.5px;
   font-weight: 500;
@@ -1934,12 +1888,6 @@ table.devices th,
 /* Feel stage. */
 .stage {
   border-radius: var(--radius-lg);
-}
-
-.readout-value {
-  font-family: var(--font-display);
-  font-size: 24px;
-  font-weight: 500;
 }
 
 .preset {
@@ -3554,32 +3502,6 @@ kbd {
   align-items: flex-end;
 }
 
-.lyrics-now {
-  font-family: var(--font-display);
-  font-size: 26px;
-  line-height: 1.2;
-  color: var(--text-3);
-  animation: lyrics-in 0.25s ease-out;
-}
-
-.lyrics-now .sung {
-  color: var(--text);
-  transition: color 0.12s;
-}
-
-.lyrics-now .singing {
-  color: var(--accent);
-}
-
-.lyrics-rest {
-  letter-spacing: 0.2em;
-}
-
-.lyrics-next {
-  font-size: 14px;
-  color: var(--text-3);
-}
-
 .lyrics-wait {
   font-size: 13px;
 }
@@ -3712,20 +3634,6 @@ kbd {
   white-space: nowrap;
 }
 
-
-.lyrics-sub {
-  font-size: 14px;
-  line-height: 1.35;
-  color: var(--text-3);
-  margin-top: 2px;
-  animation: lyrics-in 0.25s ease-out;
-}
-
-.lyrics-sub .sung,
-.lyrics-sub .singing {
-  color: var(--text-2);
-}
-
 .lyrics-toggle:hover {
   color: var(--text);
   background: var(--surface-hover);
@@ -3748,24 +3656,6 @@ kbd {
 }
 
 /* ---------- playlists ---------- */
-
-.pl-shelf {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-
-.pl-new {
-  border-style: dashed;
-}
-
-.pl-sep {
-  width: 1px;
-  height: 18px;
-  background: var(--line);
-  margin: 0 4px;
-}
 
 .pl-name {
   font-family: var(--font-display);
@@ -4956,7 +4846,6 @@ button.lyrics-delay-value:hover {
   background: transparent;
 }
 
-
 .lyrics-full-art {
   position: absolute;
   inset: -12%;
@@ -5995,7 +5884,6 @@ button.lyrics-delay-value:hover {
   font: 600 11px var(--font);
   font-variant-numeric: tabular-nums;
 }
-
 
 /* Watched folders in Settings. */
 .folder-strip {

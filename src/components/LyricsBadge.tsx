@@ -8,7 +8,7 @@ type From = "file" | "tags" | "written";
 const LABEL: Record<From, string> = { file: "LRC", tags: "Tags", written: "PalmSong" };
 
 /** One sentence on where the words come from and how they're timed. */
-export function lyricsSourceText(from: From, timed: boolean, translations: string[] = []): string {
+function lyricsSourceText(from: From, timed: boolean, translations: string[] = []): string {
   const where =
     from === "file" ? "From the .lrc file next to the song" : from === "tags" ? "From the song's own tags" : "Written by PalmSong from the singing";
   const times = from === "written" || timed ? "" : ", not timed: PalmSong times them from the singing once the song is prepared";

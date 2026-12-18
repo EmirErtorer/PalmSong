@@ -7,7 +7,7 @@ import { Controller3D } from "./Controller3D";
 import { GlowScene, MusicLegend, ScoreScene, usePicture } from "./MusicScene";
 import { SoundCaption } from "./SoundCaption";
 
-export type StageView = "controller" | "score" | "glow";
+type StageView = "controller" | "score" | "glow";
 const STAGE_KEY = "palmsong.stageView";
 
 function stored(): StageView | null {
@@ -18,7 +18,7 @@ function stored(): StageView | null {
 
 /** What the stage shows. Until someone picks, it follows whether a
  * controller is connected. A pick in one window shows in the other. */
-export function useStageView(): [StageView, (v: StageView) => void] {
+function useStageView(): [StageView, (v: StageView) => void] {
   const connected = useStore((s) => !!s.device?.connected);
   const [picked, setPicked] = useState<StageView | null>(stored);
   useEffect(() => {
@@ -36,7 +36,7 @@ export function useStageView(): [StageView, (v: StageView) => void] {
 }
 
 /** Shows `v` on every stage, in this window and the others. */
-export function pickStageView(v: StageView) {
+function pickStageView(v: StageView) {
   localStorage.setItem(STAGE_KEY, v);
   window.dispatchEvent(new Event(STAGE_KEY));
 }

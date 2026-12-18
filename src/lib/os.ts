@@ -2,7 +2,7 @@
 // also gets data-os="mac", "windows" or "linux" for the few styles that differ
 // (the Mac's title bar sits over the window; elsewhere it's the system's own).
 
-export type Os = "mac" | "windows" | "linux";
+type Os = "mac" | "windows" | "linux";
 
 const ua = typeof navigator === "undefined" ? "" : navigator.userAgent;
 

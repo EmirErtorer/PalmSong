@@ -319,7 +319,7 @@ function showTouch(s: Scene, model: ControllerModel, dt: number, connected: bool
 }
 
 /** Make the controller's current heading straight ahead. */
-export function recentre(s: Scene | null) {
+function recentre(s: Scene | null) {
   if (!s) return;
   const o = meters.raw.orient;
   const q = new THREE.Quaternion(o[1], o[2], o[3], o[0]);

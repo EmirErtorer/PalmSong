@@ -191,7 +191,7 @@ export function searchBy<T>(items: T[], q: string, song: (x: T) => Track, rank =
   return [];
 }
 
-export const searchSongs = (songs: Track[], q: string, rank = false) => searchBy(songs, q, (t) => t, rank);
+const searchSongs = (songs: Track[], q: string, rank = false) => searchBy(songs, q, (t) => t, rank);
 
 /** searchSongs for a page: again when the list, the query or the songs'
  * words change. */

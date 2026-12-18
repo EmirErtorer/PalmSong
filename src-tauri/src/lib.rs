@@ -86,6 +86,7 @@ impl AppState {
             let old = s.clone();
             f(&mut s);
             s.remember_sync();
+            s.remember_feel();
             if *s != old {
                 self.store.save(&s);
             }
@@ -693,6 +694,7 @@ fn library_merge(app: AppHandle, st: State<'_, AppState>, pairs: Vec<(String, St
         pl.save();
         let _ = app.emit("playlists", pl.lists.clone());
     }
+    st.change(&app, |s| gone.iter().zip(&kept).for_each(|(g, k)| s.move_feel(g, &k.id)));
     library_remove(app.clone(), app.state(), gone);
 }
 
@@ -927,8 +929,8 @@ fn playback_speed(st: State<'_, AppState>, speed: f64) {
 }
 
 #[tauri::command]
-fn set_params(app: AppHandle, st: State<'_, AppState>, params: FeelParams) {
-    st.change(&app, |s| s.params = params);
+fn set_params(app: AppHandle, st: State<'_, AppState>, params: FeelParams, feel_of: Option<String>) {
+    st.change(&app, |s| s.take_params(params, &feel_of));
 }
 
 /// The stem separation model Song mode needs: is it there, and is a
@@ -1320,6 +1322,14 @@ fn set_settings(app: AppHandle, st: State<'_, AppState>, settings: Settings) {
     }
 }
 
+/// Keep the feel of the song playing for itself, its genre or all songs.
+#[tauri::command]
+fn feel_for(app: AppHandle, st: State<'_, AppState>, what: settings::FeelFor) {
+    if let Some(t) = st.engine.status().track {
+        st.change(&app, |s| s.feel_for(what, &t));
+    }
+}
+
 /// Space the cover art uses, and how a shrink or restore is going.
 #[tauri::command]
 fn covers_info(st: State<'_, AppState>) -> covers::CoverInfo {
@@ -1571,6 +1581,7 @@ fn spawn_emitter(app: AppHandle, todo: Sender<Do>) {
                         st.now.stop();
                     }
                     let now = status_payload(&st);
+                    follow_song(&app, &st, &now.player);
                     keys.update(&now.player, now.player.listening.is_none() && !st.engine.busy());
                     let _ = app.emit("status", now);
                 }
@@ -1585,7 +1596,9 @@ fn spawn_emitter(app: AppHandle, todo: Sender<Do>) {
                     let _ = app.emit("engine-event", ev);
                     if queue_changed {
                         emit_queue(&app, &st);
-                        let _ = app.emit("status", status_payload(&st));
+                        let now = status_payload(&st);
+                        follow_song(&app, &st, &now.player);
+                        let _ = app.emit("status", now);
                     }
                 }
                 let enabled = st.settings.lock().tray_pulse
@@ -1594,6 +1607,21 @@ fn spawn_emitter(app: AppHandle, todo: Sender<Do>) {
             }
         })
         .expect("spawn emitter");
+}
+
+/// Each song feels the way it's kept for it. Sound from other apps feels the
+/// way all songs do, and a game has its own.
+fn follow_song(app: &AppHandle, st: &AppState, p: &PlayerStatus) {
+    if st.engine.busy() {
+        return;
+    }
+    let song = p.track.as_ref().filter(|_| p.listening.is_none());
+    let mut s = st.settings.lock().clone();
+    let was = s.feel_of.clone();
+    s.use_feel(song);
+    if s.feel_of != was {
+        st.change(app, |s| s.use_feel(song));
+    }
 }
 
 /// Does what media keys and the controller ask for.
@@ -1809,6 +1837,7 @@ pub fn run() {
             playlist_export,
             set_params,
             set_settings,
+            feel_for,
             device_test,
             device_stop_test,
             tour_play,

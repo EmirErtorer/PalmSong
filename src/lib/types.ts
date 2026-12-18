@@ -114,7 +114,11 @@ export interface Settings {
   folders?: string[];
   /** Keep cover art at 600 px to save space. */
   shrinkCovers?: boolean;
+  /** Whose mode and intensity is used now: "song:…", "genre:…", or all songs'. */
+  feelOf?: string | null;
 }
+
+export type FeelFor = "all" | "genre" | "song";
 
 /** What a translation model is for: showing lyrics in a language ("to"), or songs sung in one ("from"). */
 export type TranslationKind = "to" | "from";

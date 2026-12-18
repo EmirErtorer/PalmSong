@@ -20,6 +20,7 @@ import type {
   Diagnostics,
   DeviceStatus,
   EngineEvent,
+  FeelFor,
   FeelParams,
   Hud,
   Instrument,
@@ -95,7 +96,9 @@ export const api = {
   /** Play this song slower, at the same pitch (0.5 to 1). */
   playbackSpeed: (speed: number) => invoke<void>("playback_speed", { speed }),
   seek: (secs: number) => invoke<void>("seek", { secs }),
-  setParams: (params: FeelParams) => invoke<void>("set_params", { params }),
+  setParams: (params: FeelParams, feelOf: string | null) => invoke<void>("set_params", { params, feelOf }),
+  /** Keep this song's mode and intensity for itself, its genre or all songs. */
+  feelFor: (what: FeelFor) => invoke<void>("feel_for", { what }),
   setSettings: (settings: Settings) => invoke<void>("set_settings", { settings }),
   deviceTest: (signal: string, route: TestRoute) => invoke<void>("device_test", { signal, route }),
   deviceStopTest: () => invoke<void>("device_stop_test"),

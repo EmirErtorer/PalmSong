@@ -299,6 +299,10 @@ export function installMock() {
         case "set_settings":
           settings = a.settings as Settings;
           return null;
+        case "feel_for":
+          settings = { ...settings, feelOf: a.what === "all" ? null : `${a.what}:x` };
+          emit("settings", settings);
+          return null;
         case "set_params":
           settings = { ...settings, params: a.params as Settings["params"] };
           return null;

@@ -64,7 +64,7 @@ export function App() {
     const onKey = (e: KeyboardEvent) => {
       // The welcome, the question and a game have the window to themselves.
       if (getState().askFlash || getState().settings?.welcomed === false || getState().playing) return;
-      if (e.metaKey && e.key.toLowerCase() === "k") {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         openPicker(!getState().picker);
         return;

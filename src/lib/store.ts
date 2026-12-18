@@ -421,8 +421,8 @@ export function updateParams(f: (p: Settings["params"]) => Settings["params"]) {
   if (paramsTimer === undefined) {
     paramsTimer = window.setTimeout(() => {
       paramsTimer = undefined;
-      const p = state.settings?.params;
-      if (p) api.setParams(p);
+      const s = state.settings;
+      if (s) api.setParams(s.params, s.feelOf ?? null);
     }, 16);
   }
 }

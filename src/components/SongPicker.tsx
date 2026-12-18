@@ -1,17 +1,18 @@
-// The song picker: a sheet over any page (⌘K, or click the song in the
-// now-playing bar) to find and play a song without leaving where you are.
-import { useSongSearch } from "../lib/search";
+// ⌘K, or a click on the song in the now-playing bar: find and play a song,
+// or do anything else by name, without leaving where you are.
+import { fold, useSongSearch } from "../lib/search";
 import { LyricHit } from "./LyricHit";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api, fmtTime } from "../lib/api";
+import { commandsFor, type Command } from "../lib/commands";
 import { startListening } from "../lib/listen";
 import { openPicker, playTrack, songPlaying, toast, useStore } from "../lib/store";
 import type { Track } from "../lib/types";
 import { pickFiles } from "../views/FeelView";
 import { Cover, clickable } from "./Controls";
 import { IconFolder, IconListen, IconPlay, IconPlus, IconX } from "./Icons";
-import { thisComputer, yourComputer } from "../lib/os";
+import { isMac, thisComputer, yourComputer } from "../lib/os";
 
 /** One playable song row: click plays, + adds to Up Next. */
 export function SongRow(props: {
@@ -79,6 +80,9 @@ export function SongRow(props: {
   );
 }
 
+/** Songs drawn at most: typing finds the rest. */
+const ROWS = 200;
+
 export function SongPicker() {
   const open = useStore((s) => s.picker);
   const library = useStore((s) => s.library);
@@ -90,6 +94,8 @@ export function SongPicker() {
   const input = useRef<HTMLInputElement>(null);
   const canListen = useStore((s) => s.canListen);
   const list = useSongSearch(library, q, true);
+  const commands = useMemo(() => (open ? commandsFor(q) : []), [open, q]);
+  const shown = list.slice(0, ROWS);
   const upNext = queueIndex != null ? queue.slice(queueIndex + 1, queueIndex + 6) : [];
   const currentId = player?.track?.id;
   const playing = songPlaying(player);
@@ -101,14 +107,20 @@ export function SongPicker() {
       setTimeout(() => input.current?.focus(), 30);
     }
   }, [open]);
-  useEffect(() => setSel(0), [q]);
+  // A song that starts with what was typed comes before things to do.
+  useEffect(() => setSel(q && list[0] && fold(list[0].title).startsWith(fold(q)) ? commands.length : 0), [q, list, commands]);
   useEffect(() => {
-    document.querySelector(".picker .song-row.selected")?.scrollIntoView({ block: "nearest" });
+    document.querySelector(".picker .selected")?.scrollIntoView({ block: "nearest" });
   }, [sel]);
 
   const play = (t: Track) => {
     playTrack(t, q ? list : library);
     openPicker(false);
+  };
+
+  const run = (c: Command) => {
+    openPicker(false);
+    c.run();
   };
 
   return (
@@ -132,20 +144,24 @@ export function SongPicker() {
               if (e.key === "Escape") openPicker(false);
               if (e.key === "ArrowDown") {
                 e.preventDefault();
-                setSel((s) => Math.min(list.length - 1, s + 1));
+                setSel((s) => Math.min(commands.length + shown.length - 1, s + 1));
               }
               if (e.key === "ArrowUp") {
                 e.preventDefault();
                 setSel((s) => Math.max(0, s - 1));
               }
-              if (e.key === "Enter" && e.target === input.current && list[sel]) play(list[sel]);
+              if (e.key === "Enter" && e.target === input.current) {
+                const song = list[sel - commands.length];
+                if (commands[sel]) run(commands[sel]);
+                else if (song) play(song);
+              }
             }}
           >
             <div className="row" style={{ gap: 8 }}>
               <input
                 ref={input}
                 className="search picker-search"
-                placeholder="Find a song: title, artist or album"
+                placeholder="Find a song, or do something: lyrics, beat mode, shuffle…"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
               />
@@ -201,30 +217,42 @@ export function SongPicker() {
                     ))}
                   </>
                 )}
+                {commands.length > 0 && (
+                  <>
+                    <div className="picker-section">Do</div>
+                    {commands.map((c, i) => (
+                      <button key={c.name + c.hint} className={`picker-do ${i === sel ? "selected" : ""}`} tabIndex={-1} onClick={() => run(c)}>
+                        <c.icon />
+                        <span className="ellipsis">{c.name}</span>
+                        {c.hint && <span className="faint ellipsis">{c.hint}</span>}
+                      </button>
+                    ))}
+                  </>
+                )}
                 <div className="picker-section">
                   {q ? `${list.length} ${list.length === 1 ? "match" : "matches"}` : `All songs · ${library.length}`}
                 </div>
-                {list.map((t, i) => (
+                {shown.map((t, i) => (
                   <SongRow
                     key={t.id}
                     t={t}
                     current={t.id === currentId}
                     playing={playing}
-                    selected={i === sel}
+                    selected={commands.length + i === sel}
                     onPlay={() => play(t)}
                     onQueue={() => api.queueAdd([t.id])}
                     query={q}
                   />
                 ))}
-                {q && list.length === 0 && <div className="faint" style={{ padding: 16 }}>Nothing matches “{q}”.</div>}
+                {q && list.length === 0 && commands.length === 0 && <div className="faint" style={{ padding: 16 }}>Nothing matches “{q}”.</div>}
               </div>
             )}
             <div className="picker-foot faint">
               <span>
-                <kbd>↑</kbd> <kbd>↓</kbd> choose · <kbd>↩</kbd> play · <kbd>esc</kbd> close
+                <kbd>↑</kbd> <kbd>↓</kbd> choose · <kbd>↩</kbd> go · <kbd>esc</kbd> close
               </span>
               <span>
-                <kbd>⌘</kbd> <kbd>K</kbd> opens this anywhere
+                <kbd>{isMac ? "⌘" : "Ctrl"}</kbd> <kbd>K</kbd> opens this anywhere
               </span>
             </div>
           </motion.div>

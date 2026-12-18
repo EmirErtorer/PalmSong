@@ -4,7 +4,8 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use engine::device::HapticsPath;
-use engine::feel::FeelParams;
+use engine::feel::{FeelMode, FeelParams};
+use engine::library::Track;
 use engine::listen::ListenSettings;
 use engine::lights::{LightSettings, TriggerSettings};
 use engine::queue::Repeat;
@@ -75,6 +76,38 @@ pub struct Settings {
     pub folders: Vec<String>,
     /// Keep cover art at 600 px to save space (off: kept as it came).
     pub shrink_covers: bool,
+    /// The mode and intensity kept for songs and genres (`feel_key`).
+    pub feels: BTreeMap<String, Feel>,
+    /// Whose feel `params` has now; None: the one for all songs.
+    pub feel_of: Option<String>,
+    /// The one for all songs, while `feel_of` is another's.
+    pub usual: Option<Feel>,
+}
+
+/// What's remembered for a song or a genre.
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct Feel {
+    pub mode: FeelMode,
+    pub master: f32,
+}
+
+/// Whose feel to change.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum FeelFor {
+    All,
+    Genre,
+    Song,
+}
+
+/// `song:<id>`, `genre:<name>`; None for all songs, or without a genre.
+fn feel_key(what: FeelFor, t: &Track) -> Option<String> {
+    match what {
+        FeelFor::All => None,
+        FeelFor::Genre => t.genre.as_ref().map(|g| g.trim().to_lowercase()).filter(|g| !g.is_empty()).map(|g| format!("genre:{g}")),
+        FeelFor::Song => Some(format!("song:{}", t.id)),
+    }
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
@@ -109,6 +142,90 @@ impl Settings {
         self.game.timing_ms = o.timing_ms;
     }
 
+    fn feel(&self) -> Feel {
+        Feel { mode: self.params.mode, master: self.params.master }
+    }
+
+    fn set_feel(&mut self, f: Feel) {
+        (self.params.mode, self.params.master) = (f.mode, f.master);
+    }
+
+    /// The mode or intensity was changed: keep it for whose feel it is.
+    pub fn remember_feel(&mut self) {
+        let now = self.feel();
+        if let Some(f) = self.feel_of.as_ref().and_then(|k| self.feels.get_mut(k)) {
+            *f = now;
+        }
+    }
+
+    /// Another song plays (None: no song from the library): use what's kept
+    /// for it, else for its genre, else the one for all songs.
+    pub fn use_feel(&mut self, t: Option<&Track>) {
+        self.remember_feel();
+        let key = t.and_then(|t| {
+            [FeelFor::Song, FeelFor::Genre].into_iter().filter_map(|w| feel_key(w, t)).find(|k| self.feels.contains_key(k))
+        });
+        if key == self.feel_of {
+            return;
+        }
+        let to = match &key {
+            Some(k) => {
+                if self.feel_of.is_none() {
+                    self.usual = Some(self.feel());
+                }
+                self.feels.get(k).copied()
+            }
+            None => self.usual.take(),
+        };
+        self.feel_of = key;
+        if let Some(f) = to {
+            self.set_feel(f);
+        }
+    }
+
+    /// From now on this song's feel is its own, its genre's or everyone's.
+    /// A new one starts as it feels now.
+    pub fn feel_for(&mut self, what: FeelFor, t: &Track) {
+        let now = self.feel();
+        if what != FeelFor::Song {
+            self.feels.remove(&format!("song:{}", t.id));
+        }
+        if what == FeelFor::All && let Some(k) = feel_key(FeelFor::Genre, t) {
+            self.feels.remove(&k);
+        }
+        if let Some(k) = feel_key(what, t) {
+            self.feels.entry(k).or_insert(now);
+        }
+        self.use_feel(Some(t));
+    }
+
+    /// Parameters a window sent for this one's feel.
+    pub fn take_params(&mut self, p: FeelParams, feel_of: &Option<String>) {
+        let was = self.feel();
+        self.params = p;
+        if self.feel_of != *feel_of {
+            self.set_feel(was);
+        }
+    }
+
+    /// A song's feel goes to the copy that stays, unless it has its own.
+    pub fn move_feel(&mut self, gone: &str, kept: &str) {
+        if let Some(f) = self.feels.remove(&format!("song:{gone}")) {
+            self.feels.entry(format!("song:{kept}")).or_insert(f);
+        }
+    }
+
+    /// The same for these parts: a window's copy can also be older than a
+    /// change of the song, whose feel must not go to the next one.
+    fn keeping_feel(&mut self, now: &Settings) {
+        if self.feel_of != now.feel_of {
+            self.set_feel(now.feel());
+        }
+        self.feels = now.feels.clone();
+        self.feel_of = now.feel_of.clone();
+        self.usual = now.usual;
+    }
+
     /// A window sent these. Its copy can be older than a change of the output.
     pub fn keeping_output(mut self, now: &Settings) -> Settings {
         if self.output != now.output {
@@ -117,6 +234,7 @@ impl Settings {
         }
         self.output = now.output.clone();
         self.outputs = now.outputs.clone();
+        self.keeping_feel(now);
         self
     }
 }
@@ -163,6 +281,9 @@ impl Default for Settings {
             level_volume: true,
             folders: Vec::new(),
             shrink_covers: false,
+            feels: BTreeMap::new(),
+            feel_of: None,
+            usual: None,
         }
     }
 }
@@ -232,6 +353,51 @@ mod tests {
         s.use_output("airpods", "AirPods");
         let n = old.keeping_output(&s);
         assert_eq!((n.offset_ms, n.volume, n.output.as_str()), (0.0, 0.5, "airpods"));
+    }
+
+    #[test]
+    fn songs_and_genres_keep_their_feel() {
+        let song = |id: &str, genre: &str| -> Track {
+            serde_json::from_value(serde_json::json!({"id": id, "path": format!("/{id}"), "title": id, "start": 0.0, "genre": genre})).unwrap()
+        };
+        let (a, b, c) = (song("a", "Rock"), song("b", "rock "), song("c", ""));
+        let mut s = Settings::default();
+        let set = |s: &mut Settings, mode, master| {
+            (s.params.mode, s.params.master) = (mode, master);
+            s.remember_feel();
+        };
+        let is = |s: &Settings| (s.params.mode, s.params.master);
+        use FeelMode::*;
+        set(&mut s, Song, 0.5);
+        s.use_feel(Some(&a));
+        s.feel_for(FeelFor::Song, &a);
+        set(&mut s, Beat, 0.9);
+        s.use_feel(Some(&b));
+        assert_eq!(is(&s), (Song, 0.5));
+        s.feel_for(FeelFor::Genre, &b);
+        set(&mut s, Hybrid, 0.2);
+        s.use_feel(Some(&c));
+        assert_eq!(is(&s), (Song, 0.5));
+        // The song's own comes before its genre's.
+        s.use_feel(Some(&a));
+        assert_eq!(is(&s), (Beat, 0.9));
+        // A window that hasn't heard of the new song can't change its feel.
+        let mut old = s.clone();
+        old.volume = 0.3;
+        s.use_feel(Some(&b));
+        let mut n = old.keeping_output(&s);
+        n.remember_feel();
+        assert_eq!((is(&n), n.volume, n.feels["genre:rock"]), ((Hybrid, 0.2), 0.3, Feel { mode: Hybrid, master: 0.2 }));
+        // Back to its genre's, then to everyone's.
+        s.use_feel(Some(&a));
+        s.feel_for(FeelFor::Genre, &a);
+        assert_eq!(is(&s), (Hybrid, 0.2));
+        s.feel_for(FeelFor::All, &a);
+        assert_eq!((is(&s), s.feels.len(), s.usual), ((Song, 0.5), 0, None));
+        // A song without a genre has none to keep it for.
+        s.use_feel(Some(&c));
+        s.feel_for(FeelFor::Genre, &c);
+        assert_eq!((s.feels.len(), s.feel_of), (0, None));
     }
 
     /// The tap tests of older versions were often wrong by 0.2 s.

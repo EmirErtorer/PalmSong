@@ -6080,3 +6080,56 @@ button.lyrics-delay-value:hover {
 .dupe-copy:not(.out) .dupe-what {
   color: var(--accent);
 }
+
+/* Whose mode and intensity this is, under the intensity. */
+.feel-for {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.feel-for .seg {
+  width: 100%;
+}
+
+.feel-for .seg button {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ⌘K: things to do, above the songs. */
+.picker-do {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 38px;
+  padding: 6px 12px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font: 400 13.5px var(--font);
+  text-align: left;
+  cursor: pointer;
+}
+
+.picker-do svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  color: var(--accent);
+}
+
+.picker-do .faint {
+  margin-left: auto;
+  font-size: 12px;
+}
+
+.picker-do:hover,
+.picker-do.selected {
+  background: var(--surface-hover);
+}

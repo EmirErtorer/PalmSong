@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { AUDIO_EXTENSIONS, api } from "../lib/api";
 import { startListening } from "../lib/listen";
 import { openPicker, updateParams, updateSettings, useStore } from "../lib/store";
-import { PRESETS, matchPreset, type FeelMode, type FeelParams, type Hand, type Preset } from "../lib/types";
+import { PRESETS, matchPreset, type FeelFor, type FeelMode, type FeelParams, type Hand, type Preset } from "../lib/types";
 import { Lyrics } from "../components/Lyrics";
 import { Segmented, Slider, Toggle } from "../components/Controls";
 import { IconFolder, IconLibrary, IconListen, IconPlus } from "../components/Icons";
@@ -253,6 +253,24 @@ function HandLabels({ mode, params }: { mode: FeelMode; params: FeelParams }) {
   );
 }
 
+/** Whose mode and intensity this is: every song's, its genre's or its own. */
+function FeelForWhom({ genre, feelOf }: { genre?: string | null; feelOf?: string | null }) {
+  const now = (feelOf?.split(":")[0] as FeelFor | undefined) ?? "all";
+  return (
+    <div className="feel-for">
+      <span className="slider-label" title="The mode and intensity chosen here come back by themselves whenever it plays.">
+        Keep this feel for
+      </span>
+      <Segmented
+        id="feel-for"
+        value={now}
+        options={[{ value: "all", label: "All songs" }, ...(genre?.trim() ? [{ value: "genre" as const, label: genre.trim() }] : []), { value: "song", label: "This song" }]}
+        onChange={(what) => api.feelFor(what)}
+      />
+    </div>
+  );
+}
+
 export function FeelView() {
   const settings = useStore((s) => s.settings);
   const player = useStore((s) => s.player);
@@ -352,6 +370,7 @@ export function FeelView() {
             max={1}
             onChange={(v) => updateParams((p) => ({ ...p, master: v }))}
           />
+          {hasTrack && !live && <FeelForWhom genre={player!.track!.genre} feelOf={settings.feelOf} />}
         </div>
         <SongFacts />
         {mode === "song" && <SongControls />}

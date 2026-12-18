@@ -21,10 +21,13 @@ engine/tap/, clock/     one file per system behind the same functions
 
 src-tauri/commands/     what the UI can ask for, one file per topic
 src-tauri/background.rs the threads that run next to the window
+src-tauri/feed.rs       meters and status, only to windows that are seen and only when they change
+src-tauri/thumbs.rs     small copies of covers, as the `thumb` protocol
 
 src/views/              the pages
 src/components/         what they're made of; game/, lyrics/, music/ and controller/ are parts of their own
-src/lib/                state, the commands (api.ts) and everything that isn't drawn
+src/lib/                state, the commands (api.ts) and everything that isn't drawn; frames.ts is the one
+                        animation loop, which sleeps when nothing moves
 src/styles/             one file per part of the app; tokens.css has the colours and sizes, index.css the order
 src/dev/mock/           a fake engine, to run the UI in a plain browser (`pnpm dev`)
 ```
@@ -56,7 +59,7 @@ The Rust side owns audio, haptics, timing and input. The UI never sits in a timi
  queue watcher:     advances the queue when a track ends
  buttons (app):     the remote and the media keys, one after the other
  caretaker (app):   follows the Mac's sound output (sync values) and saves the queue every 15 s
- ui emitter (app):  meters every 8 ms, status every 240 ms, engine/game events
+ ui emitter (app):  meters every 15 ms and status every 240 ms at most (feed.rs), engine/game events
  game session:      judges input on the music timeline, drives haptic fx, triggers, lightbar
 ```
 

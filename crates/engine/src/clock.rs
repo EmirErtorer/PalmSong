@@ -62,12 +62,26 @@ impl AtomicF64 {
 
 /// Which track time is audible at which host time, published by the music
 /// output callback. A seqlock keeps the pair consistent without locks.
-#[derive(Default)]
 pub struct MusicClock {
+    /// Track seconds per second: below 1 the song plays slower. Changes only
+    /// while nothing runs.
+    pub speed: AtomicF64,
     seq: AtomicU64,
     secs: AtomicU64,
     anchor_ns: AtomicU64,
     running: AtomicBool,
+}
+
+impl Default for MusicClock {
+    fn default() -> Self {
+        MusicClock {
+            speed: AtomicF64::new(1.0),
+            seq: AtomicU64::new(0),
+            secs: AtomicU64::new(0),
+            anchor_ns: AtomicU64::new(0),
+            running: AtomicBool::new(false),
+        }
+    }
 }
 
 impl MusicClock {
@@ -105,7 +119,7 @@ impl MusicClock {
         if !running {
             return Some(secs);
         }
-        Some(secs + (ns as f64 - anchor as f64) * 1e-9)
+        Some(secs + (ns as f64 - anchor as f64) * 1e-9 * self.speed.get())
     }
 
     pub fn reset(&self) {
@@ -136,6 +150,8 @@ mod tests {
         assert!(c.time_at(5).is_none());
         c.publish(10.0, 1_000_000_000, true);
         assert!((c.time_at(1_500_000_000).unwrap() - 10.5).abs() < 1e-9);
+        c.speed.set(0.5);
+        assert!((c.time_at(1_500_000_000).unwrap() - 10.25).abs() < 1e-9);
         c.publish(10.0, 1_000_000_000, false);
         assert_eq!(c.time_at(9_000_000_000).unwrap(), 10.0);
     }

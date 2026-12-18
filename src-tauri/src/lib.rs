@@ -824,6 +824,12 @@ fn seek(st: State<'_, AppState>, secs: f64) {
     st.seek(secs);
 }
 
+/// Play the song slower, at the same pitch (until the next song).
+#[tauri::command]
+fn playback_speed(st: State<'_, AppState>, speed: f64) {
+    st.engine.set_speed(speed);
+}
+
 #[tauri::command]
 fn set_params(app: AppHandle, st: State<'_, AppState>, params: FeelParams) {
     st.change(&app, |s| s.params = params);
@@ -1027,20 +1033,26 @@ fn lyrics_model_delete(st: State<'_, AppState>, model: LyricsModel) -> CmdResult
     Ok(())
 }
 
+/// Lines whose starts were tapped along with the song.
+#[derive(serde::Deserialize)]
+struct Taps {
+    lines: Vec<usize>,
+    /// The other lines have times of their own.
+    timed: bool,
+    /// Where the song ends (seconds).
+    end: f64,
+}
+
 /// Save edited lyrics as an .lrc next to the song, which then comes first.
 #[tauri::command(async)]
-fn lyrics_save(st: State<'_, AppState>, id: String, lines: Vec<engine::lyrics::Line>) -> CmdResult<()> {
-    let ids = [id];
-    let track = st
-        .library
-        .lock()
-        .by_ids(&ids)
-        .pop()
-        .or_else(|| st.engine.queue().0.into_iter().find(|t| t.id == ids[0]))
-        .ok_or("That song isn't in the library any more.")?;
+fn lyrics_save(st: State<'_, AppState>, id: String, mut lines: Vec<engine::lyrics::Line>, voices: Vec<String>, taps: Option<Taps>) -> CmdResult<()> {
+    let track = track_by_id(&st, id)?;
+    if let Some(t) = taps {
+        st.engine.place_tapped(&track.path, track.start, &mut lines, &t.lines, t.timed, t.end);
+    }
     // An .lrc that's there already is the one being edited.
     let file = engine::lyrics::lrc_path(&track.path).unwrap_or_else(|| track.path.with_extension("lrc"));
-    std::fs::write(&file, engine::lyrics::to_lrc(&lines, track.start))
+    std::fs::write(&file, engine::lyrics::to_lrc(&lines, &voices, track.start))
         .map_err(|e| format!("Couldn't save the lyrics next to the song ({}): {e}", file.display()))?;
     st.engine.lyrics_changed(&track.path);
     // New words need a new translation.
@@ -1075,7 +1087,7 @@ fn translation_save(st: State<'_, AppState>, id: String, lang: String, lines: Ve
         .map(|(l, t)| engine::lyrics::Line { text: t.trim().to_string(), words: Vec::new(), ..l.clone() })
         .collect();
     let file = engine::lyrics::translation_lrc(&track.path, &lang).ok_or("That song's file name can't be used.")?;
-    std::fs::write(&file, engine::lyrics::to_lrc(&out, track.start))
+    std::fs::write(&file, engine::lyrics::to_lrc(&out, &[], track.start))
         .map_err(|e| format!("Couldn't save the translation next to the song ({}): {e}", file.display()))?;
     Ok(())
 }
@@ -1687,6 +1699,7 @@ pub fn run() {
             translation_download,
             translation_save,
             lyrics_save,
+            playback_speed,
             playlists_get,
             playlist_put,
             playlist_delete,

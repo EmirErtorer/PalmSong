@@ -34,6 +34,7 @@ pub mod resample;
 pub mod session;
 pub mod song;
 pub mod source;
+pub mod stretch;
 pub mod tap;
 pub mod tour;
 pub mod testsignals;

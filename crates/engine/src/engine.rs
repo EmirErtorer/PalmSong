@@ -178,6 +178,8 @@ pub struct PlayerStatus {
     /// Gain from loudness levelling for this song (1 = none).
     pub level: f32,
     pub offset_ms: f32,
+    /// How fast the song plays (1 = as it is).
+    pub speed: f64,
     pub analysis: Option<AnalysisSummary>,
     pub analyzing: bool,
     /// The current track's song map, once built (Song mode).
@@ -1016,12 +1018,7 @@ impl Engine {
     /// A song's lyrics, timed against its song map when they have no times
     /// of their own. `offset`: where the track starts in the file.
     pub fn lyrics_for(&self, path: &Path, offset: f64) -> Option<crate::lyrics::Lyrics> {
-        // A prepared song not played yet has its map only on disk: lyrics
-        // asked for then (a song restored paused) must still be timed.
-        let melody = match self.song_for(path) {
-            Some(m) => Some(m.melody.clone()),
-            None => self.known_key(path).and_then(|k| self.song_cache.load(&k)).map(|m| m.melody),
-        };
+        let melody = self.melody_of(path);
         let tags = crate::decode::FileDecoder::open(path).map(|d| d.tags).unwrap_or_default();
         let mut l = crate::lyrics::find(path, tags.lyrics.as_deref(), melody.as_ref(), self.written_lyrics(path), 0.0)?;
         let print = self.known_key(path).and_then(|k| self.song_cache.load_print(&k));
@@ -1031,6 +1028,15 @@ impl Engine {
         crate::voices::label(&mut l, melody.as_ref(), print.as_ref(), singers);
         crate::lyrics::shift(&mut l, offset);
         Some(l)
+    }
+
+    /// The sung melody of a prepared song. One not played yet has its map
+    /// only on disk: lyrics asked for then must still be timed.
+    fn melody_of(&self, path: &Path) -> Option<crate::song::melody::Melody> {
+        match self.song_for(path) {
+            Some(m) => Some(m.melody.clone()),
+            None => self.known_key(path).and_then(|k| self.song_cache.load(&k)).map(|m| m.melody),
+        }
     }
 
     /// What the UI needs to draw a song (see `picture`). `offset`: where
@@ -1580,6 +1586,23 @@ impl Engine {
         self.player.shared.volume.set(v.clamp(0.0, 1.0));
     }
 
+    /// Play this song slower, at the same pitch (0.5 to 1).
+    pub fn set_speed(&self, speed: f64) {
+        self.player.set_speed(speed);
+    }
+
+    /// Put lines tapped by hand on the singing (see `lyrics::place_tapped`).
+    /// Times are the track's own, which starts at `offset` of its file.
+    pub fn place_tapped(&self, path: &Path, offset: f64, lines: &mut [crate::lyrics::Line], tapped: &[usize], timed: bool, end: f64) {
+        let mut notes = self.melody_of(path).map(|m| m.notes).unwrap_or_default();
+        for n in &mut notes {
+            n.start -= offset;
+            n.end -= offset;
+        }
+        notes.retain(|n| n.start >= 0.0 && n.start < end);
+        crate::lyrics::place_tapped(lines, tapped, timed, end, &notes);
+    }
+
     pub fn set_offset_ms(&self, ms: f32) {
         self.player.shared.offset_ms.set(ms.clamp(-500.0, 500.0));
     }
@@ -1656,6 +1679,7 @@ impl Engine {
             volume: sh.volume.get(),
             level: if sh.level_on.load(Ordering::Relaxed) { sh.level.get() } else { 1.0 },
             offset_ms: sh.offset_ms.get(),
+            speed: sh.clock.speed.get(),
             analysis,
             analyzing,
             song,

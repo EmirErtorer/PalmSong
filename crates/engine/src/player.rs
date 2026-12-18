@@ -41,6 +41,7 @@ use crate::listen::{Feed, HeldSource};
 use crate::live::Ear;
 use crate::resample::StreamResampler;
 use crate::source::AudioSource;
+use crate::stretch::Stretch;
 
 pub const HAPTIC_RATE: u32 = 48_000;
 const MUSIC_RING_SECS: f32 = 0.5;
@@ -357,7 +358,7 @@ impl MusicCallback {
         let base = sh.base_secs.get();
         let running = self.frames > start;
         sh.clock
-            .publish(base + start as f64 / self.rate, playback_ns, running);
+            .publish(base + start as f64 / self.rate * sh.clock.speed.get(), playback_ns, running);
         sh.meters.music_l.set(pl);
         sh.meters.music_r.set(pr);
         sh.music_silent
@@ -663,7 +664,8 @@ impl HapticCore {
         }
         let base = sh.base_secs.get();
         let offset = sh.offset_ms.get() as f64 / 1000.0;
-        let rate = HAPTIC_RATE as f64;
+        // Frames for a second of the song (more when it plays slower).
+        let rate = HAPTIC_RATE as f64 / sh.clock.speed.get();
         let mut ratio = 1.0;
         if let Some(t) = sh.clock.time_at(playback_ns) {
             let mut desired = (t - base - offset) * rate;
@@ -835,6 +837,7 @@ enum FeederCmd {
         play: bool,
     },
     Seek(f64),
+    Speed(f64),
     Play,
     Pause,
     Stop,
@@ -857,6 +860,9 @@ struct Feeder {
     ear: Option<Box<Ear>>,
     hits: Producer<Onset>,
     parked: Option<(Option<Box<dyn AudioSource>>, f64)>,
+    /// How fast the song plays (1 = as it is); the next song starts at 1.
+    speed: f64,
+    stretch: Option<Stretch>,
     rs_music: Option<StreamResampler>,
     rs_haptic: Option<StreamResampler>,
     pend_music: Vec<f32>,
@@ -885,6 +891,8 @@ impl Feeder {
             ear: None,
             hits,
             parked: None,
+            speed: 1.0,
+            stretch: None,
             rs_music: None,
             rs_haptic: None,
             pend_music: Vec::with_capacity(32_768),
@@ -923,6 +931,7 @@ impl Feeder {
                 log::debug!("fade-out wait timed out");
             }
         }
+        sh.clock.speed.set(self.speed);
         let mut actual = start;
         if let Some(src) = self.source.as_mut() {
             match src.seek(start) {
@@ -930,6 +939,7 @@ impl Feeder {
                 Err(e) => log::warn!("seek failed: {e}"),
             }
             let info = src.info();
+            self.stretch = (self.speed < 1.0).then(|| Stretch::new(info.sample_rate, self.speed));
             self.rs_music = Some(StreamResampler::new(info.sample_rate, self.music_rate, 2));
             self.rs_haptic = Some(StreamResampler::new(info.sample_rate, HAPTIC_RATE, 2));
             sh.duration.set(info.duration.unwrap_or(0.0));
@@ -1009,6 +1019,9 @@ impl Feeder {
         };
         match src.read(&mut self.src_music, &mut self.src_haptic) {
             Ok(Some(_)) => {
+                if let Some(s) = &mut self.stretch {
+                    s.process(&mut self.src_music, &mut self.src_haptic);
+                }
                 rm.process(&self.src_music, &mut self.pend_music);
                 rh.process(&self.src_haptic, &mut self.pend_haptic);
                 if let Some(ear) = &mut self.ear {
@@ -1020,6 +1033,13 @@ impl Feeder {
                 true
             }
             Ok(None) | Err(_) => {
+                if let Some(s) = &mut self.stretch {
+                    self.src_music.clear();
+                    self.src_haptic.clear();
+                    s.finish(&mut self.src_music, &mut self.src_haptic);
+                    rm.process(&self.src_music, &mut self.pend_music);
+                    rh.process(&self.src_haptic, &mut self.pend_haptic);
+                }
                 rm.finish(&mut self.pend_music);
                 rh.finish(&mut self.pend_haptic);
                 sh.eof.store(true, Ordering::Release);
@@ -1037,6 +1057,7 @@ impl Feeder {
         self.feed = None;
         self.source = None;
         self.ear = Some(Box::new(Ear::new()));
+        self.speed = 1.0;
         // Fade out what was on.
         self.restart(0.0, false);
         sh.live_bass.set(0.0);
@@ -1173,11 +1194,19 @@ impl Feeder {
                         play,
                     } => {
                         self.source = Some(source);
+                        self.speed = 1.0;
                         self.restart(start, play);
                     }
                     FeederCmd::Seek(t) => {
                         let play = self.shared.state() == PlayState::Playing;
                         self.restart(t, play);
+                    }
+                    FeederCmd::Speed(s) => {
+                        if self.source.is_some() && s != self.speed {
+                            self.speed = s;
+                            let play = self.shared.state() == PlayState::Playing;
+                            self.restart(self.shared.position(), play);
+                        }
                     }
                     FeederCmd::Play => {
                         if self.source.is_some() {
@@ -1301,6 +1330,11 @@ impl Player {
 
     pub fn seek(&self, secs: f64) {
         let _ = self.tx.send(FeederCmd::Seek(secs));
+    }
+
+    /// How fast this song plays, at the same pitch: 0.5 to 1.
+    pub fn set_speed(&self, speed: f64) {
+        let _ = self.tx.send(FeederCmd::Speed(if speed.is_finite() { speed.clamp(0.5, 1.0) } else { 1.0 }));
     }
 
     pub fn stop(&self) {
@@ -1460,6 +1494,18 @@ mod tests {
     /// "controller" runs 300 ppm fast.
     #[test]
     fn haptics_follow_the_music_clock() {
+        follows_the_clock(1.0);
+    }
+
+    /// Played slower, the song's time runs slower for both, and they agree.
+    #[test]
+    fn haptics_follow_a_slower_song() {
+        let shared = follows_the_clock(0.75);
+        let at = shared.clock.read().unwrap().0;
+        assert!((2.0..3.2).contains(&at), "{at} s after 4 s at three quarters");
+    }
+
+    fn follows_the_clock(speed: f64) -> Arc<Shared> {
         let shared = Arc::new(Shared::new());
         let rate = 48_000u32;
         shared.music_rate.store(rate, Ordering::Relaxed);
@@ -1488,6 +1534,7 @@ mod tests {
             play: true,
         })
         .unwrap();
+        tx.send(FeederCmd::Speed(speed)).unwrap();
         // Simulate both devices: music at exactly 48 kHz, controller 300 ppm
         // fast, 10 ms callbacks, timestamps on a shared fake host clock.
         let mut music_buf = vec![0.0f32; 480 * 2];
@@ -1513,6 +1560,7 @@ mod tests {
         let worst = errors.iter().cloned().fold(0.0f32, f32::max);
         assert!(worst < 1.0, "sync error up to {worst} ms");
         assert_eq!(shared.stats.music_underruns.load(Ordering::Relaxed), 0);
+        shared
     }
 
     /// Live sound without any devices, in real time: a capture that delivers

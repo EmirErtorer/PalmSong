@@ -250,6 +250,84 @@ pub fn fit_to_voice(l: &mut Lyrics, notes: &[Note]) {
     }
 }
 
+/// Put the lines whose starts were tapped by hand in place: each goes to the
+/// sung note it was meant for and its words onto the notes that follow.
+/// Lines that weren't tapped keep their times where those fit between the
+/// tapped ones, and are spread out between their neighbours where not
+/// (`timed` false: they never had any). `end` is where the song ends.
+pub fn place_tapped(lines: &mut [Line], tapped: &[usize], timed: bool, end: f64, notes: &[Note]) {
+    /// Lines never start closer together than this.
+    const GAP: f64 = 0.1;
+    let mut known = vec![false; lines.len()];
+    let mut last = f64::MIN;
+    for k in 0..lines.len() {
+        if tapped.contains(&k) {
+            let t = sung_near(lines[k].start, notes).max(last + GAP);
+            lines[k].start = t.max(0.0);
+            (known[k], last) = (true, lines[k].start);
+        }
+    }
+    if timed {
+        let mut before = f64::MIN;
+        for k in 0..lines.len() {
+            let after = (k + 1..lines.len()).find(|&j| tapped.contains(&j)).map_or(f64::MAX, |j| lines[j].start);
+            let t = lines[k].start;
+            known[k] |= t >= before + GAP && t <= after - GAP;
+            if known[k] {
+                before = t;
+            }
+        }
+    }
+    let mut k = 0;
+    while k < lines.len() {
+        if known[k] {
+            k += 1;
+            continue;
+        }
+        let run = (k..lines.len()).take_while(|&j| !known[j]).count();
+        let from = if k > 0 { lines[k - 1].start } else { 0.0 };
+        // After the last one, about a line every three seconds.
+        let to = match lines.get(k + run) {
+            Some(next) => next.start,
+            None => end.min(from + 3.0 * (run + 1) as f64).max(from + GAP * (run + 1) as f64),
+        };
+        let step = (to - from) / if k > 0 { run + 1 } else { run.max(1) } as f64;
+        for i in 0..run {
+            lines[k + i].start = from + step * if k > 0 { i + 1 } else { i } as f64;
+            // Its words are timed afresh with it.
+            lines[k + i].words.clear();
+        }
+        k += run;
+    }
+    for k in 0..lines.len() {
+        let next = lines.get(k + 1).map_or(end.max(lines[k].start + GAP), |n| n.start);
+        let l = &mut lines[k];
+        if tapped.contains(&k) || l.words.is_empty() {
+            // Without notes the words wait: they're timed when the song is
+            // prepared.
+            l.words = if notes.is_empty() { Vec::new() } else { spread_words(&l.text, l.start, next, notes) };
+            l.end = next;
+        }
+        l.end = l.words.last().map_or(l.end, |w| w.end).clamp(l.start, next);
+    }
+}
+
+/// The start of the sung note a tap at `t` was meant for: the nearest one,
+/// better still one after a breath. The tap itself when nothing is sung.
+fn sung_near(t: f64, notes: &[Note]) -> f64 {
+    const REACH: f64 = 0.35;
+    let heard: Vec<&Note> = notes.iter().filter(|n| n.level >= QUIET).collect();
+    let first = heard.partition_point(|n| n.start < t - REACH);
+    let off = |k: usize| {
+        let breath = k == 0 || heard[k].start - heard[k - 1].end > 0.15;
+        (heard[k].start - t).abs() - if breath { 0.2 } else { 0.0 }
+    };
+    (first..heard.len())
+        .take_while(|&k| heard[k].start <= t + REACH)
+        .min_by(|&a, &b| off(a).total_cmp(&off(b)))
+        .map_or(t, |k| heard[k].start)
+}
+
 /// Whether the song has lyrics of its own (an .lrc or a lyrics tag).
 /// Whether the song's own lyrics are plain text with no times, so they are
 /// timed from the singing (and better from a transcript of it).
@@ -266,7 +344,8 @@ pub fn has_own(song: &Path, tag: Option<&str>) -> bool {
 
 /// Edited lines as an .lrc: line times, plus word times where the words of
 /// a line are the ones that were timed. `offset` is added back (cue tracks).
-pub fn to_lrc(lines: &[Line], offset: f64) -> String {
+/// `voices`: the singers' names, written in front of their lines again.
+pub fn to_lrc(lines: &[Line], voices: &[String], offset: f64) -> String {
     let stamp = |t: f64| {
         let t = (t + offset).max(0.0);
         format!("{:02}:{:05.2}", (t / 60.0) as u32, t % 60.0)
@@ -278,6 +357,9 @@ pub fn to_lrc(lines: &[Line], offset: f64) -> String {
         s.push('[');
         s.push_str(&stamp(l.start));
         s.push(']');
+        if let Some(name) = l.voice.and_then(|v| voices.get(v as usize)) {
+            s.push_str(&format!("{name}: "));
+        }
         if timed {
             for (k, (w, t)) in words.iter().zip(&l.words).enumerate() {
                 if k > 0 {
@@ -900,6 +982,76 @@ fn spread_words(text: &str, start: f64, next: f64, notes: &[Note]) -> Vec<Word> 
 mod tests {
     use super::*;
 
+    fn untimed(texts: &[&str]) -> Vec<Line> {
+        texts.iter().map(|t| Line { start: 0.0, end: 0.0, text: t.to_string(), words: Vec::new(), voice: None }).collect()
+    }
+
+    #[test]
+    fn a_tap_finds_the_note_it_was_meant_for() {
+        // Sung at 10.0 after a breath, then on at 10.3.
+        let notes = [note(8.0, 9.0), note(10.0, 10.3), note(10.3, 10.6), note(10.6, 11.0)];
+        for t in [9.9, 10.0, 10.12, 10.25] {
+            assert_eq!(sung_near(t, &notes), 10.0, "{t}");
+        }
+        assert_eq!(sung_near(20.0, &notes), 20.0);
+        assert_eq!(sung_near(3.0, &[]), 3.0);
+    }
+
+    #[test]
+    fn untapped_lines_keep_their_times_where_they_fit() {
+        let notes: Vec<Note> = (0..60).map(|i| note(i as f64 * 0.5, i as f64 * 0.5 + 0.4)).collect();
+        let mut l = untimed(&["one two", "three four", "five six", "seven eight", "nine ten"]);
+        for (k, t) in [2.0, 4.0, 6.0, 8.0, 10.0].into_iter().enumerate() {
+            l[k].start = t;
+            l[k].words = spread_words(&l[k].text.clone(), t, t + 2.0, &notes);
+            l[k].end = l[k].words[1].end;
+        }
+        let before = l.clone();
+        // The second line turns out to start at 6.5, past the third.
+        l[1].start = 6.5;
+        place_tapped(&mut l, &[1], true, 30.0, &notes);
+        assert_eq!((&l[0], &l[3], &l[4]), (&before[0], &before[3], &before[4]));
+        assert_eq!(l[1].start, 6.5);
+        assert_eq!(l[1].words[0].start, 6.5);
+        assert!(l[2].start > 6.5 && l[2].start < 8.0, "{}", l[2].start);
+    }
+
+    #[test]
+    fn lines_without_times_are_spread_between_the_taps() {
+        let mut l = untimed(&["a", "b", "c", "d", "e", "f"]);
+        l[1].start = 12.0;
+        l[3].start = 20.0;
+        place_tapped(&mut l, &[1, 3], false, 60.0, &[]);
+        let t: Vec<f64> = l.iter().map(|x| x.start).collect();
+        assert_eq!(t, [0.0, 12.0, 16.0, 20.0, 23.0, 26.0]);
+        // Taps out of order, and none at all, still give rising times.
+        for taps in [vec![], vec![0, 1, 2, 3, 4, 5]] {
+            let mut l = untimed(&["a", "b", "c", "d", "e", "f"]);
+            l[2].start = 5.0;
+            place_tapped(&mut l, &taps, false, 10.0, &[]);
+            assert!(l.windows(2).all(|w| w[1].start > w[0].start), "{taps:?}");
+        }
+    }
+
+    #[test]
+    fn tapped_words_and_singers_survive_the_file() {
+        let notes: Vec<Note> = (0..40).map(|i| note(i as f64 * 0.5, i as f64 * 0.5 + 0.4)).collect();
+        let mut l = untimed(&["hello my love", "oh how I know", "come back", "to me"]);
+        for (k, t) in [2.0, 5.0, 9.0, 12.0].into_iter().enumerate() {
+            (l[k].start, l[k].voice) = (t, Some((k % 2) as u8));
+        }
+        place_tapped(&mut l, &[0, 1, 2, 3], false, 20.0, &notes);
+        let names = ["Billie Joe".to_string(), "Mike".to_string()];
+        let mut back = from_text(&to_lrc(&l, &names, 0.0), Source::File, None).unwrap();
+        crate::voices::label(&mut back, None, None, 2);
+        assert_eq!(back.voices, names);
+        assert_eq!(back.timing, Timing::Words);
+        for (a, b) in l.iter().zip(&back.lines) {
+            assert_eq!((&a.text, a.voice, a.words.len()), (&b.text, b.voice, b.words.len()));
+            assert!((a.start - b.start).abs() < 0.006);
+        }
+    }
+
     fn note(start: f64, end: f64) -> Note {
         Note {
             start,
@@ -1045,7 +1197,7 @@ mod tests {
             // Edited to more words: only the line time is kept.
             Line { start: 65.25, end: 67.0, text: "and now it reads well".into(), words: vec![w(65.25, "now"), w(66.0, "reads")], voice: None },
         ];
-        let lrc = to_lrc(&lines, 0.0);
+        let lrc = to_lrc(&lines, &[], 0.0);
         assert_eq!(lrc, "[00:12.50]<00:12.50>hold <00:13.00>the <00:13.50>line\n[01:05.25]and now it reads well\n");
         let back = from_text(&lrc, Source::File, None).unwrap();
         assert_eq!(back.lines.len(), 2);

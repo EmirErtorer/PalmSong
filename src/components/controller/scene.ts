@@ -64,9 +64,12 @@ function createScene(): Scene {
   renderer.domElement.className = "controller-3d-canvas";
 
   const scene = new THREE.Scene();
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environment = env;
+  const reflections = () => {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    pmrem.dispose();
+  };
+  reflections();
   scene.environmentIntensity = 0.55;
 
   const key = new THREE.DirectionalLight("#ffffff", 1.7);
@@ -112,11 +115,18 @@ function createScene(): Scene {
       wake();
     },
   };
+  // The graphics driver started over, and the model's pictures went with it.
+  renderer.domElement.addEventListener("webglcontextrestored", () => {
+    dropModel(s);
+    reflections();
+    look(s);
+  });
   return s;
 }
 
-/** A moment in which the page has nothing to do, or the next frame where the browser can't tell. */
-const quiet = () => new Promise<void>((r) => ("requestIdleCallback" in window ? requestIdleCallback(() => r(), { timeout: 300 }) : setTimeout(r, 30)));
+/** A moment in which the page has nothing to do, or the next frame where the browser can't tell.
+ *  With someone waiting for the model, it isn't waited for long. */
+const quiet = (s: Scene) => new Promise<void>((r) => ("requestIdleCallback" in window ? requestIdleCallback(() => r(), { timeout: s.host ? 20 : 300 }) : setTimeout(r, s.host ? 4 : 30)));
 
 /** The ready-made model if it's there, otherwise the procedural one. Its shaders and textures get
  *  ready one by one, so that the page never waits for all of them. */
@@ -130,10 +140,15 @@ async function addModel(s: Scene) {
     for (const m of of ? [of].flat() : []) for (const v of Object.values(m)) if (v instanceof THREE.Texture) textures.add(v);
   });
   for (const t of textures) {
-    await quiet();
+    await quiet(s);
     s.renderer.initTexture(t);
   }
-  await quiet();
+  // The graphics card has them now; the page's own copies are 16 MB each.
+  for (const { source } of textures) {
+    if (source.data instanceof ImageBitmap) source.data.close();
+    source.data = null;
+  }
+  await quiet(s);
   await s.renderer.compileAsync(model.group, s.camera, s.scene);
   s.pivot.add(model.group);
   s.model = model;
@@ -144,11 +159,39 @@ async function addModel(s: Scene) {
 /** The one the window keeps: building it takes a while, so pages hand it on. */
 let kept: Scene | null = null;
 
+/** How long the model stays once nobody sees it (ms): it takes 100 MB or more. */
+const UNSEEN = 180_000;
+let loading = false;
+let resting = 0;
+
+/** Gets the model if it's missing, and lets it go when it hasn't been on screen for a while. */
+function look(s: Scene) {
+  clearTimeout(resting);
+  if (!s.host || document.hidden) resting = window.setTimeout(() => dropModel(s), UNSEEN);
+  else if (!s.model) addSoon(s);
+}
+
+function addSoon(s: Scene) {
+  if (loading) return;
+  loading = true;
+  void addModel(s).finally(() => {
+    loading = false;
+    look(s);
+  });
+}
+
+function dropModel(s: Scene) {
+  s.model?.dispose();
+  s.pivot.clear();
+  s.model = null;
+}
+
 /** Builds it ahead, before a page asks. */
 export function prepare(): Scene {
   if (!kept) {
-    kept = createScene();
-    void addModel(kept);
+    const s = (kept = createScene());
+    addSoon(s);
+    document.addEventListener("visibilitychange", () => look(s));
   }
   return kept;
 }
@@ -161,6 +204,7 @@ export function show(host: HTMLElement): { scene: Scene; stop: () => void } {
   const ro = new ResizeObserver(s.fit);
   ro.observe(host);
   s.fit();
+  look(s);
   return {
     scene: s,
     stop: () => {
@@ -169,6 +213,7 @@ export function show(host: HTMLElement): { scene: Scene; stop: () => void } {
       if (s.host !== host) return;
       s.host = null;
       s.renderer.domElement.remove();
+      look(s);
     },
   };
 }

@@ -67,7 +67,7 @@ h2 {
   color: var(--text-3);
 }
 
-/* Was gradient text; now the serif's italic carries the emphasis. */
+/* Emphasis: the serif's italic. */
 .hot-text {
   font-style: italic;
 }
@@ -340,7 +340,6 @@ table.devices th,
   margin-bottom: 6px;
 }
 
-/* Playing along with other apps. */
 .icon-btn.live {
   color: var(--accent);
 }
@@ -370,7 +369,7 @@ table.devices th,
   color: var(--accent);
 }
 
-/* Not by colour alone. */
+/* On shows by a dot too, not by colour alone. */
 .icon-btn.switch.on::after {
   content: "";
   position: absolute;
@@ -460,7 +459,6 @@ table.devices th,
   text-decoration: underline;
 }
 
-/* Player bar extras. */
 .icon-btn.on-soft {
   color: var(--accent);
 }

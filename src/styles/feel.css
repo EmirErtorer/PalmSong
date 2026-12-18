@@ -124,7 +124,7 @@
   margin-left: auto;
 }
 
-/* Hide at the end of the card's heading; hidden, only its pill is left. */
+/* Pushes Hide to the end of the card's heading. */
 .song-status h3 {
   margin-right: auto;
 }

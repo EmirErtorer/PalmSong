@@ -198,7 +198,6 @@
   color: var(--text-3);
 }
 
-/* Lists. */
 .song-row,
 .lib-row {
   border-radius: var(--radius-sm);
@@ -565,7 +564,6 @@
   height: 14px;
 }
 
-/* Artists. */
 .artist-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));

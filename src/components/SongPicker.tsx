@@ -77,7 +77,8 @@ export function SongPicker() {
   const library = useStore((s) => s.library);
   const queue = useStore((s) => s.queue);
   const queueIndex = useStore((s) => s.queueIndex);
-  const player = useStore((s) => s.player);
+  const currentId = useStore((s) => s.player?.track?.id);
+  const playing = useStore((s) => songPlaying(s.player));
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(0);
   const input = useRef<HTMLInputElement>(null);
@@ -86,8 +87,6 @@ export function SongPicker() {
   const commands = useMemo(() => (open ? commandsFor(q) : []), [open, q]);
   const shown = list.slice(0, ROWS);
   const upNext = queueIndex != null ? queue.slice(queueIndex + 1, queueIndex + 6) : [];
-  const currentId = player?.track?.id;
-  const playing = songPlaying(player);
 
   useEffect(() => {
     if (open) {

@@ -57,3 +57,21 @@ export function followTheme() {
     if (t) apply(t);
   });
 }
+
+const colours = new Map<string, string>();
+let coloursOf: string | undefined;
+
+/** A colour of the theme shown, for canvases. Asking the page for it every frame is slow. */
+export function themeColour(name: string): string {
+  const theme = document.documentElement.dataset.theme;
+  if (theme !== coloursOf) {
+    colours.clear();
+    coloursOf = theme;
+  }
+  let c = colours.get(name);
+  if (!c) {
+    c = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    if (c) colours.set(name, c);
+  }
+  return c;
+}

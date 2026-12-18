@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { feltMode } from "../lib/listen";
 import { getState, meters } from "../lib/store";
 import { useFrame } from "../lib/frames";
+import { themeColour } from "../lib/theme";
 
 type LaneKey = "sub" | "bass" | "kick" | "voice" | "instrument" | "drums";
 /** Each lane is drawn in one flat colour, a CSS variable. */
@@ -67,9 +68,8 @@ export function Visualizer() {
     const lanes = feltMode(getState()) === "song" ? SONG_LANES : LANES;
     const left = 56;
     const laneH = (H - 16) / lanes.length;
-    const css = getComputedStyle(document.documentElement);
-    const faint = css.getPropertyValue("--text-3");
-    const line = css.getPropertyValue("--line");
+    const faint = themeColour("--text-3");
+    const line = themeColour("--line");
     // Ticker-tape lanes: one thin vertical bar per history step, centred on
     // the lane's line, in the lane's flat colour.
     const gap = 3;
@@ -87,7 +87,7 @@ export function Visualizer() {
       g.font = "500 9.5px ui-monospace, SFMono-Regular, monospace";
       g.fillText(lane.label, 16, mid + 3.5);
       const data = h[lane.key];
-      g.fillStyle = css.getPropertyValue(lane.color).trim() || "#ccc";
+      g.fillStyle = themeColour(lane.color) || "#ccc";
       for (let i = 0; i < bars; i++) {
         const idx = (h.head - bars + i + HISTORY * 2) % HISTORY;
         const v = Math.max(0.5, data[idx] * (laneH * 0.44));
@@ -121,8 +121,7 @@ export function LRMeter({ width = 90, height = 18 }: { width?: number; height?: 
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, width, height);
     const m = meters.smooth;
-    const css = getComputedStyle(document.documentElement);
-    const track = css.getPropertyValue("--track");
+    const track = themeColour("--track");
     [m.out_l, m.out_r].forEach((v, i) => {
       const y = i * (height / 2) + 2;
       const h = height / 2 - 4;
@@ -130,7 +129,7 @@ export function LRMeter({ width = 90, height = 18 }: { width?: number; height?: 
       g.beginPath();
       g.roundRect(0, y, width, h, h / 2);
       g.fill();
-      g.fillStyle = css.getPropertyValue("--text").trim();
+      g.fillStyle = themeColour("--text");
       g.beginPath();
       g.roundRect(0, y, Math.max(h, Math.min(1, v * 1.6) * width), h, h / 2);
       g.fill();

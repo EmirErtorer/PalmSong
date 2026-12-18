@@ -272,14 +272,14 @@ const WHAT_FOR: Record<FeelMode | "songBoth", string> = {
 
 export function FeelView() {
   const settings = useStore((s) => s.settings);
-  const player = useStore((s) => s.player);
+  const live = useStore((s) => !!s.player?.listening);
+  const hasTrack = useStore((s) => !!s.player?.track);
+  const genre = useStore((s) => s.player?.track?.genre);
   const library = useStore((s) => s.library);
   const libraryEmpty = library.length === 0;
   const canListen = useStore((s) => s.canListen);
   if (!settings) return null;
-  const live = !!player?.listening;
   const mode = live && settings.params.mode === "song" ? "hybrid" : settings.params.mode;
-  const hasTrack = !!player?.track;
   const anySound = canListen && (
     <button className="btn small" onClick={() => startListening({ app: null })}>
       <IconListen /> Any sound on {thisComputer}
@@ -346,7 +346,7 @@ export function FeelView() {
             max={1}
             onChange={(v) => updateParams((p) => ({ ...p, master: v }))}
           />
-          {hasTrack && !live && <FeelForWhom genre={player!.track!.genre} feelOf={settings.feelOf} />}
+          {hasTrack && !live && <FeelForWhom genre={genre} feelOf={settings.feelOf} />}
         </div>
         <SongFacts />
         {mode === "song" && <SongControls />}

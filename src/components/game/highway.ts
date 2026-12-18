@@ -3,6 +3,7 @@
 // song's clock.
 import { calm } from "../../lib/motion";
 import { meters } from "../../lib/store";
+import { themeColour } from "../../lib/theme";
 import type { Chart, Hit, Judgment } from "../../lib/game";
 import { DEFAULT_PAD, LANES, lookSize, outline, padLook, symbol, type Look } from "./buttons";
 
@@ -157,8 +158,7 @@ export class Highway {
     const theme = document.documentElement.dataset.theme;
     if (theme === this.theme && this.css["--bg"]) return;
     this.theme = theme;
-    const s = getComputedStyle(document.documentElement);
-    for (const k of TOKENS) this.css[k] = s.getPropertyValue(k).trim();
+    for (const k of TOKENS) this.css[k] = themeColour(k);
   }
 
   private draw(t: number) {

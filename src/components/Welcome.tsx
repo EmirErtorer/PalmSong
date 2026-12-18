@@ -174,6 +174,7 @@ function Shape({ shape, started }: { shape: [number[], number[]] | null; started
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, w, h);
     const css = getComputedStyle(c);
+    const [lit, faint] = [css.getPropertyValue("--accent"), css.getPropertyValue("--text-3")];
     const n = shape?.[0].length ?? 1;
     const at = shape ? (now - started) / 10 / n : 1;
     const bars = Math.floor(w / 5);
@@ -184,7 +185,7 @@ function Shape({ shape, started }: { shape: [number[], number[]] | null; started
         const to = Math.max(from + 1, Math.floor(((i + 1) / bars) * n));
         const v = shape ? Math.max(...shape[side].slice(from, to)) : 0;
         const size = Math.max(1, v * h * 0.22);
-        g.fillStyle = css.getPropertyValue(shape && i / bars <= at && at < 1.05 ? "--accent" : "--text-3");
+        g.fillStyle = shape && i / bars <= at && at < 1.05 ? lit : faint;
         g.fillRect(i * 5, mid - size, 3, size * 2);
       }
     }

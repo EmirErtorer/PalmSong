@@ -63,9 +63,8 @@ export function QueuePanel() {
   const open = useStore((s) => s.queueOpen);
   const queue = useStore((s) => s.queue);
   const index = useStore((s) => s.queueIndex);
-  const player = useStore((s) => s.player);
+  const playing = useStore((s) => songPlaying(s.player));
   const library = useStore((s) => s.library);
-  const playing = songPlaying(player);
   const [drag, setDrag] = useState<{ from: number; over: number } | null>(null);
   const [tab, setTab] = useState<"next" | "played">("next");
   const close = () => setState({ queueOpen: false });

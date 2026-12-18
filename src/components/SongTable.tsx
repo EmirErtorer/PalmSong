@@ -55,7 +55,8 @@ export function SongTable({
   emptyText?: string;
 }) {
   useMusic();
-  const player = useStore((s) => s.player);
+  const currentId = useStore((s) => s.player?.track?.id);
+  const playing = useStore((s) => songPlaying(s.player));
   const progress = useStore((s) => s.analysisProgress);
   const [sort, setSort] = useState<Sort>({ key: "added", desc: false });
   // With no column sort, the library shows the best matches first; a
@@ -77,8 +78,6 @@ export function SongTable({
   const anchor = useRef<number | null>(null);
   const [drag, setDrag] = useState<{ from: number; over: number } | null>(null);
   const canDrag = !!list && !query && sort.key === "added" && !sort.desc;
-  const currentId = player?.track?.id;
-  const playing = songPlaying(player);
   const body = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const win = useVisibleRows(body, rows.length, ROW_H);

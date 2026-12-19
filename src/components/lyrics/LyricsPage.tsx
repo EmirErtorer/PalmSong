@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { backdropUrl, coverUrl } from "../../lib/api";
 import { openPicker, useStore } from "../../lib/store";
 import type { LyricsState } from "../../lib/types";
-import { useDismiss } from "../Controls";
+import { HideButton, useDismiss } from "../Controls";
 import { IconSliders } from "../Icons";
 import { LyricsSettings } from "./LyricsSettings";
 
@@ -84,7 +84,7 @@ export function NoLyrics({ song, state, onSettings }: { song: boolean; state: Ly
 }
 
 /** How far PalmSong is with writing them, or that it heard no words. */
-export function LyricsProgress({ page, state, path }: { page: boolean; state: LyricsState; path: string }) {
+export function LyricsProgress({ page, state, path, onHide }: { page: boolean; state: LyricsState; path: string; onHide: () => void }) {
   const ready = useStore((s) => !!s.prepared[path]);
   const work = useStore((s) => s.songProgress[path]);
   const pct = Math.round((work?.progress ?? 0) * 100);
@@ -102,6 +102,7 @@ export function LyricsProgress({ page, state, path }: { page: boolean; state: Ly
           <div className="progress-fill" style={{ width: `${pct}%` }} />
         </div>
       )}
+      {!page && <HideButton hidden={false} onToggle={onHide} name="Lyrics" title="Hide this" />}
     </div>
   );
 }

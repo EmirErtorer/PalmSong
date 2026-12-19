@@ -95,17 +95,17 @@ export function Lyrics({ page = false }: { page?: boolean }) {
       content
     );
 
-  if (!lyrics) {
-    const writing = state === "waiting" || state === "noneFound";
-    if (writing && !(page && !id)) return shell(<LyricsProgress page={page} state={state} path={path} />);
-    return page ? shell(<NoLyrics song={!!id} state={state} onSettings={() => settings.setOpen(true)} />) : null;
-  }
-  if (hide) {
+  const writing = !lyrics && (state === "waiting" || state === "noneFound");
+  if (hide && (lyrics || writing)) {
     return (
       <div className="lyrics hidden">
         <HideButton hidden onToggle={toggle} name="Lyrics" title="Show the song's words" />
       </div>
     );
+  }
+  if (!lyrics) {
+    if (writing && !(page && !id)) return shell(<LyricsProgress page={page} state={state} path={path} onHide={toggle} />);
+    return page ? shell(<NoLyrics song={!!id} state={state} onSettings={() => settings.setOpen(true)} />) : null;
   }
 
   const edit = (what: Editor) => {

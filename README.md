@@ -4,12 +4,13 @@
 **Feel music through your PS5 controller.**
 
 ![macOS 13.4+](https://img.shields.io/badge/macOS-13.4%2B-ff3d7f?style=for-the-badge&logo=apple&logoColor=white)
-![Apple silicon](https://img.shields.io/badge/Apple%20silicon-ff3d7f?style=for-the-badge)
+![Windows 11](https://img.shields.io/badge/Windows-11-ff3d7f?style=for-the-badge)
+![Linux](https://img.shields.io/badge/Linux-x64%20%26%20Arm-ff3d7f?style=for-the-badge)
 ![DualSense](https://img.shields.io/badge/DualSense-USB%20%26%20Bluetooth-ff3d7f?style=for-the-badge)
 
 <img src="assets/readme/hero.gif" width="100%" alt="Feeling music on a PS5 controller: the bass lights up the left grip, the melody the right one, and the drums both">
 
-PalmSong is a music player for Mac that turns songs into vibration on a PS5 DualSense controller. It's made first for deaf and hard of hearing people: you feel the bass in your left hand, the singer's melody in your right, and the drums in both. No account and no internet needed to play your music.
+PalmSong is a music player for Windows, Mac and Linux that turns songs into vibration on a PS5 DualSense controller. It's made first for deaf and hard of hearing people: you feel the bass in your left hand, the singer's melody in your right, and the drums in both. No account and no internet needed to play your music.
 
 https://github.com/user-attachments/assets/eadd19ff-2769-4caf-9cca-ec4698d6fd3c
 
@@ -18,7 +19,7 @@ https://github.com/user-attachments/assets/eadd19ff-2769-4caf-9cca-ec4698d6fd3c
 <table>
 <tr>
 <td width="50%" valign="top"><img src="assets/readme/song.gif" width="100%" alt="Choosing the voice, the bass or the drums alone, and the controller vibrating to that part"><br><b>Feel every part of a song</b><br>The voice, bass and drums are separated, so you can feel them all together or one at a time.</td>
-<td width="50%" valign="top"><img src="assets/readme/any-sound.gif" width="100%" alt="The vibration changing from Subwoofer to Beat to Hybrid while another app plays music"><br><b>Spotify, Apple Music, YouTube and more</b><br>Haptic feedback for anything your Mac plays, also films and games. Feel it as a subwoofer, as beats, or both.</td>
+<td width="50%" valign="top"><img src="assets/readme/any-sound.gif" width="100%" alt="The vibration changing from Subwoofer to Beat to Hybrid while another app plays music"><br><b>Spotify, Apple Music, YouTube and more</b><br>Haptic feedback for anything your PC or Mac plays, also films and games. Feel it as a subwoofer, as beats, or both.</td>
 </tr>
 </table>
 
@@ -61,8 +62,11 @@ The light bar follows the music too, and the controller works as a remote for yo
 
 ## Install
 
-1. Download **PalmSong.zip** from [Releases](../../releases/latest), unzip it, and move **PalmSong** to **Applications**.
-2. Open it and plug in the controller with a USB-C cable. When macOS asks **Allow accessory to connect?**, click **Allow**. The app says **Haptics live**.
+1. Download PalmSong for your computer from [Releases](../../releases/latest):
+   - **Mac** (Apple silicon, macOS 13.4 or newer): unzip **PalmSong.zip** and move **PalmSong** to **Applications**.
+   - **Windows** (Windows 11, or Windows 10 build 20348): open the file ending in **-setup.exe**. If Windows warns about an unknown app, click **More info**, then **Run anyway**.
+   - **Linux** (x64 or Arm): install the **.deb** on Ubuntu, Debian or Mint. On others use the **.AppImage**, which needs [one extra step](docs/DEVELOPING.md#windows-and-linux) to reach the controller.
+2. Open PalmSong and plug in the controller with a USB-C cable. If a Mac asks **Allow accessory to connect?**, click **Allow**. The app says **Haptics live**.
 3. Click **Add folder** and pick your music, or drag files onto the window. MP3, FLAC, WAV, AIFF, ALAC, AAC and Ogg all work.
 4. To feel each part of a song, click **Download (157 MB)** in the Song panel, once.
 
@@ -71,24 +75,24 @@ The light bar follows the music too, and the controller works as a remote for yo
 
 1. Unplug the controller and make sure it's off.
 2. Hold **Create** (the small button left of the touchpad) and **PS** together until the light blinks fast.
-3. On the Mac, open **System Settings → Bluetooth** and click **Connect** next to **DualSense Wireless Controller**. Next time, pressing **PS** is enough.
-4. In PalmSong, click **Full screen** above the controller. macOS turns on Game Mode, and within a few seconds the app says **Haptics live**.
+3. Open your computer's Bluetooth settings and connect **DualSense Wireless Controller**. Next time, pressing **PS** is enough.
+4. On a Mac, click **Full screen** above the controller. macOS turns on Game Mode, and within a few seconds the app says **Haptics live**.
 
-In a window it says **Simple rumble** instead: full haptics over Bluetooth need full screen, macOS 14 and Apple silicon. Plugging in the cable switches over by itself.
+If it says **Simple rumble**, you get plain vibration instead of full haptics. On a Mac, full haptics over Bluetooth need full screen and macOS 14. Plugging in the cable switches over by itself.
 
-Pairing with the Mac makes the controller forget the PS5. To go back, plug it into the PS5 and press **PS**.
+Pairing with a computer makes the controller forget the PS5. To go back, plug it into the PS5 and press **PS**.
 </details>
 
 <details>
-<summary><b>Any sound on your Mac</b> (macOS 14.2 or newer)</summary>
+<summary><b>Feel Spotify, YouTube and other apps</b></summary>
 
 1. Click the round wave button, the last one in the bar at the bottom.
-2. The first time, macOS asks whether PalmSong may record the sound of other apps. Click **Allow**. The sound is only turned into vibration; nothing is saved or sent.
+2. On a Mac, the first time, macOS asks whether PalmSong may record the sound of other apps. Click **Allow**. The sound is only turned into vibration; nothing is saved or sent.
 3. Play something in any app. To follow one app only, click its name under **Listening to**.
 
-If it says **No sound gets through**, click **Open System Settings**, go to **System Audio Recording** and turn on PalmSong.
+This needs macOS 14.2 or newer, or PipeWire or PulseAudio on Linux. If a Mac says **No sound gets through**, click **Open System Settings**, go to **System Audio Recording** and turn on PalmSong.
 
-Song mode needs the whole song in advance, so with other apps you feel Hybrid. Over Bluetooth, **Hold the sound back** delays the app's sound by 0.16 seconds so it lines up with what you feel.
+Song mode needs the whole song in advance, so with other apps you feel Hybrid. Over Bluetooth on a Mac, **Hold the sound back** delays the app's sound by 0.16 seconds so it lines up with what you feel.
 </details>
 
 <details>
@@ -111,7 +115,7 @@ The buttons are **L2** (kick), **D-pad right** (the tune goes down), **□** (th
 | D-pad up, down | stronger or weaker |
 | D-pad left, right | change the mode |
 
-On the keyboard: **Space** plays or pauses, **⌘K** finds a song, **⌘1** to **⌘7** open the pages. The Mac's play keys work too.
+On the keyboard: **Space** plays or pauses, **⌘K** finds a song, **⌘1** to **⌘7** open the pages (**Ctrl** instead of **⌘** on Windows and Linux). The keyboard's play keys work too.
 
 **Flash on beats** makes the lightbar flash, which can cause seizures in some people. It's off until you turn it on, and PalmSong warns you first.
 </details>

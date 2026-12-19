@@ -101,7 +101,7 @@ export function Stage({
       ) : (
         <Controller3D head={head} />
       )}
-      {!live && <SoundCaption picture={picture} variant="stage" />}
+      {!live && <SoundCaption picture={picture} variant="over" />}
       <div
         className="stage-view-switch"
         role="group"

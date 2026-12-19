@@ -1,11 +1,7 @@
-// The menu-bar panel: what plays, mode, presets, triggers, the stage and transport.
+// The menu-bar panel: what plays, transport, the stage and the link.
 import { emit } from "@tauri-apps/api/event";
-import { motion } from "motion/react";
 import { api } from "./lib/api";
-import { connect, updateParams, updateSettings, useStore } from "./lib/store";
-import { PRESETS, matchPreset, type Preset } from "./lib/types";
-import { Slider, Toggle } from "./components/Controls";
-import { FocusPicker, ModePicker } from "./components/Picks";
+import { connect, useStore } from "./lib/store";
 import { IconBattery, IconBluetooth, IconLibrary, IconListen, IconUsb } from "./components/Icons";
 import { linkDot, linkName, linkText, onBluetooth } from "./components/LinkStatus";
 import { NowCover, TimeLine, TransportButtons } from "./components/Chrome";
@@ -25,8 +21,6 @@ function Panel() {
   const mode = useStore(feltMode);
   if (!ready || !settings) return <div className="panel-root" />;
   const t = player?.track;
-  const p = settings.params;
-  const preset = matchPreset(p.sub);
   const live = player?.listening;
   return (
     <div className="panel-root">
@@ -64,32 +58,6 @@ function Panel() {
         )}
       </div>
       <TimeLine />
-      <div className="panel-section">
-        <ModePicker id="panel-mode" value={mode} live={!!live} />
-        <Slider label="Intensity" value={p.master} min={0} max={1} onChange={(v) => updateParams((x) => ({ ...x, master: v }))} />
-      </div>
-      {mode === "song" ? (
-        <div className="seg-full">
-          <FocusPicker id="panel-focus" value={p.song?.focus ?? "all"} />
-        </div>
-      ) : (
-        <div className="panel-presets">
-          {(Object.keys(PRESETS) as Preset[]).map((name) => (
-            <button key={name} className={preset === name ? "on" : ""} onClick={() => updateParams((x) => ({ ...x, sub: { ...PRESETS[name], mono: x.sub.mono } }))}>
-              {preset === name && <motion.div layoutId="panel-preset" className="pill" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
-              <span>{name[0].toUpperCase() + name.slice(1)}</span>
-            </button>
-          ))}
-        </div>
-      )}
-      <div className="panel-row">
-        <span className="slider-label">Adaptive triggers</span>
-        <Toggle
-          label="Adaptive triggers"
-          on={settings.triggers.mode !== "off"}
-          onChange={(on) => updateSettings((x) => ({ ...x, triggers: { ...x.triggers, mode: on ? "both" : "off" } }))}
-        />
-      </div>
       <div className="panel-controller">
         <Stage songMode={mode === "song"} />
       </div>

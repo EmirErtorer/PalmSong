@@ -28,52 +28,6 @@ html.panel body {
   height: 56px;
 }
 
-.panel-section {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.panel-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.panel-presets {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
-}
-
-.panel-presets button {
-  height: var(--control-h);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  font-weight: 580;
-  font-size: 12px;
-  position: relative;
-}
-
-.panel-presets button.on {
-  color: var(--on-accent);
-  border-color: transparent;
-}
-
-.panel-presets .pill {
-  position: absolute;
-  inset: 0;
-  border-radius: var(--radius-sm);
-  background: var(--accent);
-}
-
-.panel-presets span {
-  position: relative;
-  z-index: 1;
-}
-
 /* The live controller fills what's left, edge to edge. */
 .panel-controller {
   position: relative;
@@ -115,4 +69,10 @@ html.panel body {
   right: auto;
   left: 50%;
   transform: translateX(-50%);
+}
+
+/* The caption sits in the gap between the switch and the controller. */
+.panel-controller .sound-caption-slot {
+  top: 3px;
+  left: 50%;
 }

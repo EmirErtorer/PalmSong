@@ -145,6 +145,9 @@ function createScene(): Scene {
         // On its own page it's as big as fits under the buttons over it: 113 mm of it.
         const mm = 113 / Math.max(120, h - OVER - UNDER);
         [high, wide, middle] = [(h * mm) / 2, 90, 7 + ((OVER - UNDER) / 2) * mm];
+      } else if (document.documentElement.classList.contains("panel")) {
+        // The menu-bar panel: no labels beside it, and its buttons are under it.
+        [high, wide, middle] = [67, 94, 3];
       }
       const d = Math.max(high / t, wide / (t * camera.aspect));
       camera.position.set(0, Math.sin(ELEVATION) * d, Math.cos(ELEVATION) * d);

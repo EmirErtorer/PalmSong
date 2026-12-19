@@ -30,7 +30,7 @@
         "url": "panel.html",
         "title": "Panel",
         "width": 340,
-        "height": 560,
+        "height": 500,
         "decorations": false,
         "transparent": true,
         "visible": false,

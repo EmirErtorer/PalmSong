@@ -66,9 +66,9 @@ function entrance(cue: Cue): { initial: TargetAndTransition; animate: TargetAndT
   }
 }
 
-/** The caption of the moment. `stage`: over the stage, larger; `bar`: a
+/** The caption of the moment. `over`: over the stage, larger; `bar`: a
  * small one beside the song's title. */
-export function SoundCaption({ picture, variant }: { picture: Picture | null; variant: "stage" | "bar" }) {
+export function SoundCaption({ picture, variant }: { picture: Picture | null; variant: "over" | "bar" }) {
   const c = useCaption(picture);
   const still = useReducedMotion();
   return (

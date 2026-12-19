@@ -122,8 +122,8 @@ impl Plan {
         let mut seen: HashSet<PathBuf> = self.batch.iter().cloned().collect();
         if let Some(r) = &self.running
             && r.batch
-            && !r.cancel.load(Ordering::Relaxed)
         {
+            // Also one that's stopping for the player: it goes back on the list by itself.
             seen.insert(r.path.clone());
         }
         for p in songs {
@@ -154,7 +154,7 @@ impl Plan {
         }
     }
 
-    /// Take songs off the background list (removed from the library).
+    /// Take songs off the background list. One being prepared for the player goes on.
     pub fn forget(&mut self, songs: &HashSet<PathBuf>) {
         let before = self.batch.len();
         self.batch.retain(|p| !songs.contains(p));
@@ -548,6 +548,18 @@ mod tests {
         assert_eq!(plan.take().unwrap().path, p("b"));
         plan.forget(&songs("b").into_iter().collect());
         assert!(!plan.active());
+    }
+
+    #[test]
+    fn adding_an_interrupted_song_again_counts_it_once() {
+        let mut plan = Plan::default();
+        plan.start_batch(songs("a b"));
+        plan.take().unwrap();
+        plan.want(&songs("x"), &p("x"));
+        plan.start_batch(songs("a c"));
+        plan.finish(Outcome::Cancelled);
+        let s = plan.status();
+        assert_eq!((s.total, s.waiting), (3, songs("a b c")));
     }
 
     #[test]

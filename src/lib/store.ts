@@ -401,14 +401,19 @@ function setPrepare(now: PrepareStatus) {
   if (!was?.active || now.active) return;
   if (now.problem) toast(`Stopped preparing: ${now.problem}`, "error");
   else if (now.total > 0 && now.done >= now.total)
-    toast(now.failed ? `Finished preparing. ${now.failed} ${now.failed === 1 ? "song" : "songs"} didn't work.` : "All songs are ready for Song mode");
+    toast(now.failed ? `Finished preparing. ${now.failed} ${now.failed === 1 ? "song" : "songs"} didn't work.` : `${now.done === 1 ? "1 song is" : `${now.done} songs are`} ready for Song mode`);
 }
 
 /** Make songs ready for Song mode in the background; asks about the model
  * download first when that's missing. */
 export function prepareSongs(ids: string[]) {
-  if (state.model?.installed) api.prepareAll(ids);
-  else setState({ prepareLater: { ids, agreed: false } });
+  if (state.model?.installed) return void api.prepareAll(ids);
+  const later = state.prepareLater;
+  setState({
+    prepareLater: { ids: [...new Set([...(later?.ids ?? []), ...ids])], agreed: !!later?.agreed },
+    // These two pages ask about the download and show how far it is.
+    view: state.view === "playlists" ? "playlists" : "library",
+  });
 }
 
 /** Play them all, in order or shuffled. */

@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import { api } from "../lib/api";
 import { albumKey, isFav, setFav, splitArtists } from "../lib/music";
 import { addToPlaylist, createPlaylist, removeIndexes } from "../lib/playlists";
-import { askConfirm, playTrack, setState, toast, useStore } from "../lib/store";
+import { askConfirm, getState, playTrack, prepareSongs, setState, toast, useStore } from "../lib/store";
 import type { Playlist, Track } from "../lib/types";
 import { isMac, os, yourComputer } from "../lib/os";
 import { shareLyric } from "./ShareCard";
@@ -31,6 +31,32 @@ export function openSongMenu(e: { clientX: number; clientY: number; preventDefau
   const usable = songs.filter((t) => !t.error);
   if (!songs.length) return;
   show({ x: e.clientX, y: e.clientY, songs: usable.length ? usable : songs, place });
+}
+
+/** Makes the songs ready for Song mode without playing them, or takes them off the list again. */
+function PrepareItem({ songs, act }: { songs: Track[]; act: (f: () => void) => () => void }) {
+  const prepared = useStore((s) => s.prepared);
+  const s = useStore((s) => s.prepare);
+  const waiting = new Set(s?.active ? s.waiting : []);
+  // The running one may be for the player and not on the list.
+  const onList = !!s?.active && s.total - s.done - s.waiting.length > 0;
+  const missing = songs.filter((t) => !prepared[t.path]);
+  const todo = missing.filter((t) => !waiting.has(t.path) && t.path !== s?.running);
+  const listed = missing.filter((t) => waiting.has(t.path) || (onList && t.path === s?.running));
+  if (todo.length)
+    return (
+      <button
+        title={`Finds its voice, bass and drums on ${yourComputer}, in the background. You can keep playing music.`}
+        onClick={act(() => {
+          prepareSongs(todo.map((t) => t.id));
+          if (getState().model?.installed) toast(todo.length === 1 ? `Preparing ${todo[0].title} in the background` : `Preparing ${todo.length} songs in the background`);
+        })}
+      >
+        {todo.length === songs.length ? "Prepare for Song mode" : `Prepare ${todo.length} more for Song mode`}
+      </button>
+    );
+  if (listed.length) return <button onClick={act(() => api.prepareSkip(listed.map((t) => t.id)))}>Don't prepare for Song mode</button>;
+  return <button disabled>{missing.length ? "Preparing for Song mode" : "Ready for Song mode"}</button>;
 }
 
 /** Mounted once, in the app. */
@@ -156,6 +182,7 @@ export function SongMenuHost() {
               </div>
             )}
           </div>
+          <PrepareItem songs={ok} act={act} />
           <button onClick={act(() => setFav(ids, !allFav))}>{allFav ? "Remove from Favourites" : "Add to Favourites"}</button>
         </>
       )}

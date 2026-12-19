@@ -14,6 +14,8 @@ import { lyrics, picture, songFacts } from "./song";
 import { catalog } from "./translations";
 
 // What takes space, kept for the page's life.
+const pathsOf = (ids: unknown) => library.filter((t) => (ids as string[]).includes(t.id)).map((t) => t.path);
+const onList = () => [prepare.running, ...prepare.waiting].filter((p) => p != null);
 const space: Record<string, number> = { models: 1.7e9, prepared: 3.1e8, covers: 1.74e8, words: 2.1e6, leftovers: 4.2e7 };
 
 // The queue, kept for the page's life.
@@ -219,8 +221,13 @@ export function installMock() {
         case "prepared":
           return { ready, status: prepare };
         case "prepare_all":
-          simulatePrepare(library.filter((t) => (a.ids as string[]).includes(t.id)).map((t) => t.path));
+          simulatePrepare([...new Set([...onList(), ...pathsOf(a.ids)])].filter((p) => !ready.includes(p)));
           return null;
+        case "prepare_skip": {
+          const gone = pathsOf(a.ids);
+          simulatePrepare(onList().filter((p) => !gone.includes(p)));
+          return null;
+        }
         case "tour_play": {
           // Roughly what the engine answers: hits, or long notes.
           const hits = ["kick", "snare", "hat"].includes(a.instrument as string);

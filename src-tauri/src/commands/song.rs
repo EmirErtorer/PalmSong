@@ -41,3 +41,10 @@ pub fn prepare_all(st: State<'_, AppState>, ids: Vec<String>) {
 pub fn prepare_stop(st: State<'_, AppState>) {
     st.engine.prepare_stop();
 }
+
+/// Take only these songs off the background list.
+#[tauri::command(async)]
+pub fn prepare_skip(st: State<'_, AppState>, ids: Vec<String>) {
+    let tracks = st.library.lock().by_ids(&ids);
+    st.engine.prepare_forget(&tracks.into_iter().map(|t| t.path).collect());
+}

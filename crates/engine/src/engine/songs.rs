@@ -633,7 +633,7 @@ impl Engine {
         self.send_prepare_status();
     }
 
-    /// Songs removed from the library needn't be prepared any more.
+    /// Take these songs off the background list. Ready ones stay ready.
     pub fn prepare_forget(&self, paths: &std::collections::HashSet<PathBuf>) {
         self.song_jobs.plan.lock().forget(paths);
         self.send_prepare_status();

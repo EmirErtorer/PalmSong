@@ -6,6 +6,7 @@ import { library } from "./library";
 export let prepare: PrepareStatus = { active: false, running: null, waiting: [], total: 0, done: 0, failed: 0, paused: false, problem: null, pace: null };
 export const ready = library.slice(0, 1).map((t) => t.path);
 let prepareTimer: number | undefined;
+/** Works through these songs, in place of the list there was. */
 export function simulatePrepare(paths: string[]) {
   const set = (p: Partial<PrepareStatus>) => {
     prepare = { ...prepare, ...p };
@@ -13,7 +14,8 @@ export function simulatePrepare(paths: string[]) {
   };
   clearInterval(prepareTimer);
   if (!paths.length) return set({ active: false, running: null, waiting: [] });
-  set({ active: true, running: paths[0], waiting: paths.slice(1), total: paths.length, done: 0 });
+  const done = prepare.active ? prepare.done : 0;
+  set({ active: true, running: paths[0], waiting: paths.slice(1), total: done + paths.length, done });
   let progress = 0;
   prepareTimer = window.setInterval(() => {
     progress += 0.02;

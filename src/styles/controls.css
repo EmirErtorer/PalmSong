@@ -221,6 +221,20 @@
   outline-offset: 2px;
 }
 
+/* Where the controller is (lib/pad.ts). */
+[data-pad-on] {
+  outline: 3px solid var(--accent) !important;
+  outline-offset: 2px;
+  opacity: 1 !important;
+}
+
+/* Rows fill their list, which would cut the line off. */
+[data-pad="row"][data-pad-on],
+.menu [data-pad-on],
+[data-id][data-pad-on] {
+  outline-offset: -3px;
+}
+
 /* On the knob, not around the whole track. */
 .slider-track:focus-visible,
 .seek-track:focus-visible {

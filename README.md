@@ -58,7 +58,7 @@ https://github.com/user-attachments/assets/eadd19ff-2769-4caf-9cca-ec4698d6fd3c
 </tr>
 </table>
 
-The light bar follows the music too, and the controller works as a remote for your songs.
+The light bar follows the music too, and the controller moves around the whole app and works as a remote for your songs.
 
 ## Install
 

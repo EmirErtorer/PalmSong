@@ -38,7 +38,7 @@ pub struct AppState {
     pub covered: AtomicU8,
     /// The welcome is open and gets the controller's buttons.
     pub touring: AtomicBool,
-    /// A page that uses the buttons is open.
+    /// The page waits for a button to be chosen: nothing else is done with it.
     pub pads: AtomicBool,
 }
 
@@ -48,6 +48,8 @@ pub enum Do {
     Act(&'static str),
     Seek(f64),
     Press(Press),
+    /// This much more intensity.
+    Intensity(f32),
 }
 
 /// Something changed with the controller, to show for a moment.
@@ -134,7 +136,7 @@ impl AppState {
             let _ = app.emit("hud", Hud { text: text.into(), value });
         };
         match p {
-            Press::Cross => self.act("toggle"),
+            Press::Square => self.act("toggle"),
             Press::L1 => self.act("prev"),
             Press::R1 => self.act("next"),
             Press::Up | Press::Down => {
@@ -158,8 +160,18 @@ impl AppState {
                 });
                 hud(name, None);
             }
-            Press::Circle => {}
+            _ => {}
         }
+    }
+
+    /// Two fingers on the touchpad, sliding.
+    pub fn add_intensity(&self, app: &AppHandle, by: f32) {
+        let mut now = 0.0;
+        self.change(app, |s| {
+            s.params.master = ((s.params.master + by) * 100.0).round().clamp(0.0, 100.0) / 100.0;
+            now = s.params.master;
+        });
+        let _ = app.emit("hud", Hud { text: "Intensity".into(), value: Some(now) });
     }
 
     /// Use these settings; with `old`, only what's different.

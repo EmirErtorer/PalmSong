@@ -41,6 +41,7 @@ import type {
   Settings,
   SoundApp,
   TestRoute,
+  Touch,
   Track,
 } from "./types";
 
@@ -140,6 +141,8 @@ export const api = {
   deviceTest: (signal: string, route: TestRoute) => invoke<void>("device_test", { signal, route }),
   tourPlay: (instrument: Instrument) => invoke<[number[], number[]]>("tour_play", { instrument }),
   pads: (on: boolean) => invoke<void>("pads", { on }),
+  /** A light tick in both hands (0..1); 0 only gets the controller ready for one. */
+  tick: (strength: number) => invoke<void>("tick", { strength }),
   gameStart: (trackId: string, difficulty: Difficulty) => invoke<void>("game_start", { trackId, difficulty }),
   gameStop: () => invoke<void>("game_stop"),
   gamePause: (paused: boolean) => invoke<void>("game_pause", { paused }),
@@ -181,6 +184,7 @@ export const on = {
   update: (f: (u: Update) => void) => listen<Update>("update", (e) => f(e.payload)),
   hud: (f: (h: Hud) => void) => listen<Hud>("hud", (e) => f(e.payload)),
   pad: (f: (b: Pad) => void) => listen<Pad>("pad", (e) => f(e.payload)),
+  touch: (f: (t: Touch) => void) => listen<Touch>("touch", (e) => f(e.payload)),
   game: (f: (e: GameEvent) => void) => listen<GameEvent>("game", (e) => f(e.payload)),
   gameOver: (f: (o: Over) => void) => listen<Over>("game-over", (e) => f(e.payload)),
   model: (f: (m: ModelStatus) => void) => listen<ModelStatus>("model-progress", (e) => f(e.payload)),

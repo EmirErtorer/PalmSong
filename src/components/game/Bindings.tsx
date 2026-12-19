@@ -1,14 +1,11 @@
 // The four lanes of the game and the button and key that play each. Click one to set it; one
 // another lane already uses changes places.
 import { useEffect, useRef, useState } from "react";
+import { api } from "../../lib/api";
 import { meters, updateSettings, useStore } from "../../lib/store";
 import { useDismiss } from "../Controls";
 import { useFrame } from "../../lib/frames";
 import { ButtonCap, DEFAULT_KEYS, DEFAULT_PAD, LANES, PAD, RESERVED_KEYS, keyName, padPressed, useBindings, useLooks, type PadButton } from "./buttons";
-
-/** True while waiting for a controller button, so that the button isn't
- * also taken as a choice on the page. */
-export const choosing = { pad: false };
 
 type Waiting = { lane: number; what: "pad" | "key" } | null;
 
@@ -35,11 +32,11 @@ export function LaneBindings() {
   useDismiss(!!waiting, () => setWaiting(null), [root]);
 
   useEffect(() => {
-    choosing.pad = waiting?.what === "pad";
+    if (waiting?.what !== "pad") return;
     before.current = meters.raw.buttons ?? 0;
-    return () => {
-      choosing.pad = false;
-    };
+    // Until a moment after, so the chosen button doesn't also do something on the page.
+    api.pads(true);
+    return () => void setTimeout(() => api.pads(false), 250);
   }, [waiting]);
 
   // The next button pressed on the controller.

@@ -234,6 +234,7 @@ export function SongTable({
               }}
               title={t.error ? (t.error === "file not found" ? `${t.title}: the file isn't there any more (${t.path})` : `Can't play: ${t.error}`) : undefined}
               data-id={t.id}
+              data-pad="row"
               aria-selected={sel.has(k)}
             >
               <div className={`song-cover ${albumView ? "album-no tabular" : ""}`} style={{ width: 36, height: 36 }}>

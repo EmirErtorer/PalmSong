@@ -5,13 +5,13 @@ import { createPortal } from "react-dom";
 import { api, fmtTime, on } from "../lib/api";
 import { DIFFICULTIES, type Best, type Chart, type Difficulty, type Hit, type Over, type Score } from "../lib/game";
 import { getState, setState, useStore } from "../lib/store";
-import type { Pad, Track } from "../lib/types";
+import type { Track } from "../lib/types";
 import { Cover, Key, clickable, listKeys } from "../components/Controls";
 import { IconCheck, IconGame } from "../components/Icons";
 import { onBluetooth } from "../components/LinkStatus";
 import { useSongSearch } from "../lib/search";
 import { keyName, useBindings } from "../components/game/buttons";
-import { LaneBindings, choosing } from "../components/game/Bindings";
+import { LaneBindings } from "../components/game/Bindings";
 import type { Highway } from "../components/game/highway";
 import { ResultsPage } from "../components/game/Results";
 import { Stage, type Paused } from "../components/game/Stage";
@@ -24,25 +24,12 @@ interface Choice {
 
 type Phase = { is: "pick" } | { is: "preparing" } | { is: "playing"; chart: Chart } | { is: "over"; chart: Chart; over: Over };
 
-/** Calls `f` with the buttons of the controller while it's shown. */
-function usePad(f: (b: Pad) => void) {
-  const ref = useRef(f);
-  ref.current = f;
-  useEffect(() => {
-    const un = on.pad((b) => ref.current(b));
-    return () => {
-      un.then((x) => x());
-    };
-  }, []);
-}
-
 function Picker({ choice, setChoice, onStart }: { choice: Choice | null; setChoice: (c: Choice) => void; onStart: () => void }) {
   const library = useStore((s) => s.library);
   const prepared = useStore((s) => s.prepared);
   const model = useStore((s) => s.model);
   const connected = useStore((s) => !!s.device?.connected);
   const bluetooth = useStore((s) => onBluetooth(s.device));
-  const remote = useStore((s) => !!s.settings?.controllerRemote);
   const [q, setQ] = useState("");
   const [bests, setBests] = useState<Partial<Record<Difficulty, Best>>>({});
   const playable = useMemo(() => library.filter((t) => !t.error), [library]);
@@ -60,20 +47,6 @@ function Picker({ choice, setChoice, onStart }: { choice: Choice | null; setChoi
       gone = true;
     };
   }, [track]);
-
-  usePad((b) => {
-    if (!track || getState().picker || getState().askFlash || choosing.pad) return;
-    const step = b === "up" || b === "left" ? -1 : 1;
-    if (b === "up" || b === "down") {
-      const next = list[list.findIndex((t) => t.id === track.id) + step];
-      if (next) setChoice({ track: next, difficulty });
-    } else if (b === "left" || b === "right") {
-      const next = DIFFICULTIES[DIFFICULTIES.findIndex((d) => d.id === difficulty) + step];
-      if (next) setChoice({ track, difficulty: next.id });
-    } else if (b === "cross" && ready) {
-      onStart();
-    }
-  });
 
   return (
     <div className="play-pick">
@@ -162,18 +135,12 @@ function Picker({ choice, setChoice, onStart }: { choice: Choice | null; setChoi
               <button className="btn primary" disabled={!ready} onClick={onStart}>
                 <IconGame /> Start
               </button>
-              {connected && remote ? (
+              {!connected && (
                 <span className="faint">
-                  <Key>▲</Key> <Key>▼</Key> song <Key>◀</Key> <Key>▶</Key> difficulty <Key>✕</Key> start
+                  Played on the keyboard with {keys.map((k, i) => (
+                    <Key key={i}>{keyName(k)}</Key>
+                  ))}
                 </span>
-              ) : (
-                !connected && (
-                  <span className="faint">
-                    Played on the keyboard with {keys.map((k, i) => (
-                      <Key key={i}>{keyName(k)}</Key>
-                    ))}
-                  </span>
-                )
               )}
             </div>
           )}
@@ -283,11 +250,8 @@ export function GameView() {
         if (p.is === "playing") setPhase({ is: "over", chart: p.chart, over });
       }),
     ];
-    // The controller chooses the song here, instead of being the remote.
-    api.pads(true);
     return () => {
       un.forEach((u) => u.then((f) => f()));
-      api.pads(false);
       if (now.current.is !== "pick") api.gameStop();
     };
   }, [setPhase]);
@@ -344,12 +308,6 @@ export function GameView() {
       window.removeEventListener("blur", away);
     };
   }, [playing, keys]);
-
-  usePad((b) => {
-    if (phase.is !== "over") return;
-    if (b === "cross") start();
-    if (b === "circle") back();
-  });
 
   return (
     <>

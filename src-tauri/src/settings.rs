@@ -59,6 +59,8 @@ pub struct Settings {
     pub repeat: Repeat,
     /// The controller's buttons control PalmSong while it's in front.
     pub controller_remote: bool,
+    /// So does its touchpad, if the buttons do.
+    pub touchpad: bool,
     /// The welcome has been seen.
     pub welcomed: bool,
     /// Sync per sound output, by its Core Audio id. The current one's is also
@@ -291,6 +293,7 @@ impl Default for Settings {
             shuffle: false,
             repeat: Repeat::Off,
             controller_remote: true,
+            touchpad: true,
             welcomed: false,
             outputs: BTreeMap::new(),
             output: String::new(),
@@ -468,7 +471,7 @@ mod tests {
             r#"{"lights":{"mode":"energy","flash_on_beats":true,"color":[1,2,3],"brightness":0.9,"led_meter":true}}"#,
         )
         .unwrap();
-        assert!(s.lights.flash_on_beats && s.controller_remote && !s.welcomed);
+        assert!(s.lights.flash_on_beats && s.controller_remote && s.touchpad && !s.welcomed);
         assert!(!Settings::default().lights.flash_on_beats);
     }
 }

@@ -121,6 +121,8 @@ export interface Settings {
   repeat: Repeat;
   /** The controller's buttons control PalmSong while it's in front. */
   controllerRemote: boolean;
+  /** So does its touchpad, if the buttons do. */
+  touchpad: boolean;
   welcomed: boolean;
   /** Sync per sound output, by its id. Only the app changes these two. */
   outputs: Record<string, OutputSync>;
@@ -274,7 +276,10 @@ interface OutputSync {
 export type Instrument = "kick" | "snare" | "hat" | "bass" | "voice" | "melody";
 
 /** A button on the controller, as the welcome and the Play page get it. */
-export type Pad = "cross" | "circle" | "l1" | "r1" | "up" | "right" | "down" | "left";
+export type Pad = "square" | "cross" | "circle" | "triangle" | "l1" | "r1" | "l2" | "r2" | "options" | "up" | "right" | "down" | "left";
+
+/** What one finger did on the controller's touchpad: lengths in mm, down is positive. */
+export type Touch = { is: "land" } | { is: "scroll"; by: number } | { is: "flick"; by: number } | { is: "page"; by: number } | { is: "click" };
 
 /** What the controller just changed. */
 export interface Hud {

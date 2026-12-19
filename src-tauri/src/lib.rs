@@ -23,6 +23,7 @@ mod settings;
 mod state;
 mod storage;
 mod thumbs;
+mod touchpad;
 mod tray;
 mod updates;
 
@@ -230,6 +231,7 @@ pub fn run() {
             commands::device::tour_play,
             commands::device::touring,
             commands::device::pads,
+            commands::device::tick,
             commands::device::device_blink,
             commands::device::diagnostics,
             commands::playback::calibration_start,

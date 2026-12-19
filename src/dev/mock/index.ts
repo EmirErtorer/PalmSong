@@ -57,6 +57,7 @@ let settings: Settings = {
   shuffle: false,
   repeat: "off",
   controllerRemote: true,
+  touchpad: true,
   // ?welcome shows the first steps.
   welcomed: !params.has("welcome"),
   outputs: {

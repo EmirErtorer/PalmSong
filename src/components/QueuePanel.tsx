@@ -31,7 +31,7 @@ function Row({
   onMenu: (e: React.MouseEvent) => void;
 }) {
   return (
-    <div {...drag} className={`q-row ${current ? "current" : ""} ${drop ? "drop-above" : ""}`} onDoubleClick={onPlay} onContextMenu={onMenu} title={`Double-click to play ${t.title}`}>
+    <div {...drag} className={`q-row ${current ? "current" : ""} ${drop ? "drop-above" : ""}`} onDoubleClick={onPlay} onContextMenu={onMenu} data-pad="row" title={`Double-click to play ${t.title}`}>
       <div className="song-cover">
         <Cover path={t.cover} size={36} radius={7} />
         <RowButton className={`song-cover-play ${current ? "on" : ""}`} title={`Play ${t.title}`} onClick={onPlay}>

@@ -11,6 +11,7 @@ use crate::commands::library::{check_files, refresh_tags, rescan_folders};
 use crate::commands::playback::emit_queue;
 use crate::feed::Feed;
 use crate::state::{AppState, Do, status_payload};
+use crate::touchpad::{Gesture, Touchpad};
 use crate::{covers, facts, media, remote, tray};
 
 /// How often the buttons and the engine's events are looked at: while PalmSong is in use, and
@@ -31,6 +32,7 @@ pub fn spawn_emitter(app: AppHandle, todo: Sender<Do>) {
             let mut status_at = Instant::now();
             let mut pulse = tray::Pulse::default();
             let mut remote = remote::Remote::default();
+            let mut touchpad = Touchpad::default();
             let mut keys = media::MediaKeys::new(todo.clone(), &app);
             loop {
                 let in_use = feed.seen() || st.front.load(Ordering::Relaxed) != 0;
@@ -38,13 +40,35 @@ pub fn spawn_emitter(app: AppHandle, todo: Sender<Do>) {
                 feed.look(&app, &st);
                 let m = st.engine.meters();
                 feed.meters(&app, &m);
-                if let Some(p) = remote.step(m.buttons, Instant::now())
-                    && st.front.load(Ordering::Relaxed) != 0
+                let pad = remote::Pad { buttons: m.buttons, stick: [m.sticks[0], m.sticks[1]], triggers: m.triggers };
+                let front = st.front.load(Ordering::Relaxed);
+                let (buttons_on, touchpad_on) = {
+                    let s = st.settings.lock();
+                    (s.controller_remote, s.controller_remote && s.touchpad)
+                };
+                let free = !st.engine.busy() && !st.pads.load(Ordering::Relaxed);
+                let touring = st.touring.load(Ordering::Relaxed);
+                let touch_on = touchpad_on && free && !touring && front != 0;
+                for g in touchpad.step(m.touch, m.buttons, touch_on, Instant::now()) {
+                    let _ = match g {
+                        Gesture::Song(way) => todo.send(Do::Act(if way < 0 { "prev" } else { "next" })),
+                        Gesture::Level(by) => todo.send(Do::Intensity(by)),
+                        Gesture::DoubleClick => todo.send(Do::Act("toggle")),
+                        // One finger is for the page (`lib/touch.ts`).
+                        _ if front & 1 != 0 => {
+                            let _ = app.emit_to("main", "touch", g);
+                            continue;
+                        }
+                        _ => continue,
+                    };
+                }
+                if let Some(p) = remote.step(pad, Instant::now())
+                    && front != 0
                 {
-                    let remote = !st.engine.busy() && st.settings.lock().controller_remote;
-                    if st.touring.load(Ordering::Relaxed) || (remote && st.pads.load(Ordering::Relaxed)) {
+                    let on = free && buttons_on;
+                    if touring || (on && front & 1 != 0 && !p.is_remote(pad.create())) {
                         let _ = app.emit("pad", p.name());
-                    } else if remote {
+                    } else if on {
                         let _ = todo.send(Do::Press(p));
                     }
                 }
@@ -112,6 +136,7 @@ pub fn spawn_doer(app: AppHandle, todo: Receiver<Do>) {
                     Do::Seek(secs) if !st.engine.busy() => st.seek(secs),
                     Do::Seek(_) => {}
                     Do::Press(p) => st.press(&app, p),
+                    Do::Intensity(by) => st.add_intensity(&app, by),
                 }
                 let _ = app.emit("status", status_payload(&st));
             }

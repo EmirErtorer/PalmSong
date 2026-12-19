@@ -171,7 +171,7 @@ Without the library, or on a macOS where it no longer works, the bar says what i
 
 - `queue.rs` is the queue with shuffle, repeat and the place to go on after a restart. Shuffle changes the order of the queue itself, and turning it off brings the old order back.
 - `Engine::take_over` puts the queue aside for a game or the click track, and `give_back` returns it, paused. Meanwhile `busy()` is true and player buttons do nothing.
-- In the shell, `AppState::act` is the one way to play, pause or skip, from the windows, the tray, the media keys (`media.rs`, `native/mediakeys.m`) and the controller (`remote.rs`). `AppState::change` is the one way to change a setting.
+- In the shell, `AppState::act` is the one way to play, pause or skip, from the windows, the tray, the media keys (`media.rs`, `native/mediakeys.m`) and the controller (`remote.rs`, which sends what isn't a remote button to the window, where `lib/pad.ts` moves a highlight with it; `touchpad.rs` finds the gestures on its touchpad, and `lib/touch.ts` scrolls with them). `AppState::change` is the one way to change a setting.
 - Our own songs are in Control Center only while one is loaded and PalmSong doesn't listen to another app. `nowplaying.m` leaves PalmSong itself out, so that it never follows itself.
 - `tour.rs` renders the six instruments of the welcome with the voices that also play them in Song mode, so they feel the same as in a song. Nothing is audible.
 - For a debug build next to a PalmSong that's in use, set `PALMSONG_ALONE=1`: it leaves the controller and the media keys alone. `PALMSONG_ALONE=keys` only leaves the controller.

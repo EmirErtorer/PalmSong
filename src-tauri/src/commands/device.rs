@@ -37,11 +37,17 @@ pub fn tour_play(st: State<'_, AppState>, instrument: Instrument) -> [Vec<f32>; 
     shape
 }
 
-/// A page with its own use for the controller's buttons opens or closes. It
-/// gets them as `pad` events.
+/// The page waits for a button of the controller to be chosen for something, or not any more.
 #[tauri::command]
 pub fn pads(st: State<'_, AppState>, on: bool) {
     st.pads.store(on, Ordering::Relaxed);
+}
+
+/// A light tick in both hands, for a row that passes under a finger on the touchpad. With a
+/// strength of 0 the controller only gets ready for it.
+#[tauri::command]
+pub fn tick(st: State<'_, AppState>, strength: f32) {
+    st.engine.player.shared.ticks.ask(strength);
 }
 
 /// The welcome is open: music stops, and the buttons of the controller go to

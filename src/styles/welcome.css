@@ -86,6 +86,17 @@
   gap: 14px;
 }
 
+.welcome-way {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* The last card ends where the one beside it does. */
+.welcome-way .card:last-child {
+  flex: 1;
+}
+
 .welcome-ways .card {
   display: flex;
   flex-direction: column;

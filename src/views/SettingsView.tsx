@@ -7,7 +7,7 @@ import { Row, Segmented, Slider, Toggle } from "../components/Controls";
 import { TriggerPicker } from "../components/Picks";
 import { IconDownload } from "../components/Icons";
 import { checkForUpdates } from "../lib/updates";
-import { ButtonGuide } from "../components/Welcome";
+import { ButtonGuide, TouchGuide } from "../components/Welcome";
 import { CheckTab } from "./CheckTab";
 import { DataTab } from "./DataTab";
 import { SyncTab } from "./SyncTab";
@@ -107,8 +107,18 @@ function General() {
             <Toggle label="Use the controller as a remote" on={s.controllerRemote} onChange={(v) => updateSettings((x) => ({ ...x, controllerRemote: v }))} />
           </div>
           {s.controllerRemote && (
+            <Row title="Use the touchpad" sub="One finger moves around, two fingers control the music.">
+              <Toggle label="Use the touchpad" on={s.touchpad} onChange={(v) => updateSettings((x) => ({ ...x, touchpad: v }))} />
+            </Row>
+          )}
+          {s.controllerRemote && (
             <div className="setting">
               <ButtonGuide />
+            </div>
+          )}
+          {s.controllerRemote && s.touchpad && (
+            <div className="setting">
+              <TouchGuide />
             </div>
           )}
         </div>

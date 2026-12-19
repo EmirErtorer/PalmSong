@@ -20,6 +20,7 @@ import { EditDetailsHost } from "./components/EditDetails";
 import { SongMenuHost } from "./components/SongMenu";
 import { QueuePanel } from "./components/QueuePanel";
 import { followController } from "./lib/looks";
+import { followPad } from "./lib/pad";
 import { startPlayCounting } from "./lib/music";
 import { newerVersion, startLookingForUpdates } from "./lib/updates";
 import { LyricsView } from "./views/LyricsView";
@@ -109,6 +110,7 @@ export function App() {
   useEffect(() => startPlayCounting(), []);
   // Each controller has the look it was last used with.
   useEffect(() => followController(), []);
+  useEffect(() => followPad(), []);
 
   // A newer version shows above Support.
   const newer = useStore(newerVersion);
@@ -162,6 +164,7 @@ export function App() {
             <AnimatePresence mode="wait">
               <motion.div
                 key={view}
+                data-page={view}
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -6 }}

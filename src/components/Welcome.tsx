@@ -283,12 +283,64 @@ function Modes({ head }: Head) {
   );
 }
 
+/** The gestures on the touchpad, here and in Settings. */
+export function TouchGuide() {
+  return (
+    <dl className="keys">
+      <dt>
+        <Key>1 finger</Key> <Key>↕</Key>
+      </dt>
+      <dd>Scroll and move the highlight</dd>
+      <dt>
+        <Key>1 finger</Key> <Key>↔</Key>
+      </dt>
+      <dd>Previous or next page</dd>
+      <dt>
+        <Key>1 finger</Key> <Key>click</Key>
+      </dt>
+      <dd>Choose</dd>
+      <dt>
+        <Key>2 fingers</Key> <Key>↕</Key>
+      </dt>
+      <dd>Stronger or weaker</dd>
+      <dt>
+        <Key>2 fingers</Key> <Key>↔</Key>
+      </dt>
+      <dd>Previous or next song</dd>
+      <dt>
+        <Key>2 fingers</Key> <Key>click</Key>
+      </dt>
+      <dd>Play or pause</dd>
+    </dl>
+  );
+}
+
 /** What the buttons do, here and in Settings. */
 export function ButtonGuide() {
   return (
     <dl className="keys">
       <dt>
+        <Key>▲</Key> <Key>▼</Key> <Key>◀</Key> <Key>▶</Key>
+      </dt>
+      <dd>Move around (or the left stick)</dd>
+      <dt>
         <Key>✕</Key>
+      </dt>
+      <dd>Choose</dd>
+      <dt>
+        <Key>◯</Key>
+      </dt>
+      <dd>Back, or close</dd>
+      <dt>
+        <Key>△</Key>
+      </dt>
+      <dd>More for a song</dd>
+      <dt>
+        <Key>L2</Key> <Key>R2</Key>
+      </dt>
+      <dd>Previous or next page</dd>
+      <dt>
+        <Key>□</Key>
       </dt>
       <dd>Play or pause</dd>
       <dt>
@@ -296,13 +348,17 @@ export function ButtonGuide() {
       </dt>
       <dd>Previous or next song</dd>
       <dt>
-        <Key>▲</Key> <Key>▼</Key>
+        <Key>Create</Key> <Key>▲</Key> <Key>▼</Key>
       </dt>
       <dd>Stronger or weaker</dd>
       <dt>
-        <Key>◀</Key> <Key>▶</Key>
+        <Key>Create</Key> <Key>◀</Key> <Key>▶</Key>
       </dt>
       <dd>Change the mode</dd>
+      <dt>
+        <Key>Options</Key>
+      </dt>
+      <dd>Open the queue</dd>
     </dl>
   );
 }
@@ -310,6 +366,7 @@ export function ButtonGuide() {
 function Start({ head, finish }: Head & { finish: (then?: () => void) => void }) {
   const canListen = useStore((s) => s.canListen);
   const songs = useStore((s) => s.library.length);
+  const touchpad = useStore((s) => s.settings!.touchpad);
   return (
     <>
       <Title head={head} sub="Use your own music files, or feel what another app plays.">
@@ -339,23 +396,31 @@ function Start({ head, finish }: Head & { finish: (then?: () => void) => void })
           <ButtonGuide />
           <div className="faint">Only while PalmSong is in front, so your games aren't affected.</div>
         </div>
-        <div className="card">
-          <h3>On the keyboard</h3>
-          <dl className="keys">
-            <dt>
-              <Key>space</Key>
-            </dt>
-            <dd>Play or pause</dd>
-            <dt>
-              <Key>{modKey}</Key> <Key>K</Key>
-            </dt>
-            <dd>Find a song</dd>
-            <dt>
-              <Key>{modKey}</Key> <Key>1</Key> to <Key>6</Key>
-            </dt>
-            <dd>Feel, Lyrics, Library, Playlists, Play, Settings</dd>
-          </dl>
-          <div className="faint">The play keys of {yourComputer} work too, also when PalmSong is in the back.</div>
+        <div className="welcome-way">
+          {touchpad && (
+            <div className="card">
+              <h3>On the touchpad</h3>
+              <TouchGuide />
+            </div>
+          )}
+          <div className="card">
+            <h3>On the keyboard</h3>
+            <dl className="keys">
+              <dt>
+                <Key>space</Key>
+              </dt>
+              <dd>Play or pause</dd>
+              <dt>
+                <Key>{modKey}</Key> <Key>K</Key>
+              </dt>
+              <dd>Find a song</dd>
+              <dt>
+                <Key>{modKey}</Key> <Key>1</Key> to <Key>6</Key>
+              </dt>
+              <dd>Feel, Lyrics, Library, Playlists, Play, Settings</dd>
+            </dl>
+            <div className="faint">The play keys of {yourComputer} work too, also when PalmSong is in the back.</div>
+          </div>
         </div>
       </div>
     </>

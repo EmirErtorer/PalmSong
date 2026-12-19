@@ -111,18 +111,7 @@
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 0 32px 32px;
-}
-
-.view::-webkit-scrollbar {
-  width: 10px;
-}
-
-.view::-webkit-scrollbar-thumb {
-  background: var(--track);
-  border-radius: 10px;
-  border: 3px solid transparent;
-  background-clip: padding-box;
+  padding: 0 28px 32px 32px;
 }
 
 .drop-overlay {

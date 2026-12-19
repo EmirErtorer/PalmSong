@@ -2,6 +2,7 @@ import { App } from "./App";
 import { prepareController } from "./components/Controller3D";
 import { api } from "./lib/api";
 import "./lib/os";
+import { followScrollbars } from "./lib/scrollbars";
 import { connect, toast } from "./lib/store";
 import { start } from "./start";
 
@@ -9,6 +10,7 @@ import { start } from "./start";
 const tell = (what: unknown) => api.windowError(what instanceof Error ? `${what.message}\n${what.stack ?? ""}` : String(what)).catch(() => {});
 
 start(<App />).then(() => {
+  followScrollbars();
   window.addEventListener("error", (e) => tell(e.error ?? e.message));
   window.addEventListener("unhandledrejection", (e) => tell(e.reason));
   connect().catch((e) => toast(`Could not reach the engine: ${e}`, "error"));

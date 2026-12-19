@@ -183,16 +183,7 @@
   min-height: 0;
   overflow-y: auto;
   padding-right: 4px;
-  margin-right: -4px;
-}
-
-.feel .side::-webkit-scrollbar {
-  width: 6px;
-}
-
-.feel .side::-webkit-scrollbar-thumb {
-  background: var(--track);
-  border-radius: 3px;
+  margin-right: -12px;
 }
 
 /* The 3D controller fills the stage behind the readouts. */

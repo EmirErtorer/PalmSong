@@ -2,6 +2,7 @@
    order matters: shared pieces first, then the pages. */
 @import "./tokens.css";
 @import "./base.css";
+@import "./scrollbars.css";
 @import "./controls.css";
 @import "./shell.css";
 @import "./player.css";

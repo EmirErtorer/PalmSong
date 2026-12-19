@@ -1,0 +1,23 @@
+/* Scrollbars, wherever something scrolls: a thin line that grows when the pointer is near or holds
+   it (lib/scrollbars.ts). The bar itself keeps its width, so nothing moves. */
+::-webkit-scrollbar {
+  width: 14px;
+}
+
+::-webkit-scrollbar-thumb {
+  min-height: 48px;
+  background: var(--track);
+  border-radius: 7px;
+  border: 5px solid transparent;
+  background-clip: padding-box;
+}
+
+.near-bar::-webkit-scrollbar-thumb {
+  background-color: var(--text-3);
+  border-width: 1px;
+}
+
+::-webkit-scrollbar-thumb:active {
+  background-color: var(--accent);
+  border-width: 1px;
+}

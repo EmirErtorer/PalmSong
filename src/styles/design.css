@@ -140,7 +140,7 @@
   min-height: 0;
   overflow-y: auto;
   padding-right: 4px;
-  margin-right: -4px;
+  margin-right: -12px;
 }
 
 .design-side > .card {

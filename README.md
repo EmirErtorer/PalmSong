@@ -19,7 +19,7 @@ https://github.com/user-attachments/assets/eadd19ff-2769-4caf-9cca-ec4698d6fd3c
 <table>
 <tr>
 <td width="50%" valign="top"><img src="assets/readme/song.gif" width="100%" alt="Choosing the voice, the bass or the drums alone, and the controller vibrating to that part"><br><b>Feel every part of a song</b><br>The voice, bass and drums are separated, so you can feel them all together or one at a time.</td>
-<td width="50%" valign="top"><img src="assets/readme/any-sound.gif" width="100%" alt="The vibration changing from Subwoofer to Beat to Hybrid while another app plays music"><br><b>Spotify, Apple Music, YouTube and more</b><br>Haptic feedback for anything your PC or Mac plays, also films and games. Feel it as a subwoofer, as beats, or both.</td>
+<td width="50%" valign="top"><img src="assets/readme/any-sound.gif" width="100%" alt="A music app, a video and a racing game take turns, and the sound of each travels into the controller, which lights up on every beat"><br><b>Spotify, Apple Music, YouTube and more</b><br>Haptic feedback for anything your PC or Mac plays, also films and games. Feel it as a subwoofer, as beats, or both.</td>
 </tr>
 </table>
 

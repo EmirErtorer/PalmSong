@@ -1,57 +1,70 @@
-<p><img src="assets/readme/palmsong-title.svg" width="45%" alt="PalmSong"><br>
-<img src="assets/readme/readme-divider.svg" width="100%" alt=""></p>
+<h1><img src="assets/readme/palmsong-title.svg" width="45%" alt="PalmSong"><br>
+<img src="assets/readme/readme-divider.svg" width="100%" alt=""></h1>
 
-**Feel music in your hands.**
+**Feel music through your PS5 controller.**
 
 ![macOS 13.4+](https://img.shields.io/badge/macOS-13.4%2B-ff3d7f?style=for-the-badge&logo=apple&logoColor=white)
 ![Apple silicon](https://img.shields.io/badge/Apple%20silicon-ff3d7f?style=for-the-badge)
 ![DualSense](https://img.shields.io/badge/DualSense-USB%20%26%20Bluetooth-ff3d7f?style=for-the-badge)
 
-<img src="assets/readme/hero.gif" width="100%" alt="A 3D controller feeling a song: the left grip lights up with the bass, the right grip with the melody, and both pulse with the drums.">
+<img src="assets/readme/hero.gif" width="100%" alt="Feeling music on a PS5 controller: the bass lights up the left grip, the melody the right one, and the drums both">
 
-PalmSong turns music into vibration on a DualSense controller, on your Mac. It's made first for Deaf and hard-of-hearing people: you feel the singer's melody in one hand, the bass in the other, and the drums in both. Everything runs on your Mac, and nothing is uploaded.
+PalmSong is a music player for Mac that turns songs into vibration on a PS5 DualSense controller. It's made first for deaf and hard of hearing people: you feel the bass in your left hand, the singer's melody in your right, and the drums in both. No account and no internet needed to play your music.
 
 https://github.com/user-attachments/assets/eadd19ff-2769-4caf-9cca-ec4698d6fd3c
 
-The 79-second teaser, with sound and captions.
-
-## What you feel
+## Music haptics for any song
 
 <table>
 <tr>
-<td width="50%"><img src="assets/readme/song.gif" width="100%" alt="Song mode on a white controller: Focus switches between all parts, the voice, the bass and the drums, and the lanes and the controller follow"><br><b>Song</b><br>The song is split into voice, bass, drums and the rest. The voice's melody rises and falls in one hand, and <b>Focus</b> lets you feel one part alone.</td>
-<td width="50%"><img src="assets/readme/subwoofer.gif" width="100%" alt="Subwoofer mode on a red controller, going through the Punchy, Deep, Rumble and Clean presets"><br><b>Subwoofer</b><br>The bass of anything you play, tuned for the controller, with four presets. <b>Beat</b> and <b>Hybrid</b> add a tap for every drum hit.</td>
-</tr>
-<tr>
-<td><img src="assets/readme/any-sound.gif" width="100%" alt="Any sound on a blue controller: the Music app is playing, and the mode changes from Subwoofer to Beat to Hybrid"><br><b>Any sound on your Mac</b><br>Spotify, Apple Music, YouTube or a film, felt while it plays. The bar shows what's playing and controls it.</td>
-<td><img src="assets/readme/play-along.gif" width="100%" alt="Play along: notes coming down four lanes"><br><b>Play along</b><br>A rhythm game made from your own songs, with four buttons. Every note is really in the song.</td>
+<td width="50%" valign="top"><img src="assets/readme/song.gif" width="100%" alt="Choosing the voice, the bass or the drums alone, and the controller vibrating to that part"><br><b>Feel every part of a song</b><br>The voice, bass and drums are separated, so you can feel them all together or one at a time.</td>
+<td width="50%" valign="top"><img src="assets/readme/any-sound.gif" width="100%" alt="The vibration changing from Subwoofer to Beat to Hybrid while another app plays music"><br><b>Spotify, Apple Music, YouTube and more</b><br>Haptic feedback for anything your Mac plays, also films and games. Feel it as a subwoofer, as beats, or both.</td>
 </tr>
 </table>
 
-## And more
+## Synced lyrics, word by word
 
 <table>
 <tr>
-<td width="50%"><img src="assets/readme/triggers.gif" width="100%" alt="The controller from the side, its L2 and R2 triggers lit and pulsing on each kick"><br><b>Triggers that push back</b><br>L2 and R2 push on each downbeat, or build up before a drop and let go on it.</td>
-<td width="50%"><img src="assets/readme/gyro.gif" width="100%" alt="A drawing of hands tilting a controller, and the 3D controller tilting the same way"><br><b>It moves when you move</b><br>The controller on screen turns and tilts with the one in your hands. <b>Hold still</b> keeps it face-on.</td>
+<td width="50%" valign="top"><img src="assets/readme/lyrics.gif" width="100%" alt="Blank lines filling with words as the song is sung"><br><b>Generate lyrics from a song</b><br>No lyrics? PalmSong listens and writes them, in time with the music. You can fix any word or its timing.</td>
+<td width="50%" valign="top"><img src="assets/readme/singers.gif" width="100%" alt="Lyrics in pink for one singer and green for another"><br><b>See who's singing</b><br>Each singer has a color, so you can follow a duet without hearing it.</td>
 </tr>
 <tr>
-<td><img src="assets/readme/lightbar.gif" width="100%" alt="The lightbar around the touchpad glowing brighter on each drum hit"><br><b>A lightbar that follows the music</b><br>Its colour and brightness follow the song's energy.</td>
-<td><img src="assets/readme/themes.gif" width="100%" alt="The PalmSong window switching from dark to light and back"><br><b>Light and dark</b><br>Follows your Mac, or pick one under <b>Appearance</b> in Settings.</td>
+<td width="50%" valign="top"><img src="assets/readme/translate.gif" width="100%" alt="Choosing Spanish from a list of languages, then lyrics in Spanish with the English under them"><br><b>Translate lyrics</b><br>Into more than 20 languages, with the original words right below.</td>
+<td width="50%" valign="top"><img src="assets/readme/search.gif" width="100%" alt="Typing half a line of lyrics and finding the song"><br><b>Find a song by its lyrics</b><br>Half a line is enough, and spelling mistakes are fine.</td>
 </tr>
 </table>
 
-The controller is also a remote (see **Controls** below), and there's a menu-bar panel.
+## Customize your PS5 controller
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="assets/readme/design.gif" width="100%" alt="A controller turning purple, then getting stickers and cat pictures on both sides"><br><b>Colors, stickers and your own pictures</b><br>Design it in 3D, on both sides. It looks like that everywhere in the app.</td>
+<td width="50%" valign="top"><img src="assets/readme/customize.gif" width="100%" alt="Picking a color, dragging stickers and a cat picture onto the controller, and turning it round"><br><b>Drag, drop, done</b><br>Pick a color, drag a sticker on, or drop in a picture. Save it as a picture to share.</td>
+</tr>
+</table>
+
+## See it and play it
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="assets/readme/score-glow.gif" width="100%" alt="The song's notes scrolling past, then the song as moving light"><br><b>Music visualizer</b><br>No controller? Watch the song's notes, or see it as moving light.</td>
+<td width="50%" valign="top"><img src="assets/readme/play-along.gif" width="100%" alt="Notes coming down four lanes in time with the song"><br><b>Rhythm game with your own music</b><br>Any song in your library becomes a level. You feel every note you hit.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="assets/readme/triggers.gif" width="100%" alt="The controller from the side, its L2 and R2 triggers pulsing on each kick"><br><b>Adaptive triggers</b><br>L2 and R2 push back on the beat, or build up before a drop and let go on it.</td>
+<td width="50%" valign="top"><img src="assets/readme/gyro.gif" width="100%" alt="Hands tilting a controller, and the 3D controller on screen tilting the same way"><br><b>It moves when you move</b><br>The 3D controller on screen turns and tilts with the one in your hands.</td>
+</tr>
+</table>
+
+The light bar follows the music too, and the controller works as a remote for your songs.
 
 ## Install
 
 1. Download **PalmSong.zip** from [Releases](../../releases/latest), unzip it, and move **PalmSong** to **Applications**.
-2. Open it, and plug in the controller with a USB-C cable. When macOS asks **Allow accessory to connect?**, click **Allow**. The app says **Haptics live**.
+2. Open it and plug in the controller with a USB-C cable. When macOS asks **Allow accessory to connect?**, click **Allow**. The app says **Haptics live**.
 3. Click **Add folder** and pick your music, or drag files onto the window. MP3, FLAC, WAV, AIFF, ALAC, AAC and Ogg all work.
-4. Press **⌘K**, pick a song, and press **Space**.
-5. For Song mode, click **Download (157 MB)** in the Song panel, once. Each song is then prepared the first time you play it, in about 11 seconds for a 4-minute song.
-
-To prepare your whole library ahead of time, press **Prepare all** in the Library.
+4. To feel each part of a song, click **Download (157 MB)** in the Song panel, once.
 
 <details>
 <summary><b>Bluetooth</b></summary>
@@ -104,39 +117,29 @@ On the keyboard: **Space** plays or pauses, **⌘K** finds a song, **⌘1** to *
 </details>
 
 <details>
-<summary><b>How Song mode works</b></summary>
-
-[Spleeter](https://github.com/deezer/spleeter), a machine-learning model by Deezer, splits each song into voice, drums, bass and the rest, on your Mac. PalmSong then follows the singer's pitch, finds every kick and snare, and keeps the result, so a song is prepared only once (1 to 2 MB each).
-
-- **Focus** lets you feel one part alone, in both hands.
-- **Simple** or **Rich** sets how much detail you feel.
-- You choose which hand gets the melody.
-</details>
-
-<details>
 <summary><b>Privacy</b></summary>
 
-PalmSong works offline. It goes online only to download the models you ask for (Song mode, writing lyrics, translation), once each, and to ask GitHub once a day whether there's a newer version, which you can turn off in Settings. Your music, your library and the sound of other apps never leave your computer.
+Your music, your library and the sound of other apps never leave your computer. PalmSong goes online only to download what you ask for (separating songs, generating lyrics, translation), once each, and to ask GitHub once a day whether there's a newer version, which you can turn off in Settings.
 </details>
-
-## Building it yourself
-
-Rust, Node and pnpm, then `pnpm install` and `pnpm tauri build`. [docs/DEVELOPING.md](docs/DEVELOPING.md) has the details, the `doctor` hardware tool and the tests. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how it works inside.
 
 ## Support
 
-If PalmSong means something to you, you can [buy me a coffee](https://buymeacoffee.com/emirertorer). The **Support** button at the bottom of the app's sidebar opens the same page.
+If PalmSong means something to you, you can [buy me a coffee](https://buymeacoffee.com/emirertorer).
 
-## Credits
+Want to build it yourself? See [docs/DEVELOPING.md](docs/DEVELOPING.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+<details>
+<summary><b>Credits</b></summary>
 
 - Song mode uses [Spleeter](https://github.com/deezer/spleeter) by Deezer (MIT), in the ONNX form made by [Best-Practice](https://huggingface.co/Best-Practice/spleeter-4stems-onnx) (Apache-2.0). It's downloaded on first use, not bundled.
 - Lyrics for songs without any are written with [whisper.cpp](https://github.com/ggml-org/whisper.cpp) and OpenAI's [Whisper](https://github.com/openai/whisper) models (both MIT), through [whisper-rs](https://github.com/tazz4843/whisper-rs). The model is downloaded only if you turn this on.
 - Lyric translation uses [Opus-MT](https://github.com/Helsinki-NLP/Opus-MT) models by the University of Helsinki ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), in the ONNX form made by [Xenova](https://huggingface.co/Xenova) and [onnx-community](https://huggingface.co/onnx-community), read with [tokenizers](https://github.com/huggingface/tokenizers) (Apache-2.0). Only the language you pick is downloaded.
 - The 3D controller is based on "[Playstation 5 Dualsense](https://sketchfab.com/3d-models/playstation-5-dualsense-878c1f882808477ab81c2fe86d5a3936)" by [AHarmlessPotato](https://sketchfab.com/AHarmlessPotato) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). [The changes made](public/models/CREDITS.md).
-- The top clip, the teaser and the clips under **And more** move to music written for PalmSong.
-- The music in the mode clips is from [The Beautiful Machine](https://freemusicarchive.org/music/Josh_Woodward/The_Beautiful_Machine) by [Josh Woodward](https://joshwoodward.com) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
+- The music in the clips is "80s Synthwave" by AtlasAudio, from [Pixabay](https://pixabay.com/music/); the triggers and tilting clips move to music written for PalmSong. The words on screen were written for the clips.
+- The line under the title is drawn from "Tick Tock" by [Josh Woodward](https://joshwoodward.com) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
 - The title is set in [Fraunces](https://fonts.google.com/specimen/Fraunces) (SIL OFL 1.1).
+</details>
 
-## Licence
+## License
 
 MIT. See [LICENSE](LICENSE). PalmSong isn't affiliated with or endorsed by Sony. "DualSense" and "PlayStation" only say which controller it works with.

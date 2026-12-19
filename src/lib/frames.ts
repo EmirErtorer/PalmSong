@@ -30,13 +30,17 @@ function run() {
 }
 
 function loop(now: number) {
-  raf = 0;
   const dt = Math.min(0.1, Math.max(0, now - last) / 1000);
   last = now;
   const awake = now < until || playing();
-  if (awake) for (const f of moving) f(dt, now);
-  for (const f of always) f(dt, now);
-  if (awake || always.size) raf = requestAnimationFrame(loop);
+  try {
+    if (awake) for (const f of moving) f(dt, now);
+    for (const f of always) f(dt, now);
+  } finally {
+    // Only now: a `wake` from one of them must not start a second loop beside this one.
+    raf = 0;
+  }
+  if (now < until || awake || always.size) raf = requestAnimationFrame(loop);
 }
 
 /** Call `f` every frame while something moves; returns a function that stops it. */

@@ -41,6 +41,7 @@ use rtrb::{Producer, RingBuffer};
 use crate::analysis::{Analysis, Onset};
 use crate::clock::{AtomicF32, AtomicF64, MusicClock, now_ns};
 use crate::feel::{FeelParams, FxKind};
+use crate::tick::Ticks;
 use crate::listen::Feed;
 use crate::song::SongMap;
 use crate::source::AudioSource;
@@ -163,6 +164,8 @@ pub struct Shared {
     pub duration: AtomicF64,
     /// Game feedback effects for the haptic core.
     pub fx: parking_lot::Mutex<Option<Producer<Fx>>>,
+    /// Ticks under a finger on the touchpad.
+    pub ticks: Ticks,
     /// Game mode multiplier on the music haptics (1 = normal).
     pub game_bed: AtomicF32,
     live: AtomicU8,
@@ -207,6 +210,7 @@ impl Shared {
             controller_active: AtomicBool::new(false),
             duration: AtomicF64::new(0.0),
             fx: parking_lot::Mutex::new(None),
+            ticks: Ticks::default(),
             game_bed: AtomicF32::new(1.0),
             live: AtomicU8::new(Live::No as u8),
             captured_ns: AtomicU64::new(0),

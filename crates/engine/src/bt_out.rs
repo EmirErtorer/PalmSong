@@ -253,6 +253,7 @@ impl<W: FnMut(&[u8]) -> bool> Sender<W> {
     /// Something is or will be playing.
     fn wanted(&self) -> bool {
         self.shared.state() == PlayState::Playing
+            || self.shared.ticks.wanted()
             || self.test.lock().as_ref().is_some_and(|t| t.route == TestRoute::Audio)
     }
 

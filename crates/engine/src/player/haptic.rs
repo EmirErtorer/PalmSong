@@ -13,6 +13,7 @@ use crate::analysis::{Analysis, Onset};
 use crate::clock::now_ns;
 use crate::dsp::Fade;
 use crate::feel::{FeelEngine, FeelMeters};
+use crate::tick::Ticker;
 
 /// Frames kept behind the read head (20 ms), so that it can step back a little.
 const KEEP: u64 = 960;
@@ -68,6 +69,7 @@ pub struct HapticCore {
     out_block: Box<[[f32; 2]]>,
     analysis_ptr: usize,
     fx: Consumer<Fx>,
+    ticker: Ticker,
     /// Live: the hits found lately, in the form of a song's analysis.
     hits: Consumer<Onset>,
     heard: Analysis,
@@ -84,6 +86,7 @@ impl HapticCore {
         *shared.fx.lock() = Some(fx_p);
         HapticCore {
             fx,
+            ticker: Ticker::new(),
             cons,
             shared,
             my_gen: u32::MAX,
@@ -199,6 +202,14 @@ impl HapticCore {
     /// Render `frames` frames. `out` is interleaved with `channels` channels;
     /// haptics go to `ch_l`/`ch_r`, all other channels are zeroed.
     pub fn render(&mut self, out: &mut [f32], channels: usize, ch_l: usize, ch_r: usize, playback_ns: u64) {
+        self.render_music(out, channels, ch_l, ch_r, playback_ns);
+        // Without a controller they would be lost before its stream has started.
+        if self.shared.controller_active.load(Ordering::Acquire) {
+            self.ticker.mix(&self.shared.ticks, out, channels, [ch_l, ch_r]);
+        }
+    }
+
+    fn render_music(&mut self, out: &mut [f32], channels: usize, ch_l: usize, ch_r: usize, playback_ns: u64) {
         let sh = self.shared.clone();
         sh.stats.haptic_callbacks.fetch_add(1, Ordering::Relaxed);
         out.fill(0.0);

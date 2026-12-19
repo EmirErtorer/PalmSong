@@ -37,6 +37,7 @@ mod stats;
 pub mod stretch;
 pub mod tap;
 pub mod testsignals;
+mod tick;
 pub mod tour;
 #[cfg(feature = "translate")]
 pub mod translate;

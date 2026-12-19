@@ -35,7 +35,6 @@ impl Biquad {
     }
 
     /// Constant 0 dB peak gain band-pass.
-    #[cfg(test)]
     pub fn bandpass(fs: f32, f: f32, q: f32) -> Biquad {
         let w = TAU * f / fs;
         let (s, c) = w.sin_cos();

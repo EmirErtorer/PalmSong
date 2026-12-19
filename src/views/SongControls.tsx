@@ -181,6 +181,22 @@ function Separation() {
   );
 }
 
+/** Whether a new song waits until Song mode has prepared it. */
+export function WaitUntilReady() {
+  const wait = useStore((s) => s.settings?.params.song?.wait_until_ready ?? SONG_DEFAULTS.wait_until_ready);
+  return (
+    <div className="setting wait-ready">
+      <div className="setting-text">
+        <div className="setting-title">Wait until a song is ready</div>
+        <div className="setting-sub">
+          {wait ? "A new song starts once Song mode has prepared it." : "A new song starts right away and feels like Hybrid until it's prepared."}
+        </div>
+      </div>
+      <Toggle label="Wait until a song is ready" on={wait} onChange={(v) => updateParams((p) => ({ ...p, song: { ...SONG_DEFAULTS, ...p.song, wait_until_ready: v } }))} />
+    </div>
+  );
+}
+
 export function SongControls() {
   const params = useStore((s) => s.settings!.params);
   const sp: SongParams = { ...SONG_DEFAULTS, ...params.song };
@@ -257,6 +273,23 @@ export function SongControls() {
             hint="How far the voice, instruments and bass step back at each drum hit, so the beat comes through"
           />
           <Slider
+            label="Drum sound"
+            value={sp.drum_sound}
+            min={0}
+            max={1}
+            format={(v) => (v < 0.05 ? "Taps" : v > 0.95 ? "The song's own" : `${Math.round(v * 100)}%`)}
+            onChange={(v) => set({ drum_sound: v })}
+            hint="Every drum as the same short tap, or as deep, dry or long as it is in this song"
+          />
+          <Slider
+            label="Syllables"
+            value={sp.syllables}
+            min={0}
+            max={1}
+            onChange={(v) => set({ syllables: v })}
+            hint="How clearly each syllable and note starts. At 0 the voice hums on from one to the next"
+          />
+          <Slider
             label="Quiet and loud"
             value={sp.dynamics}
             min={0}
@@ -282,17 +315,6 @@ export function SongControls() {
             onChange={(v) => set({ instrument_texture: v })}
             hint="Smooth like the voice, or rough so instruments stand apart from it"
           />
-          <div className="setting" style={{ padding: "4px 0 0", border: "none" }}>
-            <div className="setting-text">
-              <div className="setting-title">Wait until a song is ready</div>
-              <div className="setting-sub">
-                {sp.wait_until_ready
-                  ? "A new song starts once Song mode has prepared it."
-                  : "A new song starts right away and feels like Hybrid until it's prepared."}
-              </div>
-            </div>
-            <Toggle label="Wait until a song is ready" on={sp.wait_until_ready} onChange={(v) => set({ wait_until_ready: v })} />
-          </div>
         </div>
       </div>
       {/* HT-Demucs may not be shared: the choice is for development builds only. */}

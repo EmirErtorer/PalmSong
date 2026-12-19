@@ -39,6 +39,8 @@ export interface SongParams {
   melody_hand: Hand;
   focus: SongFocus;
   drum_room: number;
+  drum_sound: number;
+  syllables: number;
   dynamics: number;
   steps: number;
   low_hz: number;
@@ -57,6 +59,8 @@ export const SONG_DEFAULTS: SongParams = {
   melody_hand: "right",
   focus: "all",
   drum_room: 0.7,
+  drum_sound: 0.7,
+  syllables: 0.7,
   dynamics: 0.7,
   steps: 0,
   low_hz: 70,

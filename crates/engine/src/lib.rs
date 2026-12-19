@@ -10,6 +10,7 @@ pub mod clock;
 pub mod covers;
 pub mod decode;
 pub mod device;
+mod drum_sound;
 pub mod dsp;
 pub mod engine;
 pub mod facts;

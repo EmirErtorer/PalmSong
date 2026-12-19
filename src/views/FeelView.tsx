@@ -13,7 +13,7 @@ import { ListenCard } from "../components/Listen";
 import { BluetoothHint, linkDot, linkName, linkText } from "../components/LinkStatus";
 import { ModePicker, TriggerPicker } from "../components/Picks";
 import { Visualizer } from "../components/Visualizer";
-import { SongControls } from "./SongControls";
+import { SongControls, WaitUntilReady } from "./SongControls";
 import { SongFacts } from "../components/SongFacts";
 import { thisComputer } from "../lib/os";
 import { Stage } from "../components/Stage";
@@ -347,6 +347,7 @@ export function FeelView() {
             onChange={(v) => updateParams((p) => ({ ...p, master: v }))}
           />
           {hasTrack && !live && <FeelForWhom genre={genre} feelOf={settings.feelOf} />}
+          {mode === "song" && !live && <WaitUntilReady />}
         </div>
         <SongFacts />
         {mode === "song" && <SongControls />}

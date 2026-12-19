@@ -565,9 +565,19 @@
   width: 100%;
 }
 
+/* Only the genre's name may be cut short, when it's a long one. */
 .feel-for .seg button {
-  flex: 1 1 auto;
+  flex: 1 0 auto;
+  padding: 0 8px;
+}
+
+.feel-for .seg button:not(:first-child, :last-child) {
+  flex-shrink: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+}
+
+.wait-ready {
+  margin-top: 14px;
+  padding-bottom: 0;
+  border-top: 1px solid var(--line);
 }

@@ -7,13 +7,14 @@
 //!   stereo image.
 //! - **Hybrid**: a quiet bass bed under Beat.
 //! - **Song**: from the song map. The voice is a smooth tone in the melody hand that follows the
-//!   sung pitch, spread so intervals can be felt, with an accent on each new syllable. The bass
-//!   stem goes through the Subwoofer chain into the other hand, drum hits are sharp taps in both.
-//!   Like Hybrid until the map is ready.
+//!   sung pitch, spread so intervals can be felt, with each syllable standing out. The bass
+//!   stem goes through the Subwoofer chain into the other hand, and the song's own drums
+//!   (`drum_sound`) play in both. Like Hybrid until the map is ready.
 
 use serde::{Deserialize, Serialize};
 
 use crate::analysis::{Analysis, HAT, KICK, Onset, SNARE};
+use crate::drum_sound::DrumSound;
 use crate::dsp::{Biquad, Compressor, Crossover, Envelope, Fade, Limiter, Lr4, Smoothed, soft_clip};
 use crate::song::{BEAT, Melody, STEM_OTHER, SongMap};
 
@@ -41,6 +42,11 @@ const ROOM_RETURN: f32 = 0.06;
 const ROOM_BASS: f32 = 0.5;
 /// The quietest and the loudest a part of a song gets against its loud parts (dB).
 const ARC_DB: (f32, f32) = (-14.0, 3.0);
+/// How much of the plain tap is left when drums feel like the song's own: its sharp start.
+const TAP_LEFT: f32 = 0.4;
+/// A syllable held on and on fades to this share of its start, this fast (seconds).
+const HELD: f32 = 0.4;
+const HELD_FADE: f32 = 0.16;
 /// Instrument layer peak level (a little under the voice).
 const INSTRUMENT_GAIN: f32 = 0.36;
 /// Rate of the optional rough texture of the instruments (`instrument_texture`). Off by default:
@@ -154,6 +160,10 @@ pub struct SongParams {
     pub focus: Focus,
     /// How far the voice, instruments and bass step back at every drum hit, so it's felt clearly.
     pub drum_room: f32,
+    /// 0 = the same two taps in every song, 1 = drums with the song's own sound.
+    pub drum_sound: f32,
+    /// 0 = the voice and the instruments hum on, 1 = every syllable and note is a beat of its own.
+    pub syllables: f32,
     /// 0 = every part of a song is about equally strong, 1 = quiet parts feel as quiet as they
     /// sound.
     pub dynamics: f32,
@@ -180,6 +190,8 @@ impl Default for SongParams {
             melody_hand: Hand::Right,
             focus: Focus::All,
             drum_room: 0.7,
+            drum_sound: 0.7,
+            syllables: 0.7,
             dynamics: 0.7,
             steps: 0.0,
             low_hz: 70.0,
@@ -358,6 +370,9 @@ struct MelodyVoice {
     gate_up: f32,
     gate_down: f32,
     accent_decay: f32,
+    /// Seconds since the last syllable or note started, and how strong it still is.
+    since: f32,
+    held: Smoothed,
     last_t: f64,
 }
 
@@ -375,6 +390,8 @@ impl MelodyVoice {
             gate_up: crate::dsp::coef(RATE, 0.008),
             gate_down: crate::dsp::coef(RATE, 0.06),
             accent_decay: (-1.0 / (0.03 * RATE)).exp(),
+            since: 0.0,
+            held: Smoothed::new(RATE, 1.0, 0.003),
             last_t: -1.0,
         }
     }
@@ -399,6 +416,13 @@ impl MelodyVoice {
         a * (b / a).powf(x)
     }
 
+    /// A syllable or note starts. The lyrics and the melody may both say so, a little apart.
+    fn strike(&mut self) {
+        if self.since > 0.06 {
+            self.since = 0.0;
+        }
+    }
+
     /// One sample of the line `mel`, at unit level. `hold` (0..1) keeps the last pitch sounding
     /// at that level when there's no note: the instrument layer does that through chords the
     /// tracker can't follow, the voice passes 0.
@@ -420,6 +444,7 @@ impl MelodyVoice {
             self.cur_note = self.note_idx;
             if n.attack {
                 self.accent = 1.0;
+                self.strike();
             }
         }
         // Only notes sound: voiced frames outside one are blips the tracker threw away. Inside
@@ -446,6 +471,10 @@ impl MelodyVoice {
         let c = if g > self.gate { self.gate_up } else { self.gate_down };
         self.gate = g + c * (self.gate - g);
         self.accent *= self.accent_decay;
+        self.since += 1.0 / RATE;
+        let fade = if pitched { 1.0 - (-self.since / HELD_FADE).exp() } else { 0.0 };
+        self.held.set(1.0 - sp.syllables.clamp(0.0, 1.0) * (1.0 - HELD) * fade);
+        let held = self.held.tick();
         if self.gate < 1e-4 {
             return 0.0;
         }
@@ -458,7 +487,7 @@ impl MelodyVoice {
         if self.phase > std::f32::consts::TAU {
             self.phase -= std::f32::consts::TAU;
         }
-        self.phase.sin() * self.gate * level * (1.0 + 0.7 * self.accent)
+        self.phase.sin() * self.gate * level * held * (1.0 + 0.7 * self.accent)
     }
 }
 
@@ -551,6 +580,7 @@ pub struct FeelEngine {
     // ---- Song mode ----
     melody: MelodyVoice,
     drum_voices: [Voice; 12],
+    drum_sound: DrumSound,
     next_drum: usize,
     room: DrumRoom,
     /// How strong this part of the song is.
@@ -648,6 +678,7 @@ impl FeelEngine {
             meters: FeelMeters::default(),
             melody: MelodyVoice::new(),
             drum_voices: [Voice::IDLE; 12],
+            drum_sound: DrumSound::new(),
             next_drum: 0,
             room: DrumRoom::new(),
             arc: Smoothed::new(RATE, 1.0, 0.1),
@@ -728,6 +759,7 @@ impl FeelEngine {
         self.song_ptr = ptr;
         if let Some(s) = song {
             self.song_bass = s.bass_loudness;
+            self.drum_sound = DrumSound::new();
             self.melody.set_range(s.melody.low, s.melody.high);
             self.melody.last_t = -1.0;
             self.instrument.set_range(s.instrument.low, s.instrument.high);
@@ -863,6 +895,13 @@ impl FeelEngine {
         if !is_felt(on, self.hats) {
             return;
         }
+        let strength = 0.5 + 0.5 * on.strength;
+        if on.is(KICK) {
+            self.drum_sound.kick(strength);
+        }
+        if on.is(SNARE) {
+            self.drum_sound.snare(strength);
+        }
         let (kind, amp) = if on.is(KICK) {
             (VoiceKind::Tap, 1.0)
         } else if on.is(SNARE) {
@@ -875,7 +914,7 @@ impl FeelEngine {
             kind,
             t: 0.0,
             phase: 0.0,
-            amp: amp * (0.5 + 0.5 * on.strength),
+            amp: amp * strength,
             gl: 1.0,
             gr: 1.0,
             noise: seed | 1,
@@ -1052,6 +1091,8 @@ impl FeelEngine {
                 }
             }
 
+            let own_drums = if song_on { self.drum_sound.tick(0.5 * (inp[0] + inp[1])) } else { 0.0 };
+
             // ---- Subwoofer chain ----
             // Song mode feeds it the bass stem (mono) instead of the mix.
             let bsrc = self.bass_src.tick();
@@ -1113,6 +1154,7 @@ impl FeelEngine {
                 while sm.syllables.get(self.next_syl).is_some_and(|&x| x <= t) {
                     self.next_syl += 1;
                     self.syl_accent = 1.0;
+                    self.melody.strike();
                 }
                 self.syl_accent *= syl_fade;
                 let v = self.melody.tick(t, &sm.melody, &p.song, 0.0)
@@ -1147,7 +1189,8 @@ impl FeelEngine {
                 for v in self.drum_voices.iter_mut().filter(|v| v.active) {
                     d += v.tick();
                 }
-                d *= arc;
+                let own = p.song.drum_sound.clamp(0.0, 1.0);
+                d = (d * (1.0 - own * (1.0 - TAP_LEFT)) + own_drums * own) * arc;
                 l += d * dl * game_bed.min(1.0);
                 r += d * dr * game_bed.min(1.0);
                 drum_peak = drum_peak.max(self.drum_env.process((d * dl.max(dr)).abs()));
@@ -1427,8 +1470,16 @@ mod tests {
     }
 
     fn song_params() -> FeelParams {
-        // Every layer up, so each can be measured.
-        let song = SongParams { voice: 1.0, instrument: 0.7, bass: 0.8, drums: 0.6, ..Default::default() };
+        // Every layer up and steady, so each can be measured.
+        let song = SongParams {
+            voice: 1.0,
+            instrument: 0.7,
+            bass: 0.8,
+            drums: 0.6,
+            drum_sound: 0.0,
+            syllables: 0.0,
+            ..Default::default()
+        };
         FeelParams { mode: FeelMode::Song, song, ..Default::default() }
     }
 
@@ -1654,6 +1705,17 @@ mod tests {
         let (hit, after) = voice(1.0);
         assert!(hit < even * 0.45, "at the hit {hit}, without room {even}");
         assert!((after - even_after).abs() < even_after * 0.1, "back again: {after} against {even_after}");
+    }
+
+    #[test]
+    fn a_held_syllable_fades_and_the_next_one_stands_out() {
+        let m = song_map(&[(0.1, 0.9, 60.0), (0.9, 1.8, 60.0)], 0.0, &[], 2.0);
+        let mut p = song_params();
+        p.song.syllables = 1.0;
+        let out = run_song(&p, &m, 2.0);
+        let (held, next) = (rms_ch(&out[38_000..42_000], 1), rms_ch(&out[43_500..46_500], 1));
+        assert!(next > held * 2.5, "held {held} next {next}");
+        assert!(held > 0.03, "a long note never disappears: {held}");
     }
 
     #[test]

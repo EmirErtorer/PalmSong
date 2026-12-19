@@ -123,6 +123,8 @@ export interface Settings {
   controllerRemote: boolean;
   /** So does its touchpad, if the buttons do. */
   touchpad: boolean;
+  /** Scrolling with it moves the page with the finger, as on a phone, and not the highlight. */
+  touchpadLikePhone: boolean;
   welcomed: boolean;
   /** Sync per sound output, by its id. Only the app changes these two. */
   outputs: Record<string, OutputSync>;

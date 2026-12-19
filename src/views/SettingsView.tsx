@@ -111,6 +111,14 @@ function General() {
               <Toggle label="Use the touchpad" on={s.touchpad} onChange={(v) => updateSettings((x) => ({ ...x, touchpad: v }))} />
             </Row>
           )}
+          {s.controllerRemote && s.touchpad && (
+            <Row
+              title="Scroll like a phone"
+              sub={s.touchpadLikePhone ? "The page moves with your finger: slide up to go further down." : "The highlight moves with your finger: slide down to go further down."}
+            >
+              <Toggle label="Scroll like a phone" on={s.touchpadLikePhone} onChange={(v) => updateSettings((x) => ({ ...x, touchpadLikePhone: v }))} />
+            </Row>
+          )}
           {s.controllerRemote && (
             <div className="setting">
               <ButtonGuide />

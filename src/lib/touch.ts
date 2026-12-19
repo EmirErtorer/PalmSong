@@ -88,8 +88,9 @@ let told = (_: Touch) => {};
 export function followTouch(pad: { press: (b: Pad) => void; turnPage: (by: number) => void }): () => void {
   told = (t) => {
     if (getState().settings?.welcomed === false) return;
-    if (t.is === "scroll") left += t.by * SPEED;
-    else if (t.is === "flick") rolling = Math.max(-ROLL_MOST, Math.min(ROLL_MOST, t.by * SPEED));
+    const speed = getState().settings?.touchpadLikePhone ? -SPEED : SPEED;
+    if (t.is === "scroll") left += t.by * speed;
+    else if (t.is === "flick") rolling = Math.max(-ROLL_MOST, Math.min(ROLL_MOST, t.by * speed));
     else {
       left = rolling = 0;
       if (t.is === "land") api.tick(0).catch(() => {});

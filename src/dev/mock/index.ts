@@ -58,6 +58,7 @@ let settings: Settings = {
   repeat: "off",
   controllerRemote: true,
   touchpad: true,
+  touchpadLikePhone: false,
   // ?welcome shows the first steps.
   welcomed: !params.has("welcome"),
   outputs: {
@@ -281,7 +282,8 @@ export function installMock() {
         case "translation_download":
           return null;
         case "lyrics_state":
-          return "written";
+          // ?nolyrics: PalmSong listened and heard no words.
+          return params.has("nolyrics") ? "noneFound" : "written";
         case "translation_remove":
         case "lyrics_model_delete":
           return null;
@@ -386,7 +388,7 @@ export function installMock() {
         case "song_facts":
           return songFacts();
         case "lyrics":
-          return lyrics(savedLyrics);
+          return params.has("nolyrics") ? null : lyrics(savedLyrics);
         case "update_look": {
           // ?update=1: there's a newer version (also early, again, move, page, fail);
           // ?update=no: GitHub can't be reached.

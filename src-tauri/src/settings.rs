@@ -61,6 +61,8 @@ pub struct Settings {
     pub controller_remote: bool,
     /// So does its touchpad, if the buttons do.
     pub touchpad: bool,
+    /// Scrolling with it moves the page with the finger, as on a phone, and not the highlight.
+    pub touchpad_like_phone: bool,
     /// The welcome has been seen.
     pub welcomed: bool,
     /// Sync per sound output, by its Core Audio id. The current one's is also
@@ -294,6 +296,7 @@ impl Default for Settings {
             repeat: Repeat::Off,
             controller_remote: true,
             touchpad: true,
+            touchpad_like_phone: false,
             welcomed: false,
             outputs: BTreeMap::new(),
             output: String::new(),

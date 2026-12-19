@@ -5,7 +5,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-use super::lyrics::{lyrics_step, with_syllables};
+use super::lyrics::{lyrics_step, ready_to_play};
 use super::{AnalysisSummary, CannotSave, Engine, EngineEvent, NoModel, SongSummary};
 use crate::analysis::Analysis;
 use crate::library::Track;
@@ -366,7 +366,7 @@ impl Engine {
     /// song if it was held.
     fn song_arrived(&self, path: &Path, m: SongMap, cached: bool) {
         let summary = SongSummary::of(&m, cached);
-        let m = Arc::new(with_syllables(path, m, self.written_lyrics(path)));
+        let m = Arc::new(ready_to_play(path, m, self.written_lyrics(path)));
         self.songs.lock().insert(path.to_path_buf(), (m.clone(), cached));
         self.forget_old_songs(path);
         if self.current_path().as_deref() == Some(path) {
@@ -486,7 +486,7 @@ impl Engine {
     ) -> anyhow::Result<Option<(Arc<SongMap>, Arc<Analysis>)>> {
         let key = self.song_key(path)?;
         let stored = || {
-            let m = Arc::new(with_syllables(path, self.song_cache.load(&key)?, self.song_cache.load_lyrics(&key)));
+            let m = Arc::new(ready_to_play(path, self.song_cache.load(&key)?, self.song_cache.load_lyrics(&key)));
             self.songs.lock().insert(path.to_path_buf(), (m.clone(), true));
             Some(m)
         };

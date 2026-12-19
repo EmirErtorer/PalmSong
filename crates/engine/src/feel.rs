@@ -32,6 +32,15 @@ const VOICE_GAIN: f32 = 0.42;
 /// and how fast that fades.
 const SYLLABLE_ACCENT: f32 = 0.3;
 const SYLLABLE_ACCENT_SECS: f32 = 0.04;
+/// Around a drum hit the other layers step back: this long before it, for this long after it, and
+/// then they return this fast (seconds). Touch blurs what comes just before and after a tap.
+const ROOM_BEFORE: f64 = 0.01;
+const ROOM_HOLD: f64 = 0.025;
+const ROOM_RETURN: f32 = 0.06;
+/// How far the bass steps back, against the voice and the instruments.
+const ROOM_BASS: f32 = 0.5;
+/// The quietest and the loudest a part of a song gets against its loud parts (dB).
+const ARC_DB: (f32, f32) = (-14.0, 3.0);
 /// Instrument layer peak level (a little under the voice).
 const INSTRUMENT_GAIN: f32 = 0.36;
 /// Rate of the optional rough texture of the instruments (`instrument_texture`). Off by default:
@@ -143,6 +152,11 @@ pub struct SongParams {
     pub rich: bool,
     pub melody_hand: Hand,
     pub focus: Focus,
+    /// How far the voice, instruments and bass step back at every drum hit, so it's felt clearly.
+    pub drum_room: f32,
+    /// 0 = every part of a song is about equally strong, 1 = quiet parts feel as quiet as they
+    /// sound.
+    pub dynamics: f32,
     /// 0 = follow the sung pitch exactly (slides, vibrato, ornaments),
     /// 1 = jump from note to note. In between blends the two.
     pub steps: f32,
@@ -157,15 +171,17 @@ pub struct SongParams {
 impl Default for SongParams {
     fn default() -> Self {
         SongParams {
-            voice: 1.0,
-            instrument: 0.7,
+            voice: 0.5,
+            instrument: 0.4,
             instrument_texture: 0.0,
-            bass: 0.8,
-            drums: 0.6,
+            bass: 1.0,
+            drums: 1.0,
             rich: false,
             melody_hand: Hand::Right,
             focus: Focus::All,
-            steps: 0.6,
+            drum_room: 0.7,
+            dynamics: 0.7,
+            steps: 0.0,
             low_hz: 70.0,
             high_hz: 280.0,
             wait_until_ready: true,
@@ -433,9 +449,10 @@ impl MelodyVoice {
         if self.gate < 1e-4 {
             return 0.0;
         }
-        // Quiet singing is still felt; loud singing a bit more.
-        let lv = if pitched { mel.level_at(t) } else { hold };
-        let level = 0.45 + 0.55 * lv.clamp(0.0, 1.0).sqrt();
+        // Quiet singing is still felt; loud singing more, the more `dynamics` there is.
+        let lv = (if pitched { mel.level_at(t) } else { hold }).clamp(0.0, 1.0);
+        let even = 0.45 + 0.55 * lv.sqrt();
+        let level = even + (lv - even) * sp.dynamics.clamp(0.0, 1.0);
         let f = self.log_f.exp2();
         self.phase += std::f32::consts::TAU * f / RATE;
         if self.phase > std::f32::consts::TAU {
@@ -443,6 +460,52 @@ impl MelodyVoice {
         }
         self.phase.sin() * self.gate * level * (1.0 + 0.7 * self.accent)
     }
+}
+
+/// How far the other layers step back for the drum hits, 0..1.
+struct DrumRoom {
+    next: usize,
+    /// The hit it's for: how far, and until when.
+    depth: f32,
+    until: f64,
+    value: f32,
+    go: f32,
+    back: f32,
+}
+
+impl DrumRoom {
+    fn new() -> DrumRoom {
+        let (go, back) = (crate::dsp::coef(RATE, 0.004), crate::dsp::coef(RATE, ROOM_RETURN));
+        DrumRoom { next: 0, depth: 0.0, until: -1.0, value: 0.0, go, back }
+    }
+
+    fn jump(&mut self, sm: &SongMap, t: f64) {
+        self.next = sm.drum_index(t);
+        self.until = -1.0;
+    }
+
+    fn tick(&mut self, t: f64, sm: &SongMap, amount: f32, rich: bool) -> f32 {
+        while let Some(on) = sm.drums.get(self.next).filter(|o| o.time <= t + ROOM_BEFORE) {
+            self.next += 1;
+            if is_felt(on, rich) {
+                self.depth = 0.6 + 0.4 * on.strength;
+                self.until = on.time + ROOM_HOLD;
+            }
+        }
+        let target = if t < self.until { self.depth * amount } else { 0.0 };
+        let c = if target > self.value { self.go } else { self.back };
+        self.value = target + c * (self.value - target);
+        self.value
+    }
+}
+
+/// Whether Song mode plays this drum hit. Simple keeps the pulse and the strong accents (so a
+/// "da-DUM" double stays a double); Rich every accent, and the hi-hats.
+fn is_felt(on: &Onset, rich: bool) -> bool {
+    if !rich && on.kinds & BEAT == 0 && on.strength < 0.7 {
+        return false;
+    }
+    on.is(KICK) || on.is(SNARE) || (on.is(HAT) && rich)
 }
 
 /// Whether the song map has a drum hit within `w` seconds of `t`.
@@ -489,6 +552,9 @@ pub struct FeelEngine {
     melody: MelodyVoice,
     drum_voices: [Voice; 12],
     next_drum: usize,
+    room: DrumRoom,
+    /// How strong this part of the song is.
+    arc: Smoothed,
     /// Next sung syllable from the lyrics, and the accent it left.
     next_syl: usize,
     syl_accent: f32,
@@ -583,6 +649,8 @@ impl FeelEngine {
             melody: MelodyVoice::new(),
             drum_voices: [Voice::IDLE; 12],
             next_drum: 0,
+            room: DrumRoom::new(),
+            arc: Smoothed::new(RATE, 1.0, 0.1),
             next_syl: 0,
             syl_accent: 0.0,
             limiter_r: Limiter::new(RATE, CEILING, 0.0015, 0.06),
@@ -665,6 +733,7 @@ impl FeelEngine {
             self.instrument.set_range(s.instrument.low, s.instrument.high);
             self.instrument.last_t = -1.0;
             self.next_drum = 0;
+            self.room.jump(s, 0.0);
             self.next_syl = 0;
             self.last_time = -1.0;
         }
@@ -791,19 +860,15 @@ impl FeelEngine {
     }
 
     fn spawn_drum(&mut self, on: &Onset, seed: u32) {
-        // Simple keeps the pulse and the strong accents (so a "da-DUM"
-        // double stays a double); Rich every accent.
-        if !self.hats && on.kinds & BEAT == 0 && on.strength < 0.7 {
+        if !is_felt(on, self.hats) {
             return;
         }
         let (kind, amp) = if on.is(KICK) {
             (VoiceKind::Tap, 1.0)
         } else if on.is(SNARE) {
             (VoiceKind::Click, 0.8)
-        } else if on.is(HAT) && self.hats {
-            (VoiceKind::Hat, 0.5)
         } else {
-            return;
+            (VoiceKind::Hat, 0.5)
         };
         let slot = self.drum_voices.iter().position(|v| !v.active).unwrap_or(0);
         self.drum_voices[slot] = Voice {
@@ -897,7 +962,13 @@ impl FeelEngine {
             && jumped
         {
             self.next_drum = s.drum_index(t0);
+            self.room.jump(s, t0);
         }
+        let part = song.map_or(0.0, |s| s.loudness_at(t0)).clamp(ARC_DB.0, ARC_DB.1);
+        self.arc.set(crate::dsp::db_to_gain(part * p.song.dynamics.clamp(0.0, 1.0)));
+        // Faint drums get less room, and drums that aren't played none.
+        let heard = if self.drums_l.target > 0.0 { (2.0 * p.song.drums).min(1.0) } else { 0.0 };
+        let room = p.song.drum_room.clamp(0.0, 1.0) * heard;
         if let Some(s) = map
             && jumped
         {
@@ -913,6 +984,12 @@ impl FeelEngine {
         let mut kick_peak = 0.0f32;
         for (i, (inp, o)) in input.iter().zip(out.iter_mut()).enumerate() {
             let t = t0 + i as f64 * dt;
+
+            // How much is left of the voice and the instruments, and of the bass.
+            let arc = self.arc.tick();
+            let away = song.map_or(0.0, |sm| self.room.tick(t, sm, room, self.hats));
+            let tune = (1.0 - away) * arc;
+            let low = (1.0 - ROOM_BASS * away) * arc;
 
             // Song mode: drum hits from the drum stem.
             if let Some(sm) = song {
@@ -1022,7 +1099,7 @@ impl FeelEngine {
             let cg = self.comp.gain(body[0].abs().max(body[1].abs()));
             let intensity = self.intensity.tick();
             let game_bed = self.game_bed.tick();
-            let sub_mix = self.sub_mix.tick() * self.bed.tick() * game_bed;
+            let sub_mix = self.sub_mix.tick() * self.bed.tick() * game_bed * low;
             let mut l = body[0] * cg * intensity * sub_mix * self.bass_l.tick();
             let mut r = body[1] * cg * intensity * sub_mix * self.bass_r.tick();
 
@@ -1040,13 +1117,14 @@ impl FeelEngine {
                 self.syl_accent *= syl_fade;
                 let v = self.melody.tick(t, &sm.melody, &p.song, 0.0)
                     * VOICE_GAIN
-                    * (1.0 + SYLLABLE_ACCENT * self.syl_accent);
+                    * (1.0 + SYLLABLE_ACCENT * self.syl_accent)
+                    * tune;
                 l += v * vl * game_bed.min(1.0);
                 r += v * vr * game_bed.min(1.0);
                 voice_peak = voice_peak.max(self.voice_env.process(v * vl.max(vr)));
             }
             if let Some(sm) = map.filter(|_| im.max(ib) > 1e-4) {
-                let x = self.instrument_tick(t, sm, &p.song);
+                let x = self.instrument_tick(t, sm, &p.song) * tune;
                 // While the voice sings, the instruments step back.
                 let vg = if self.inst_duck { self.melody.gate } else { 0.0 };
                 let to_mel = x * im * (1.0 - 0.75 * vg);
@@ -1069,6 +1147,7 @@ impl FeelEngine {
                 for v in self.drum_voices.iter_mut().filter(|v| v.active) {
                     d += v.tick();
                 }
+                d *= arc;
                 l += d * dl * game_bed.min(1.0);
                 r += d * dr * game_bed.min(1.0);
                 drum_peak = drum_peak.max(self.drum_env.process((d * dl.max(dr)).abs()));
@@ -1331,6 +1410,7 @@ mod tests {
             stem_loudness: [0.0; 4],
             build_secs: 0.0,
             syllables: Vec::new(),
+            loudness: Vec::new(),
         }
     }
 
@@ -1347,7 +1427,9 @@ mod tests {
     }
 
     fn song_params() -> FeelParams {
-        FeelParams { mode: FeelMode::Song, ..Default::default() }
+        // Every layer up, so each can be measured.
+        let song = SongParams { voice: 1.0, instrument: 0.7, bass: 0.8, drums: 0.6, ..Default::default() };
+        FeelParams { mode: FeelMode::Song, song, ..Default::default() }
     }
 
     fn rms_ch(v: &[[f32; 2]], ch: usize) -> f32 {
@@ -1553,6 +1635,41 @@ mod tests {
         p.song.rich = true;
         let out = run_song(&p, &m, 2.0);
         assert!(rms_ch(&out[48_050..49_500], 0) > 0.05, "Rich plays the off-pulse accent");
+    }
+
+    #[test]
+    fn the_voice_steps_back_for_a_drum_hit_and_returns() {
+        let m = song_map(&[(0.1, 1.9, 60.0)], 0.0, &[1.0], 2.0);
+        // The drums' own sound is left out: the same song, but with the hit's tap taken off.
+        let voice = |room: f32| {
+            let mut p = song_params();
+            p.song.drum_room = room;
+            let with = run_song(&p, &m, 2.0);
+            p.song.voice = 0.0;
+            let tap = run_song(&p, &m, 2.0);
+            let only: Vec<[f32; 2]> = with.iter().zip(&tap).map(|(a, b)| [a[0] - b[0], a[1] - b[1]]).collect();
+            (rms_ch(&only[48_000..49_200], 1), rms_ch(&only[67_200..72_000], 1))
+        };
+        let (even, even_after) = voice(0.0);
+        let (hit, after) = voice(1.0);
+        assert!(hit < even * 0.45, "at the hit {hit}, without room {even}");
+        assert!((after - even_after).abs() < even_after * 0.1, "back again: {after} against {even_after}");
+    }
+
+    #[test]
+    fn quiet_parts_are_quieter_with_dynamics() {
+        let mut m = song_map(&[(0.0, 4.0, 60.0)], 60.0, &[], 4.0);
+        m.loudness = (0..40).map(|i| if i < 20 { -12.0 } else { 0.0 }).collect();
+        let ratio = |dynamics: f32, hand: usize| {
+            let mut p = song_params();
+            p.song.dynamics = dynamics;
+            let out = run_song(&p, &m, 4.0);
+            rms_ch(&out[40_000..80_000], hand) / rms_ch(&out[130_000..180_000], hand)
+        };
+        for hand in 0..2 {
+            assert!((ratio(0.0, hand) - 1.0).abs() < 0.05);
+            assert!((0.2..0.35).contains(&ratio(1.0, hand)), "{}", ratio(1.0, hand));
+        }
     }
 
     #[test]

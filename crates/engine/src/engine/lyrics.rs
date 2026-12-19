@@ -42,12 +42,13 @@ pub(super) fn lyrics_tag(path: &Path) -> Option<String> {
     crate::decode::FileDecoder::open(path).ok()?.tags.lyrics
 }
 
-/// The map with the times of its sung syllables, from the song's lyrics,
-/// for the melody hand.
-pub(super) fn with_syllables(path: &Path, mut m: SongMap, written: Option<crate::lyrics::Lyrics>) -> SongMap {
+/// The map with what isn't stored with it: the loudness of its parts, and the times of its sung
+/// syllables from the song's lyrics, for the melody hand.
+pub(super) fn ready_to_play(path: &Path, mut m: SongMap, written: Option<crate::lyrics::Lyrics>) -> SongMap {
     if let Some(l) = crate::lyrics::find(path, lyrics_tag(path).as_deref(), Some(&m.melody), written, 0.0) {
         m.syllables = l.syllable_times();
     }
+    m.loudness = m.loudness_arc();
     m
 }
 
@@ -265,7 +266,7 @@ impl Engine {
     /// Forget the written lyrics of a song (after its .lrc was saved).
     pub fn lyrics_changed(&self, path: &Path) {
         if let Some(m) = self.song_for(path) {
-            let fresh = Arc::new(with_syllables(path, (*m).clone(), self.written_lyrics(path)));
+            let fresh = Arc::new(ready_to_play(path, (*m).clone(), self.written_lyrics(path)));
             self.songs.lock().entry(path.to_path_buf()).and_modify(|e| e.0 = fresh.clone());
             if self.current_path().as_deref() == Some(path) {
                 self.player.set_song(Some(fresh));

@@ -249,6 +249,22 @@ export function SongControls() {
         </div>
         <div className="sliders">
           <Slider
+            label="Room for the drums"
+            value={sp.drum_room}
+            min={0}
+            max={1}
+            onChange={(v) => set({ drum_room: v })}
+            hint="How far the voice, instruments and bass step back at each drum hit, so the beat comes through"
+          />
+          <Slider
+            label="Quiet and loud"
+            value={sp.dynamics}
+            min={0}
+            max={1}
+            onChange={(v) => set({ dynamics: v })}
+            hint="How much softer a quiet verse feels than a loud chorus. At 0 they're about equally strong"
+          />
+          <Slider
             label="Melody"
             value={sp.steps}
             min={0}

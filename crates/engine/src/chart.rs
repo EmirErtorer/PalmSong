@@ -559,6 +559,7 @@ mod tests {
             stem_loudness: [0.2, 0.0, 0.0, 0.2],
             build_secs: 0.0,
             syllables: Vec::new(),
+            loudness: Vec::new(),
         };
         if drums {
             m.drums = (0..120).map(|i| hit(i as f64 * beat, BEAT | if i % 2 == 0 { KICK } else { SNARE })).collect();

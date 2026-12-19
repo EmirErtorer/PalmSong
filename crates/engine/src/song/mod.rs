@@ -33,6 +33,9 @@ pub const BASS_RATE: u32 = 2_000;
 /// Frame rate of the activity envelopes (same as the melody).
 pub const ACTIVITY_RATE: f32 = melody::FRAME_RATE;
 
+/// Values per second of `SongMap::loudness`.
+const LOUDNESS_RATE: usize = 10;
+
 pub const STEM_DRUMS: usize = 0;
 pub const STEM_BASS: usize = 1;
 pub const STEM_OTHER: usize = 2;
@@ -69,6 +72,10 @@ pub struct SongMap {
     /// added when the map is loaded, since the lyrics can change.
     #[serde(skip)]
     pub syllables: Vec<f64>,
+    /// How loud each part of the song is (dB, against its loud parts), at `LOUDNESS_RATE`. Not
+    /// stored: `loudness_arc` finds it when the map is loaded.
+    #[serde(skip)]
+    pub loudness: Vec<f32>,
 }
 
 impl SongMap {
@@ -92,6 +99,41 @@ impl SongMap {
     pub fn activity_at(&self, stem: usize, t: f64) -> f32 {
         let i = (t * ACTIVITY_RATE as f64).max(0.0) as usize;
         self.activity[stem].get(i).map_or(0.0, |&v| v as f32 / 255.0)
+    }
+
+    /// The song's verses, builds and drops as loudness (dB) averaged over 2 s, where 0 is a loud
+    /// part: the level that a fifth of the song is above.
+    pub fn loudness_arc(&self) -> Vec<f32> {
+        let step = ACTIVITY_RATE as usize / LOUDNESS_RATE;
+        let frames = self.activity.iter().map(Vec::len).max().unwrap_or(0);
+        let power: Vec<f32> = (0..frames.div_ceil(step))
+            .map(|i| {
+                let stem = |s: usize| {
+                    let part = self.activity[s].get(i * step..).unwrap_or_default();
+                    let part = &part[..part.len().min(step)];
+                    part.iter().map(|&v| (v as f32 / 255.0 * self.stem_loudness[s]).powi(2)).sum::<f32>() / step as f32
+                };
+                (0..4).map(stem).sum()
+            })
+            .collect();
+        let smooth: Vec<f32> = (0..power.len())
+            .map(|i| {
+                let around = &power[i.saturating_sub(LOUDNESS_RATE)..(i + LOUDNESS_RATE + 1).min(power.len())];
+                around.iter().sum::<f32>() / around.len() as f32
+            })
+            .collect();
+        let mut sorted = smooth.clone();
+        sorted.sort_unstable_by(f32::total_cmp);
+        let loud = sorted.get(sorted.len() * 4 / 5).copied().unwrap_or(0.0);
+        if loud <= 0.0 {
+            return Vec::new();
+        }
+        smooth.iter().map(|p| 10.0 * (p / loud).max(1e-6).log10()).collect()
+    }
+
+    /// How loud this part of the song is (dB, 0 = a loud part or not known).
+    pub fn loudness_at(&self, t: f64) -> f32 {
+        self.loudness.get((t * LOUDNESS_RATE as f64).max(0.0) as usize).copied().unwrap_or(0.0)
     }
 
     /// Index of the first drum hit at or after `t`.
@@ -144,7 +186,20 @@ mod tests {
             stem_loudness: [0.0; 4],
             build_secs: 0.0,
             syllables: Vec::new(),
+            loudness: Vec::new(),
         }
+    }
+
+    #[test]
+    fn a_quiet_verse_is_quieter_than_the_chorus() {
+        let mut m = map_with_bass(Vec::new(), 1.0);
+        m.stem_loudness = [0.0, 0.0, 0.2, 0.0];
+        m.activity[STEM_OTHER] = [vec![64; 1000], vec![255; 1000]].concat();
+        let arc = m.loudness_arc();
+        assert_eq!(arc.len(), 200);
+        assert!((arc[50] + 12.0).abs() < 0.2 && arc[150].abs() < 0.01, "{} {}", arc[50], arc[150]);
+        m.activity = Default::default();
+        assert!(m.loudness_arc().is_empty());
     }
 
     #[test]

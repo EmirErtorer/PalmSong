@@ -158,6 +158,7 @@ mod tests {
             stem_loudness: [0.5, 0.25, 0.125, 1.0],
             build_secs: 11.5,
             syllables: Vec::new(),
+            loudness: Vec::new(),
         };
         let dir = std::env::temp_dir().join(format!("palmsong-kept-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);

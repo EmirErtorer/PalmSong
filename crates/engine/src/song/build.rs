@@ -304,6 +304,7 @@ pub fn build_with_voice(
         stem_loudness,
         build_secs: t0.elapsed().as_secs_f32(),
         syllables: Vec::new(),
+        loudness: Vec::new(),
     };
     Ok((map, VoiceParts { audio: voice, print }))
 }

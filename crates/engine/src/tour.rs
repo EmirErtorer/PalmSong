@@ -66,7 +66,17 @@ impl Instrument {
 pub fn render(what: Instrument, user: &FeelParams) -> Vec<[f32; 2]> {
     let p = FeelParams {
         mode: FeelMode::Song,
-        song: SongParams { rich: true, melody_hand: user.song.melody_hand, ..SongParams::default() },
+        // One instrument at a time, so each can be strong.
+        song: SongParams {
+            voice: 1.0,
+            instrument: 0.7,
+            bass: 0.8,
+            drums: 0.6,
+            steps: 0.6,
+            rich: true,
+            melody_hand: user.song.melody_hand,
+            ..SongParams::default()
+        },
         ..*user
     };
     let song = what.song();
@@ -101,6 +111,7 @@ fn empty(secs: f64) -> SongMap {
         stem_loudness: [0.0; 4],
         build_secs: 0.0,
         syllables: Vec::new(),
+        loudness: Vec::new(),
     }
 }
 

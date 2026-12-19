@@ -45,8 +45,14 @@ const ARC_DB: (f32, f32) = (-14.0, 3.0);
 /// How much of the plain tap is left when drums feel like the song's own: its sharp start.
 const TAP_LEFT: f32 = 0.4;
 /// A syllable held on and on fades to this share of its start, this fast (seconds).
-const HELD: f32 = 0.4;
-const HELD_FADE: f32 = 0.16;
+const HELD: f32 = 0.2;
+const HELD_FADE: f32 = 0.12;
+/// The silence right before the next syllable (seconds), which a hand needs to tell the two apart.
+/// Not before it has lasted `SYLLABLE_LEAST`, so quick ones aren't all silence.
+const SYLLABLE_GAP: f64 = 0.045;
+const SYLLABLE_LEAST: f32 = 0.09;
+/// The push at the start of a syllable or note, with `syllables` all the way up.
+const START_PUSH: f32 = 1.4;
 /// Instrument layer peak level (a little under the voice).
 const INSTRUMENT_GAIN: f32 = 0.36;
 /// Rate of the optional rough texture of the instruments (`instrument_texture`). Off by default:
@@ -373,6 +379,8 @@ struct MelodyVoice {
     /// Seconds since the last syllable or note started, and how strong it still is.
     since: f32,
     held: Smoothed,
+    /// When the next syllable of the lyrics starts.
+    next_syllable: f64,
     last_t: f64,
 }
 
@@ -392,6 +400,7 @@ impl MelodyVoice {
             accent_decay: (-1.0 / (0.03 * RATE)).exp(),
             since: 0.0,
             held: Smoothed::new(RATE, 1.0, 0.003),
+            next_syllable: f64::MAX,
             last_t: -1.0,
         }
     }
@@ -443,7 +452,7 @@ impl MelodyVoice {
         {
             self.cur_note = self.note_idx;
             if n.attack {
-                self.accent = 1.0;
+                self.accent = START_PUSH * sp.syllables.clamp(0.0, 1.0);
                 self.strike();
             }
         }
@@ -473,7 +482,15 @@ impl MelodyVoice {
         self.accent *= self.accent_decay;
         self.since += 1.0 / RATE;
         let fade = if pitched { 1.0 - (-self.since / HELD_FADE).exp() } else { 0.0 };
-        self.held.set(1.0 - sp.syllables.clamp(0.0, 1.0) * (1.0 - HELD) * fade);
+        let apart = sp.syllables.clamp(0.0, 1.0);
+        let mut held = 1.0 - apart * (1.0 - HELD) * fade;
+        if pitched && self.since > SYLLABLE_LEAST {
+            let note = mel.notes.get(self.note_idx + 1).filter(|n| n.attack).map_or(f64::MAX, |n| n.start);
+            if note.min(self.next_syllable) - t < SYLLABLE_GAP {
+                held *= 1.0 - (1.4 * apart).min(1.0);
+            }
+        }
+        self.held.set(held);
         let held = self.held.tick();
         if self.gate < 1e-4 {
             return 0.0;
@@ -1153,9 +1170,10 @@ impl FeelEngine {
                 // Each sung syllable of the lyrics gives the melody a small push.
                 while sm.syllables.get(self.next_syl).is_some_and(|&x| x <= t) {
                     self.next_syl += 1;
-                    self.syl_accent = 1.0;
+                    self.syl_accent = START_PUSH * p.song.syllables.clamp(0.0, 1.0);
                     self.melody.strike();
                 }
+                self.melody.next_syllable = sm.syllables.get(self.next_syl).copied().unwrap_or(f64::MAX);
                 self.syl_accent *= syl_fade;
                 let v = self.melody.tick(t, &sm.melody, &p.song, 0.0)
                     * VOICE_GAIN
@@ -1499,7 +1517,9 @@ mod tests {
         let mut sung = plain.clone();
         sung.syllables = vec![1.0];
         let at = |song: &SongMap| {
-            let out = run_song(&song_params(), song, 2.0);
+            let mut p = song_params();
+            p.song.syllables = 0.7;
+            let out = run_song(&p, song, 2.0);
             rms_ch(&out[(1.0 * RATE as f64) as usize..(1.03 * RATE as f64) as usize], 1)
         };
         let (a, b) = (at(&plain), at(&sung));
@@ -1716,6 +1736,27 @@ mod tests {
         let (held, next) = (rms_ch(&out[38_000..42_000], 1), rms_ch(&out[43_500..46_500], 1));
         assert!(next > held * 2.5, "held {held} next {next}");
         assert!(held > 0.03, "a long note never disappears: {held}");
+    }
+
+    /// Sung without a break, five syllables a second: the slider goes from one hum to pulses.
+    #[test]
+    fn the_syllables_slider_takes_them_apart() {
+        let mut m = song_map(&[(0.0, 4.0, 60.0)], 0.0, &[], 4.0);
+        m.syllables = (1..20).map(|i| i as f64 * 0.2).collect();
+        // How much louder a syllable starts than it's right before (dB).
+        let step = |syllables: f32| {
+            let mut p = song_params();
+            p.song.syllables = syllables;
+            let out = run_song(&p, &m, 4.0);
+            let part = |from: f64, to: f64| {
+                let at = |s: f64| ((2.0 + s) * RATE as f64) as usize;
+                rms_ch(&out[at(from)..at(to)], 1).max(1e-4)
+            };
+            20.0 * (part(0.005, 0.035) / part(-0.03, -0.005)).log10()
+        };
+        let steps = [0.0, 0.35, 0.7, 1.0].map(step);
+        println!("{steps:.1?} dB");
+        assert!(steps[0].abs() < 1.5 && steps.windows(2).all(|w| w[1] > w[0] + 3.0), "{steps:?}");
     }
 
     #[test]

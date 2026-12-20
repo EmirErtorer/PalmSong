@@ -277,6 +277,12 @@
   touch-action: none;
 }
 
+.tap-along.on {
+  color: var(--text);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
 .tap-btn kbd {
   border-color: currentColor;
   background: transparent;

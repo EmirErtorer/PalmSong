@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 pub use files::{
     find, from_text, has_own, lrc_path, match_translation, own_untimed, shift, text_key, to_lrc, translation_lrc,
 };
-pub use fit::{by_transcript, fit_to_voice, place_tapped};
+pub use fit::{Along, Taps, by_transcript, fit_to_voice, place_tapped};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Word {

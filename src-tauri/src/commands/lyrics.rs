@@ -22,16 +22,6 @@ pub fn lyrics_state(st: State<'_, AppState>, id: String) -> CmdResult<engine::en
     Ok(st.engine.lyrics_state(&track.path))
 }
 
-/// Lines whose starts were tapped along with the song.
-#[derive(serde::Deserialize)]
-pub struct Taps {
-    pub lines: Vec<usize>,
-    /// The other lines have times of their own.
-    pub timed: bool,
-    /// Where the song ends (seconds).
-    pub end: f64,
-}
-
 /// Save edited lyrics as an .lrc next to the song, which then comes first.
 /// `singers_set`: who sings each line was set by hand.
 #[tauri::command(async)]
@@ -41,11 +31,11 @@ pub fn lyrics_save(
     mut lines: Vec<engine::lyrics::Line>,
     voices: Vec<String>,
     singers_set: bool,
-    taps: Option<Taps>,
+    taps: Option<engine::lyrics::Taps>,
 ) -> CmdResult<()> {
     let track = track_by_id(&st, id)?;
     if let Some(t) = taps {
-        st.engine.place_tapped(&track.path, track.start, &mut lines, &t.lines, t.timed, t.end);
+        st.engine.place_tapped(&track.path, track.start, &mut lines, &t);
     }
     // An .lrc that's there already is the one being edited.
     let file = engine::lyrics::lrc_path(&track.path).unwrap_or_else(|| track.path.with_extension("lrc"));

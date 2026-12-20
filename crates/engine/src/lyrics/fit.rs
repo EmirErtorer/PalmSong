@@ -1,5 +1,7 @@
 //! Fitting words to the voice: to its notes, to what Whisper heard, and to taps.
 
+use serde::Deserialize;
+
 use super::files::is_section_label;
 use super::{Line, Lyrics, Source, Timing, Word, line_syllables, syllables};
 use crate::song::melody::Note;
@@ -30,12 +32,35 @@ pub fn fit_to_voice(l: &mut Lyrics, notes: &[Note]) {
     }
 }
 
+/// Lines that moved along with a tapped one: those after `from` and before `to`.
+#[derive(Clone, Copy, Debug, Deserialize)]
+pub struct Along {
+    pub from: usize,
+    pub to: usize,
+    /// When `from` started before it was tapped.
+    pub was: f64,
+}
+
+/// Lines whose starts were tapped along with the song.
+#[derive(Clone, Debug, Default, Deserialize)]
+pub struct Taps {
+    pub lines: Vec<usize>,
+    /// Lines that move as much as a tapped one did.
+    pub along: Vec<Along>,
+    /// The other lines have times of their own.
+    pub timed: bool,
+    /// Where the song ends (seconds).
+    pub end: f64,
+}
+
 /// Put lines tapped by hand in place: each goes to the sung note it was meant for, its words onto
 /// the notes after. Others keep their times where those fit in between, or are spread out where
-/// not (`timed` false: they never had any). `end`: where the song ends.
-pub fn place_tapped(lines: &mut [Line], tapped: &[usize], timed: bool, end: f64, notes: &[Note]) {
+/// not.
+pub fn place_tapped(lines: &mut [Line], taps: &Taps, notes: &[Note]) {
     /// Lines never start closer together than this.
     const GAP: f64 = 0.1;
+    let Taps { lines: tapped, along, timed, end } = taps;
+    let (timed, end) = (*timed, *end);
     let mut known = vec![false; lines.len()];
     let mut last = f64::MIN;
     for k in 0..lines.len() {
@@ -43,6 +68,13 @@ pub fn place_tapped(lines: &mut [Line], tapped: &[usize], timed: bool, end: f64,
             let t = sung_near(lines[k].start, notes).max(last + GAP);
             lines[k].start = t.max(0.0);
             (known[k], last) = (true, lines[k].start);
+        }
+    }
+    for k in (0..lines.len()).filter(|k| !tapped.contains(k)) {
+        // The nearest tapped line before it that took it along.
+        if let Some(a) = along.iter().filter(|a| a.from < k && k < a.to).max_by_key(|a| a.from) {
+            let by = lines[a.from].start - a.was;
+            move_line(&mut lines[k], by);
         }
     }
     if timed {
@@ -87,6 +119,14 @@ pub fn place_tapped(lines: &mut [Line], tapped: &[usize], timed: bool, end: f64,
             l.end = next;
         }
         l.end = l.words.last().map_or(l.end, |w| w.end).clamp(l.start, next);
+    }
+}
+
+/// Move a line and its words by `by` seconds, not past the start of the song.
+fn move_line(l: &mut Line, by: f64) {
+    let words = l.words.iter_mut().flat_map(|w| [&mut w.start, &mut w.end]);
+    for t in [&mut l.start, &mut l.end].into_iter().chain(words) {
+        *t = (*t + by).max(0.0);
     }
 }
 
@@ -462,6 +502,10 @@ mod tests {
         assert_eq!(sung_near(3.0, &[]), 3.0);
     }
 
+    fn taps(lines: &[usize], timed: bool, end: f64) -> Taps {
+        Taps { lines: lines.to_vec(), along: Vec::new(), timed, end }
+    }
+
     #[test]
     fn untapped_lines_keep_their_times_where_they_fit() {
         let notes: Vec<Note> = (0..60).map(|i| note(i as f64 * 0.5, i as f64 * 0.5 + 0.4)).collect();
@@ -474,7 +518,7 @@ mod tests {
         let before = l.clone();
         // The second line turns out to start at 6.5, past the third.
         l[1].start = 6.5;
-        place_tapped(&mut l, &[1], true, 30.0, &notes);
+        place_tapped(&mut l, &taps(&[1], true, 30.0), &notes);
         assert_eq!((&l[0], &l[3], &l[4]), (&before[0], &before[3], &before[4]));
         assert_eq!(l[1].start, 6.5);
         assert_eq!(l[1].words[0].start, 6.5);
@@ -482,19 +526,45 @@ mod tests {
     }
 
     #[test]
+    fn lines_move_along_with_a_tapped_one() {
+        let notes: Vec<Note> = (0..40).map(|i| note(i as f64, i as f64 + 0.8)).collect();
+        let mut l = untimed(&["one two", "three four", "five six", "seven eight", "nine ten"]);
+        for (k, t) in [2.0, 4.0, 6.0, 8.0, 10.0].into_iter().enumerate() {
+            l[k].start = t;
+            l[k].words = spread_words(&l[k].text.clone(), t, t + 2.0, &notes);
+            l[k].end = l[k].words[1].end;
+        }
+        let before = l.clone();
+        // From the second line on they're 3 s early; the last was right, and
+        // says so with a tap. The taps are a little late: the notes decide.
+        (l[1].start, l[4].start) = (7.1, 15.0);
+        let along = vec![Along { from: 1, to: 4, was: 4.0 }];
+        place_tapped(&mut l, &Taps { along, ..taps(&[1, 4], true, 40.0) }, &notes);
+        let t: Vec<f64> = l.iter().map(|x| x.start).collect();
+        assert_eq!(t, [2.0, 7.0, 9.0, 11.0, 15.0]);
+        assert_eq!(l[0], before[0]);
+        for k in [2, 3] {
+            assert_eq!(l[k].words[1].start, before[k].words[1].start + 3.0);
+        }
+        // Earlier than the song begins stops at its start.
+        move_line(&mut l[0], -5.0);
+        assert_eq!((l[0].start, l[0].words[0].start), (0.0, 0.0));
+    }
+
+    #[test]
     fn lines_without_times_are_spread_between_the_taps() {
         let mut l = untimed(&["a", "b", "c", "d", "e", "f"]);
         l[1].start = 12.0;
         l[3].start = 20.0;
-        place_tapped(&mut l, &[1, 3], false, 60.0, &[]);
+        place_tapped(&mut l, &taps(&[1, 3], false, 60.0), &[]);
         let t: Vec<f64> = l.iter().map(|x| x.start).collect();
         assert_eq!(t, [0.0, 12.0, 16.0, 20.0, 23.0, 26.0]);
         // Taps out of order, and none at all, still give rising times.
-        for taps in [vec![], vec![0, 1, 2, 3, 4, 5]] {
+        for tapped in [vec![], vec![0, 1, 2, 3, 4, 5]] {
             let mut l = untimed(&["a", "b", "c", "d", "e", "f"]);
             l[2].start = 5.0;
-            place_tapped(&mut l, &taps, false, 10.0, &[]);
-            assert!(l.windows(2).all(|w| w[1].start > w[0].start), "{taps:?}");
+            place_tapped(&mut l, &taps(&tapped, false, 10.0), &[]);
+            assert!(l.windows(2).all(|w| w[1].start > w[0].start), "{tapped:?}");
         }
     }
 
@@ -505,7 +575,7 @@ mod tests {
         for (k, t) in [2.0, 5.0, 9.0, 12.0].into_iter().enumerate() {
             (l[k].start, l[k].voice) = (t, Some((k % 2) as u8));
         }
-        place_tapped(&mut l, &[0, 1, 2, 3], false, 20.0, &notes);
+        place_tapped(&mut l, &taps(&[0, 1, 2, 3], false, 20.0), &notes);
         let names = ["Billie Joe".to_string(), "Mike".to_string()];
         let mut back = from_text(&to_lrc(&l, &names, false, 0.0), Source::File, None).unwrap();
         crate::voices::label(&mut back, None, None, 2);

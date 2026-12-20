@@ -559,6 +559,15 @@ export function matchPreset(p: SubwooferParams): Preset | null {
   return null;
 }
 
+/** Lines whose starts were tapped. `timed`: the others have times of their own. `along`: the lines
+ *  after `from` and before `to` move as much as `from` did, which started at `was`. */
+export interface Taps {
+  lines: number[];
+  along: { from: number; to: number; was: number }[];
+  timed: boolean;
+  end: number;
+}
+
 /** A song's words with their times (seconds into the track). */
 export interface LyricsWord {
   start: number;

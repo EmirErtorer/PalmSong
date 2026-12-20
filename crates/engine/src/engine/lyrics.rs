@@ -296,16 +296,14 @@ impl Engine {
         path: &Path,
         offset: f64,
         lines: &mut [crate::lyrics::Line],
-        tapped: &[usize],
-        timed: bool,
-        end: f64,
+        taps: &crate::lyrics::Taps,
     ) {
         let mut notes = self.melody_of(path).map(|m| m.notes).unwrap_or_default();
         for n in &mut notes {
             n.start -= offset;
             n.end -= offset;
         }
-        notes.retain(|n| n.start >= 0.0 && n.start < end);
-        crate::lyrics::place_tapped(lines, tapped, timed, end, &notes);
+        notes.retain(|n| n.start >= 0.0 && n.start < taps.end);
+        crate::lyrics::place_tapped(lines, taps, &notes);
     }
 }

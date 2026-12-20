@@ -43,6 +43,7 @@ import type {
   TestRoute,
   Touch,
   Track,
+  Taps,
 } from "./types";
 
 export type Status = { player: PlayerStatus; other: OtherSong | null; device: DeviceStatus };
@@ -89,8 +90,8 @@ export const api = {
   openUpdate: () => invoke<void>("open_update"),
   lyrics: (id: string) => invoke<Lyrics | null>("lyrics", { id }),
   /** `voices`: the singers' names. `singersSet`: who sings what was set by
-   *  hand. `taps`: the lines whose starts were tapped. */
-  lyricsSave: (id: string, lines: LyricsLine[], voices: string[], singersSet: boolean, taps?: { lines: number[]; timed: boolean; end: number }) =>
+   *  hand. */
+  lyricsSave: (id: string, lines: LyricsLine[], voices: string[], singersSet: boolean, taps?: Taps) =>
     invoke<void>("lyrics_save", { id, lines, voices, singersSet, taps }),
   lyricsModelStatus: (model: LyricsModelName) => invoke<LyricsModelStatus>("lyrics_model_status", { model }),
   lyricsModelDownload: (model: LyricsModelName) => invoke<void>("lyrics_model_download", { model }),

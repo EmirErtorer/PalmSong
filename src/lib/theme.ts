@@ -25,9 +25,9 @@ function shownTheme(): "light" | "dark" {
 
 function apply(next: ThemeChoice) {
   const changed = next !== choice;
+  if (!changed) return;
   choice = next;
   document.documentElement.dataset.theme = shownTheme();
-  if (!changed) return;
   try {
     localStorage.setItem(KEY, next);
   } catch {

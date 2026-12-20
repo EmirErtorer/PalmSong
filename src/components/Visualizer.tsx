@@ -111,7 +111,8 @@ export function LRMeter({ width = 90, height = 18 }: { width?: number; height?: 
   const canvas = useRef<HTMLCanvasElement>(null);
   useFrame(() => {
     const c = canvas.current;
-    if (!c) return;
+    // A narrow window has no room for it.
+    if (!c?.offsetParent) return;
     const dpr = window.devicePixelRatio || 1;
     if (c.width !== width * dpr) {
       c.width = width * dpr;

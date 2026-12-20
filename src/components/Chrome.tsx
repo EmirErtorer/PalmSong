@@ -38,6 +38,7 @@ function SeekBar() {
   const other = useStore((s) => s.other);
   const fill = useRef<HTMLDivElement>(null);
   const cur = useRef<HTMLSpanElement>(null);
+  const shown = useRef("");
   const track = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<number | null>(null);
   // While dragging or stepping, only the bar moves: the song jumps once, at the end.
@@ -67,8 +68,11 @@ function SeekBar() {
   const canSeek = other ? other.canSeek : has;
   useFrame(() => {
     const p = drag.current ?? livePosition();
-    if (fill.current) fill.current.style.width = `${duration > 0 ? (p / duration) * 100 : 0}%`;
-    if (cur.current) cur.current.textContent = fmtTime(has ? p : null);
+    // Only what has changed is written: each write makes the page draw again.
+    const width = `${duration > 0 ? Math.round((p / duration) * 2000) / 20 : 0}%`;
+    const time = fmtTime(has ? p : null);
+    if (fill.current && shown.current !== width) fill.current.style.width = shown.current = width;
+    if (cur.current && cur.current.textContent !== time) cur.current.textContent = time;
   });
   const at = (x: number) => {
     const r = track.current!.getBoundingClientRect();

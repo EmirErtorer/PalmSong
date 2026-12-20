@@ -169,7 +169,7 @@ tools/rename.sh "New Name" com.example.newname
 
 ## Windows and Linux
 
-Branch `cross-platform` builds for Windows (x64 and Arm, Windows 11 or Windows 10 build 20348) and Linux (x64 and Arm). Nothing there has been tried on a real machine with a controller yet.
+PalmSong builds for Windows (x64 and Arm, Windows 11 or Windows 10 build 20348) and Linux (x64 and Arm). On Windows 11 for Arm, in a virtual machine with a controller on USB, the tests, installing, updating, playing, Song mode, lyrics and "Any sound" were tried. Bluetooth on Windows and everything on Linux haven't been tried yet.
 
 What each system uses:
 
@@ -184,6 +184,8 @@ What each system uses:
 | Battery, staying awake | power status and power requests | `/sys/class/power_supply`, `systemd-inhibit` |
 
 Not there yet: "Hold the sound back" (it needs the apps muted), Game Mode for Bluetooth (Windows and Linux have no such limit, but the link still has to be measured), and code signing (Windows shows a SmartScreen warning on first launch).
+
+Windows needs Visual Studio 2022 Build Tools (C++ and a Windows SDK), CMake, and LLVM for `libclang`. Windows on Arm also needs Ninja, since the lyrics writer is built there with `clang-cl` (`.cargo/config.toml`).
 
 Linux needs these packages to build (Debian and Ubuntu names):
 

@@ -234,11 +234,13 @@ impl MeterFrame {
                 .into_iter()
                 .chain([m.voice, m.instrument, m.drums])
                 .chain(m.orient)
-                .chain(m.sticks)
                 .chain(m.triggers)
                 .chain(m.touch)
         };
-        self.buttons != o.buttons || levels(self).zip(levels(o)).any(|(a, b)| (a - b).abs() > 0.002)
+        self.buttons != o.buttons
+            || levels(self).zip(levels(o)).any(|(a, b)| (a - b).abs() > 0.002)
+            // A stick left alone flickers between two readings, 0.008 apart.
+            || self.sticks.iter().zip(o.sticks).any(|(a, b)| (a - b).abs() > 0.02)
     }
 }
 
@@ -570,5 +572,17 @@ impl Engine {
             touch: std::array::from_fn(|i| m.touch[i].get()),
             position: self.player.position(),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::MeterFrame;
+
+    #[test]
+    fn a_resting_stick_isnt_news() {
+        let still = MeterFrame { sticks: [-0.035, 0.0, 0.0, 0.0], ..Default::default() };
+        assert!(!still.differs(&MeterFrame { sticks: [-0.027, 0.0, 0.0, 0.0], ..still }));
+        assert!(still.differs(&MeterFrame { sticks: [-0.1, 0.0, 0.0, 0.0], ..still }));
     }
 }

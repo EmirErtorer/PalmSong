@@ -136,7 +136,11 @@ pub fn reveal_file(path: String) -> CmdResult<()> {
     #[cfg(target_os = "macos")]
     let r = std::process::Command::new("open").arg("-R").arg(&p).spawn();
     #[cfg(target_os = "windows")]
-    let r = std::process::Command::new("explorer").arg(format!("/select,{}", p.display())).spawn();
+    let r = {
+        use std::os::windows::process::CommandExt;
+        // Explorer wants only the path in quotes, not the whole argument.
+        std::process::Command::new("explorer").raw_arg(format!("/select,\"{}\"", p.display())).spawn()
+    };
     #[cfg(all(unix, not(target_os = "macos")))]
     let r = std::process::Command::new("xdg-open").arg(p.parent().unwrap_or(&p)).spawn();
     r.map(|_| ()).map_err(|e| e.to_string())

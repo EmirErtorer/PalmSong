@@ -359,7 +359,7 @@ pub(crate) fn test_capture(shared: Arc<Shared>, hold: bool) -> (Feed, impl FnMut
 }
 
 fn begin(player: &Player, target: &Target, hold: bool, sound_ns: &Arc<AtomicU64>) -> anyhow::Result<Tap> {
-    let output = Output::current().ok_or_else(|| anyhow::anyhow!("this Mac has no sound output"))?;
+    let output = Output::current().ok_or_else(|| anyhow::anyhow!("there's no sound output"))?;
     let (feed, mut c) = connect(player.shared.clone(), output.rate(), hold, sound_ns.clone());
     let tap = Tap::start(target, hold, Box::new(move |s, at| c.catch(s, at)))?;
     anyhow::ensure!(tap.rate == feed.rate, "the sound output changed just now");

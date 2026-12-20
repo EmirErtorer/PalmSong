@@ -88,7 +88,7 @@ fn timing() -> Result<()> {
     let stream = dev.build_output_stream::<f32, _, _>(
         cfg,
         move |d: &mut [f32], info: &cpal::OutputCallbackInfo| {
-            let at = info.timestamp().playback.as_nanos() as u64;
+            let at = engine::clock::heard_at_ns(info);
             for (i, f) in d.chunks_mut(2).enumerate() {
                 let k = n % every;
                 f.fill(if k < 48 { 0.5 } else { 0.0 });

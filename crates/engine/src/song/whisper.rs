@@ -130,12 +130,27 @@ fn telling(spans: &[(f64, f64)]) -> Vec<(f64, f64)> {
         .collect()
 }
 
+/// Does this processor have the instructions whisper.cpp is built with (.cargo/config.toml)?
+/// Without them the app would crash.
+fn supported() -> bool {
+    #[cfg(target_arch = "x86_64")]
+    return is_x86_feature_detected!("avx2")
+        && is_x86_feature_detected!("fma")
+        && is_x86_feature_detected!("f16c")
+        && is_x86_feature_detected!("bmi2");
+    #[cfg(target_arch = "aarch64")]
+    return std::arch::is_aarch64_feature_detected!("dotprod") && std::arch::is_aarch64_feature_detected!("fp16");
+    #[cfg(not(any(target_arch = "x86_64", target_arch = "aarch64")))]
+    true
+}
+
 pub struct Writer {
     ctx: WhisperContext,
 }
 
 impl Writer {
     pub fn load(model: &Path) -> anyhow::Result<Writer> {
+        anyhow::ensure!(supported(), "this computer's processor is too old to write lyrics");
         silence_logs();
         let params = WhisperContextParameters::default();
         let path = model.to_str().ok_or_else(|| anyhow::anyhow!("model path isn't text"))?;

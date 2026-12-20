@@ -15,3 +15,14 @@ rustflags = ["-C", "link-arg=-fapple-link-rtlib", "-C", "link-arg=-Wl,-weak_fram
 # ONNX Runtime, so the linker doesn't warn about mixed targets.
 [env]
 MACOSX_DEPLOYMENT_TARGET = "13.4"
+# whisper.cpp would otherwise use every instruction of the computer it's built
+# on (an app built on an M3 would crash on an M1). These are what any M1,
+# Windows 11 Arm or Intel computer with AVX2 has; `whisper::supported` checks.
+# After changing one: `cargo clean -p whisper-rs-sys`.
+GGML_NATIVE = "OFF"
+GGML_CPU_ARM_ARCH = "armv8.2-a+dotprod+fp16"
+# Microsoft's compiler can't build it for Arm, clang can.
+CC_aarch64-pc-windows-msvc = "clang-cl"
+CXX_aarch64-pc-windows-msvc = "clang-cl"
+CXXFLAGS_aarch64-pc-windows-msvc = "/EHsc"
+CMAKE_GENERATOR_aarch64-pc-windows-msvc = "Ninja"

@@ -32,6 +32,12 @@
     "targets": [
       "nsis"
     ],
+    "resources": {
+      "../target/native/msvcp140.dll": "msvcp140.dll",
+      "../target/native/msvcp140_1.dll": "msvcp140_1.dll",
+      "../target/native/vcruntime140.dll": "vcruntime140.dll",
+      "../target/native/vcruntime140_1.dll": "vcruntime140_1.dll"
+    },
     "windows": {
       "nsis": {
         "installMode": "currentUser"

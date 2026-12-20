@@ -5,6 +5,9 @@ fn main() {
         now_playing_library();
         media_keys();
     }
+    if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
+        cpp_runtime();
+    }
     tauri_build::build()
 }
 
@@ -53,4 +56,37 @@ fn now_playing_library() {
         .is_ok_and(|s| s.success());
     assert!(ok, "couldn't build {SOURCE}");
     println!("cargo:rustc-env=PALMSONG_NOWPLAYING={}", lib.display());
+}
+
+/// Microsoft's C++ runtime, which ONNX Runtime needs and a fresh Windows doesn't have. It's
+/// installed beside the app (tauri.windows.conf.json).
+fn cpp_runtime() {
+    use std::path::{Path, PathBuf};
+    let arch = match std::env::var("CARGO_CFG_TARGET_ARCH").as_deref() {
+        Ok("aarch64") => "arm64",
+        _ => "x64",
+    };
+    let target = std::env::var("TARGET").expect("TARGET");
+    let compiler = cc::windows_registry::find_tool(&target, "cl.exe").expect("Visual Studio's C++ tools");
+    let vc = compiler.path().ancestors().find(|p| p.ends_with("VC")).expect("the VC folder");
+    let folders = |p: &Path| -> Vec<PathBuf> {
+        std::fs::read_dir(p).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect()
+    };
+    // VC/Redist/MSVC/<version>/<arch>/Microsoft.VC<n>.CRT, the newest version.
+    let from = folders(&vc.join("Redist/MSVC"))
+        .into_iter()
+        .flat_map(|version| folders(&version.join(arch)))
+        .filter(|p| p.to_string_lossy().ends_with(".CRT"))
+        .max()
+        .expect("the C++ runtime (VC/Redist)");
+    let to = Path::new("../target/native");
+    std::fs::create_dir_all(to).expect("create target/native");
+    for name in ["msvcp140.dll", "msvcp140_1.dll", "vcruntime140.dll", "vcruntime140_1.dll"] {
+        let (file, copy) = (std::fs::read(from.join(name)).expect(name), to.join(name));
+        if std::fs::read(&copy).ok().as_ref() != Some(&file) {
+            std::fs::write(&copy, file).expect(name);
+        }
+        // Again when a build for another processor replaced it.
+        println!("cargo:rerun-if-changed={}", copy.display());
+    }
 }

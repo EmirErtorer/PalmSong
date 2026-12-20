@@ -44,11 +44,15 @@ use resume::Resume;
 use settings::SettingsStore;
 use state::{AppState, leave, status_payload};
 
-/// Opens the main window in its colours from the start. Windows doesn't repaint the title bar of a
-/// window that isn't in front when its theme changes.
+/// Makes the windows once their pages can ask for the state: on Windows a page may ask while the
+/// app still starts. The main window has its colours before it's shown, since the title bar of a
+/// window that isn't in front isn't repainted when its theme changes.
 #[cfg(windows)]
-fn first_look(app: &tauri::App, choice: settings::Theme) -> tauri::Result<()> {
-    use tauri::{Theme, window::Color};
+fn open_windows(app: &tauri::App, choice: settings::Theme) -> tauri::Result<()> {
+    use tauri::{Theme, WebviewWindowBuilder, window::Color};
+    for w in &app.config().app.windows {
+        WebviewWindowBuilder::from_config(app.handle(), w)?.build()?;
+    }
     let Some(w) = app.get_webview_window("main") else { return Ok(()) };
     let theme = match choice {
         settings::Theme::System => None,
@@ -85,8 +89,6 @@ pub fn run() {
             let engine = Engine::new(cache.join("analysis"))?;
             let store = SettingsStore::new(&config);
             let settings = store.load();
-            #[cfg(windows)]
-            first_look(app, settings.theme)?;
             let state = AppState {
                 engine,
                 library: Arc::new(Mutex::new(Library::load(&data, &cache))),
@@ -109,9 +111,6 @@ pub fn run() {
             };
             state.apply_settings(&settings, None);
             state.resume.restore(&state.engine, &state.library.lock().tracks);
-            if settings.hide_dock {
-                show_in_dock(app.handle(), false);
-            }
             app.manage(state);
             let (gtx, grx) = crossbeam_channel::unbounded();
             app.manage(game::GameState {
@@ -120,6 +119,11 @@ pub fn run() {
                 scores: Mutex::new(game::Scores::load(&data)),
             });
             game::spawn_forwarder(app.handle().clone(), grx);
+            #[cfg(windows)]
+            open_windows(app, settings.theme)?;
+            if settings.hide_dock {
+                show_in_dock(app.handle(), false);
+            }
             tray::build(app.handle())?;
             follow_output(app.handle(), &app.state::<AppState>());
             let (todo, asked) = crossbeam_channel::unbounded();

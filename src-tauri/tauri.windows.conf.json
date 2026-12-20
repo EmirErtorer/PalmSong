@@ -3,6 +3,7 @@
     "windows": [
       {
         "label": "main",
+        "create": false,
         "title": "PalmSong",
         "width": 1280,
         "height": 840,
@@ -14,6 +15,7 @@
       },
       {
         "label": "panel",
+        "create": false,
         "url": "panel.html",
         "title": "Panel",
         "width": 340,

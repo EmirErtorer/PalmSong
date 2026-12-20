@@ -544,7 +544,7 @@ impl Engine {
                 drift_ppm: st.drift_ppm.get(),
                 resyncs: st.resyncs.load(Ordering::Relaxed),
                 music_rate: sh.music_rate.load(Ordering::Relaxed),
-                music_device: self.player.music_device_name().map(str::to_owned),
+                music_device: self.player.music_device_name(),
                 controller_stream: sh.controller_active.load(Ordering::Relaxed),
             },
         }

@@ -602,7 +602,9 @@ impl Worker {
             },
             move |e| {
                 log::warn!("controller stream error: {e}");
-                f2.store(true, Ordering::Release);
+                if !crate::player::passing(&e) {
+                    f2.store(true, Ordering::Release);
+                }
             },
             None,
         );

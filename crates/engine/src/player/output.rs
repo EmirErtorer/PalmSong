@@ -1,9 +1,12 @@
 //! The music output: the master clock.
 
 use std::sync::Arc;
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
 
+use cpal::ErrorKind;
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
+use parking_lot::Mutex;
 use rtrb::Consumer;
 
 use super::feeder::film_silent;
@@ -130,26 +133,86 @@ pub fn is_controller_name(name: &str) -> bool {
     n.contains("dualsense") || n.contains("wireless controller")
 }
 
-pub struct MusicOutput {
-    _stream: cpal::Stream,
-    pub rate: u32,
-    pub device_name: String,
+/// Checks of one second without a sound block before the output counts as dead.
+const QUIET_CHECKS: u32 = 3;
+
+/// Whether a stream goes on after this error: a hiccup, or news about it.
+pub(crate) fn passing(e: &cpal::Error) -> bool {
+    matches!(e.kind(), ErrorKind::Xrun | ErrorKind::DeviceChanged | ErrorKind::RealtimeDenied)
 }
 
-pub(super) fn start_music(shared: Arc<Shared>, cons: Consumer<f32>, rate: u32) -> anyhow::Result<MusicOutput> {
-    let host = cpal::default_host();
-    let dev = music_device(&host).ok_or_else(|| anyhow::anyhow!("no audio output device"))?;
-    let device_name = dev.description().map(|d| d.name().to_string()).unwrap_or_default();
-    let cfg = cpal::StreamConfig { channels: 2, sample_rate: rate, buffer_size: cpal::BufferSize::Default };
-    let mut cb = MusicCallback::new(cons, shared, rate);
-    let stream = dev.build_output_stream::<f32, _, _>(
-        cfg,
-        move |data: &mut [f32], info: &cpal::OutputCallbackInfo| {
-            cb.render(data, crate::clock::heard_at_ns(info));
-        },
-        |e| log::error!("music stream error: {e}"),
-        None,
-    )?;
-    stream.play()?;
-    Ok(MusicOutput { _stream: stream, rate, device_name })
+/// The music output. It's asked for sound all the time, also when nothing plays, so one that goes
+/// quiet has died (its device is gone, or the sound server started again) and is opened anew.
+pub(super) struct MusicOutput {
+    callback: Arc<Mutex<MusicCallback>>,
+    shared: Arc<Shared>,
+    rate: u32,
+    device: Arc<Mutex<Option<String>>>,
+}
+
+impl MusicOutput {
+    pub(super) fn new(shared: Arc<Shared>, cons: Consumer<f32>, rate: u32) -> MusicOutput {
+        let callback = Arc::new(Mutex::new(MusicCallback::new(cons, shared.clone(), rate)));
+        MusicOutput { callback, shared, rate, device: Arc::default() }
+    }
+
+    /// The name of the device it plays on, kept up to date.
+    pub(super) fn device(&self) -> Arc<Mutex<Option<String>>> {
+        self.device.clone()
+    }
+
+    pub(super) fn open(&self) -> Option<cpal::Stream> {
+        match self.start() {
+            Ok((stream, name)) => {
+                *self.device.lock() = Some(name);
+                Some(stream)
+            }
+            Err(e) => {
+                log::error!("music output failed: {e}");
+                *self.device.lock() = None;
+                None
+            }
+        }
+    }
+
+    fn start(&self) -> anyhow::Result<(cpal::Stream, String)> {
+        let dev = music_device(&cpal::default_host()).ok_or_else(|| anyhow::anyhow!("no audio output device"))?;
+        let name = dev.description().map(|d| d.name().to_string()).unwrap_or_default();
+        let cfg = cpal::StreamConfig { channels: 2, sample_rate: self.rate, buffer_size: cpal::BufferSize::Default };
+        let cb = self.callback.clone();
+        let stream = dev.build_output_stream::<f32, _, _>(
+            cfg,
+            move |data: &mut [f32], info: &cpal::OutputCallbackInfo| match cb.try_lock() {
+                Some(mut cb) => cb.render(data, crate::clock::heard_at_ns(info)),
+                // The stream before this one is on its way out.
+                None => data.fill(0.0),
+            },
+            |e| if passing(&e) { log::info!("music stream: {e}") } else { log::error!("music stream error: {e}") },
+            None,
+        )?;
+        stream.play()?;
+        Ok((stream, name))
+    }
+
+    /// Watches the output until `stop`. `reopened` runs after a new one has started.
+    pub(super) fn keep(&self, mut stream: Option<cpal::Stream>, stop: &AtomicBool, reopened: impl Fn()) {
+        let blocks = || self.shared.stats.music_callbacks.load(Ordering::Relaxed);
+        let (mut before, mut quiet) = (blocks(), 0);
+        while !stop.load(Ordering::Relaxed) {
+            std::thread::sleep(Duration::from_secs(1));
+            let now = blocks();
+            quiet = if now == before { quiet + 1 } else { 0 };
+            before = now;
+            if quiet < QUIET_CHECKS {
+                continue;
+            }
+            quiet = 0;
+            log::warn!("the music output went quiet: opening it again");
+            drop(stream.take());
+            stream = self.open();
+            if stream.is_some() {
+                reopened();
+            }
+        }
+    }
 }

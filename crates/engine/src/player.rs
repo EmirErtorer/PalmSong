@@ -35,7 +35,7 @@ use cpal::traits::DeviceTrait;
 use crossbeam_channel::Sender;
 use feeder::{Feeder, FeederCmd};
 use haptic::virtual_sink;
-use output::{music_device, start_music};
+use output::{MusicOutput, music_device};
 use rtrb::{Producer, RingBuffer};
 
 use crate::analysis::{Analysis, Onset};
@@ -50,7 +50,8 @@ pub use feeder::{LEVEL_TARGET, level_for};
 pub use haptic::{HapticCore, HapticCoreHandle};
 #[cfg(test)]
 pub(crate) use haptic::{test_core, test_playing};
-pub use output::{MusicOutput, is_controller_name};
+pub use output::is_controller_name;
+pub(crate) use output::passing;
 
 pub const HAPTIC_RATE: u32 = 48_000;
 
@@ -260,8 +261,8 @@ pub struct Player {
     pub shared: Arc<Shared>,
     pub haptic: HapticCoreHandle,
     tx: Sender<FeederCmd>,
-    music: Option<MusicOutput>,
-    stop_virtual: Arc<AtomicBool>,
+    music_device: Arc<parking_lot::Mutex<Option<String>>>,
+    stop: Arc<AtomicBool>,
 }
 
 impl Player {
@@ -274,28 +275,32 @@ impl Player {
         shared.music_rate.store(rate, Ordering::Relaxed);
         let (mp, mc) = RingBuffer::<f32>::new((rate as f32 * MUSIC_RING_SECS) as usize * 2);
         let (hp, hc) = RingBuffer::<f32>::new((HAPTIC_RATE as f32 * HAPTIC_RING_SECS) as usize * 2);
-        let music = match start_music(shared.clone(), mc, rate) {
-            Ok(m) => Some(m),
-            Err(e) => {
-                log::error!("music output failed: {e}");
-                None
-            }
-        };
+        let output = MusicOutput::new(shared.clone(), mc, rate);
+        let music_device = output.device();
+        let stream = output.open();
         let (hits, heard) = RingBuffer::<Onset>::new(64);
         let haptic = Arc::new(parking_lot::Mutex::new(HapticCore::new(hc, heard, shared.clone())));
-        let stop_virtual = Arc::new(AtomicBool::new(false));
+        let stop = Arc::new(AtomicBool::new(false));
         {
-            let (c, s, st) = (haptic.clone(), shared.clone(), stop_virtual.clone());
+            let (c, s, st) = (haptic.clone(), shared.clone(), stop.clone());
             std::thread::Builder::new().name("haptic-virtual".into()).spawn(move || virtual_sink(c, s, st))?;
         }
         let (tx, rx) = crossbeam_channel::unbounded();
         let feeder = Feeder::new(shared.clone(), mp, hp, hits, rate);
         std::thread::Builder::new().name("feeder".into()).spawn(move || feeder.run(rx))?;
-        Ok(Player { shared, haptic, tx, music, stop_virtual })
+        {
+            let (s, st, tx) = (shared.clone(), stop.clone(), tx.clone());
+            // What was on its way to the old output is lost: both rings start over from here.
+            let again = move || {
+                let _ = tx.send(FeederCmd::Seek(s.position()));
+            };
+            std::thread::Builder::new().name("music-output".into()).spawn(move || output.keep(stream, &st, again))?;
+        }
+        Ok(Player { shared, haptic, tx, music_device, stop })
     }
 
-    pub fn music_device_name(&self) -> Option<&str> {
-        self.music.as_ref().map(|m| m.device_name.as_str())
+    pub fn music_device_name(&self) -> Option<String> {
+        self.music_device.lock().clone()
     }
 
     pub fn load(&self, source: Box<dyn AudioSource>, start: f64, play: bool) {
@@ -368,6 +373,6 @@ impl Player {
 
 impl Drop for Player {
     fn drop(&mut self) {
-        self.stop_virtual.store(true, Ordering::Relaxed);
+        self.stop.store(true, Ordering::Relaxed);
     }
 }

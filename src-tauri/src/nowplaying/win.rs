@@ -1,5 +1,7 @@
 //! Windows: the system media controls (the media flyout's sessions).
 
+use std::cell::RefCell;
+use std::collections::HashMap;
 use std::path::Path;
 
 use crossbeam_channel::Receiver;
@@ -70,6 +72,23 @@ fn app_name(id: &str) -> String {
     id.trim_end_matches(".exe").trim_end_matches(".EXE").to_string()
 }
 
+/// The same, as the app calls itself: `MSEdge` is Microsoft Edge.
+fn shown_name(id: &str) -> String {
+    thread_local!(static KNOWN: RefCell<HashMap<String, String>> = RefCell::default());
+    if let Some(name) = KNOWN.with_borrow(|k| k.get(id).cloned()) {
+        return name;
+    }
+    let short = app_name(id);
+    let same = |a: &engine::tap::SoundApp| a.path.file_stem().is_some_and(|f| f.eq_ignore_ascii_case(&short));
+    match engine::tap::sound_apps().into_iter().find(same) {
+        Some(a) => {
+            KNOWN.with_borrow_mut(|k| k.insert(id.to_string(), a.name.clone()));
+            a.name
+        }
+        None => short,
+    }
+}
+
 fn read(s: &Session, covers: &Path) -> Option<Line> {
     let props = s.TryGetMediaPropertiesAsync().ok()?.join().ok()?;
     let title = props.Title().ok()?.to_string();
@@ -89,7 +108,7 @@ fn read(s: &Session, covers: &Path) -> Option<Line> {
         save_cover(&props, &cover);
     }
     Some(Line {
-        app: app_name(&s.SourceAppUserModelId().map(|x| x.to_string()).unwrap_or_default()),
+        app: shown_name(&s.SourceAppUserModelId().map(|x| x.to_string()).unwrap_or_default()),
         album: props.AlbumTitle().map(|a| a.to_string()).unwrap_or_default(),
         title,
         artist,

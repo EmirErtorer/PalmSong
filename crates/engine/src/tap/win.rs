@@ -11,9 +11,11 @@ use std::time::Duration;
 
 use anyhow::{Context, bail};
 use cpal::traits::{DeviceTrait, HostTrait};
+use parking_lot::Mutex;
 use windows::Win32::Foundation::{CloseHandle, HANDLE, WAIT_OBJECT_0};
 use windows::Win32::Media::Audio::*;
 use windows::Win32::Media::Multimedia::WAVE_FORMAT_IEEE_FLOAT;
+use windows::Win32::Storage::FileSystem::{GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW};
 use windows::Win32::System::Com::StructuredStorage::PROPVARIANT;
 use windows::Win32::System::Com::{
     BLOB, CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, IAgileObject, IAgileObject_Impl,
@@ -26,7 +28,7 @@ use windows::Win32::System::Threading::{
     WaitForSingleObject,
 };
 use windows::Win32::System::Variant::VT_BLOB;
-use windows::core::{HRESULT, IUnknown, Interface, PWSTR, Ref, implement};
+use windows::core::{HRESULT, HSTRING, IUnknown, Interface, PWSTR, Ref, implement, w};
 
 use super::{ObjectId, OnSound, SoundApp, Target};
 
@@ -267,6 +269,43 @@ fn exe_of(pid: u32) -> Option<PathBuf> {
     }
 }
 
+/// What a program calls itself ("Microsoft Edge"), or its file's name ("msedge").
+fn name_of(exe: &Path) -> String {
+    static KNOWN: Mutex<Vec<(PathBuf, String)>> = Mutex::new(Vec::new());
+    let mut known = KNOWN.lock();
+    if let Some((_, name)) = known.iter().find(|(p, _)| p == exe) {
+        return name.clone();
+    }
+    let name = description(exe).unwrap_or_else(|| exe.file_stem().unwrap_or_default().to_string_lossy().into_owned());
+    known.push((exe.to_path_buf(), name.clone()));
+    name
+}
+
+/// The description in a program file's version information, in the first language it has.
+fn description(exe: &Path) -> Option<String> {
+    let file = HSTRING::from(exe);
+    let (mut at, mut len) = (std::ptr::null_mut(), 0u32);
+    // SAFETY: the block is as long as Windows asked for, and both answers point into it: the
+    // first language and code page (two u16), then text of `len` characters.
+    unsafe {
+        let size = GetFileVersionInfoSizeW(&file, None);
+        let mut block = vec![0u8; size as usize];
+        GetFileVersionInfoW(&file, None, size, block.as_mut_ptr().cast()).ok()?;
+        let block = block.as_ptr().cast();
+        if !VerQueryValueW(block, w!("\\VarFileInfo\\Translation"), &mut at, &mut len).as_bool() || len < 4 {
+            return None;
+        }
+        let [language, page] = at.cast::<[u16; 2]>().read_unaligned();
+        let key = HSTRING::from(format!("\\StringFileInfo\\{language:04x}{page:04x}\\FileDescription"));
+        if !VerQueryValueW(block, &key, &mut at, &mut len).as_bool() || len == 0 {
+            return None;
+        }
+        let text = String::from_utf16_lossy(std::slice::from_raw_parts(at.cast::<u16>(), len as usize));
+        let text = text.trim_end_matches('\0').trim();
+        (!text.is_empty()).then(|| text.to_string())
+    }
+}
+
 /// Every process and its parent.
 fn parents() -> Vec<(u32, u32)> {
     let mut out = Vec::new();
@@ -335,7 +374,7 @@ pub fn sound_apps() -> Vec<SoundApp> {
         match apps.iter_mut().find(|a| a.path == path) {
             Some(a) => a.playing |= playing,
             None => apps.push(SoundApp {
-                name: path.file_stem().unwrap_or_default().to_string_lossy().into_owned(),
+                name: name_of(&path),
                 path,
                 playing,
                 objects: vec![top],
@@ -354,4 +393,17 @@ pub fn pickable_apps() -> Vec<SoundApp> {
 /// program's file name, like `Spotify.exe`.
 pub fn bundle_id(app: &Path) -> Option<String> {
     Some(app.file_name()?.to_string_lossy().into_owned())
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    use super::name_of;
+
+    #[test]
+    fn programs_are_called_what_they_call_themselves() {
+        assert_eq!(name_of(Path::new(r"C:\Windows\explorer.exe")), "Windows Explorer");
+        assert_eq!(name_of(Path::new(r"C:\not\there\player.exe")), "player");
+    }
 }

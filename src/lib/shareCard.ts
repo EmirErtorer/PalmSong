@@ -1,5 +1,6 @@
 // Draws a lyric on the song's cover: a still picture, or a moment of a clip where the words light
 // up, the cover moves with the kicks and the voice's notes run past.
+import { os } from "./os";
 import type { Lyrics, LyricsWord, Picture, Track } from "./types";
 
 export type Shape = "story" | "square";
@@ -303,11 +304,26 @@ export function painter(c: Card): (g: CanvasRenderingContext2D, t: number | null
   };
 }
 
+/** Linux says it can film whether or not the system has the parts for it, so it's tried. */
+function films(type: string) {
+  try {
+    const rec = new MediaRecorder(document.createElement("canvas").captureStream(), { mimeType: type });
+    rec.start();
+    rec.stop();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+let made: string | null | undefined;
+
 /** The kind of video this window can make, if any. */
-export const videoType = () =>
-  typeof MediaRecorder === "undefined" || !HTMLCanvasElement.prototype.captureStream
-    ? null
-    : (["video/mp4", "video/webm"].find((t) => MediaRecorder.isTypeSupported(t)) ?? null);
+export function videoType() {
+  if (typeof MediaRecorder === "undefined" || !HTMLCanvasElement.prototype.captureStream) return null;
+  const can = (t: string) => MediaRecorder.isTypeSupported(t) && (os !== "linux" || films(t));
+  return (made ??= ["video/mp4", "video/webm"].find(can) ?? null);
+}
 
 /** Films the canvas while `draw` paints the clip on it once, in real time. */
 export async function film(canvas: HTMLCanvasElement, type: string, seconds: number, draw: (at: number) => void, stopped: () => boolean, progress: (f: number) => void): Promise<Blob | null> {

@@ -37,6 +37,7 @@
     "linux": {
       "deb": {
         "depends": ["pulseaudio-utils"],
+        "recommends": ["gstreamer1.0-plugins-bad"],
         "postInstallScript": "linux/postinst.sh",
         "files": {
           "/usr/lib/udev/rules.d/70-palmsong-dualsense.rules": "linux/70-palmsong-dualsense.rules"

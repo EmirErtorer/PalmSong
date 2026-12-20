@@ -189,9 +189,11 @@ function ShareCard({ t }: { t: Track }) {
               </button>
             )}
           </div>
-          <div className="faint" style={{ fontSize: 12 }}>
-            The video has no sound: add the song in the app you post it with.
-          </div>
+          {type && (
+            <div className="faint" style={{ fontSize: 12 }}>
+              The video has no sound: add the song in the app you post it with.
+            </div>
+          )}
         </div>
       </div>
     </Sheet>

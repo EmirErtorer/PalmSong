@@ -94,11 +94,7 @@ pub fn hide_dock_after_full_screen(app: AppHandle, w: tauri::WebviewWindow) {
 
 /// A window's page can be seen again, or not any more.
 #[tauri::command]
-pub fn page_seen(window: tauri::WebviewWindow, st: State<'_, AppState>, seen: bool) {
-    // Pages start awake, also the panel's, which isn't open yet.
-    if seen && !window.is_visible().unwrap_or(true) {
-        feed::page_awake(&window, false);
-    }
+pub fn page_seen(window: tauri::Window, st: State<'_, AppState>, seen: bool) {
     let bit = feed::bit(window.label());
     if seen {
         st.covered.fetch_and(!bit, Ordering::Relaxed);

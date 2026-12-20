@@ -16,6 +16,7 @@ let raf = 0;
 let last = 0;
 let until = 0;
 let playing = () => false;
+let unopened = false;
 
 /** Something happened: draw for a while. */
 export function wake() {
@@ -24,7 +25,7 @@ export function wake() {
 }
 
 function run() {
-  if (raf || document.hidden || !(always.size || moving.size)) return;
+  if (raf || unopened || document.hidden || !(always.size || moving.size)) return;
   last = performance.now();
   raf = requestAnimationFrame(loop);
 }
@@ -60,6 +61,20 @@ export function useFrame(f: Frame, every = false) {
   useEffect(() => onFrame((dt, now) => ref.current(dt, now), every), [every]);
   // What's drawn may have changed with it.
   useEffect(wake);
+}
+
+/** For a window that starts hidden: nothing is drawn until it's first opened. Windows only tells a
+ *  page that it's hidden once it has been seen. */
+export function restUntilOpened() {
+  unopened = true;
+  window.addEventListener(
+    "focus",
+    () => {
+      unopened = false;
+      wake();
+    },
+    { once: true },
+  );
 }
 
 /** Starts the loop's own watch. `isPlaying` keeps it going. */

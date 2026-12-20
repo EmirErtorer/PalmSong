@@ -9,6 +9,8 @@ import { feltMode, listenLine, listenTitle, startListening } from "./lib/listen"
 import { LRMeter } from "./components/Visualizer";
 import { Stage } from "./components/Stage";
 import { NowLyricLine } from "./components/lyrics/NowLyricLine";
+import { restUntilOpened } from "./lib/frames";
+import { os } from "./lib/os";
 import { start } from "./start";
 
 function Panel() {
@@ -83,4 +85,5 @@ function Panel() {
   );
 }
 
+if (os === "windows") restUntilOpened();
 start(<Panel />).then(connect);

@@ -288,7 +288,10 @@ fn run(player: Arc<Player>, rx: Receiver<Cmd>, status: Arc<Mutex<ListenStatus>>)
             Some(a) => a.map(|a| Target::Only(a.objects.clone())),
         };
         let mut next = ListenStatus {
-            app: s.app.as_ref().map(|p| p.file_stem().unwrap_or_default().to_string_lossy().into_owned()),
+            app: s.app.as_ref().map(|p| match &chosen {
+                Some(Some(a)) => a.name.clone(),
+                _ => p.file_stem().unwrap_or_default().to_string_lossy().into_owned(),
+            }),
             hold: s.hold,
             ..ListenStatus::default()
         };

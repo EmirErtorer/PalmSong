@@ -127,6 +127,10 @@ thread_local! {
 #[cfg(windows)]
 pub fn make_thread_realtime(_period_ns: u64) {
     use windows_sys::Win32::System::Threading::AvSetMmThreadCharacteristicsW;
+    // Windows refuses a second request from the same thread.
+    if MMCSS.with(|c| !c.get().is_null()) {
+        return;
+    }
     let name: Vec<u16> = "Pro Audio\0".encode_utf16().collect();
     let mut index = 0u32;
     // SAFETY: the name is null-terminated and outlives the call.

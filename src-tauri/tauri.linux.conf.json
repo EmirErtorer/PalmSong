@@ -29,6 +29,7 @@
     ]
   },
   "bundle": {
+    "category": "Music",
     "targets": [
       "appimage",
       "deb"

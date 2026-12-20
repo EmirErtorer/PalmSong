@@ -239,8 +239,8 @@ impl MeterFrame {
         };
         self.buttons != o.buttons
             || levels(self).zip(levels(o)).any(|(a, b)| (a - b).abs() > 0.002)
-            // A stick left alone flickers between two readings, 0.008 apart.
-            || self.sticks.iter().zip(o.sticks).any(|(a, b)| (a - b).abs() > 0.02)
+            // A stick left alone flickers between readings up to 0.031 apart.
+            || self.sticks.iter().zip(o.sticks).any(|(a, b)| (a - b).abs() > 0.05)
     }
 }
 

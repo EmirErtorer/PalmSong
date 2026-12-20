@@ -450,6 +450,8 @@ export interface DeviceStatus {
   /** The voice coils get the full signal, over the cable or Bluetooth. */
   haptic_stream: boolean;
   reports_per_sec: number;
+  /** It's there, but the system doesn't let PalmSong open it (Linux). */
+  blocked: boolean;
   error: string | null;
   test_playing: string | null;
   /** Body colour from the factory serial, when the firmware reports it. */

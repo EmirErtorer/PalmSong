@@ -35,6 +35,7 @@
     ],
     "linux": {
       "deb": {
+        "postInstallScript": "linux/postinst.sh",
         "files": {
           "/usr/lib/udev/rules.d/70-palmsong-dualsense.rules": "linux/70-palmsong-dualsense.rules"
         }

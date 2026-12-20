@@ -19,6 +19,7 @@ export const linkDot = (d: DeviceStatus | null | undefined) => `dot ${d?.haptic_
 
 /** What the hands get right now, in two words. */
 export function linkText(d: DeviceStatus | null | undefined): string {
+  if (d?.blocked && !d.connected) return "Not allowed yet";
   if (!d?.connected) return "No controller";
   if (d.haptic_stream) return "Haptics live";
   if (d.path === "off") return "Haptics off";
@@ -40,8 +41,36 @@ function useFullScreen(): boolean {
   return on;
 }
 
+/** The controller is there but Linux keeps it from apps: the button that changes it. */
+function BlockedHint() {
+  const [asking, setAsking] = useState(false);
+  const allow = async () => {
+    setAsking(true);
+    try {
+      await api.controllerAllow();
+    } catch (e) {
+      toast(String(e), "error");
+    }
+    setAsking(false);
+  };
+  return (
+    <div className="bt-hint">
+      <span>Your controller is connected, but this system doesn't let apps use it yet. It asks for your password once.</span>
+      <button className="btn small primary" onClick={allow} disabled={asking}>
+        Allow
+      </button>
+    </div>
+  );
+}
+
+/** What's in the way of full haptics, with the button that helps. */
+export function LinkHint() {
+  const device = useStore((s) => s.device);
+  return device?.blocked && !device.connected ? <BlockedHint /> : <BluetoothHint />;
+}
+
 /** Shown while on Bluetooth: the way into full haptics, or back out. */
-export function BluetoothHint() {
+function BluetoothHint() {
   const device = useStore((s) => s.device);
   const full = useFullScreen();
   const needs = needsFullScreen(device);

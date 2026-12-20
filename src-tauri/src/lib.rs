@@ -263,6 +263,7 @@ pub fn run() {
             commands::device::pads,
             commands::device::tick,
             commands::device::device_blink,
+            commands::device::controller_allow,
             commands::device::diagnostics,
             commands::playback::calibration_start,
             commands::playback::calibration_stop,

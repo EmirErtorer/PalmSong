@@ -6,7 +6,7 @@ import { LOW_BATTERY, setStatus, updateSettings, useStore } from "../lib/store";
 import type { Diagnostics, TestRoute } from "../lib/types";
 import { Controller3D } from "../components/Controller3D";
 import { Segmented, Toggle } from "../components/Controls";
-import { BluetoothHint, linkName, needsFullScreen, onBluetooth } from "../components/LinkStatus";
+import { LinkHint, linkName, needsFullScreen, onBluetooth } from "../components/LinkStatus";
 import { IconBolt, IconCheck, IconLight, IconPulse, IconRefresh, IconWave } from "../components/Icons";
 import { bluetoothSettings, isMac, os, yourComputer } from "../lib/os";
 
@@ -123,7 +123,7 @@ function FeelIt() {
 export function CheckTab() {
   return (
     <>
-      <BluetoothHint />
+      <LinkHint />
       <div className="settings-cols">
         <Checks />
         <FeelIt />

@@ -10,7 +10,7 @@ import { Segmented, Slider, Toggle } from "../components/Controls";
 import { IconFolder, IconLibrary, IconListen, IconPlus } from "../components/Icons";
 import { switchFlash } from "../components/Overlays";
 import { ListenCard } from "../components/Listen";
-import { BluetoothHint, linkDot, linkName, linkText } from "../components/LinkStatus";
+import { LinkHint, linkDot, linkName, linkText } from "../components/LinkStatus";
 import { ModePicker, TriggerPicker } from "../components/Picks";
 import { Visualizer } from "../components/Visualizer";
 import { SongControls, WaitUntilReady } from "./SongControls";
@@ -47,7 +47,7 @@ function Readouts() {
       <span className={linkDot(device)} />
       <span className="stage-link-name">{linkText(device)}</span>
       <span className="stage-link-sub">
-        {device?.connected ? `${linkName(device)} · ${device.battery ?? "–"}%` : "USB-C or Bluetooth"}
+        {device?.connected ? `${linkName(device)} · ${device.battery ?? "–"}%` : !device?.blocked && "USB-C or Bluetooth"}
       </span>
     </div>
   );
@@ -301,7 +301,7 @@ export function FeelView() {
           </div>
           <ModePicker id="mode" big value={mode} live={live} />
         </div>
-        <BluetoothHint />
+        <LinkHint />
         <div className="stage">
           <Stage songMode={mode === "song"} head={<Readouts />}>
             {(music) => (

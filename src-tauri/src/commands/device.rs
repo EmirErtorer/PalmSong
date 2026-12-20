@@ -21,6 +21,39 @@ pub fn device_test(st: State<'_, AppState>, signal: String, route: TestRoute) ->
     Ok(())
 }
 
+/// Installs the udev rule that lets the signed-in user open the controller. The system asks for the
+/// password itself.
+#[tauri::command(async)]
+pub fn controller_allow() -> CmdResult<()> {
+    #[cfg(target_os = "linux")]
+    {
+        use std::io::Write;
+        use std::process::{Command, Stdio};
+        const RULE: &str = include_str!("../../linux/70-palmsong-dualsense.rules");
+        // With `change` the rule also counts for a controller that's plugged in already.
+        const INSTALL: &str = "cat > /etc/udev/rules.d/70-palmsong-dualsense.rules \
+            && udevadm control --reload-rules \
+            && udevadm trigger --action=change --subsystem-match=hidraw";
+        let mut p = Command::new("pkexec")
+            .args(["sh", "-c", INSTALL])
+            .stdin(Stdio::piped())
+            .spawn()
+            .map_err(|_| "This system has no way to ask for your password (pkexec is missing).".to_string())?;
+        if let Some(mut to) = p.stdin.take() {
+            // Fails when the password window is closed; the exit code tells that too.
+            let _ = to.write_all(RULE.as_bytes());
+        }
+        match p.wait().map_err(|e| e.to_string())?.code() {
+            Some(0) => Ok(()),
+            // pkexec's own codes: dismissed, and not authorised.
+            Some(126 | 127) => Err("The password wasn't given, so nothing changed.".into()),
+            _ => Err("The rule couldn't be installed.".into()),
+        }
+    }
+    #[cfg(not(target_os = "linux"))]
+    Err("Only Linux needs this.".into())
+}
+
 #[tauri::command]
 pub fn device_blink(st: State<'_, AppState>) {
     st.engine.device_cmd(DeviceCmd::Blink);

@@ -11,7 +11,7 @@ import { Controller3D } from "./Controller3D";
 import { Key, Slider } from "./Controls";
 import { useFrame } from "../lib/frames";
 import { IconBluetooth, IconFolder, IconLibrary, IconListen, IconPlay, IconPlus, IconUsb } from "./Icons";
-import { BluetoothHint, linkDot, linkName } from "./LinkStatus";
+import { LinkHint, linkDot, linkName } from "./LinkStatus";
 import { bluetoothSettings, isMac, modKey, thisComputer, yourComputer } from "../lib/os";
 
 const STEPS = ["Connect", "How it feels", "Four ways to feel", "Start"];
@@ -131,8 +131,10 @@ function Connect({ head }: Head) {
             <span className={linkDot(device)} /> Connected over {linkName(device)}
             {device.battery != null && <span className="faint">{device.battery}% battery</span>}
           </div>
-          <BluetoothHint />
+          <LinkHint />
         </>
+      ) : device?.blocked ? (
+        <LinkHint />
       ) : (
         <div className="welcome-ways">
           <div className="card">

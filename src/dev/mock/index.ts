@@ -151,13 +151,16 @@ const device: DeviceStatus = {
   path: "audio",
   haptic_stream: true,
   reports_per_sec: 250,
+  blocked: false,
   error: null,
   test_playing: null,
   colour: null,
 };
 
-// ?nopad shows it without a controller, ?battery=9 with a low battery.
+// ?nopad shows it without a controller, ?blocked with one Linux keeps to itself, ?battery=9 with
+// a low battery.
 if (params.has("nopad")) Object.assign(device, { connected: false, link: null, product: null, battery: null, charging: null, haptic_stream: false });
+if (params.has("blocked")) Object.assign(device, { connected: false, blocked: true });
 if (params.has("battery")) Object.assign(device, { battery: Number(params.get("battery")), charging: "discharging" });
 
 // ?link=bluetooth or ?link=bluetooth-hd shows the app as over Bluetooth.

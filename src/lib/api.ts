@@ -152,6 +152,7 @@ export const api = {
   touring: (on: boolean) => invoke<void>("touring", { on }),
   calibrationStart: (bpm: number) => invoke<void>("calibration_start", { bpm }),
   calibrationStop: () => invoke<void>("calibration_stop"),
+  controllerAllow: () => invoke<void>("controller_allow"),
   fullScreen: (on: boolean) => invoke<void>("full_screen", { on }),
   deviceBlink: () => invoke<void>("device_blink"),
   diagnostics: () => invoke<Diagnostics>("diagnostics"),

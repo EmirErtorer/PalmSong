@@ -64,6 +64,8 @@ pub struct DeviceStatus {
     /// the fast link over Bluetooth. Otherwise it's rumble at best.
     pub haptic_stream: bool,
     pub reports_per_sec: f32,
+    /// It's there, but the system doesn't let this user open it (Linux, without the udev rule).
+    pub blocked: bool,
     pub error: Option<String>,
     pub test_playing: Option<String>,
     /// Body colour read from the factory serial, if the controller says.
@@ -78,6 +80,17 @@ fn id_of(address: &str) -> Option<String> {
     let hex: String = address.chars().filter(char::is_ascii_hexdigit).collect::<String>().to_uppercase();
     let real = hex.len() == 12 && hex.bytes().any(|b| b != b'0');
     real.then(|| blake3::hash(hex.as_bytes()).to_hex()[..12].to_string())
+}
+
+/// Whether the system keeps this user from opening the controller. Only Linux does: its device file
+/// belongs to root until a udev rule says otherwise.
+fn not_allowed(info: &ControllerInfo) -> bool {
+    cfg!(target_os = "linux")
+        && std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(&info.path)
+            .is_err_and(|e| e.kind() == std::io::ErrorKind::PermissionDenied)
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -371,6 +384,7 @@ impl Worker {
     fn connect(&mut self, api: &mut HidApi) {
         let _ = api.refresh_devices();
         let Some(info) = dualsense::enumerate(api).first().cloned() else {
+            self.status.lock().blocked = false;
             return;
         };
         let opened = match info.link {
@@ -393,11 +407,14 @@ impl Worker {
                 st.link = Some(info.link);
                 st.product = info.product.clone();
                 st.edge = info.edge;
+                st.blocked = false;
                 st.error = None;
                 log::info!("controller connected over {:?}", info.link);
             }
             Err(e) => {
-                self.status.lock().error = Some(format!("Couldn't open the controller: {e}"));
+                let mut st = self.status.lock();
+                st.blocked = not_allowed(&info);
+                st.error = Some(format!("Couldn't open the controller: {e}"));
             }
         }
     }

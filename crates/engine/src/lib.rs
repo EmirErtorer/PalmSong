@@ -1,6 +1,8 @@
 //! Audio engine: decoding, analysis, haptic DSP, playback and the controller link.
 
 pub mod analysis;
+#[cfg(target_os = "linux")]
+mod borrow;
 pub mod bt;
 pub mod bt_out;
 pub mod cache;

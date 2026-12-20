@@ -135,6 +135,27 @@ struct ControllerStream {
     failed: Arc<AtomicBool>,
 }
 
+/// The controller's sound output and how many channels it has.
+fn controller_output(host: &cpal::Host) -> Option<(cpal::Device, String, u16)> {
+    host.output_devices().ok()?.find_map(|d| {
+        let name = d.description().map(|x| x.name().to_string()).unwrap_or_default();
+        if !is_controller_name(&name) {
+            return None;
+        }
+        // ALSA has a dozen names for the same card. This one is the card itself, with our samples
+        // turned into what it takes, so it claims any number of channels: it has 4.
+        if cfg!(target_os = "linux") {
+            return d.id().is_ok_and(|id| id.id().starts_with("plughw:")).then_some((d, name, 4));
+        }
+        let channels = d.supported_output_configs().map(|c| c.map(|r| r.channels()).max().unwrap_or(0)).unwrap_or(0);
+        Some((d, name, channels))
+    })
+}
+
+/// ALSA would pick long blocks for the bare card: 10 ms ones, two of them waiting.
+const BLOCKS: cpal::BufferSize =
+    if cfg!(target_os = "linux") { cpal::BufferSize::Fixed(HAPTIC_RATE / 100) } else { cpal::BufferSize::Default };
+
 /// The open controller.
 enum Conn {
     Usb(UsbHid),
@@ -197,6 +218,8 @@ impl DeviceManager {
             conn: None,
             rumbling: false,
             stream: None,
+            #[cfg(target_os = "linux")]
+            card: None,
             rumble_v2: true,
             light_engine: LightEngine::new(),
             last_sent: None,
@@ -246,6 +269,9 @@ struct Worker {
     /// The motors are driven by rumble levels right now.
     rumbling: bool,
     stream: Option<ControllerStream>,
+    /// Given back after the stream on it has ended.
+    #[cfg(target_os = "linux")]
+    card: Option<crate::borrow::Borrowed>,
     rumble_v2: bool,
     light_engine: LightEngine,
     last_sent: Option<Sent>,
@@ -455,6 +481,10 @@ impl Worker {
     fn disconnect(&mut self, why: &str) {
         log::info!("controller disconnected: {why}");
         self.drop_stream();
+        #[cfg(target_os = "linux")]
+        {
+            self.card = None;
+        }
         self.conn = None;
         self.rumbling = false;
         self.shared.meters.buttons.store(NONE_HELD, Ordering::Relaxed);
@@ -523,21 +553,7 @@ impl Worker {
     }
 
     fn open_stream(&mut self) {
-        let host = cpal::default_host();
-        let Ok(devs) = host.output_devices() else {
-            return;
-        };
-        let mut found = None;
-        for d in devs {
-            let name = d.description().map(|x| x.name().to_string()).unwrap_or_default();
-            if !is_controller_name(&name) {
-                continue;
-            }
-            let ch = d.supported_output_configs().map(|c| c.map(|r| r.channels()).max().unwrap_or(0)).unwrap_or(0);
-            found = Some((d, name, ch));
-            break;
-        }
-        let Some((dev, name, channels)) = found else {
+        let Some((dev, name, channels)) = controller_output(&cpal::default_host()) else {
             self.status.lock().audio_device = None;
             return;
         };
@@ -551,7 +567,7 @@ impl Worker {
                 Some(format!("controller audio has {channels} channels; haptics need 4. Use the Rumble path."));
             return;
         }
-        let cfg = cpal::StreamConfig { channels, sample_rate: HAPTIC_RATE, buffer_size: cpal::BufferSize::Default };
+        let cfg = cpal::StreamConfig { channels, sample_rate: HAPTIC_RATE, buffer_size: BLOCKS };
         let failed = Arc::new(AtomicBool::new(false));
         let f2 = failed.clone();
         let core = self.core.clone();
@@ -664,6 +680,8 @@ impl Worker {
         let mut last_rumble = Instant::now();
         let mut last_lights = Instant::now();
         let mut last_stream_try = Instant::now() - Duration::from_secs(10);
+        #[cfg(target_os = "linux")]
+        let mut last_borrow = last_stream_try;
         let mut reports = 0u32;
         let mut report_window = Instant::now();
         let mut speed_reports = 0u32;
@@ -753,6 +771,13 @@ impl Worker {
                 }
                 speed_reports = 0;
                 speed_window = Instant::now();
+            }
+
+            // Off the speakers' list whatever the hands get, or the music could come out of it.
+            #[cfg(target_os = "linux")]
+            if self.card.is_none() && !self.on_bt() && last_borrow.elapsed() > Duration::from_secs(1) {
+                last_borrow = Instant::now();
+                self.card = crate::borrow::controller();
             }
 
             // Haptic audio stream.

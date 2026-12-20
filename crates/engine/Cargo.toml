@@ -48,6 +48,10 @@ objc2-core-audio-types = { version = "0.3", default-features = false, features =
 objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFDictionary"] }
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSBundle", "NSDictionary", "NSObject", "NSString", "NSValue", "NSUUID"] }
 
+[target.'cfg(target_os = "linux")'.dependencies]
+# Asking the sound server for the controller's card.
+zbus = "3.15"
+
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_Performance", "Win32_System_Threading", "Win32_System_Power"] }
 # Listening to other apps' sound (process loopback).

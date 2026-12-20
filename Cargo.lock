@@ -1734,6 +1734,7 @@ dependencies = [
  "windows 0.62.2",
  "windows-core",
  "windows-sys 0.61.2",
+ "zbus 3.15.2",
 ]
 
 [[package]]

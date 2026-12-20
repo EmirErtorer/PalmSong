@@ -17,6 +17,8 @@ export const modKey = isMac ? "⌘" : "Ctrl";
 export const thisComputer = isMac ? "this Mac" : "this computer";
 /** "your Mac" or "your computer". */
 export const yourComputer = isMac ? "your Mac" : "your computer";
+/** PalmSong's small icon beside the clock. */
+export const trayIcon = isMac ? "Menu-bar icon" : os === "windows" ? "Taskbar icon" : "Top-bar icon";
 /** Where Bluetooth devices are paired. */
 export const bluetoothSettings = isMac
   ? "System Settings, under Bluetooth"

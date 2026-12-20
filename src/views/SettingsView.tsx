@@ -12,7 +12,7 @@ import { CheckTab } from "./CheckTab";
 import { DataTab } from "./DataTab";
 import { SyncTab } from "./SyncTab";
 import { size } from "../lib/size";
-import { isMac, yourComputer } from "../lib/os";
+import { isMac, trayIcon, yourComputer } from "../lib/os";
 
 export function SettingsView() {
   const ready = useStore((st) => !!st.settings);
@@ -162,9 +162,9 @@ function General() {
           )}
           <div className="setting">
             <div className="setting-text">
-              <div className="setting-title">Menu-bar icon pulses with the beat</div>
+              <div className="setting-title">{trayIcon} pulses with the beat</div>
             </div>
-            <Toggle label="Menu-bar icon pulses with the beat" on={s.trayPulse} onChange={(v) => updateSettings((x) => ({ ...x, trayPulse: v }))} />
+            <Toggle label={`${trayIcon} pulses with the beat`} on={s.trayPulse} onChange={(v) => updateSettings((x) => ({ ...x, trayPulse: v }))} />
           </div>
           <div className="setting">
             <div className="setting-text">

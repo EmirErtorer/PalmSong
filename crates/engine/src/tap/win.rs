@@ -2,6 +2,7 @@
 //! of everything but one. "Everything" leaves PalmSong out; one app is its main process and every
 //! helper it started, as browsers play. Nothing is muted: "hold" isn't offered here yet.
 
+use std::mem::ManuallyDrop;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -117,9 +118,9 @@ fn loopback(pid: u32, include: bool) -> anyhow::Result<IAudioClient> {
             },
         },
     };
-    let mut pv = PROPVARIANT::default();
+    // Never cleared: the blob is `params`, which isn't the variant's to free.
+    let mut pv = ManuallyDrop::new(PROPVARIANT::default());
     // SAFETY: a blob variant pointing at `params`, which outlives the call.
-    // It isn't cleared: the blob isn't the variant's to free.
     unsafe {
         let inner = &mut *pv.Anonymous.Anonymous;
         inner.vt = VT_BLOB;
@@ -130,7 +131,7 @@ fn loopback(pid: u32, include: bool) -> anyhow::Result<IAudioClient> {
     let handler: IActivateAudioInterfaceCompletionHandler = Activated(tx).into();
     // SAFETY: the variant and the handler live until the result is read.
     let op = unsafe {
-        ActivateAudioInterfaceAsync(VIRTUAL_AUDIO_DEVICE_PROCESS_LOOPBACK, &IAudioClient::IID, Some(&pv), &handler)
+        ActivateAudioInterfaceAsync(VIRTUAL_AUDIO_DEVICE_PROCESS_LOOPBACK, &IAudioClient::IID, Some(&*pv), &handler)
     }
     .context("this Windows can't hear other apps (needs Windows 11 or 10 build 20348)")?;
     rx.recv_timeout(Duration::from_secs(5)).context("Windows didn't answer")?;

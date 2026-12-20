@@ -22,8 +22,8 @@ pub enum ListenCmd {
         #[arg(long)]
         app: Option<String>,
     },
-    /// How late captured sound arrives. Nothing is heard: it listens to its
-    /// own clicks and mutes them.
+    /// How late captured sound arrives. It listens to its own clicks, and
+    /// mutes them on the Mac.
     Timing,
     /// Compare the hits found live with the whole-song analysis.
     Hits { paths: Vec<std::path::PathBuf> },
@@ -111,7 +111,7 @@ fn timing() -> Result<()> {
     let rs = rate_seen.clone();
     let t = Tap::start(
         &Target::Only(vec![me]),
-        true,
+        cfg!(target_os = "macos"),
         Box::new(move |s, at| {
             let now = now_ns();
             let r = rs.load(Ordering::Relaxed) as u64;

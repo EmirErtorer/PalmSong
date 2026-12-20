@@ -47,6 +47,9 @@ pub struct AppState {
 pub enum Do {
     Act(&'static str),
     Seek(f64),
+    /// This many seconds on, or back. The Mac's media keys don't ask for it.
+    #[cfg_attr(target_os = "macos", allow(dead_code))]
+    SeekBy(f64),
     Press(Press),
     /// This much more intensity.
     Intensity(f32),

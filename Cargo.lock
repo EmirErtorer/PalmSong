@@ -3946,6 +3946,7 @@ dependencies = [
  "dualsense",
  "engine",
  "env_logger",
+ "gtk",
  "log",
  "objc2",
  "parking_lot",

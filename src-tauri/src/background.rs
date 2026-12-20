@@ -134,7 +134,8 @@ pub fn spawn_doer(app: AppHandle, todo: Receiver<Do>) {
                 match d {
                     Do::Act(what) => st.act(what),
                     Do::Seek(secs) if !st.engine.busy() => st.seek(secs),
-                    Do::Seek(_) => {}
+                    Do::SeekBy(by) if !st.engine.busy() => st.seek((st.engine.player.position() + by).max(0.0)),
+                    Do::Seek(_) | Do::SeekBy(_) => {}
                     Do::Press(p) => st.press(&app, p),
                     Do::Intensity(by) => st.add_intensity(&app, by),
                 }

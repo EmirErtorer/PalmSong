@@ -102,11 +102,14 @@ mod mac {
 mod other {
     use std::time::Duration;
 
-    use souvlaki::{MediaControlEvent, MediaControls, MediaMetadata, MediaPlayback, MediaPosition, PlatformConfig};
+    use souvlaki::{
+        MediaControlEvent, MediaControls, MediaMetadata, MediaPlayback, MediaPosition, PlatformConfig, SeekDirection,
+    };
 
     use super::{DO, Do, Song};
 
     pub struct Native(MediaControls);
+
 
     impl Native {
         pub fn start(app: &tauri::AppHandle) -> Option<Native> {
@@ -117,15 +120,19 @@ mod other {
                 Some(app.get_webview_window("main")?.hwnd().ok()?.0 as *mut std::ffi::c_void)
             };
             #[cfg(not(windows))]
-            let hwnd = {
-                let _ = app;
-                None
-            };
+            let hwnd = None;
             let config = PlatformConfig { display_name: "PalmSong", dbus_name: "palmsong", hwnd };
             let mut c = MediaControls::new(config).inspect_err(|e| log::warn!("no media controls: {e:?}")).ok()?;
-            c.attach(|e| {
+            let app = app.clone();
+            c.attach(move |e| {
                 let Some(tx) = DO.get() else { return };
                 let what = match e {
+                    // The player in the desktop's panel was clicked.
+                    MediaControlEvent::Raise => return crate::tray::show_main(&app),
+                    MediaControlEvent::Quit => return app.exit(0),
+                    MediaControlEvent::Stop => Do::Act("pause"),
+                    MediaControlEvent::SeekBy(SeekDirection::Forward, by) => Do::SeekBy(by.as_secs_f64()),
+                    MediaControlEvent::SeekBy(SeekDirection::Backward, by) => Do::SeekBy(-by.as_secs_f64()),
                     MediaControlEvent::Play => Do::Act("play"),
                     MediaControlEvent::Pause => Do::Act("pause"),
                     MediaControlEvent::Toggle => Do::Act("toggle"),
@@ -141,7 +148,7 @@ mod other {
         }
 
         pub fn show(&mut self, song: &Song) {
-            let cover = song.cover.as_ref().map(|p| format!("file://{p}"));
+            let cover = song.cover.as_deref().map(super::file_url);
             let _ = self.0.set_metadata(MediaMetadata {
                 title: Some(song.title),
                 artist: song.artist,
@@ -149,8 +156,13 @@ mod other {
                 cover_url: cover.as_deref(),
                 duration: (song.duration > 0.0).then(|| Duration::from_secs_f64(song.duration)),
             });
-            let progress = Some(MediaPosition(Duration::from_secs_f64(song.position.max(0.0))));
-            let _ = self.0.set_playback(if song.playing {
+            self.moved(song.position, song.playing);
+        }
+
+        /// Only the position, or whether it plays, is new.
+        pub fn moved(&mut self, position: f64, playing: bool) {
+            let progress = Some(MediaPosition(Duration::from_secs_f64(position.max(0.0))));
+            let _ = self.0.set_playback(if playing {
                 MediaPlayback::Playing { progress }
             } else {
                 MediaPlayback::Paused { progress }
@@ -164,6 +176,17 @@ mod other {
     }
 }
 
+/// A file's address for other programs. Windows takes the path as it is.
+#[cfg(not(target_os = "macos"))]
+pub fn file_url(path: &str) -> String {
+    if cfg!(windows) {
+        return format!("file://{path}");
+    }
+    use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, utf8_percent_encode};
+    const ENCODED: &AsciiSet = &NON_ALPHANUMERIC.remove(b'/').remove(b'.').remove(b'-').remove(b'_');
+    format!("file://{}", utf8_percent_encode(path, ENCODED))
+}
+
 static DO: OnceLock<Sender<Do>> = OnceLock::new();
 
 /// What the system was told last.
@@ -175,7 +198,7 @@ struct Told {
 }
 
 impl Told {
-    /// macOS moves the position on by itself.
+    /// macOS and Windows move the position on by themselves.
     fn still_true(&self, p: &PlayerStatus, track: &str, now: Instant) -> bool {
         let moved = if self.playing { (now - self.at).as_secs_f64() } else { 0.0 };
         self.track == track
@@ -187,6 +210,8 @@ impl Told {
 pub struct MediaKeys {
     told: Option<Told>,
     native: Option<Native>,
+    #[cfg(target_os = "linux")]
+    moved: Instant,
 }
 
 impl MediaKeys {
@@ -196,7 +221,12 @@ impl MediaKeys {
         } else {
             None
         };
-        MediaKeys { told: None, native }
+        MediaKeys {
+            told: None,
+            native,
+            #[cfg(target_os = "linux")]
+            moved: Instant::now(),
+        }
     }
 
     /// Call a few times a second. `ours`: the player has a library song.
@@ -212,6 +242,12 @@ impl MediaKeys {
         };
         let now = Instant::now();
         if self.told.as_ref().is_some_and(|s| s.still_true(p, &t.id, now)) {
+            // MPRIS players are asked where they are and have to know.
+            #[cfg(target_os = "linux")]
+            if p.state == PlayState::Playing && self.moved.elapsed().as_millis() > 900 {
+                self.moved = now;
+                native.moved(p.position, true);
+            }
             return;
         }
         let playing = p.state == PlayState::Playing;

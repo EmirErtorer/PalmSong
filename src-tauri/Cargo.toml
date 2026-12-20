@@ -50,3 +50,5 @@ windows = { version = "0.62", features = ["Foundation", "Media_Control", "Storag
 
 [target.'cfg(target_os = "linux")'.dependencies]
 zbus = "3.15"
+# The one Tauri draws its windows with.
+gtk = "0.18"

@@ -66,6 +66,9 @@ pub fn build(app: &AppHandle) -> tauri::Result<TrayIcon> {
     let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
     let sep = PredefinedMenuItem::separator(app)?;
     let menu = Menu::with_items(app, &[&open, &toggle, &sep, &quit])?;
+    // A click on the icon only ever opens the menu there.
+    #[cfg(target_os = "linux")]
+    menu.insert(&MenuItem::with_id(app, "panel", "Small player", true, None::<&str>)?, 1)?;
     TrayIconBuilder::with_id(TRAY_ID)
         .icon(icon())
         .icon_as_template(true)
@@ -74,6 +77,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<TrayIcon> {
         .show_menu_on_left_click(false)
         .on_menu_event(|app, ev| match ev.id().as_ref() {
             "open" => show_main(app),
+            "panel" => toggle_panel(app),
             "toggle" => {
                 let app = app.clone();
                 std::thread::spawn(move || {

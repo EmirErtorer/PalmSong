@@ -126,13 +126,42 @@ pub fn open_support() -> CmdResult<()> {
     open_link("https://buymeacoffee.com/emirertorer")
 }
 
+/// Opens the file manager with the file selected, which most Linux desktops can do.
+#[cfg(target_os = "linux")]
+fn show_in_file_manager(app: &AppHandle, file: &std::path::Path) -> bool {
+    use gtk::prelude::*;
+    use gtk::{gdk, gio};
+    // Proof that a click asked for it, or the desktop leaves the folder behind our window.
+    let (tx, rx) = std::sync::mpsc::channel();
+    let _ = app.run_on_main_thread(move || {
+        let proof = || {
+            let files = gio::AppInfo::create_from_commandline("xdg-open", None, gio::AppInfoCreateFlags::NONE).ok()?;
+            gdk::Display::default()?.app_launch_context()?.startup_notify_id(&files, &[])
+        };
+        let _ = tx.send(proof());
+    });
+    let proof = rx.recv_timeout(Duration::from_secs(1)).ok().flatten().unwrap_or_default();
+    let show = || {
+        zbus::blocking::Connection::session()?.call_method(
+            Some("org.freedesktop.FileManager1"),
+            "/org/freedesktop/FileManager1",
+            Some("org.freedesktop.FileManager1"),
+            "ShowItems",
+            &([crate::media::file_url(&file.to_string_lossy())].as_slice(), proof.as_str()),
+        )
+    };
+    show().is_ok()
+}
+
 /// Show a song's file in Finder (Explorer, the file manager).
-#[tauri::command]
-pub fn reveal_file(path: String) -> CmdResult<()> {
+#[tauri::command(async)]
+pub fn reveal_file(app: AppHandle, path: String) -> CmdResult<()> {
     let p = PathBuf::from(&path);
     if !p.exists() {
         return Err("The file isn't there any more".into());
     }
+    #[cfg(not(target_os = "linux"))]
+    let _ = app;
     #[cfg(target_os = "macos")]
     let r = std::process::Command::new("open").arg("-R").arg(&p).spawn();
     #[cfg(target_os = "windows")]
@@ -141,7 +170,12 @@ pub fn reveal_file(path: String) -> CmdResult<()> {
         // Explorer wants only the path in quotes, not the whole argument.
         std::process::Command::new("explorer").raw_arg(format!("/select,\"{}\"", p.display())).spawn()
     };
-    #[cfg(all(unix, not(target_os = "macos")))]
-    let r = std::process::Command::new("xdg-open").arg(p.parent().unwrap_or(&p)).spawn();
+    #[cfg(target_os = "linux")]
+    let r = {
+        if show_in_file_manager(&app, &p) {
+            return Ok(());
+        }
+        std::process::Command::new("xdg-open").arg(p.parent().unwrap_or(&p)).spawn()
+    };
     r.map(|_| ()).map_err(|e| e.to_string())
 }

@@ -27,6 +27,12 @@ function seekTo(t: number) {
   }));
 }
 
+/** Steps with the keys or the controller become one jump, this long after the last one (ms). It's
+ *  longer than the controller waits before it repeats a held button (remote.rs). */
+const STEPS_END = 450;
+/** A position told by the player this long after a jump (ms) may still be from before it. */
+const SETTLE = 500;
+
 function SeekBar() {
   const player = useStore((s) => s.player);
   const other = useStore((s) => s.other);
@@ -34,8 +40,28 @@ function SeekBar() {
   const cur = useRef<HTMLSpanElement>(null);
   const track = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<number | null>(null);
-  // While dragging, the bar follows the pointer; the seek happens on release.
+  // While dragging or stepping, only the bar moves: the song jumps once, at the end.
   const drag = useRef<number | null>(null);
+  const timer = useRef<number | undefined>(undefined);
+  const path = other?.title ?? player?.track?.path;
+  useEffect(() => {
+    // Another song: what was being chosen belonged to the last one.
+    drag.current = null;
+    return () => clearTimeout(timer.current);
+  }, [path]);
+  const jump = (t: number) => {
+    clearTimeout(timer.current);
+    drag.current = t;
+    seekTo(t);
+    timer.current = window.setTimeout(() => (drag.current = null), SETTLE);
+  };
+  const stepping = useRef(false);
+  const held = useRef(false);
+  const finishSteps = () => {
+    if (!stepping.current || drag.current == null) return;
+    stepping.current = false;
+    jump(drag.current);
+  };
   const duration = (other ?? player)?.duration ?? 0;
   const has = !!other || !!player?.track;
   const canSeek = other ? other.canSeek : has;
@@ -65,11 +91,18 @@ function SeekBar() {
           const d = { ArrowLeft: -5, ArrowDown: -5, ArrowRight: 5, ArrowUp: 5 }[e.key];
           if (!d || !canSeek) return;
           e.preventDefault();
-          seekTo(Math.min(duration, Math.max(0, livePosition() + d)));
+          stepping.current = true;
+          drag.current = Math.min(duration, Math.max(0, (drag.current ?? livePosition()) + d));
+          clearTimeout(timer.current);
+          timer.current = window.setTimeout(finishSteps, STEPS_END);
         }}
+        onKeyUp={finishSteps}
         ref={track}
         onPointerDown={(e) => {
           if (!canSeek) return;
+          clearTimeout(timer.current);
+          stepping.current = false;
+          held.current = true;
           drag.current = at(e.clientX);
           // Keep receiving moves outside the bar while dragging (best effort).
           try {
@@ -81,15 +114,17 @@ function SeekBar() {
         onPointerMove={(e) => {
           const t = at(e.clientX);
           setHover(t);
-          if (drag.current != null) drag.current = t;
+          if (held.current) drag.current = t;
         }}
         onPointerUp={(e) => {
-          if (drag.current == null) return;
-          const t = at(e.clientX);
-          drag.current = null;
-          seekTo(t);
+          if (!held.current) return;
+          held.current = false;
+          jump(at(e.clientX));
         }}
-        onPointerCancel={() => (drag.current = null)}
+        onPointerCancel={() => {
+          held.current = false;
+          drag.current = null;
+        }}
         onPointerLeave={() => setHover(null)}
         title={hover != null ? fmtTime(hover) : undefined}
       >

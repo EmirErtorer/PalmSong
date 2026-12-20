@@ -159,7 +159,7 @@ impl Engine {
 
     /// The song playing gets what it's missing now (after a lyrics setting
     /// changed, or when it starts).
-    fn catch_up_current(&self) {
+    pub(super) fn catch_up_current(&self) {
         if let Some(cur) = self.current_path()
             && self.lyrics_work_wanted(&cur)
         {

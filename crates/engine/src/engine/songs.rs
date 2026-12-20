@@ -374,6 +374,10 @@ impl Engine {
         }
         self.release_autoplay(path);
         let _ = self.events.send(EngineEvent::SongReady { path: path.to_path_buf(), summary: Some(summary) });
+        // Lyrics may have been switched on while it was being built without them.
+        if !cached {
+            self.catch_up_current();
+        }
     }
 
     /// Songs take megabytes each, so only a few stay in memory: the current one, the next, and

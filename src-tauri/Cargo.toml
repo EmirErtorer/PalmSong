@@ -38,8 +38,10 @@ cpal.workspace = true
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
 
-# Media keys and the system's media controls on Windows (SMTC) and Linux (MPRIS).
+# Media keys and the system's media controls on Windows (SMTC) and Linux (MPRIS), and only one
+# PalmSong at a time, which the Mac sees to itself.
 [target.'cfg(not(target_os = "macos"))'.dependencies]
+tauri-plugin-single-instance = "2"
 souvlaki = { version = "0.8", default-features = false, features = ["use_zbus"] }
 
 # What other apps play: the system media controls on Windows, MPRIS on Linux.

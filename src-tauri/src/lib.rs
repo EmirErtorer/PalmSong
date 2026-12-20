@@ -68,6 +68,9 @@ fn open_windows(app: &tauri::App, choice: settings::Theme) -> tauri::Result<()> 
 pub fn run() {
     report::start_logging();
     let builder = tauri::Builder::default();
+    // Opening PalmSong again brings up the one that's running.
+    #[cfg(not(target_os = "macos"))]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _, _| tray::show_main(app)));
     // A debug build started with PALMSONG_BACKGROUND stays behind the
     // windows in use (for recording and tests that must not take focus).
     #[cfg(target_os = "macos")]

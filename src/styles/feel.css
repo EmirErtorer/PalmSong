@@ -39,8 +39,10 @@
   container-type: size;
 }
 
+/* Short of room, it gives way before the three lines above it do. */
 .visualizer {
-  height: 168px;
+  flex: 0 1 168px;
+  min-height: 116px;
   border-top: 1px solid var(--line);
   position: relative;
   background: var(--bg-solid);

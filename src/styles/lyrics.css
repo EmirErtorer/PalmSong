@@ -191,17 +191,18 @@ button.lyrics-delay-value:hover {
   opacity: 0.7;
 }
 
-/* The band: a window onto the whole song, the line being sung in the
-   middle, the rest fading out above and below. */
+/* The band: three lines, the one being sung between the one before it and
+   the next. */
 .lyrics:has(.lyrics-roll) {
   padding: 0;
-  height: 232px;
+  height: 148px;
+  min-height: 148px;
   display: block;
   overflow: hidden;
 }
 
 .lyrics.translated:has(.lyrics-roll) {
-  height: 268px;
+  height: 224px;
 }
 
 .lyrics-roll {
@@ -210,8 +211,8 @@ button.lyrics-delay-value:hover {
   overflow: hidden;
   --words-end: 0px;
   transition: transform 0.2s ease;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 30%, #000 calc(64% - var(--words-end) / 8), transparent calc(100% - var(--words-end)));
-  mask-image: linear-gradient(to bottom, transparent 0, #000 30%, #000 calc(64% - var(--words-end) / 8), transparent calc(100% - var(--words-end)));
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 calc(86% - var(--words-end)), transparent calc(100% - var(--words-end)));
+  mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 calc(86% - var(--words-end)), transparent calc(100% - var(--words-end)));
 }
 
 .lyrics-track {
@@ -257,6 +258,11 @@ button.lyrics-delay-value:hover {
 .ly-line.d2 { opacity: 0.2; transform: scale(0.8); filter: blur(0.6px); }
 
 .ly-line.d3 { opacity: 0.1; transform: scale(0.76); filter: blur(1.2px); }
+
+.lyrics-roll:not(.big) .ly-line:is(.d2, .d3) {
+  opacity: 0;
+  pointer-events: none;
+}
 
 /* As much narrower as the text is smaller than when it's sung, so a line
    keeps its rows when its turn comes. */

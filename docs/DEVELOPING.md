@@ -185,7 +185,7 @@ What each system uses:
 
 Not there yet: "Hold the sound back" (it needs the apps muted), Game Mode for Bluetooth (Windows and Linux have no such limit, but the link still has to be measured), and code signing (Windows shows a SmartScreen warning on first launch).
 
-Windows needs Visual Studio 2022 Build Tools (C++ and a Windows SDK), CMake, and LLVM for `libclang`. Windows on Arm also needs Ninja, since the lyrics writer is built there with `clang-cl` (`.cargo/config.toml`).
+Windows needs Visual Studio 2022 Build Tools (C++ and a Windows SDK), CMake, Ninja and LLVM: the lyrics writer is built with `clang-cl` (`.cargo/config.toml`).
 
 Linux needs these packages to build (Debian and Ubuntu names):
 

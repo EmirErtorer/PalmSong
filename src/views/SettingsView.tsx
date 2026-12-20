@@ -8,12 +8,12 @@ import { TriggerPicker } from "../components/Picks";
 import { IconDownload } from "../components/Icons";
 import { checkForUpdates } from "../lib/updates";
 import { ButtonGuide, TouchGuide } from "../components/Welcome";
-import { CheckTab } from "./CheckTab";
+import { CheckTab, DetailsTab } from "./CheckTab";
 import { DataTab } from "./DataTab";
 import { SyncTab } from "./SyncTab";
 import { size } from "../lib/size";
 import { isMac, trayIcon, yourComputer } from "../lib/os";
-import { DEFAULT_CORNERS, useCorners } from "../lib/corners";
+import { CORNERS, useCorners } from "../lib/corners";
 
 export function SettingsView() {
   const ready = useStore((st) => !!st.settings);
@@ -28,16 +28,20 @@ export function SettingsView() {
           value={tab}
           options={[
             { value: "general", label: "General" },
+            { value: "controller", label: "Controller" },
             { value: "sync", label: "Sync" },
-            { value: "check", label: "Controller check" },
+            { value: "check", label: "Check" },
+            { value: "details", label: "Details" },
             { value: "data", label: "Storage and backup" },
           ]}
           onChange={(settingsTab) => setState({ settingsTab })}
         />
       </div>
       {tab === "general" && <General />}
+      {tab === "controller" && <ControllerSettings />}
       {tab === "sync" && <SyncTab />}
       {tab === "check" && <CheckTab />}
+      {tab === "details" && <DetailsTab />}
       {tab === "data" && <DataTab />}
     </div>
   );
@@ -46,7 +50,76 @@ export function SettingsView() {
 function General() {
   const s = useStore((st) => st.settings)!;
   return (
-    <div className="settings-cols general">
+    <div className="settings-cols">
+      <div className="col">
+        <div className="card">
+          <div className="card-head">
+            <h3>App</h3>
+          </div>
+          <div className="setting">
+            <div className="setting-text">
+              <div className="setting-title">Appearance</div>
+              <div className="setting-sub">System follows {yourComputer}'s light or dark mode.</div>
+            </div>
+            <Segmented
+              id="theme"
+              value={s.theme ?? "system"}
+              options={[
+                { value: "system", label: "System" },
+                { value: "light", label: "Light" },
+                { value: "dark", label: "Dark" },
+              ]}
+              onChange={(theme) => updateSettings((x) => ({ ...x, theme }))}
+            />
+          </div>
+          <CornersSetting />
+          <LoudnessSetting />
+          {isMac && (
+            <Row title="Hide Dock icon" sub="Run from the menu bar only. Closing the window always keeps the app in the menu bar.">
+              <Toggle label="Hide Dock icon" on={s.hideDock} onChange={(v) => updateSettings((x) => ({ ...x, hideDock: v }))} />
+            </Row>
+          )}
+          <div className="setting">
+            <div className="setting-text">
+              <div className="setting-title">{trayIcon} pulses with the beat</div>
+            </div>
+            <Toggle label={`${trayIcon} pulses with the beat`} on={s.trayPulse} onChange={(v) => updateSettings((x) => ({ ...x, trayPulse: v }))} />
+          </div>
+          <Row title="Welcome" sub="The first steps again, with the instruments to feel.">
+            <button className="btn" onClick={() => updateSettings((x) => ({ ...x, welcomed: false }))}>
+              Show it again
+            </button>
+          </Row>
+        </div>
+      </div>
+      <div className="col">
+        <div className="card">
+          <div className="card-head">
+            <h3>Library</h3>
+          </div>
+          <CoverSetting />
+        </div>
+        <UpdateSettings />
+      </div>
+    </div>
+  );
+}
+
+/** How round every corner is. */
+function CornersSetting() {
+  const [corners, setCorners] = useCorners();
+  return (
+    <Row title="Corners" sub="How round buttons, cards and windows are.">
+      <Segmented id="corners" value={corners} options={CORNERS} onChange={setCorners} />
+    </Row>
+  );
+}
+
+/** The triggers, and the controller as a remote with its guides beside it. */
+function ControllerSettings() {
+  const s = useStore((st) => st.settings)!;
+  return (
+    <div className="settings-cols">
       <div className="col">
         <div className="card">
           <div className="card-head">
@@ -71,42 +144,13 @@ function General() {
             </div>
           </div>
         </div>
-
         <div className="card">
           <div className="card-head">
-            <h3>Controller</h3>
+            <h3>Controller as a remote</h3>
           </div>
-          <Row title="Colours, stickers and light" sub="How your controller looks, and what its light bar does, are set on the Controller page.">
-            <button className="btn" onClick={() => setState({ view: "controller" })}>
-              Open Controller
-            </button>
-          </Row>
-        </div>
-
-        <div className="card">
-          <div className="card-head">
-            <h3>Lyrics</h3>
-          </div>
-          <Row title="Lyrics settings" sub="Models, timing and translation are set on the Lyrics page, beside the words.">
-            <button className="btn" onClick={() => setState({ view: "lyrics" })}>
-              Open Lyrics
-            </button>
-          </Row>
-        </div>
-        <UpdateSettings />
-      </div>
-      <div className="col">
-        <div className="card">
-          <div className="card-head">
-            <h3>Controller buttons</h3>
-          </div>
-          <div className="setting">
-            <div className="setting-text">
-              <div className="setting-title">Use the controller as a remote</div>
-              <div className="setting-sub">Only while PalmSong is in front, so your games aren't affected.</div>
-            </div>
+          <Row title="Use the controller as a remote" sub="Only while PalmSong is in front, so your games aren't affected.">
             <Toggle label="Use the controller as a remote" on={s.controllerRemote} onChange={(v) => updateSettings((x) => ({ ...x, controllerRemote: v }))} />
-          </div>
+          </Row>
           {s.controllerRemote && (
             <Row title="Use the touchpad" sub="One finger moves around, two fingers control the music.">
               <Toggle label="Use the touchpad" on={s.touchpad} onChange={(v) => updateSettings((x) => ({ ...x, touchpad: v }))} />
@@ -120,111 +164,40 @@ function General() {
               <Toggle label="Scroll like a phone" on={s.touchpadLikePhone} onChange={(v) => updateSettings((x) => ({ ...x, touchpadLikePhone: v }))} />
             </Row>
           )}
-          {s.controllerRemote && (
-            <div className="setting">
-              <ButtonGuide />
-            </div>
-          )}
-          {s.controllerRemote && s.touchpad && (
-            <div className="setting">
-              <TouchGuide />
-            </div>
-          )}
         </div>
-
+      </div>
+      <div className="col">
         <div className="card">
           <div className="card-head">
-            <h3>App</h3>
+            <h3>Buttons and touchpad</h3>
           </div>
           <div className="setting">
-            <div className="setting-text">
-              <div className="setting-title">Appearance</div>
-              <div className="setting-sub">System follows {yourComputer}'s light or dark mode.</div>
-            </div>
-            <Segmented
-              id="theme"
-              value={s.theme ?? "system"}
-              options={[
-                { value: "system", label: "System" },
-                { value: "light", label: "Light" },
-                { value: "dark", label: "Dark" },
-              ]}
-              onChange={(theme) => updateSettings((x) => ({ ...x, theme }))}
-            />
-          </div>
-          <CornersSetting />
-          {isMac && (
-          <div className="setting">
-            <div className="setting-text">
-              <div className="setting-title">Hide Dock icon</div>
-              <div className="setting-sub">Run from the menu bar only. Closing the window always keeps the app in the menu bar.</div>
-            </div>
-            <Toggle label="Hide Dock icon" on={s.hideDock} onChange={(v) => updateSettings((x) => ({ ...x, hideDock: v }))} />
-          </div>
-          )}
-          <div className="setting">
-            <div className="setting-text">
-              <div className="setting-title">{trayIcon} pulses with the beat</div>
-            </div>
-            <Toggle label={`${trayIcon} pulses with the beat`} on={s.trayPulse} onChange={(v) => updateSettings((x) => ({ ...x, trayPulse: v }))} />
+            <ButtonGuide />
           </div>
           <div className="setting">
-            <div className="setting-text">
-              <div className="setting-title">Welcome</div>
-              <div className="setting-sub">The first steps again, with the instruments to feel.</div>
-            </div>
-            <button className="btn" onClick={() => updateSettings((x) => ({ ...x, welcomed: false }))}>
-              Show it again
-            </button>
+            <TouchGuide />
           </div>
         </div>
-        <LibrarySettings />
       </div>
     </div>
   );
 }
 
-/** Music playback and cover art. */
-/** How round every corner is, and whether pills stay round. */
-function CornersSetting() {
-  const [c, setC] = useCorners();
-  return (
-    <>
-      <div className="setting">
-        <div className="setting-text">
-          <Slider label="Corners" value={c.size} min={0} max={24} step={1} format={(v) => `${v} px`} onChange={(size) => setC({ ...c, size })} />
-        </div>
-        <button className="btn" disabled={c.size === DEFAULT_CORNERS.size && c.pills} onClick={() => setC(DEFAULT_CORNERS)}>
-          Reset
-        </button>
-      </div>
-      <Row title="Round pills" sub="Pill-shaped buttons stay fully round. Off, they follow Corners like the rest.">
-        <Toggle label="Round pills" on={c.pills} onChange={(pills) => setC({ ...c, pills })} />
-      </Row>
-    </>
-  );
-}
-
-function LibrarySettings() {
+/** Turning loud songs down to match quieter ones. */
+function LoudnessSetting() {
   const s = useStore((st) => st.settings)!;
   const level = useStore((st) => st.player?.level ?? 1);
   const db = level < 0.999 ? `${(20 * Math.log10(level)).toFixed(1)} dB` : null;
   return (
-    <div className="card">
-      <div className="card-head">
-        <h3>Music and library</h3>
-      </div>
-      <div className="setting">
-        <div className="setting-text">
-          <div className="setting-title">Even out loudness</div>
-          <div className="setting-sub">
-            Loud songs are turned down to match quieter ones, so the volume doesn't jump between songs. Never turns anything up.
-            {s.levelVolume !== false && db && ` This song: ${db}.`}
-          </div>
+    <div className="setting">
+      <div className="setting-text">
+        <div className="setting-title">Even out loudness</div>
+        <div className="setting-sub">
+          Loud songs are turned down to match quieter ones, so the volume doesn't jump between songs. Never turns anything up.
+          {s.levelVolume !== false && db && ` This song: ${db}.`}
         </div>
-        <Toggle label="Even out loudness" on={s.levelVolume !== false} onChange={(v) => updateSettings((x) => ({ ...x, levelVolume: v }))} />
       </div>
-      <CoverSetting />
+      <Toggle label="Even out loudness" on={s.levelVolume !== false} onChange={(v) => updateSettings((x) => ({ ...x, levelVolume: v }))} />
     </div>
   );
 }

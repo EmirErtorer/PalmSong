@@ -1,27 +1,28 @@
-// The Corners setting: how round every corner is, and whether pills stay round. Kept in this
-// computer's local storage so it applies before the first paint; other windows follow live.
+// The Corners setting: how round every corner is. Kept in this computer's local storage so it
+// applies before the first paint; other windows follow live.
 import { useEffect, useState } from "react";
 
-export type Corners = { size: number; pills: boolean };
-
 const KEY = "palmsong.corners";
-export const DEFAULT_CORNERS: Corners = { size: 10, pills: true };
+export const CORNERS = [
+  { value: "4", label: "Sharp" },
+  { value: "10", label: "Soft" },
+  { value: "14", label: "Round" },
+  { value: "20", label: "Extra round" },
+];
+const DEFAULT = "14";
 
-function load(): Corners {
+function load(): string {
   try {
-    const v = JSON.parse(localStorage.getItem(KEY) ?? "null");
-    if (v && typeof v.size === "number" && typeof v.pills === "boolean") return v;
+    const v = localStorage.getItem(KEY);
+    if (CORNERS.some((c) => c.value === v)) return v!;
   } catch {
     /* the default then */
   }
-  return DEFAULT_CORNERS;
+  return DEFAULT;
 }
 
-function apply(c: Corners) {
-  const root = document.documentElement;
-  root.style.setProperty("--corner", `${c.size}px`);
-  if (c.pills) delete root.dataset.pills;
-  else root.dataset.pills = "off";
+function apply(size: string) {
+  document.documentElement.style.setProperty("--corner", `${size}px`);
 }
 
 /** Apply the Corners setting in this window, and follow changes made in another one. */
@@ -33,16 +34,16 @@ export function followCorners() {
 }
 
 /** The Corners setting and a setter that saves and applies it. */
-export function useCorners(): [Corners, (c: Corners) => void] {
+export function useCorners(): [string, (size: string) => void] {
   const [corners, setCorners] = useState(load);
   useEffect(() => apply(corners), [corners]);
-  const save = (c: Corners) => {
+  const save = (size: string) => {
     try {
-      localStorage.setItem(KEY, JSON.stringify(c));
+      localStorage.setItem(KEY, size);
     } catch {
       /* applies in this window only */
     }
-    setCorners(c);
+    setCorners(size);
   };
   return [corners, save];
 }

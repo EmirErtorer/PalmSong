@@ -83,7 +83,7 @@ export type LibraryAt =
   | { tab: "artist"; name: string };
 
 export type ViewId = "feel" | "lyrics" | "library" | "playlists" | "game" | "controller" | "settings";
-export type SettingsTab = "general" | "sync" | "check" | "data";
+export type SettingsTab = "general" | "controller" | "sync" | "check" | "details" | "data";
 
 let state: AppState = {
   ready: false,

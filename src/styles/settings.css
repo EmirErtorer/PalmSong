@@ -97,14 +97,6 @@ table.devices td {
   transform: scale(1.1);
 }
 
-/* Small windows: the title and what's ready matter more than the album and
-   the file format. */
-@media (max-width: 1180px) {
-  .settings-cols.general {
-    grid-template-columns: 1fr;
-  }
-}
-
 /* Two columns that fill the window. */
 .settings-cols {
   display: grid;
@@ -170,19 +162,6 @@ table.devices td {
 .check.no {
   background: var(--bad);
   color: #16070b;
-}
-
-.details > summary {
-  cursor: pointer;
-  padding: 6px 2px;
-  color: var(--text-2);
-  font-weight: 560;
-  border-radius: var(--radius-xs);
-  width: max-content;
-}
-
-.details[open] > summary {
-  margin-bottom: 12px;
 }
 
 /* Storage: what takes the space, as one bar and a row each. */

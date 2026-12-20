@@ -142,7 +142,7 @@ export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boo
 }
 
 /** A cover. Sized ones, and those marked `small`, load a small copy that's sharp at their size.
- *  `radius` is in pixels at the default Corners setting and scales with it. */
+ *  `radius` is in pixels at 10 px Corners and scales with the setting. */
 export function Cover({ path, size, radius, small = size }: { path: string | null | undefined; size?: number; radius?: number; small?: number }) {
   // The small copy, then the cover itself, then a note.
   const [step, setStep] = useState(0);

@@ -44,7 +44,7 @@ souvlaki = { version = "0.8", default-features = false, features = ["use_zbus"] 
 
 # What other apps play: the system media controls on Windows, MPRIS on Linux.
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.62", features = ["Foundation", "Media_Control", "Storage_Streams", "Win32_System_Com"] }
+windows = { version = "0.62", features = ["Foundation", "Media_Control", "Storage_Streams", "Wdk_System_SystemServices", "Win32_System_Com", "Win32_System_SystemInformation"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 zbus = "3.15"

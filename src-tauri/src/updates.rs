@@ -184,12 +184,27 @@ fn new_enough(least: &str, have: &str) -> bool {
     }
 }
 
-fn system_version() -> Option<String> {
-    if !cfg!(target_os = "macos") {
-        return None;
-    }
+/// "26.5" on a Mac, "10.0.26100" on Windows.
+#[cfg(target_os = "macos")]
+pub fn system_version() -> Option<String> {
     let out = std::process::Command::new("sw_vers").arg("-productVersion").output().ok()?;
-    String::from_utf8(out.stdout).ok()
+    Some(String::from_utf8(out.stdout).ok()?.trim().to_string())
+}
+
+#[cfg(windows)]
+pub fn system_version() -> Option<String> {
+    let mut v = windows::Win32::System::SystemInformation::OSVERSIONINFOW {
+        dwOSVersionInfoSize: size_of::<windows::Win32::System::SystemInformation::OSVERSIONINFOW>() as u32,
+        ..Default::default()
+    };
+    // SAFETY: fills the struct, which says how big it is.
+    unsafe { windows::Wdk::System::SystemServices::RtlGetVersion(&mut v) }.ok().ok()?;
+    Some(format!("{}.{}.{}", v.dwMajorVersion, v.dwMinorVersion, v.dwBuildNumber))
+}
+
+#[cfg(not(any(target_os = "macos", windows)))]
+pub fn system_version() -> Option<String> {
+    None
 }
 
 // ------------------------------------------------------------------- asking

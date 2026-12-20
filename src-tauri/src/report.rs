@@ -90,13 +90,13 @@ fn system() -> String {
         Some(String::from_utf8_lossy(&out.stdout).trim().to_string()).filter(|s| !s.is_empty())
     };
     let version = match std::env::consts::OS {
-        "macos" => run("sw_vers", &["-productVersion"])
+        "macos" => crate::updates::system_version()
             .zip(run("sysctl", &["-n", "hw.model"]))
             .map(|(v, m)| format!("{v}, {m}")),
         "linux" => std::fs::read_to_string("/etc/os-release").ok().and_then(|s| {
             s.lines().find_map(|l| l.strip_prefix("PRETTY_NAME=").map(|v| v.trim_matches('"').to_string()))
         }),
-        _ => None,
+        _ => crate::updates::system_version(),
     };
     format!("{} {} ({})", std::env::consts::OS, version.unwrap_or_default(), std::env::consts::ARCH)
 }

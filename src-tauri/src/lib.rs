@@ -44,6 +44,23 @@ use resume::Resume;
 use settings::SettingsStore;
 use state::{AppState, leave, status_payload};
 
+/// Opens the main window in its colours from the start. Windows doesn't repaint the title bar of a
+/// window that isn't in front when its theme changes.
+#[cfg(windows)]
+fn first_look(app: &tauri::App, choice: settings::Theme) -> tauri::Result<()> {
+    use tauri::{Theme, window::Color};
+    let Some(w) = app.get_webview_window("main") else { return Ok(()) };
+    let theme = match choice {
+        settings::Theme::System => None,
+        settings::Theme::Light => Some(Theme::Light),
+        settings::Theme::Dark => Some(Theme::Dark),
+    };
+    w.set_theme(theme)?;
+    let dark = theme.unwrap_or(w.theme()?) == Theme::Dark;
+    w.set_background_color(Some(if dark { Color(0x12, 0x0c, 0x0d, 255) } else { Color(0xf6, 0xec, 0xea, 255) }))?;
+    w.show()
+}
+
 pub fn run() {
     report::start_logging();
     let builder = tauri::Builder::default();
@@ -68,6 +85,8 @@ pub fn run() {
             let engine = Engine::new(cache.join("analysis"))?;
             let store = SettingsStore::new(&config);
             let settings = store.load();
+            #[cfg(windows)]
+            first_look(app, settings.theme)?;
             let state = AppState {
                 engine,
                 library: Arc::new(Mutex::new(Library::load(&data, &cache))),

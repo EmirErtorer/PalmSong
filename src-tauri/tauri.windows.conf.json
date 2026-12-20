@@ -9,6 +9,7 @@
         "minWidth": 1000,
         "minHeight": 700,
         "transparent": false,
+        "visible": false,
         "dragDropEnabled": true
       },
       {

@@ -134,6 +134,10 @@ pub fn run() {
             }
             WindowEvent::Focused(on) => {
                 let panel = window.label() == "panel";
+                // Back from being minimised.
+                if let Some(w) = window.app_handle().get_webview_window(window.label()).filter(|_| *on) {
+                    feed::page_awake(&w, true);
+                }
                 if let Some(st) = window.try_state::<AppState>() {
                     let bit = feed::bit(window.label());
                     if *on {

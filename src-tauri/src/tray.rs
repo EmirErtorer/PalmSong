@@ -1,5 +1,5 @@
-//! Menu-bar extra: a template icon that opens the panel window under it,
-//! with an optional beat pulse.
+//! The icon in the menu bar (the taskbar on Windows), which opens the panel window beside it, with
+//! an optional beat pulse.
 
 use std::time::Instant;
 
@@ -9,18 +9,32 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, Tray
 use tauri::{AppHandle, Manager};
 use tauri_plugin_positioner::{Position, WindowExt};
 
+use crate::feed::page_awake;
+
 const TRAY_ID: &str = "main";
 
+/// macOS colours the icon itself. Elsewhere it's pink, to be seen on dark and light bars.
+macro_rules! tray_icon {
+    ($name:literal) => {{
+        #[cfg(target_os = "macos")]
+        let bytes = include_bytes!(concat!("../icons/", $name, ".png"));
+        #[cfg(not(target_os = "macos"))]
+        let bytes = include_bytes!(concat!("../icons/", $name, "-colour.png"));
+        Image::from_bytes(bytes).expect($name)
+    }};
+}
+
 fn icon() -> Image<'static> {
-    Image::from_bytes(include_bytes!("../icons/tray.png")).expect("tray icon")
+    tray_icon!("tray")
 }
 
 fn icon_pulse() -> Image<'static> {
-    Image::from_bytes(include_bytes!("../icons/tray-pulse.png")).expect("tray pulse icon")
+    tray_icon!("tray-pulse")
 }
 
 pub fn show_main(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
+        page_awake(&w, true);
         let _ = w.show();
         let _ = w.unminimize();
         let _ = w.set_focus();
@@ -37,7 +51,10 @@ fn toggle_panel(app: &AppHandle) {
     if panel.is_visible().unwrap_or(false) {
         let _ = panel.hide();
     } else {
-        let _ = panel.move_window(Position::TrayBottomCenter);
+        // Under the Mac's menu bar, above a taskbar.
+        let place = if cfg!(target_os = "macos") { Position::TrayBottomCenter } else { Position::TrayCenter };
+        let _ = panel.move_window_constrained(place);
+        page_awake(&panel, true);
         let _ = panel.show();
         let _ = panel.set_focus();
     }

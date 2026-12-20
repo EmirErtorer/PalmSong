@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 
 use engine::player::PlayState;
 use engine::{MeterFrame, PlayerStatus};
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
 use crate::state::{AppState, StatusPayload};
 
@@ -24,8 +24,22 @@ pub fn bit(label: &str) -> u8 {
     if label == "panel" { 2 } else { 1 }
 }
 
+/// Windows doesn't tell a page that its window is hidden or minimised, and it would go on drawing.
+/// Wake it before its window is shown.
+pub fn page_awake(w: &WebviewWindow, awake: bool) {
+    #[cfg(windows)]
+    {
+        let page: &tauri::Webview = w.as_ref();
+        let _ = if awake { page.show() } else { page.hide() };
+    }
+    #[cfg(not(windows))]
+    let _ = (w, awake);
+}
+
 struct Window {
     label: &'static str,
+    /// Its window is open, and not minimised.
+    open: Option<bool>,
     seen: bool,
     meters: Option<MeterFrame>,
     status: String,
@@ -40,7 +54,14 @@ pub struct Feed {
 
 impl Feed {
     pub fn new() -> Feed {
-        let window = |label| Window { label, seen: false, meters: None, status: String::new(), told: Instant::now() };
+        let window = |label| Window {
+            label,
+            open: None,
+            seen: false,
+            meters: None,
+            status: String::new(),
+            told: Instant::now(),
+        };
         Feed { windows: [window("main"), window("panel")], looked: None, metered: Instant::now() }
     }
 
@@ -56,10 +77,12 @@ impl Feed {
         self.looked = Some(Instant::now());
         let covered = st.covered.load(Ordering::Relaxed);
         for w in &mut self.windows {
-            let seen = covered & bit(w.label) == 0
-                && app
-                    .get_webview_window(w.label)
-                    .is_some_and(|x| x.is_visible().unwrap_or(false) && !x.is_minimized().unwrap_or(false));
+            let Some(window) = app.get_webview_window(w.label) else { continue };
+            let open = window.is_visible().unwrap_or(false) && !window.is_minimized().unwrap_or(false);
+            if w.open.replace(open) != Some(open) {
+                page_awake(&window, open);
+            }
+            let seen = open && covered & bit(w.label) == 0;
             if seen && !w.seen {
                 w.meters = None;
                 w.status.clear();

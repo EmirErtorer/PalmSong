@@ -177,7 +177,7 @@ table.devices td {
   padding: 6px 2px;
   color: var(--text-2);
   font-weight: 560;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   width: max-content;
 }
 
@@ -191,7 +191,7 @@ table.devices td {
   gap: 2px;
   height: 10px;
   margin: 2px 0 8px;
-  border-radius: 5px;
+  border-radius: var(--radius-xs);
   overflow: hidden;
   background: var(--line);
 }

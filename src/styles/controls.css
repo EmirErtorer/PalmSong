@@ -13,7 +13,7 @@
   position: relative;
   height: var(--control-h-sm);
   padding: 0 11px;
-  border-radius: 4px;
+  border-radius: var(--radius-in);
   font-weight: 560;
   color: var(--text-2);
   transition: color 0.15s;
@@ -31,7 +31,7 @@
 .seg .pill {
   position: absolute;
   inset: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-in);
   background: var(--text);
 }
 

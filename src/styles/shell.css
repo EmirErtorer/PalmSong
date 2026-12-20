@@ -27,7 +27,7 @@
   width: 34px;
   height: 34px;
   margin-bottom: 18px;
-  border-radius: 9px;
+  border-radius: var(--radius-lg);
 }
 
 .nav-item {

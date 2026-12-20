@@ -242,7 +242,7 @@
   height: var(--control-h);
   padding: 0 11px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--bg-solid) 85%, transparent);
   font-family: var(--font);
   font-size: 12px;
@@ -532,14 +532,14 @@
   height: var(--control-h);
   padding: 2px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--bg-solid) 85%, transparent);
 }
 
 .stage-view-switch button {
   padding: 0 11px;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--radius-pill-in);
   background: transparent;
   color: var(--text-2);
   font: 560 12px var(--font);

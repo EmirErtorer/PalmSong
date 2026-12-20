@@ -65,7 +65,7 @@ export function PlaylistArt({ p, songs, size = 168 }: { p: Playlist; songs: Trac
   useLayoutEffect(() => setFailed(false), [p.cover]);
   const url = coverUrl(p.cover);
   if (!url || failed) return <Mosaic songs={songs} size={size} />;
-  return <img className="cover" style={{ width: size, height: size, borderRadius: 10 }} src={url} onError={() => setFailed(true)} draggable={false} alt="" />;
+  return <img className="cover" style={{ width: size, height: size, borderRadius: "var(--radius-lg)" }} src={url} onError={() => setFailed(true)} draggable={false} alt="" />;
 }
 
 /** The button on a list's art that changes it: a picture from the

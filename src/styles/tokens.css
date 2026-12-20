@@ -33,10 +33,17 @@
   --warn: #f2b84e;
   --bad: #ff4a4a;
 
-  /* Two shapes: controls (buttons, fields, menus, rows) and containers (cards, sheets, panels,
-     tiles). Pills and circles are their own. */
-  --radius-lg: 10px;
-  --radius-sm: 6px;
+  /* Every corner follows --corner (the Corners setting): containers (cards, sheets, panels,
+     tiles), controls (buttons, fields, menus, rows), small marks, pieces inside a 2px-padded
+     control, and the window. Pills stay round unless Round pills is off. Circles are their own. */
+  --corner: 10px;
+  --radius-lg: var(--corner);
+  --radius-sm: calc(var(--corner) * 0.6);
+  --radius-xs: calc(var(--corner) * 0.4);
+  --radius-in: max(0px, calc(var(--radius-sm) - 2px));
+  --radius-xl: calc(var(--corner) * 1.4);
+  --radius-pill: 999px;
+  --radius-pill-in: 999px;
   /* Two control heights: regular and small. */
   --control-h: 32px;
   --control-h-sm: 26px;
@@ -59,6 +66,11 @@
 
 /* Light: blush paper. The Appearance setting picks the theme (System
    follows macOS); see src/lib/theme.ts. */
+:root[data-pills="off"] {
+  --radius-pill: var(--radius-sm);
+  --radius-pill-in: var(--radius-in);
+}
+
 :root[data-theme="dark"] {
   color-scheme: dark;
 }

@@ -13,6 +13,7 @@ import { DataTab } from "./DataTab";
 import { SyncTab } from "./SyncTab";
 import { size } from "../lib/size";
 import { isMac, trayIcon, yourComputer } from "../lib/os";
+import { DEFAULT_CORNERS, useCorners } from "../lib/corners";
 
 export function SettingsView() {
   const ready = useStore((st) => !!st.settings);
@@ -151,6 +152,7 @@ function General() {
               onChange={(theme) => updateSettings((x) => ({ ...x, theme }))}
             />
           </div>
+          <CornersSetting />
           {isMac && (
           <div className="setting">
             <div className="setting-text">
@@ -183,6 +185,26 @@ function General() {
 }
 
 /** Music playback and cover art. */
+/** How round every corner is, and whether pills stay round. */
+function CornersSetting() {
+  const [c, setC] = useCorners();
+  return (
+    <>
+      <div className="setting">
+        <div className="setting-text">
+          <Slider label="Corners" value={c.size} min={0} max={24} step={1} format={(v) => `${v} px`} onChange={(size) => setC({ ...c, size })} />
+        </div>
+        <button className="btn" disabled={c.size === DEFAULT_CORNERS.size && c.pills} onClick={() => setC(DEFAULT_CORNERS)}>
+          Reset
+        </button>
+      </div>
+      <Row title="Round pills" sub="Pill-shaped buttons stay fully round. Off, they follow Corners like the rest.">
+        <Toggle label="Round pills" on={c.pills} onChange={(pills) => setC({ ...c, pills })} />
+      </Row>
+    </>
+  );
+}
+
 function LibrarySettings() {
   const s = useStore((st) => st.settings)!;
   const level = useStore((st) => st.player?.level ?? 1);

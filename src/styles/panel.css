@@ -10,7 +10,7 @@ html.panel body {
   height: 100%;
   padding: 16px;
   background: var(--bg-solid);
-  border-radius: 14px;
+  border-radius: var(--radius-xl);
   overflow: hidden;
   display: flex;
   flex-direction: column;

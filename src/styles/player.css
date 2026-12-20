@@ -194,7 +194,7 @@
   padding: 0 12px 0 10px;
   margin-right: 6px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--text-2);
   font-size: 12.5px;
@@ -237,7 +237,7 @@
   gap: 4px;
   padding: 0 9px 0 7px;
   display: inline-flex;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--accent) 14%, transparent);
 }
 

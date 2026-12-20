@@ -30,9 +30,9 @@ use windows::core::{HRESULT, IUnknown, Interface, PWSTR, Ref, implement};
 
 use super::{ObjectId, OnSound, SoundApp, Target};
 
-/// From the loopback copy to the speakers: the output's own latency. A
-/// first guess, to be measured with `doctor listen timing`.
-const HEARD_AFTER_NS: u64 = 15_000_000;
+/// A captured sound's time is this much after it's heard, on the scale of PalmSong's own output
+/// times. Measured with `doctor listen timing` on Windows 11 (in a virtual machine).
+const STAMPED_AFTER_NS: u64 = 13_700_000;
 
 /// COM, once per thread, in the multithreaded mode the activation needs.
 fn com() {
@@ -218,7 +218,7 @@ impl Tap {
                         let n = frames as usize * 2;
                         // QPC positions come in 100 ns units, on the same
                         // counter as the host clock.
-                        let at = qpc * 100 + HEARD_AFTER_NS;
+                        let at = (qpc * 100).saturating_sub(STAMPED_AFTER_NS);
                         if flags & AUDCLNT_BUFFERFLAGS_SILENT.0 as u32 != 0 || data.is_null() {
                             silence.resize(n, 0.0);
                             f(&silence, at);

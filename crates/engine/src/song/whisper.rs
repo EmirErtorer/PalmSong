@@ -121,14 +121,22 @@ fn made_up(text: &str) -> bool {
 }
 
 /// The stretches to tell the language from: the longest in the beginning, middle and end of the
-/// singing, as a song can start with humming or spoken words.
+/// singing, as a song can start with humming or spoken words. The longest of them comes first.
 fn telling(spans: &[(f64, f64)]) -> Vec<(f64, f64)> {
-    let long = |s: &(f64, f64)| s.1 - s.0;
-    spans
+    let longer = |x: &(f64, f64), y: &(f64, f64)| (x.1 - x.0).total_cmp(&(y.1 - y.0));
+    let mut found: Vec<(f64, f64)> = spans
         .chunks(spans.len().div_ceil(3).max(1))
-        .filter_map(|part| part.iter().max_by(|x, y| long(x).total_cmp(&long(y))).copied())
-        .collect()
+        .filter_map(|part| part.iter().max_by(|x, y| longer(x, y)).copied())
+        .collect();
+    found.sort_by(|x, y| longer(y, x));
+    found
 }
+
+/// This sure of a language in one long stretch, the others needn't be asked: each takes as long as
+/// writing down 30 seconds, which is much without a graphics chip.
+const SURE: f32 = 0.95;
+/// Seconds of singing that count as long.
+const LONG: f64 = 10.0;
 
 /// Does this processor have the instructions whisper.cpp is built with (.cargo/config.toml)?
 /// Without them the app would crash.
@@ -177,9 +185,13 @@ impl Writer {
             let Ok((_, probs)) = state.pcm_to_mel(audio, threads).and_then(|_| state.lang_detect(0, threads)) else {
                 continue;
             };
+            let first = heard.is_empty();
             heard.resize(probs.len().max(heard.len()), 0.0);
             // A longer stretch says more.
             heard.iter_mut().zip(&probs).for_each(|(h, p)| *h += p * (b - a) as f32);
+            if first && b - a >= LONG && probs.iter().any(|p| *p >= SURE) {
+                break;
+            }
         }
         let best = (0..heard.len()).max_by(|&i, &j| heard[i].total_cmp(&heard[j]))?;
         whisper_rs::get_lang_str(best as i32).map(str::to_string)
@@ -336,7 +348,7 @@ mod tests {
     #[test]
     fn the_language_is_told_from_all_over_the_song() {
         let s = [(0.0, 2.0), (5.0, 9.0), (10.0, 30.0), (31.0, 40.0), (50.0, 52.0), (60.0, 85.0)];
-        assert_eq!(telling(&s), [(5.0, 9.0), (10.0, 30.0), (60.0, 85.0)]);
+        assert_eq!(telling(&s), [(60.0, 85.0), (10.0, 30.0), (5.0, 9.0)]);
         assert_eq!(telling(&s[..1]), [(0.0, 2.0)]);
         assert!(telling(&[]).is_empty());
     }

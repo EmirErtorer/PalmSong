@@ -60,7 +60,7 @@ export const SONG_DEFAULTS: SongParams = {
   focus: "all",
   drum_room: 0.7,
   drum_sound: 0.7,
-  syllables: 0.7,
+  syllables: 0,
   dynamics: 0.7,
   steps: 0,
   low_hz: 70,

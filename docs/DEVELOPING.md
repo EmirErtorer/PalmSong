@@ -169,15 +169,15 @@ tools/rename.sh "New Name" com.example.newname
 
 ## Windows and Linux
 
-PalmSong builds for Windows (x64 and Arm, Windows 11 or Windows 10 build 20348) and Linux (x64 and Arm). On Windows 11 for Arm, in a virtual machine with a controller on USB, the tests, installing, updating, playing, Song mode, lyrics and "Any sound" were tried. Bluetooth on Windows and everything on Linux haven't been tried yet.
+PalmSong builds for Windows (x64 and Arm, Windows 11 or Windows 10 build 20348) and Linux (x64 and Arm). On Windows 11 for Arm, in a virtual machine with a controller on USB, the tests, installing, updating, playing, Song mode, lyrics and "Any sound" were tried, and the same on Ubuntu 26.04 for Arm. Bluetooth on both, a real Intel or AMD computer and other kinds of Linux haven't been tried yet.
 
 What each system uses:
 
 | Part | Windows | Linux |
 | --- | --- | --- |
-| Haptics | the controller's 4-channel USB sound device (WASAPI) | the same device through ALSA |
+| Haptics | the controller's 4-channel USB sound device (WASAPI) | the same device through ALSA, borrowed from PipeWire or PulseAudio (`crates/engine/src/borrow.rs`) |
 | Controller | HID (`hidapi` native backend) | hidraw; needs the udev rule below |
-| Timing | performance counter, high-resolution waitable timers, MMCSS "Pro Audio" | `CLOCK_MONOTONIC`, `clock_nanosleep`, `SCHED_FIFO` when allowed |
+| Timing | performance counter, high-resolution waitable timers, MMCSS "Pro Audio" | `CLOCK_MONOTONIC`, `clock_nanosleep`, `SCHED_FIFO` when allowed (it isn't on Ubuntu, and isn't needed there) |
 | Any sound | process loopback (`crates/engine/src/tap/win.rs`) | `parec` and `pactl` from PipeWire or PulseAudio (`tap/linux.rs`) |
 | Other app's song | the system media sessions (`src-tauri/src/nowplaying/win.rs`) | MPRIS over D-Bus (`nowplaying/linux.rs`) |
 | Media keys | system media controls (`souvlaki`) | MPRIS (`souvlaki`) |
@@ -193,7 +193,7 @@ Linux needs these packages to build (Debian and Ubuntu names):
 sudo apt-get install libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libasound2-dev libudev-dev libxdo-dev libssl-dev
 ```
 
-The controller needs a udev rule to be opened without root. The `.deb` installs it. With the AppImage, install it yourself:
+The controller needs a udev rule to be opened without root. The `.deb` installs it. With the AppImage, plug in the controller and click **Allow** in PalmSong: it asks for your password and installs the rule. Where there's no password window (`pkexec`), do it by hand:
 
 ```bash
 sudo cp src-tauri/linux/70-palmsong-dualsense.rules /etc/udev/rules.d/
@@ -204,6 +204,10 @@ sudo udevadm control --reload-rules && sudo udevadm trigger
 ```
 
 Then unplug the controller and plug it in again.
+
+Sharing a lyric as a video needs `gstreamer1.0-plugins-bad`. The `.deb` brings it along; without it the video button isn't shown.
+
+A Linux build runs on systems as new as the one it's made on, or newer. The workflow below uses Ubuntu 22.04 for that reason.
 
 To build, on the system itself:
 

@@ -65,7 +65,7 @@ The light bar follows the music too, and the controller moves around the whole a
 1. Download PalmSong for your computer from [Releases](../../releases/latest):
    - **Mac** (Apple silicon, macOS 13.4 or newer): unzip **PalmSong.zip** and move **PalmSong** to **Applications**.
    - **Windows** (Windows 11, or Windows 10 build 20348): open the file ending in **-setup.exe**. If Windows warns about an unknown app, click **More info**, then **Run anyway**.
-   - **Linux** (x64 or Arm): install the **.deb** on Ubuntu, Debian or Mint. On others use the **.AppImage**, which needs [one extra step](docs/DEVELOPING.md#windows-and-linux) to reach the controller.
+   - **Linux** (x64 or Arm): install the **.deb** on Ubuntu, Debian or Mint. On others use the **.AppImage**. When you plug in the controller, click **Allow** and type your password once.
 2. Open PalmSong and plug in the controller with a USB-C cable. If a Mac asks **Allow accessory to connect?**, click **Allow**. The app says **Haptics live**.
 3. Click **Add folder** and pick your music, or drag files onto the window. MP3, FLAC, WAV, AIFF, ALAC, AAC and Ogg all work.
 4. To feel each part of a song, click **Download (157 MB)** in the Song panel, once.

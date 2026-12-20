@@ -162,6 +162,7 @@ impl Engine {
                     let Some(eng) = weak.upgrade() else { return };
                     eng.send_prepare_status();
                     eng.build_job(job);
+                    crate::work::tidy_memory();
                     eng.send_prepare_status();
                 }
             })

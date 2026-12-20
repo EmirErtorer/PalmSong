@@ -36,6 +36,15 @@ pub fn go_easy() {
     }
 }
 
+/// Gives the system back the memory a heavy model used. Linux keeps it, hundreds of megabytes.
+pub fn tidy_memory() {
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    // SAFETY: plain call, safe at any time.
+    unsafe {
+        libc::malloc_trim(0);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::threads_of;

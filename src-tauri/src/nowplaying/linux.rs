@@ -5,11 +5,13 @@ use std::path::{Path, PathBuf};
 
 use crossbeam_channel::Receiver;
 use zbus::blocking::{Connection, Proxy, fdo::DBusProxy};
-use zbus::zvariant::{OwnedValue, Value};
+use zbus::zvariant::{ObjectPath, OwnedObjectPath, OwnedValue, Value};
 
 use super::{Line, follow, unix};
 
 const PREFIX: &str = "org.mpris.MediaPlayer2.";
+/// PalmSong itself, and the one that only repeats what another says.
+const NOT_OTHERS: [&str; 2] = ["palmsong", "playerctld"];
 const PATH: &str = "/org/mpris/MediaPlayer2";
 
 /// Follows the players until the input ends. See the module above.
@@ -43,7 +45,7 @@ fn player(conn: &Connection, app: &str) -> Option<String> {
         .ok()?
         .into_iter()
         .map(|n| n.to_string())
-        .filter(|n| n.starts_with(PREFIX))
+        .filter(|n| n.strip_prefix(PREFIX).is_some_and(|short| !NOT_OTHERS.contains(&short)))
         .collect();
     if !app.is_empty() {
         return names.into_iter().find(|n| {
@@ -58,7 +60,9 @@ fn player(conn: &Connection, app: &str) -> Option<String> {
     let status = |n: &String| {
         proxy(conn, n, "org.mpris.MediaPlayer2.Player").and_then(|p| p.get_property::<String>("PlaybackStatus").ok())
     };
-    names.iter().find(|n| status(n).as_deref() == Some("Playing")).or(names.first()).cloned()
+    let found: Vec<_> = names.iter().map(|n| (n, status(n))).collect();
+    let with = |what: &str| found.iter().find(|(_, s)| s.as_deref() == Some(what));
+    with("Playing").or(with("Paused")).map(|(n, _)| (*n).clone())
 }
 
 fn act(conn: &Connection, name: &str, what: &str) {
@@ -69,14 +73,28 @@ fn act(conn: &Connection, name: &str, what: &str) {
         "next" => p.call_method("Next", &()),
         "prev" => p.call_method("Previous", &()),
         _ => match what.strip_prefix("seek ").and_then(|t| t.parse::<f64>().ok()) {
-            // Seek moves by an offset from where it is now.
             Some(to) => {
-                let at = p.get_property::<i64>("Position").unwrap_or(0);
-                p.call_method("Seek", &((to * 1e6) as i64 - at,))
+                let to = (to * 1e6) as i64;
+                match track_of(&p) {
+                    Some(track) => p.call_method("SetPosition", &(track, to)),
+                    // An offset from where it is now. Browsers take any as "10 seconds on".
+                    None => p.call_method("Seek", &(to - p.get_property::<i64>("Position").unwrap_or(0),)),
+                }
             }
             None => return,
         },
     };
+}
+
+/// The id of the song that's on, which players want when they're told to go somewhere in it.
+fn track_of(p: &Proxy) -> Option<OwnedObjectPath> {
+    let meta: HashMap<String, OwnedValue> = p.get_property("Metadata").ok()?;
+    let id = match &**meta.get("mpris:trackid")? {
+        Value::ObjectPath(id) => id.to_string(),
+        // Some give it as text.
+        v => text(v)?,
+    };
+    ObjectPath::try_from(id).ok().map(Into::into)
 }
 
 fn text(v: &Value) -> Option<String> {
@@ -105,8 +123,33 @@ fn number(v: &Value) -> Option<f64> {
 
 /// A local cover file from `mpris:artUrl`.
 fn local_cover(url: &str) -> Option<PathBuf> {
-    let path = PathBuf::from(url.strip_prefix("file://")?);
+    let path = percent_encoding::percent_decode_str(url.strip_prefix("file://")?).decode_utf8().ok()?;
+    let path = PathBuf::from(path.as_ref());
     path.exists().then_some(path)
+}
+
+/// The player's name as the apps menu shows it, or what it calls itself: Snap apps say things like
+/// "Mozilla firefox_firefox".
+fn shown_name(conn: &Connection, name: &str) -> String {
+    let about = proxy(conn, name, "org.mpris.MediaPlayer2");
+    let ask = |what: &str| about.as_ref()?.get_property::<String>(what).ok().filter(|s| !s.is_empty());
+    ask("DesktopEntry")
+        .and_then(|e| menu_name(&e))
+        .or_else(|| ask("Identity"))
+        .unwrap_or_else(|| name[PREFIX.len()..].to_string())
+}
+
+/// The `Name` in an app's desktop file.
+fn menu_name(entry: &str) -> Option<String> {
+    let dirs = std::env::var("XDG_DATA_DIRS").ok().filter(|d| !d.is_empty());
+    let home = std::env::var("HOME").map(|h| format!("{h}/.local/share")).unwrap_or_default();
+    dirs.as_deref()
+        .unwrap_or("/usr/local/share:/usr/share")
+        .split(':')
+        .chain([home.as_str(), "/var/lib/snapd/desktop", "/var/lib/flatpak/exports/share"])
+        .find_map(|d| std::fs::read_to_string(Path::new(d).join(format!("applications/{entry}.desktop"))).ok())?
+        .lines()
+        .find_map(|l| l.strip_prefix("Name=").map(|n| n.trim().to_string()))
 }
 
 fn read(conn: &Connection, name: &str) -> Option<Line> {
@@ -115,11 +158,8 @@ fn read(conn: &Connection, name: &str) -> Option<Line> {
     let field = |k: &str| meta.get(k).and_then(|v| text(v));
     let title = field("xesam:title").filter(|t| !t.is_empty())?;
     let flag = |k: &str| p.get_property::<bool>(k).unwrap_or(false);
-    let app = proxy(conn, name, "org.mpris.MediaPlayer2")
-        .and_then(|i| i.get_property::<String>("Identity").ok())
-        .unwrap_or_else(|| name[PREFIX.len()..].to_string());
     Some(Line {
-        app,
+        app: shown_name(conn, name),
         title,
         artist: field("xesam:artist").unwrap_or_default(),
         album: field("xesam:album").unwrap_or_default(),

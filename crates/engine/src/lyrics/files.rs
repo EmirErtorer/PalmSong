@@ -133,8 +133,9 @@ pub fn has_own(song: &Path, tag: Option<&str>) -> bool {
 /// when set by hand (`singers_set`), in tags of their own.
 pub fn to_lrc(lines: &[Line], voices: &[String], singers_set: bool, offset: f64) -> String {
     let stamp = |t: f64| {
-        let t = (t + offset).max(0.0);
-        format!("{:02}:{:05.2}", (t / 60.0) as u32, t % 60.0)
+        // Rounded first: 119.997 s is 02:00.00, not 01:60.00, which can't be read back.
+        let hundredths = ((t + offset).max(0.0) * 100.0).round() as u64;
+        format!("{:02}:{:02}.{:02}", hundredths / 6000, hundredths / 100 % 60, hundredths % 100)
     };
     let mut s = String::new();
     if singers_set {
@@ -447,6 +448,16 @@ mod tests {
         assert_eq!(who(&read(&cut)), [None, Some(1), Some(TOGETHER), Some(1), Some(1), Some(1)]);
         // Damaged tags don't lose the words.
         assert_eq!(read("[sung:x=1 00:01.00=9 =]\n[00:01.00]hi\n").lines[0].voice, None);
+    }
+
+    #[test]
+    fn a_line_just_before_the_minute_is_kept() {
+        let mut l = untimed(&["one", "two", "three"]);
+        for (k, t) in [59.994, 119.997, 3599.999].into_iter().enumerate() {
+            l[k].start = t;
+        }
+        let back = from_text(&to_lrc(&l, &[], false, 0.0), Source::File, None).unwrap();
+        assert_eq!(back.lines.iter().map(|x| x.start).collect::<Vec<_>>(), [59.99, 120.0, 3600.0]);
     }
 
     #[test]

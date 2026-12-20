@@ -140,7 +140,6 @@ impl Separator {
         threads: usize,
         input: &str,
     ) -> Result<Session> {
-        use ort::ep::coreml::{CoreML, ModelFormat};
         use ort::session::builder::AutoDevicePolicy;
         let err = |e: ort::Error<ort::session::builder::SessionBuilder>| anyhow::anyhow!("{e}");
         let mut b = Session::builder(env)?
@@ -152,7 +151,11 @@ impl Separator {
             .map_err(err)?
             .with_auto_device(AutoDevicePolicy::PreferCPU)
             .map_err(err)?;
+        #[cfg(not(target_os = "macos"))]
+        anyhow::ensure!(!coreml, "Core ML is only on the Mac");
+        #[cfg(target_os = "macos")]
         if coreml {
+            use ort::ep::coreml::{CoreML, ModelFormat};
             b = b
                 .with_execution_providers([CoreML::default().with_model_format(ModelFormat::MLProgram).build()])
                 .map_err(err)?;

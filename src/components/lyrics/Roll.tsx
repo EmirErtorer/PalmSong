@@ -2,15 +2,17 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { api } from "../../lib/api";
 import type { Lyrics } from "../../lib/types";
+import { useText } from "../../lib/text";
 import { singerClass } from "./SingersEdit";
 
 /** Text goes down to this much of its full size to keep lines on one row;
- *  longer ones take two. */
+ *  longer ones take two. Larger lyrics (the Text settings) never shrink. */
 const SMALLEST = 0.7;
 
 /** How much of its full size the text gets so lines stay on one row: the same for every line,
  *  from the longest one that can. */
-function fitOf(box: HTMLElement, track: HTMLElement, texts: string[]): number {
+function fitOf(box: HTMLElement, track: HTMLElement, texts: string[], size: number): number {
+  if (size > 1) return 1;
   const style = getComputedStyle(track);
   const room = track.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
   if (room <= 0) return 1;
@@ -54,15 +56,16 @@ export function Roll({
   if (at.line >= 0) last.current = at.line;
   const focus = last.current;
   const [fit, setFit] = useState(1);
+  const text = useText();
   useLayoutEffect(() => {
     if (!box.current || !track.current) return;
     const texts = lyrics.lines.map((l, k) => (translationFirst && tr?.lines[k]) || l.text);
-    const measure = () => box.current && track.current && setFit(fitOf(box.current, track.current, texts));
+    const measure = () => box.current && track.current && setFit(fitOf(box.current, track.current, texts, text.lyrics));
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(box.current);
     return () => ro.disconnect();
-  }, [lyrics, tr, translationFirst, big]);
+  }, [lyrics, tr, translationFirst, big, text]);
   useLayoutEffect(() => {
     const place = () => {
       const el = track.current?.children[focus] as HTMLElement | undefined;
@@ -73,7 +76,7 @@ export function Roll({
     const ro = new ResizeObserver(place);
     if (box.current) ro.observe(box.current);
     return () => ro.disconnect();
-  }, [focus, big, translationFirst, lyrics, tr, fit]);
+  }, [focus, big, translationFirst, lyrics, tr, fit, text]);
   const other = (k: number) => (translationFirst ? lyrics.lines[k].text : tr?.lines[k]);
   return (
     <div className={`lyrics-roll ${big ? "big" : ""}`} ref={box}>

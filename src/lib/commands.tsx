@@ -50,7 +50,8 @@ function fixed(s: AppState): Command[] {
     ...(
       [
         ["general", "Settings", "page preferences updates loudness"],
-        ["look", "Look", "settings appearance theme colours colors custom corners dark light"],
+        ["look", "Look", "settings appearance theme colours colors custom corners dark light cover"],
+        ["text", "Text", "settings size bigger font lyrics readable dyslexia colour color"],
         ["controller", "Controller settings", "triggers remote touchpad buttons"],
         ["sync", "Sync settings", "delay bluetooth late early"],
         ["check", "Controller check", "test working feel settings"],

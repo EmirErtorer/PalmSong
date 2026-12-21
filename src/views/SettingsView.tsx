@@ -14,6 +14,7 @@ import { SyncTab } from "./SyncTab";
 import { size } from "../lib/size";
 import { isMac, trayIcon } from "../lib/os";
 import { LookTab } from "./LookTab";
+import { TextTab } from "./TextTab";
 
 export function SettingsView() {
   const ready = useStore((st) => !!st.settings);
@@ -29,6 +30,7 @@ export function SettingsView() {
           options={[
             { value: "general", label: "General" },
             { value: "look", label: "Look" },
+            { value: "text", label: "Text" },
             { value: "controller", label: "Controller" },
             { value: "sync", label: "Sync" },
             { value: "check", label: "Check" },
@@ -40,6 +42,7 @@ export function SettingsView() {
       </div>
       {tab === "general" && <General />}
       {tab === "look" && <LookTab />}
+      {tab === "text" && <TextTab />}
       {tab === "controller" && <ControllerSettings />}
       {tab === "sync" && <SyncTab />}
       {tab === "check" && <CheckTab />}

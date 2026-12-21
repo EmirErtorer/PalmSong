@@ -2,10 +2,10 @@
 // shade is worked out from them, so any choice gives a whole look. They're kept in this computer's
 // local storage so they apply before the first paint; other windows follow live.
 import { useSyncExternalStore } from "react";
-import { atLight, contrast, fromLab, toLab } from "./colour";
+import { atLight, contrast, fromHex, fromLab, toLab } from "./colour";
 
 export type Mode = "dark" | "light";
-export type Part = "accent" | "second" | "background" | "text" | "voice" | "inst" | "bass" | "drums" | "singer1" | "singer2" | "singer3";
+export type Part = "accent" | "second" | "background" | "text" | "words" | "voice" | "inst" | "bass" | "drums" | "singer1" | "singer2" | "singer3";
 /** The colours someone chose. What's missing is worked out. */
 export type Chosen = { accent: string } & Partial<Record<Part, string>>;
 export type Palette = Record<Part, string>;
@@ -34,6 +34,9 @@ export const THEMES: Theme[] = [
   { id: "violet", name: "Violet", dark: { accent: "#b18cff", second: "#6f3fe0", background: "#0f0c16", inst: "#ffb3d9", bass: "#7a55ff" } },
   { id: "graphite", name: "Graphite", dark: { accent: "#ececee", second: "#8b8b92", background: "#0e0e10", voice: "#ff4f8b", inst: "#ffb547", bass: "#7a63ff" } },
 ];
+
+/** The theme that follows the cover of what plays. PalmSong's own until there is one (coverColours.ts). */
+export const COVER = "cover";
 
 /** The Score's and the Glow's colours: four hues that can't be mixed up, on their own dark
  *  backdrop (so they read the same in the light theme). They follow a theme's own layer colours. */
@@ -73,7 +76,7 @@ function complete(c: Chosen, mode: Mode): Palette {
   const text = c.text ?? fromLab([dark ? 0.95 : 0.19, ...(toLab(background).slice(1).map((v) => v * 0.8) as [number, number])]);
   const second = c.second ?? atLight(c.accent, Math.max(0.35, toLab(c.accent)[0] - 0.2));
   const [singer1, singer2, singer3] = singers(c.accent, background);
-  return { voice: c.accent, inst: mix(c.accent, dark ? "#ffffff" : background, dark ? 0.6 : 0.45), bass: second, drums: text, singer1, singer2, singer3, ...c, background, text, second };
+  return { voice: c.accent, inst: mix(c.accent, dark ? "#ffffff" : background, dark ? 0.6 : 0.45), bass: second, drums: text, words: text, singer1, singer2, singer3, ...c, background, text, second };
 }
 
 /** The same theme for the other mode: its hues, as light or dark as that one needs. */
@@ -81,7 +84,7 @@ function twin(c: Chosen, mode: Mode): Chosen {
   const own = complete(c, mode === "dark" ? "light" : "dark");
   const background = atLight(own.background, mode === "dark" ? 0.16 : 0.95);
   const fit = (hex: string, enough: number) => readable(hex, background, enough);
-  return { accent: fit(own.accent, 4.3), second: fit(own.second, 4.3), background, voice: fit(own.voice, 4.3), inst: fit(own.inst, 2.2), bass: fit(own.bass, 3) };
+  return { accent: fit(own.accent, 4.3), second: fit(own.second, 4.3), background, voice: fit(own.voice, 4.3), inst: fit(own.inst, 2.2), bass: fit(own.bass, 3), ...(c.words && { words: fit(c.words, 4.3) }) };
 }
 
 const chosenIn = (t: Theme, mode: Mode): Chosen => t[mode] ?? twin((mode === "dark" ? t.light : t.dark)!, mode);
@@ -107,6 +110,9 @@ export function shades(c: Palette): Record<string, string> {
     // On paper a card is lighter than the page.
     surface: dark ? mix(bg, text, 0.04) : mix(bg, "#ffffff", 0.45),
     text,
+    words: c.words,
+    "words-2": mix(bg, c.words, STEPS["text-2"]),
+    "words-3": mix(bg, c.words, STEPS["text-3"]),
     ok: mix(c.accent, text, 0.3),
     "dot-off": `${text}1f`,
     "singer-1": c.singer1,
@@ -126,17 +132,21 @@ const KEY = "palmsong.colours";
 interface Kept {
   on: string;
   own: Theme[];
+  /** From the last cover. */
+  cover?: Chosen;
 }
 let kept: Kept = { on: DEFAULT, own: [] };
 let mode = "dark" as Mode;
 const listeners = new Set<() => void>();
 
-const find = (id: string) => [...THEMES, ...kept.own].find((t) => t.id === id) ?? THEMES[0];
+const coverTheme = (): Theme => ({ id: COVER, name: "Cover", dark: kept.cover ?? CHERRY.dark });
+const ready = (): Theme[] => [THEMES[0], coverTheme(), ...THEMES.slice(1)];
+const find = (id: string) => [...ready(), ...kept.own].find((t) => t.id === id) ?? THEMES[0];
 
 function load() {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? "null") as Kept | null;
-    kept = { on: v?.on ?? DEFAULT, own: Array.isArray(v?.own) ? v.own : [] };
+    kept = { on: v?.on ?? DEFAULT, own: Array.isArray(v?.own) ? v.own : [], cover: v?.cover };
   } catch {
     /* the default then */
   }
@@ -162,6 +172,12 @@ function show() {
     page.style.setProperty("--stage", stage);
     page.style.setProperty("--singer-1-over", dark.singer1);
     written.push("--stage", "--singer-1-over");
+    if (dark.words !== dark.text) {
+      const over = readable(dark.words, stage, 4.5);
+      page.style.setProperty("--words-over", fromHex(over)!.join(" "));
+      page.style.setProperty("--words-sung", over);
+      written.push("--words-over", "--words-sung");
+    }
     for (const k of ["voice", "inst", "bass", "drums"] as const) if (dark[k] !== lookOf(THEMES[0], "dark")[k]) MUSIC[k] = readable(dark[k], stage, 3.2);
   }
   // Canvases read the colours again when this changes (theme.ts).
@@ -197,7 +213,8 @@ export function followColours() {
   });
 }
 
-const subscribe = (f: () => void) => {
+/** Calls back when the colours change; gives what stops it. */
+export const onColours = (f: () => void) => {
   listeners.add(f);
   return () => void listeners.delete(f);
 };
@@ -206,11 +223,18 @@ let snapshot = { kept, mode };
 
 /** The theme that's on, one's own themes, and whether the dark or light look shows. */
 export function useColours() {
-  const s = useSyncExternalStore(subscribe, () => (snapshot.kept === kept && snapshot.mode === mode ? snapshot : (snapshot = { kept, mode })));
-  return { theme: find(s.kept.on), own: s.kept.own, mode: s.mode };
+  const s = useSyncExternalStore(onColours, () => (snapshot.kept === kept && snapshot.mode === mode ? snapshot : (snapshot = { kept, mode })));
+  return { theme: find(s.kept.on), ready: ready(), own: s.kept.own, mode: s.mode };
 }
 
-export const isOwn = (t: Theme) => !THEMES.some((x) => x.id === t.id);
+export const isOwn = (t: Theme) => !ready().some((x) => x.id === t.id);
+export const coverOn = () => kept.on === COVER;
+
+/** The colours of the cover that shows now. */
+export function setCoverColours(cover: Chosen) {
+  if (JSON.stringify(cover) !== JSON.stringify(kept.cover)) change({ cover });
+}
+
 export const chooseTheme = (id: string) => change({ on: id });
 
 /** A copy of a theme to make one's own, shown at once. */

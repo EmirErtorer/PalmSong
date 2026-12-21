@@ -2,10 +2,11 @@
 import { useState, type CSSProperties } from "react";
 import { ColourPicker } from "../components/design/ColourPicker";
 import { Row, Segmented } from "../components/Controls";
+import { NowCover } from "../components/Chrome";
 import { Logo } from "../components/Logo";
 import { IconPlus, IconShuffle, IconTrash } from "../components/Icons";
 import { contrast, fromHsv, toHex } from "../lib/colour";
-import { chooseTheme, DEFAULT, deleteTheme, isOwn, lookOf, matchAll, newTheme, renameTheme, setColour, THEMES, useColours, type Mode, type Palette, type Part, type Theme } from "../lib/colours";
+import { chooseTheme, COVER, DEFAULT, deleteTheme, isOwn, lookOf, matchAll, newTheme, renameTheme, setColour, useColours, type Mode, type Palette, type Part, type Theme } from "../lib/colours";
 import { CORNERS, useCorners } from "../lib/corners";
 import { yourComputer } from "../lib/os";
 import { updateSettings, useStore } from "../lib/store";
@@ -30,11 +31,12 @@ const GROUPS: { name: string; parts: { key: Part; name: string; what: string }[]
     ],
   },
   {
-    name: "Singers",
+    name: "Lyrics",
     parts: [
-      { key: "singer1", name: "Second", what: "The second singer's lines. The first singer has the highlight" },
-      { key: "singer2", name: "Third", what: "The third singer's lines" },
-      { key: "singer3", name: "Fourth", what: "The fourth singer's lines" },
+      { key: "words", name: "Words", what: "The words of a song, up to the one being sung" },
+      { key: "singer1", name: "Singer 2", what: "The second singer's lines. The first singer has the highlight" },
+      { key: "singer2", name: "Singer 3", what: "The third singer's lines" },
+      { key: "singer3", name: "Singer 4", what: "The fourth singer's lines" },
     ],
   },
 ];
@@ -78,10 +80,11 @@ export function LookTab() {
 function Tile({ theme, mode, on }: { theme: Theme; mode: Mode; on: boolean }) {
   const c = lookOf(theme, mode);
   const own = theme.id === DEFAULT;
+  const cover = theme.id === COVER;
   return (
-    <button className={`theme ${own ? "default" : ""} ${on ? "on" : ""}`} aria-pressed={on} onClick={() => chooseTheme(theme.id)} title={own ? `${theme.name}: PalmSong's own colours` : theme.name}>
+    <button className={`theme ${own ? "default" : ""} ${cover ? "from-cover" : ""} ${on ? "on" : ""}`} aria-pressed={on} onClick={() => chooseTheme(theme.id)} title={own ? `${theme.name}: PalmSong's own colours` : cover ? "The colours of the cover of what plays" : theme.name}>
       <span className="theme-picture" style={{ "--bg-solid": c.background, "--accent": c.accent, "--blood": c.second, "--text": c.text } as CSSProperties}>
-        {own ? <Logo /> : <i />}
+        {own ? <Logo /> : cover ? <NowCover /> : <i />}
         <b />
       </span>
       <span className="theme-name ellipsis">{theme.name}</span>
@@ -91,14 +94,14 @@ function Tile({ theme, mode, on }: { theme: Theme; mode: Mode; on: boolean }) {
 }
 
 function Themes() {
-  const { theme, own, mode } = useColours();
+  const { theme, ready, own, mode } = useColours();
   return (
     <div className="card">
       <div className="card-head">
         <h3>Colours</h3>
       </div>
       <div className="themes">
-        {[...THEMES, ...own].map((t) => (
+        {[...ready, ...own].map((t) => (
           <Tile key={t.id} theme={t} mode={mode} on={t.id === theme.id} />
         ))}
         <button className="theme" onClick={() => newTheme(theme)} title={`Make your own, starting from ${theme.name}`}>

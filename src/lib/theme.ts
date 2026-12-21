@@ -67,8 +67,8 @@ export function followTheme() {
   });
 }
 
-/** Changes whenever the page's colours do. */
-export const coloursNow = () => `${document.documentElement.dataset.theme} ${document.documentElement.dataset.colours}`;
+/** Changes whenever the page's colours or fonts do. */
+export const coloursNow = () => `${document.documentElement.dataset.theme} ${document.documentElement.dataset.colours} ${document.documentElement.dataset.fonts}`;
 
 const colours = new Map<string, string>();
 let coloursOf: string | undefined;

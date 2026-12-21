@@ -274,6 +274,18 @@ table.devices td {
   margin-bottom: 8px;
 }
 
+.theme-picture .cover {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 0;
+}
+
+.theme-picture .cover + b {
+  z-index: 1;
+}
+
 .theme-picture.new {
   border-style: dashed;
   background: none;
@@ -358,4 +370,70 @@ table.devices td {
   flex: 1;
   min-width: 0;
   font-weight: 560;
+}
+
+/* The Text tab: its colours, the fonts and how they look. */
+.own-colours .text-parts {
+  margin-bottom: 12px;
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.fonts {
+  display: flex;
+  flex-direction: column;
+}
+
+.font-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 6px;
+  margin: 12px 0;
+}
+
+.font-list button {
+  height: var(--control-h);
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.font-list button:hover {
+  background: var(--surface-2);
+}
+
+.font-list button.on {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.font-any {
+  margin-bottom: 8px;
+}
+
+.font-any .search {
+  flex: 1;
+}
+
+.font-sample {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.font-sample p {
+  color: var(--text-2);
+}
+
+.font-sample .font-sample-lyrics {
+  margin: 4px 0;
+  font-family: var(--font-lyrics);
+  font-size: 20px;
+  color: var(--words);
+}
+
+.font-sample span {
+  font: 500 12px var(--mono);
+  color: var(--text-3);
 }

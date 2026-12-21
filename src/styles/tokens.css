@@ -5,6 +5,9 @@
   color-scheme: light dark;
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
   --font-display: "New York", ui-serif, "Iowan Old Style", Georgia, serif;
+  --font-lyrics: var(--font-display);
+  /* The Text setting for lyrics, as a part of their normal size. */
+  --lyrics-size: 1;
   --mono: ui-monospace, "SF Mono", Menlo, monospace;
 
   /* The signal colour: primary actions, what's on, what's live. */
@@ -29,6 +32,12 @@
   /* Words over a cover, which stays dark in both themes: rgb(var(--on-cover)),
      with / and an amount to dim them. */
   --on-cover: 244 236 234;
+  /* The words of a song: on the page, and over a cover before and once they're sung. */
+  --words: var(--text);
+  --words-2: var(--text-2);
+  --words-3: var(--text-3);
+  --words-over: var(--on-cover);
+  --words-sung: #fff;
   /* Behind the Score and the Glow, which are dark in both. */
   --stage: #120b0d;
   --ok: #ff8fb1;

@@ -60,7 +60,7 @@
   font-weight: 600;
   padding: 0 16px;
   border-radius: var(--radius-pill);
-  background: rgba(18, 11, 13, 0.72);
+  background: color-mix(in srgb, var(--stage) 72%, transparent);
   border: 1px solid color-mix(in srgb, var(--cap) 45%, transparent);
   box-shadow: 0 0 28px color-mix(in srgb, var(--cap) 22%, transparent);
   backdrop-filter: blur(8px);
@@ -90,7 +90,7 @@
   inset: 0;
   border-radius: inherit;
   overflow: hidden;
-  background: #120b0d;
+  background: var(--stage);
 }
 
 .music-scene-msg {

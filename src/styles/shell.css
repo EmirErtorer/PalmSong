@@ -27,7 +27,12 @@
   width: 34px;
   height: 34px;
   margin-bottom: 18px;
-  border-radius: var(--radius-lg);
+}
+
+.nav-logo svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .nav-item {

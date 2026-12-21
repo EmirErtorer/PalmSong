@@ -2,6 +2,7 @@
 // the native window the same appearance. The last choice is cached, so the first paint before
 // settings arrive is right.
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { coloursFor, followColours } from "./colours";
 import { getState, setState, subscribe } from "./store";
 import type { ThemeChoice } from "./types";
 
@@ -23,11 +24,18 @@ function shownTheme(): "light" | "dark" {
   return choice === "system" ? (darkQuery.matches ? "dark" : "light") : choice;
 }
 
+/** Shows it on the page, in the chosen colours. */
+function show() {
+  const theme = shownTheme();
+  document.documentElement.dataset.theme = theme;
+  coloursFor(theme);
+}
+
 function apply(next: ThemeChoice) {
   const changed = next !== choice;
   if (!changed) return;
   choice = next;
-  document.documentElement.dataset.theme = shownTheme();
+  show();
   try {
     localStorage.setItem(KEY, next);
   } catch {
@@ -40,14 +48,15 @@ function apply(next: ThemeChoice) {
   }
 }
 
-/** Start following the Appearance setting in this window. */
+/** Start following the Appearance setting and the colours in this window. */
 export function followTheme() {
+  followColours();
   choice = cached();
-  document.documentElement.dataset.theme = shownTheme();
+  show();
   if ("__TAURI_INTERNALS__" in window) getCurrentWindow().setTheme(choice === "system" ? null : choice).catch(() => {});
   darkQuery.addEventListener("change", () => {
     if (choice === "system") {
-      document.documentElement.dataset.theme = shownTheme();
+      show();
       // Let colour readers (the 3D stage) pick up the new palette.
       setState({});
     }
@@ -58,15 +67,18 @@ export function followTheme() {
   });
 }
 
+/** Changes whenever the page's colours do. */
+export const coloursNow = () => `${document.documentElement.dataset.theme} ${document.documentElement.dataset.colours}`;
+
 const colours = new Map<string, string>();
 let coloursOf: string | undefined;
 
 /** A colour of the theme shown, for canvases. Asking the page for it every frame is slow. */
 export function themeColour(name: string): string {
-  const theme = document.documentElement.dataset.theme;
-  if (theme !== coloursOf) {
+  const now = coloursNow();
+  if (now !== coloursOf) {
     colours.clear();
-    coloursOf = theme;
+    coloursOf = now;
   }
   let c = colours.get(name);
   if (!c) {

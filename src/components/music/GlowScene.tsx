@@ -5,9 +5,10 @@ import { useRef } from "react";
 import { feltMode } from "../../lib/listen";
 import { calm } from "../../lib/motion";
 import { getState, livePosition, meters } from "../../lib/store";
+import { MUSIC } from "../../lib/colours";
 import type { Picture } from "../../lib/types";
 import { useFrame } from "../../lib/frames";
-import { fit, HAT, KICK, lowerBound, MUSIC, noteAt, pitchY, rgba, SNARE } from "./draw";
+import { fit, HAT, KICK, lowerBound, noteAt, pitchY, rgba, SNARE } from "./draw";
 
 const TRAIL = 180; // samples at 60 a second: three seconds each way
 const MOTES = 70;

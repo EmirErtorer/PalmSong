@@ -1,5 +1,6 @@
-// What the music views share: their colours, a canvas that fits its box, and
+// What the music views share: a canvas that fits its box, and
 // notes drawn at their pitch.
+import { MUSIC } from "../../lib/colours";
 import type { Picture } from "../../lib/types";
 
 /** How far ahead Score and the voice lane show (s). */
@@ -10,16 +11,6 @@ export const KICK = 1;
 export const SNARE = 2;
 export const HAT = 4;
 export const BEAT = 8;
-
-/** The music views' own colours: four hues that can't be mixed up, on
- * their own dark backdrop (so they read the same in the light theme). */
-export const MUSIC = {
-  voice: "#ff4f8b",
-  inst: "#ffb547",
-  bass: "#7a63ff",
-  drums: "#f4f1ec",
-  text: "#9a8f92",
-};
 
 /** "#rrggbb" plus an alpha, as rgba(). */
 export function rgba(hex: string, a: number) {

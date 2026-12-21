@@ -14,7 +14,8 @@
   --blood: #c0122a;
   /* Singers in a duet, in the order they first sing. */
   --singer-0: var(--accent);
-  --singer-1: #3dffbd;
+  --singer-1: var(--singer-1-over);
+  --singer-1-over: #3dffbd;
   --singer-2: #7cc8ff;
   --singer-3: #b59cff;
   /* One colour per layer of a song. */
@@ -28,6 +29,8 @@
   /* Words over a cover, which stays dark in both themes: rgb(var(--on-cover)),
      with / and an amount to dim them. */
   --on-cover: 244 236 234;
+  /* Behind the Score and the Glow, which are dark in both. */
+  --stage: #120b0d;
   --ok: #ff8fb1;
   --warn: #f2b84e;
   --bad: #ff4a4a;
@@ -47,7 +50,7 @@
   --control-h: 32px;
   --control-h-sm: 26px;
 
-  /* dark (default): wine-black ink */
+  /* dark (default): wine-black ink. Other colours are worked out in src/lib/colours.ts. */
   --bg: #120c0d;
   --bg-solid: #120c0d;
   --surface: #1a1213;
@@ -76,7 +79,8 @@
   --on-accent: #fff6f8;
   --blood: #a50f24;
   /* The second singer's mint, deep enough to read on paper. */
-  --singer-1: #00875f;
+  --singer-1-paper: #00875f;
+  --singer-1: var(--singer-1-paper);
   --c-voice: #e8195e;
   --c-inst: #e787a3;
   --c-bass: #a50f24;

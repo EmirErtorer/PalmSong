@@ -9,6 +9,7 @@ import { getState, openPicker, setState, updateSettings, useStore, type ViewId }
 import { DropTarget, NowPlayingBar, Toasts } from "./components/Chrome";
 import { linkDot, linkName, linkText } from "./components/LinkStatus";
 import { FlashWarning, Hud } from "./components/Overlays";
+import { Logo } from "./components/Logo";
 import { SongPicker } from "./components/SongPicker";
 import { Welcome } from "./components/Welcome";
 import { IconBattery, IconController, IconCup, IconDownload, IconGame, IconLibrary, IconList, IconLyrics, IconSliders, IconWave } from "./components/Icons";
@@ -136,7 +137,7 @@ export function App() {
   return (
     <div className="app">
       <nav className="nav drag" inert={covered}>
-        <img className="nav-logo" src="/logo.svg" draggable={false} />
+        <Logo />
         {VIEWS.map((v) => (
           <button key={v.id} className={`nav-item ${view === v.id ? "active" : ""}`} aria-current={view === v.id ? "page" : undefined} onClick={() => setView(v.id)} style={{ WebkitAppRegion: "no-drag" } as never}>
             {view === v.id && <motion.div layoutId="nav-pill" className="nav-pill" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}

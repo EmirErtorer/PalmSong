@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { livePosition } from "../lib/store";
 import type { Caption, Cue, Picture } from "../lib/types";
 import { useFrame } from "../lib/frames";
-import { MUSIC } from "./music/draw";
+import { MUSIC } from "../lib/colours";
 
 /** Each cue's words and the part of the music it belongs to (its colour). */
 const CUES: Record<Cue, { text: string; part: keyof typeof MUSIC }> = {

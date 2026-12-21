@@ -49,7 +49,8 @@ function fixed(s: AppState): Command[] {
     ).map(([name, also], i) => ({ name, also, hint: i ? undefined : key("6"), icon: I.IconController, run: () => go("controller") })),
     ...(
       [
-        ["general", "Settings", "page preferences appearance theme corners updates loudness"],
+        ["general", "Settings", "page preferences updates loudness"],
+        ["look", "Look", "settings appearance theme colours colors custom corners dark light"],
         ["controller", "Controller settings", "triggers remote touchpad buttons"],
         ["sync", "Sync settings", "delay bluetooth late early"],
         ["check", "Controller check", "test working feel settings"],

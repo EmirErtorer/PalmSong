@@ -3,9 +3,10 @@
 // Malinowski's Music Animation Machine, with the rhythm added.
 import { useRef } from "react";
 import { livePosition } from "../../lib/store";
+import { MUSIC } from "../../lib/colours";
 import type { Picture } from "../../lib/types";
 import { useFrame } from "../../lib/frames";
-import { AHEAD, BEAT, drawBead, drawNotes, fit, HAT, KICK, lowerBound, MUSIC, rgba, SNARE } from "./draw";
+import { AHEAD, BEAT, drawBead, drawNotes, fit, HAT, KICK, lowerBound, rgba, SNARE } from "./draw";
 
 /** `mini`: the small one in the player bar, without lane names or words. */
 export function ScoreScene({ picture, mini = false }: { picture: Picture | null; mini?: boolean }) {

@@ -12,8 +12,8 @@ import { CheckTab, DetailsTab } from "./CheckTab";
 import { DataTab } from "./DataTab";
 import { SyncTab } from "./SyncTab";
 import { size } from "../lib/size";
-import { isMac, trayIcon, yourComputer } from "../lib/os";
-import { CORNERS, useCorners } from "../lib/corners";
+import { isMac, trayIcon } from "../lib/os";
+import { LookTab } from "./LookTab";
 
 export function SettingsView() {
   const ready = useStore((st) => !!st.settings);
@@ -28,6 +28,7 @@ export function SettingsView() {
           value={tab}
           options={[
             { value: "general", label: "General" },
+            { value: "look", label: "Look" },
             { value: "controller", label: "Controller" },
             { value: "sync", label: "Sync" },
             { value: "check", label: "Check" },
@@ -38,6 +39,7 @@ export function SettingsView() {
         />
       </div>
       {tab === "general" && <General />}
+      {tab === "look" && <LookTab />}
       {tab === "controller" && <ControllerSettings />}
       {tab === "sync" && <SyncTab />}
       {tab === "check" && <CheckTab />}
@@ -56,23 +58,6 @@ function General() {
           <div className="card-head">
             <h3>App</h3>
           </div>
-          <div className="setting">
-            <div className="setting-text">
-              <div className="setting-title">Appearance</div>
-              <div className="setting-sub">System follows {yourComputer}'s light or dark mode.</div>
-            </div>
-            <Segmented
-              id="theme"
-              value={s.theme ?? "system"}
-              options={[
-                { value: "system", label: "System" },
-                { value: "light", label: "Light" },
-                { value: "dark", label: "Dark" },
-              ]}
-              onChange={(theme) => updateSettings((x) => ({ ...x, theme }))}
-            />
-          </div>
-          <CornersSetting />
           <LoudnessSetting />
           {isMac && (
             <Row title="Hide Dock icon" sub="Run from the menu bar only. Closing the window always keeps the app in the menu bar.">
@@ -102,16 +87,6 @@ function General() {
         <UpdateSettings />
       </div>
     </div>
-  );
-}
-
-/** How round every corner is. */
-function CornersSetting() {
-  const [corners, setCorners] = useCorners();
-  return (
-    <Row title="Corners" sub="How round buttons, cards and windows are.">
-      <Segmented id="corners" value={corners} options={CORNERS} onChange={setCorners} />
-    </Row>
   );
 }
 

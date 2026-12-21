@@ -464,7 +464,7 @@ button.lyrics-delay-value:hover {
 /* The Lyrics page: the words on the song's blurred cover, filling the
    view under its heading. */
 .lyrics-page {
-  --singer-1: #3dffbd;
+  --singer-1: var(--singer-1-over);
   position: relative;
   height: calc(100vh - 250px);
   min-height: 460px;
@@ -656,7 +656,7 @@ button.lyrics-delay-value:hover {
 
 .lyrics-page .lyrics-tools {
   border-color: rgb(var(--on-cover) / 0.12);
-  background: rgba(18, 11, 13, 0.72);
+  background: color-mix(in srgb, var(--stage) 72%, transparent);
 }
 
 .lyrics-page .lyrics-toggle,

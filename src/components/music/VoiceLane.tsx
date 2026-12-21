@@ -1,8 +1,9 @@
 import { useRef } from "react";
 import { livePosition } from "../../lib/store";
+import { MUSIC } from "../../lib/colours";
 import type { Picture } from "../../lib/types";
 import { useFrame } from "../../lib/frames";
-import { AHEAD, drawBead, drawNotes, fit, MUSIC, rgba, type View } from "./draw";
+import { AHEAD, drawBead, drawNotes, fit, rgba, type View } from "./draw";
 
 /** The voice alone, with the lines' starts marked on it: `on` ones are set
  *  by hand. */

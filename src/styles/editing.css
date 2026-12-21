@@ -56,7 +56,7 @@
 
 /* The sheet is paper in the light theme, unlike the cover behind it. */
 :root[data-theme="light"] .lyrics-page-edit {
-  --singer-1: #00875f;
+  --singer-1: var(--singer-1-paper);
 }
 
 .lyrics-page-edit .lyrics-edit-list {

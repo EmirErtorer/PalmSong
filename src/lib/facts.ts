@@ -46,6 +46,8 @@ function start() {
   listen("facts", load);
   // New songs or new words: the backend looks again after a quiet moment.
   listen("library", () => api.songFactsRefresh());
+  // Songs may have come in before anyone listened.
+  api.songFactsRefresh();
 }
 
 function subscribe(f: () => void) {

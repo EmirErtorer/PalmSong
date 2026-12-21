@@ -315,8 +315,9 @@ button.lyrics-delay-value:hover {
 
 .singer.s3 { --singer: var(--singer-3); --lean: 1; }
 
-/* Sung together: in the middle, in the text's own colour. */
-.singer.all { --singer: var(--singer-all); --lean: 0; }
+/* Sung together: in the middle, in a mix of the two singers' colours. In oklch, as mixing pink
+   and mint any other way gives grey. */
+.singer.all { --singer: color-mix(in oklch, var(--singer-0), var(--singer-1)); --lean: 0; }
 
 .ly-line.singer {
   translate: calc(var(--lean) * 4%) 0;
@@ -464,7 +465,6 @@ button.lyrics-delay-value:hover {
    view under its heading. */
 .lyrics-page {
   --singer-1: #3dffbd;
-  --singer-all: rgb(var(--on-cover));
   position: relative;
   height: calc(100vh - 250px);
   min-height: 460px;
@@ -530,12 +530,6 @@ button.lyrics-delay-value:hover {
   border-radius: var(--radius-sm);
   background: var(--bg-solid);
   border: 1px solid var(--line);
-}
-
-/* Together: both colours. */
-.singer.all .singers-dot,
-.singer-tag.all i {
-  background: linear-gradient(90deg, var(--singer-0) 50%, var(--singer-1) 50%);
 }
 
 /* Lyrics settings, sliding over the right of the page. */

@@ -17,7 +17,6 @@
   --singer-1: #3dffbd;
   --singer-2: #7cc8ff;
   --singer-3: #b59cff;
-  --singer-all: var(--text);
   /* One colour per layer of a song. */
   --c-voice: #ff3d7f;
   --c-inst: #ffb4c8;

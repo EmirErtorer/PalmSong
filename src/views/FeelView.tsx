@@ -186,8 +186,26 @@ function QuickFx() {
 function SongNotice() {
   const player = useStore((s) => s.player);
   const songProgress = useStore((s) => s.songProgress);
+  const model = useStore((s) => s.model);
+  const songMode = useStore((s) => s.settings?.params.mode === "song");
   const t = player?.track;
   if (!t || player?.song) return null;
+  if (songMode && model && !model.installed && !player?.listening) {
+    return (
+      <div className="song-strip row">
+        <span>
+          {model.downloading
+            ? `Downloading what Song mode needs · ${Math.round(model.progress * 100)}%. Until then you're feeling Hybrid.`
+            : `Song mode needs one download first (${Math.round(model.sizeMb)} MB). Until then you're feeling Hybrid.`}
+        </span>
+        {!model.downloading && (
+          <button className="btn small" onClick={() => api.modelDownload()}>
+            Download
+          </button>
+        )}
+      </div>
+    );
+  }
   const p = songProgress[t.path];
   const building = !!p || !!player?.song_building;
   const waiting = !!player?.waiting_for_song;

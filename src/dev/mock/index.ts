@@ -61,6 +61,9 @@ let settings: Settings = {
   touchpadLikePhone: false,
   // ?welcome shows the first steps.
   welcomed: !params.has("welcome"),
+  // ?setup: nothing is downloaded yet, and the first song asks.
+  askedDownloads: !params.has("setup"),
+  writeLyrics: params.has("setup"),
   outputs: {
     speakers: { name: "MacBook Air Speakers", offsetMs: 0, timingMs: 38 },
     airpods: { name: "AirPods Pro", offsetMs: -25, timingMs: 0 },
@@ -217,7 +220,7 @@ export function installMock() {
         case "model_status":
           return {
             model: settings.separation ?? "spleeter",
-            installed: true,
+            installed: !params.has("setup"),
             sizeMb: settings.separation === "htdemucs" ? 166 : 157,
             downloading: false,
             progress: 1,

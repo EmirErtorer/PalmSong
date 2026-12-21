@@ -96,7 +96,7 @@ struct NoModel;
 
 impl std::fmt::Display for NoModel {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("the stem separation model isn't downloaded yet")
+        f.write_str("Song mode needs its download first")
     }
 }
 
@@ -299,6 +299,9 @@ pub struct Engine {
     /// The model that writes lyrics for songs without any; None: off.
     #[cfg(feature = "whisper")]
     lyrics_model: Mutex<Option<crate::song::whisper::LyricsModel>>,
+    /// Lyrics still to write or finish, by song key, latest first.
+    #[cfg(feature = "whisper")]
+    drafts: Mutex<VecDeque<(String, crate::song::whisper::Draft)>>,
     /// The language to translate lyrics to, if any.
     translate_to: Mutex<Option<String>>,
     /// What's known about each song from work done (see facts.rs).
@@ -339,6 +342,8 @@ impl Engine {
             separation: Mutex::new(Default::default()),
             #[cfg(feature = "whisper")]
             lyrics_model: Mutex::new(None),
+            #[cfg(feature = "whisper")]
+            drafts: Mutex::default(),
             translate_to: Mutex::new(None),
         });
         Engine::spawn_analysis_worker(&engine);

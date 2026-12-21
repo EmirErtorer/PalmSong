@@ -40,6 +40,8 @@ export interface AppState {
   /** When PalmSong last wrote lyrics for a file (to fetch them again). */
   lyricsAt: Record<string, number>;
   lyricsModel: LyricsModelStatus | null;
+  /** The window that offers the downloads for songs and lyrics is open. */
+  downloadsOpen: boolean;
   translationDl: TranslationDownload | null;
   /** The translation window is open. */
   translationOpen: boolean;
@@ -105,6 +107,7 @@ let state: AppState = {
   prepared: {},
   lyricsAt: {},
   lyricsModel: null,
+  downloadsOpen: false,
   translationDl: null,
   translationOpen: false,
   confirm: null,
@@ -290,7 +293,12 @@ export async function connect() {
   api.playlists().then((playlists) => setState({ playlists }));
   await on.playlists((playlists) => setState({ playlists }));
   await connectLooks();
-  await on.lyricsModel((lyricsModel) => setState({ lyricsModel }));
+  api.lyricsModelStatus(b.settings.lyricsModel ?? "turbo").then((lyricsModel) => setState({ lyricsModel }));
+  await on.lyricsModel((lyricsModel) => {
+    setState({ lyricsModel });
+    if (lyricsModel.error) toast(`Download failed: ${lyricsModel.error}`, "error");
+    else if (lyricsModel.installed) toast("PalmSong can write lyrics now");
+  });
   await on.translation((translationDl) => setState({ translationDl }));
   await on.library((library) => {
     setState({ library });

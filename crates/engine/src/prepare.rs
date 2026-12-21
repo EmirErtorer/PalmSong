@@ -3,7 +3,8 @@
 //! One builder does two kinds of work: the song being played (and the next one), and "prepare
 //! all" in the background. The song being played interrupts a background build, which goes back
 //! to the front of its list. Stopping the list never touches a song someone waits for, or
-//! finished ones.
+//! finished ones. The words of songs that were played come between the two: they can take minutes,
+//! so any song the player wants goes first.
 
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::fs;
@@ -43,6 +44,8 @@ struct Running {
     wanted: bool,
     /// It's on the background list.
     batch: bool,
+    /// It's ready, and gets its words.
+    words: bool,
 }
 
 /// One song to build. Raise `cancel` to drop it.
@@ -64,9 +67,14 @@ pub enum Outcome {
     Fatal(String),
 }
 
+/// Played songs that wait for their words; older ones get them when they're played again.
+const WORDS_WAITING: usize = 3;
+
 #[derive(Default)]
 pub struct Plan {
     wanted: VecDeque<PathBuf>,
+    /// Songs that need words: the one playing, then the latest.
+    words: VecDeque<PathBuf>,
     batch: VecDeque<PathBuf>,
     running: Option<Running>,
     active: bool,
@@ -94,9 +102,22 @@ impl Plan {
             r.wanted = false;
         }
         let current_needs_it = self.wanted.iter().any(|p| p == current);
-        if current_needs_it || (!r.wanted && !r.batch) {
+        let in_the_way = r.words && !r.batch && !self.wanted.is_empty();
+        if current_needs_it || in_the_way || (!r.wanted && !r.batch && !r.words) {
             r.cancel.store(true, Ordering::Relaxed);
         }
+    }
+
+    /// A ready song needs its words written: the one `playing` before all others.
+    pub fn want_words(&mut self, song: &Path, playing: bool) {
+        let under_way = |r: &Running| r.path == song && (r.words || r.batch) && !r.cancel.load(Ordering::Relaxed);
+        if self.running.as_ref().is_some_and(under_way) {
+            return;
+        }
+        self.words.retain(|p| p != song);
+        let at = if playing { 0 } else { self.words.len().min(1) };
+        self.words.insert(at, song.to_path_buf());
+        self.words.truncate(WORDS_WAITING);
     }
 
     /// Songs are split by another model: stop the song being built (a background one goes back to
@@ -105,7 +126,9 @@ impl Plan {
         // The list was made of songs the old model hadn't prepared: end it,
         // so the library shows what the new model has and can start again.
         self.stop_batch();
-        if let Some(r) = &self.running {
+        self.words.clear();
+        if let Some(r) = &mut self.running {
+            r.words = false;
             r.cancel.store(true, Ordering::Relaxed);
         }
         self.pace = None;
@@ -148,7 +171,7 @@ impl Plan {
         self.paused = false;
         if let Some(r) = &mut self.running {
             r.batch = false;
-            if !r.wanted {
+            if !r.wanted && !r.words {
                 r.cancel.store(true, Ordering::Relaxed);
             }
         }
@@ -159,12 +182,13 @@ impl Plan {
         let before = self.batch.len();
         self.batch.retain(|p| !songs.contains(p));
         self.total -= before - self.batch.len();
+        self.words.retain(|p| !songs.contains(p));
         if let Some(r) = &mut self.running
-            && r.batch
+            && (r.batch || r.words)
             && songs.contains(&r.path)
         {
-            r.batch = false;
-            self.total -= 1;
+            self.total -= r.batch as usize;
+            (r.batch, r.words) = (false, false);
             if !r.wanted {
                 r.cancel.store(true, Ordering::Relaxed);
             }
@@ -183,19 +207,21 @@ impl Plan {
         if self.running.is_some() {
             return None;
         }
-        let (path, wanted, batch) = if let Some(p) = self.wanted.pop_front() {
+        let (path, wanted, batch, words) = if let Some(p) = self.wanted.pop_front() {
             let listed = self.batch.iter().position(|b| b == &p);
             if let Some(i) = listed {
                 self.batch.remove(i);
             }
-            (p, true, listed.is_some())
+            (p, true, listed.is_some(), false)
+        } else if let Some(p) = self.words.pop_front() {
+            (p, false, false, true)
         } else if self.active && !self.paused {
-            (self.batch.pop_front()?, false, true)
+            (self.batch.pop_front()?, false, true, false)
         } else {
             return None;
         };
         let cancel = Arc::new(AtomicBool::new(false));
-        self.running = Some(Running { path: path.clone(), cancel: cancel.clone(), wanted, batch });
+        self.running = Some(Running { path: path.clone(), cancel: cancel.clone(), wanted, batch, words });
         Some(Job { path, cancel, background: !wanted })
     }
 
@@ -206,6 +232,11 @@ impl Plan {
         };
         if let Outcome::Ready { pace: Some(p) } = outcome {
             self.pace = Some(self.pace.map_or(p, |old| 0.6 * old + 0.4 * p));
+        }
+        if r.words && matches!(outcome, Outcome::Cancelled) {
+            // Its place is behind the song that was in a hurry.
+            self.words.push_front(r.path.clone());
+            self.words.truncate(WORDS_WAITING);
         }
         if r.batch {
             match &outcome {
@@ -238,10 +269,12 @@ impl Plan {
         self.active
     }
 
-    /// Being built, or about to be, for the player.
+    /// Being built, or about to be, for the player. A song that only gets its words is ready.
     pub fn building(&self, path: &Path) -> bool {
         self.wanted.iter().any(|p| p == path)
-            || self.running.as_ref().is_some_and(|r| r.path == path && !r.cancel.load(Ordering::Relaxed))
+            || self.running.as_ref().is_some_and(|r| {
+                r.path == path && (r.wanted || !r.words) && !r.cancel.load(Ordering::Relaxed)
+            })
     }
 
     pub fn status(&self) -> PrepareStatus {
@@ -534,6 +567,39 @@ mod tests {
         assert!(plan.active(), "still on hold");
         assert!(plan.set_paused(false));
         assert_eq!(plan.take().unwrap().path, p("a"));
+    }
+
+    #[test]
+    fn words_come_after_the_songs_the_player_wants() {
+        let mut plan = Plan::default();
+        plan.start_batch(songs("z"));
+        plan.take().unwrap();
+        plan.want_words(&p("a"), true);
+        plan.finish(READY);
+        let a = plan.take().unwrap();
+        assert!(a.path == p("a") && a.background);
+        assert!(!plan.building(&p("a")), "it's ready already");
+        // The song after it isn't ready: the words wait, and go on afterwards.
+        plan.want(&songs("b"), &p("a"));
+        assert!(a.cancel.load(Ordering::Relaxed));
+        plan.finish(Outcome::Cancelled);
+        assert_eq!(plan.take().unwrap().path, p("b"));
+        plan.finish(READY);
+        plan.want_words(&p("b"), true);
+        plan.want_words(&p("c"), false);
+        for (song, why) in [("b", "it plays"), ("c", "it's next")] {
+            assert_eq!(plan.take().unwrap().path, p(song), "{why}");
+            plan.finish(READY);
+        }
+        let a = plan.take().unwrap();
+        // Leaving the song or stopping the list doesn't stop them.
+        plan.want(&[], &p("c"));
+        plan.stop_batch();
+        assert!(!a.cancel.load(Ordering::Relaxed));
+        plan.forget(&songs("a").into_iter().collect());
+        assert!(a.cancel.load(Ordering::Relaxed));
+        plan.finish(Outcome::Cancelled);
+        assert!(plan.take().is_none());
     }
 
     #[test]

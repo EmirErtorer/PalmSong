@@ -1,7 +1,9 @@
 //! Lyrics for songs that have none, written by Whisper (whisper.cpp, MIT code and weights) from
 //! the voice stem. Only stretches with singing: in silence Whisper tends to make words up.
 
+use std::ffi::c_void;
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use serde::{Deserialize, Serialize};
 use whisper_rs::{FullParams, SamplingStrategy, WhisperContext, WhisperContextParameters};
@@ -156,6 +158,35 @@ pub struct Writer {
     ctx: WhisperContext,
 }
 
+/// Lyrics being written. Stopped halfway, they go on from there: without a graphics chip a song
+/// can take longer to write down than to play.
+pub struct Draft {
+    /// The voice at 16 kHz mono.
+    voice: Vec<f32>,
+    spans: Vec<(f64, f64)>,
+    /// How many spans are written.
+    done: usize,
+    lines: Vec<Line>,
+    lang: Option<String>,
+}
+
+impl Draft {
+    pub fn new(voice: Vec<f32>, notes: &[Note], duration: f64) -> Draft {
+        Draft { voice, spans: sung_spans(notes, duration), done: 0, lines: Vec::new(), lang: None }
+    }
+
+    /// Seconds of singing.
+    pub fn sung(&self) -> f64 {
+        self.spans.iter().map(|(a, b)| b - a).sum()
+    }
+}
+
+/// Lets whisper.cpp stop in the middle of a span. `stop` is the `AtomicBool` that says so.
+unsafe extern "C" fn stopped(stop: *mut c_void) -> bool {
+    // SAFETY: `write` passes a flag that outlives the call.
+    unsafe { &*stop.cast::<AtomicBool>() }.load(Ordering::Relaxed)
+}
+
 impl Writer {
     pub fn load(model: &Path) -> anyhow::Result<Writer> {
         anyhow::ensure!(supported(), "this computer's processor is too old to write lyrics");
@@ -197,28 +228,30 @@ impl Writer {
         whisper_rs::get_lang_str(best as i32).map(str::to_string)
     }
 
-    /// The words sung in `voice` (16 kHz mono), in the given spans. Times are
-    /// seconds from the start of `voice`. `stop` is checked between spans.
+    /// Writes what's left of a draft, and gives its lines and language. Times are seconds from
+    /// the start of the voice. After `stop` the draft can be given again to go on.
     pub fn write(
         &self,
-        voice: &[f32],
-        spans: &[(f64, f64)],
-        stop: &dyn Fn() -> bool,
+        draft: &mut Draft,
+        stop: &AtomicBool,
         mut progress: impl FnMut(f32),
     ) -> anyhow::Result<(Vec<Line>, Option<String>)> {
+        let total = draft.sung().max(1e-6);
+        let Draft { voice, spans, done, lines, lang } = draft;
         let mut state = self.ctx.create_state()?;
         let threads = crate::work::threads() as i32;
-        let mut lang = self.language(&mut state, voice, spans, threads as usize);
-        let mut lines = Vec::new();
-        let total: f64 = spans.iter().map(|(a, b)| b - a).sum::<f64>().max(1e-6);
-        let mut done = 0.0;
-        for &(a, b) in spans {
-            if stop() {
+        if lang.is_none() {
+            *lang = self.language(&mut state, voice, spans, threads as usize);
+        }
+        while let Some(&(a, b)) = spans.get(*done) {
+            if stop.load(Ordering::Relaxed) {
                 anyhow::bail!(super::stems::Cancelled);
             }
+            progress((spans[..*done].iter().map(|(a, b)| b - a).sum::<f64>() / total) as f32);
             let i0 = ((a * RATE as f64) as usize).min(voice.len());
             let i1 = ((b * RATE as f64) as usize).min(voice.len());
             if i1 - i0 < RATE as usize / 2 {
+                *done += 1;
                 continue;
             }
             // Whisper wants at least a second; pad short bits with silence.
@@ -236,10 +269,19 @@ impl Writer {
             p.set_print_progress(false);
             p.set_print_realtime(false);
             p.set_print_timestamps(false);
-            state.full(p, &audio)?;
+            // SAFETY: `stop` lives until after `full`, which is the last to use it.
+            unsafe {
+                p.set_abort_callback(Some(stopped));
+                p.set_abort_callback_user_data(std::ptr::from_ref(stop).cast_mut().cast());
+            }
+            let wrote = state.full(p, &audio);
+            if stop.load(Ordering::Relaxed) {
+                anyhow::bail!(super::stems::Cancelled);
+            }
+            wrote?;
             // Nothing long enough to tell it from: the first stretch decides.
             if lang.is_none() {
-                lang = whisper_rs::get_lang_str(state.full_lang_id_from_state()).map(str::to_string);
+                *lang = whisper_rs::get_lang_str(state.full_lang_id_from_state()).map(str::to_string);
             }
             for seg in state.as_iter() {
                 if seg.no_speech_probability() > 0.6 {
@@ -276,9 +318,10 @@ impl Writer {
                 }
                 lines.extend(split_lines(words));
             }
-            done += b - a;
-            progress((done / total) as f32);
+            *done += 1;
         }
+        progress(1.0);
+        let mut lines = std::mem::take(lines);
         // Times only move forward.
         let mut last = 0.0;
         for l in &mut lines {
@@ -290,7 +333,7 @@ impl Writer {
             l.start = l.words.first().map(|w| w.start).unwrap_or(l.start);
             l.end = l.words.last().map(|w| w.end).unwrap_or(l.end);
         }
-        Ok((lines, lang))
+        Ok((lines, lang.take()))
     }
 }
 

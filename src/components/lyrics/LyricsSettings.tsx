@@ -6,9 +6,9 @@ import type { LyricsModelName } from "../../lib/types";
 import { openTranslation } from "../TranslationWindow";
 import { Segmented, Toggle } from "../Controls";
 
-const MODELS: Record<LyricsModelName, { label: string; about: string }> = {
-  turbo: { label: "Better", about: "Whisper Large v3 Turbo. Gets more words right." },
-  small: { label: "Lighter", about: "Whisper Small. Faster and a smaller download, with more mistakes." },
+export const LYRICS_MODELS: Record<LyricsModelName, { label: string; about: string; mb: number }> = {
+  turbo: { label: "Better", about: "Whisper Large v3 Turbo. Gets more words right.", mb: 574 },
+  small: { label: "Lighter", about: "Whisper Small. Faster and a smaller download, with more mistakes.", mb: 190 },
 };
 
 export function LyricsSettings() {
@@ -27,7 +27,7 @@ export function LyricsSettings() {
 
   const deleteModel = async () => {
     const ok = await askConfirm({
-      title: `Delete the ${MODELS[model].label.toLowerCase()} lyrics model?`,
+      title: `Delete the ${LYRICS_MODELS[model].label.toLowerCase()} lyrics model?`,
       text: `This frees ${Math.round(mine?.sizeMb ?? 0)} MB. Lyrics PalmSong already wrote stay. New songs get none until you download it again.`,
       yes: "Delete",
       danger: true,
@@ -50,7 +50,7 @@ export function LyricsSettings() {
         <div className="setting-text">
           <div className="setting-title">Listen to the singing for lyrics</div>
           <div className="setting-sub">
-            While a song is prepared for Song mode, PalmSong listens to the singing. Songs without lyrics get them written down; songs whose lyrics have no times get each word timed to when it's sung. Lyrics in an .lrc file or in the song itself always come first. Written words have mistakes, mostly on shouted or heavily processed vocals. The words stay on this computer.
+            Once a song is prepared for Song mode, PalmSong listens to the singing. The song plays meanwhile. Songs without lyrics get them written down; songs whose lyrics have no times get each word timed to when it's sung. Lyrics in an .lrc file or in the song itself always come first. Written words have mistakes, mostly on shouted or heavily processed vocals. The words stay on this computer.
           </div>
         </div>
         <Toggle label="Listen to the singing for lyrics" on={on} onChange={(v) => set({ writeLyrics: v })} />
@@ -60,12 +60,12 @@ export function LyricsSettings() {
           <div className="setting">
             <div className="setting-text">
               <div className="setting-title">Model</div>
-              <div className="setting-sub">{MODELS[model].about}</div>
+              <div className="setting-sub">{LYRICS_MODELS[model].about}</div>
             </div>
             <Segmented<LyricsModelName>
               id="lyrics-model"
               value={model}
-              options={(Object.keys(MODELS) as LyricsModelName[]).map((m) => ({ value: m, label: MODELS[m].label }))}
+              options={(Object.keys(LYRICS_MODELS) as LyricsModelName[]).map((m) => ({ value: m, label: LYRICS_MODELS[m].label }))}
               onChange={(m) => set({ lyricsModel: m })}
             />
           </div>
@@ -75,7 +75,7 @@ export function LyricsSettings() {
                 <div className="setting-text">
                   <div className="setting-title">Ready</div>
                   <div className="setting-sub">
-                    Songs you prepare from now on get lyrics. Songs that are prepared already get them with Prepare all in the library. The model stays when PalmSong updates.
+                    Songs without lyrics get them after they're prepared, or the next time you play them. The model stays when PalmSong updates.
                   </div>
                 </div>
                 <button className="btn small" onClick={deleteModel}>
@@ -94,7 +94,7 @@ export function LyricsSettings() {
                 <div className="setting-text">
                   <div className="setting-title">One download first</div>
                   <div className="setting-sub">
-                    {mine?.error ? `That didn't work: ${mine.error}` : `${Math.round(mine?.sizeMb ?? (model === "turbo" ? 574 : 190))} MB, once. Checked before it's used.`}
+                    {mine?.error ? `That didn't work: ${mine.error}` : `${LYRICS_MODELS[model].mb} MB, once. Checked before it's used.`}
                   </div>
                 </div>
                 <button className="btn primary" onClick={() => api.lyricsModelDownload(model)}>

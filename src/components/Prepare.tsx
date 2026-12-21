@@ -64,7 +64,7 @@ export function ListReady({ songs }: { songs: Track[] }) {
   );
 }
 
-function fmtLeft(secs: number) {
+export function fmtLeft(secs: number) {
   const min = Math.max(1, Math.round(secs / 60));
   if (min < 60) return `about ${min} min left`;
   const m = Math.round((min % 60) / 10) * 10;
@@ -95,7 +95,11 @@ export function PrepareStrip() {
   const later = useStore((s) => s.prepareLater);
   const model = useStore((s) => s.model);
   const library = useStore((s) => s.library);
-  const at = useStore((s) => (s.prepare?.running ? (s.songProgress[s.prepare.running]?.progress ?? 0) : 0));
+  // A song that's ready and only gets its words counts whole.
+  const at = useStore((s) => {
+    const now = s.prepare?.running;
+    return !now ? 0 : s.prepared[now] ? 1 : (s.songProgress[now]?.progress ?? 0);
+  });
   const seconds = useMemo(() => {
     const m = new Map<string, number>();
     for (const t of library) m.set(t.path, (m.get(t.path) ?? 0) + (t.duration ?? 0));

@@ -8,6 +8,7 @@ import { api } from "./lib/api";
 import { getState, openPicker, setState, updateSettings, useStore, type ViewId } from "./lib/store";
 import { DropTarget, NowPlayingBar, Toasts } from "./components/Chrome";
 import { linkDot, linkName, linkText } from "./components/LinkStatus";
+import { DownloadsWindow } from "./components/Downloads";
 import { FlashWarning, Hud } from "./components/Overlays";
 import { Logo } from "./components/Logo";
 import { SongPicker } from "./components/SongPicker";
@@ -194,6 +195,7 @@ export function App() {
       <Hud />
       <Welcome />
       <FlashWarning />
+      <DownloadsWindow />
       <TranslationWindow />
       <UpdateWindow />
       <ConfirmBox />

@@ -2,7 +2,43 @@
 
 /// Threads for the heavy models: a quarter of the cores, and at least one, stay free.
 pub fn threads() -> usize {
-    threads_of(cores())
+    threads_of(cores()).min(real_cores().unwrap_or(usize::MAX))
+}
+
+/// Cores without the second thread each has on most Intel and AMD processors: two threads of a
+/// model on one core only get in each other's way. None if it can't be told, or doesn't matter.
+#[cfg(target_os = "linux")]
+fn real_cores() -> Option<usize> {
+    let cpus = std::fs::read_dir("/sys/devices/system/cpu").ok()?.flatten();
+    let siblings = cpus.filter_map(|c| std::fs::read_to_string(c.path().join("topology/thread_siblings_list")).ok());
+    let cores = siblings.collect::<std::collections::HashSet<_>>().len();
+    (cores > 0).then_some(cores)
+}
+
+#[cfg(windows)]
+fn real_cores() -> Option<usize> {
+    use windows_sys::Win32::System::SystemInformation::{
+        GetLogicalProcessorInformation, RelationProcessorCore, SYSTEM_LOGICAL_PROCESSOR_INFORMATION,
+    };
+    const ONE: usize = size_of::<SYSTEM_LOGICAL_PROCESSOR_INFORMATION>();
+    let mut bytes = 0u32;
+    // SAFETY: with no room given it only says how much it needs.
+    unsafe { GetLogicalProcessorInformation(std::ptr::null_mut(), &mut bytes) };
+    let mut found = Vec::<SYSTEM_LOGICAL_PROCESSOR_INFORMATION>::with_capacity((bytes as usize).div_ceil(ONE));
+    // SAFETY: the list has room for `bytes`, and the call says how many it filled.
+    unsafe {
+        if GetLogicalProcessorInformation(found.as_mut_ptr(), &mut bytes) == 0 {
+            return None;
+        }
+        found.set_len(bytes as usize / ONE);
+    }
+    let cores = found.iter().filter(|i| i.Relationship == RelationProcessorCore).count();
+    (cores > 0).then_some(cores)
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
+fn real_cores() -> Option<usize> {
+    None
 }
 
 /// Threads for what nobody waits for: half the cores.

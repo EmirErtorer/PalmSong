@@ -134,6 +134,8 @@ export interface Settings {
   /** Write lyrics for songs without any. */
   writeLyrics?: boolean;
   lyricsModel?: LyricsModelName;
+  /** The window that offers the downloads for songs and lyrics was answered. */
+  askedDownloads?: boolean;
   /** Translate lyrics into this language (a code like "es"); null: off. */
   translateTo?: string | null;
   /** Turn loud songs down to match quieter ones. */

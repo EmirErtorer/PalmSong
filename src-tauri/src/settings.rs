@@ -75,6 +75,8 @@ pub struct Settings {
     /// Write lyrics for songs without any (needs a model download).
     pub write_lyrics: bool,
     pub lyrics_model: engine::song::whisper::LyricsModel,
+    /// The window that offers the downloads for songs and lyrics was answered.
+    pub asked_downloads: bool,
     /// Translate lyrics into this language (a code like "es"); None: off.
     pub translate_to: Option<String>,
     /// Turn loud songs down to match quieter ones.
@@ -301,8 +303,9 @@ impl Default for Settings {
             outputs: BTreeMap::new(),
             output: String::new(),
             separation: Default::default(),
-            write_lyrics: false,
+            write_lyrics: true,
             lyrics_model: Default::default(),
+            asked_downloads: false,
             translate_to: None,
             level_volume: true,
             folders: Vec::new(),

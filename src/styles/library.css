@@ -254,6 +254,11 @@
   background: var(--bg-solid);
 }
 
+/* With a button at its end. */
+.song-strip.row {
+  justify-content: space-between;
+}
+
 /* Preparing songs for Song mode: a strip above the list while it runs, and
    a quiet mark on every row. */
 .prepare-strip {

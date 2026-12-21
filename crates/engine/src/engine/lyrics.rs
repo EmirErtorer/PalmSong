@@ -4,9 +4,15 @@ use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
-use super::{Engine, EngineEvent, NoModel};
+use super::{Engine, EngineEvent};
 use crate::prepare::Job;
 use crate::song::SongMap;
+#[cfg(feature = "whisper")]
+use crate::song::whisper::Draft;
+
+/// Voices waiting for their lyrics, about 15 MB each.
+#[cfg(feature = "whisper")]
+const KEPT_DRAFTS: usize = 3;
 
 /// Where a song's lyrics stand.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
@@ -68,31 +74,53 @@ impl Engine {
             .then_some(lm)
     }
 
+    /// Keep a voice to write lyrics from, or a draft that was stopped: they come after the song
+    /// is ready to play, and splitting it again would take long.
+    #[cfg(feature = "whisper")]
+    pub(super) fn keep_draft(&self, key: &str, draft: Draft) {
+        let mut kept = self.drafts.lock();
+        kept.retain(|(k, _)| k != key);
+        kept.push_front((key.to_string(), draft));
+        kept.truncate(KEPT_DRAFTS);
+    }
+
+    #[cfg(feature = "whisper")]
+    pub(super) fn take_draft(&self, key: &str) -> Option<Draft> {
+        let mut kept = self.drafts.lock();
+        let at = kept.iter().position(|(k, _)| k == key)?;
+        kept.remove(at).map(|(_, d)| d)
+    }
+
     #[cfg(feature = "whisper")]
     pub(super) fn write_lyrics(
         &self,
         job: &Job,
         key: &str,
         lm: crate::song::whisper::LyricsModel,
-        m: &SongMap,
-        voice: &[f32],
-        progress: impl FnMut(f32),
+        mut draft: Draft,
+        mut progress: impl FnMut(f32),
     ) -> anyhow::Result<()> {
-        use crate::song::whisper::{Writer, sung_spans};
         let t0 = std::time::Instant::now();
-        let model = crate::song::models::installed(&self.models_dir, lm.spec()).ok_or(NoModel)?;
-        let writer = Writer::load(&model)?;
-        let spans = sung_spans(&m.melody.notes, m.duration);
-        let cancel = job.cancel.clone();
-        let stop = move || cancel.load(Ordering::Relaxed);
-        let (lines, lang) = writer.write(voice, &spans, &stop, progress)?;
+        progress(0.0);
+        let model = crate::song::models::installed(&self.models_dir, lm.spec())
+            .ok_or_else(|| anyhow::anyhow!("the lyrics model isn't downloaded"))?;
+        let writer = crate::song::whisper::Writer::load(&model)?;
+        let (lines, lang) = match writer.write(&mut draft, &job.cancel, progress) {
+            Ok(found) => found,
+            Err(e) => {
+                if e.is::<crate::song::stems::Cancelled>() {
+                    self.keep_draft(key, draft);
+                }
+                return Err(e);
+            }
+        };
         log::info!(
             "wrote lyrics for {}: {} lines, language {:?}, {:.1} s for {:.0} s of singing",
             job.path.display(),
             lines.len(),
             lang,
             t0.elapsed().as_secs_f32(),
-            spans.iter().map(|(a, b)| b - a).sum::<f64>()
+            draft.sung()
         );
         let mut l = crate::lyrics::Lyrics::new(lines, crate::lyrics::Timing::Words, crate::lyrics::Source::Written);
         l.lang = lang;
@@ -160,19 +188,19 @@ impl Engine {
     /// The song playing gets what it's missing now (after a lyrics setting
     /// changed, or when it starts).
     pub(super) fn catch_up_current(&self) {
-        if let Some(cur) = self.current_path()
-            && self.lyrics_work_wanted(&cur)
-        {
+        if let Some(cur) = self.current_path() {
             self.catch_up_lyrics(&cur);
         }
     }
 
-    /// A prepared song gets the lyrics work it's missing (written lyrics, a translation) in the
-    /// background; others get it when they're prepared.
+    /// A prepared song gets the lyrics work it's missing (written lyrics, a translation) once no
+    /// song waits to be prepared; others get it after they're prepared.
     pub fn catch_up_lyrics(&self, path: &Path) {
-        let p = vec![path.to_path_buf()];
-        if !self.prepared(&p).is_empty() {
-            self.prepare_all(p);
+        if self.lyrics_work_wanted(path) && !self.prepared(&[path.to_path_buf()]).is_empty() {
+            let playing = self.current_path().as_deref() == Some(path);
+            self.song_jobs.plan.lock().want_words(path, playing);
+            self.song_jobs.cv.notify_one();
+            self.send_prepare_status();
         }
     }
 

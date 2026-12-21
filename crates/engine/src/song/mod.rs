@@ -24,7 +24,7 @@ pub use melody::{Melody, Note};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
-pub use build::{VoiceParts, build, build_with_voice, voice_print};
+pub use build::{VoiceParts, build, build_with_voice, voice_of};
 pub use store::{FIRST_KEPT, SONG_VERSION, SongCache};
 
 /// Sample rate of the stored bass stem.

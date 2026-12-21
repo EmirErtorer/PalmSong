@@ -181,14 +181,10 @@ pub struct VoiceParts {
     pub print: timbre::VoicePrint,
 }
 
-/// Only the voice print of a file, for a song that's prepared without one:
-/// the split is needed again, but not the melody, the drums or the bass.
+/// Only the voice of a file, for a song that's prepared already: the split is needed again, but
+/// not the melody, the drums or the bass.
 #[cfg(feature = "stems")]
-pub fn voice_print(
-    path: &Path,
-    sep: &mut stems::Separator,
-    progress: impl FnMut(f32),
-) -> anyhow::Result<timbre::VoicePrint> {
+pub fn voice_of(path: &Path, sep: &mut stems::Separator, progress: impl FnMut(f32)) -> anyhow::Result<VoiceParts> {
     let mix = decode_planar(path, stems::RATE)?;
     let mut vocals = Vec::with_capacity(mix[0].len());
     let voice = 2 * STEM_VOCALS;
@@ -197,7 +193,19 @@ pub fn voice_print(
         |block| vocals.extend(block.iter().map(|f| 0.5 * (f[voice] + f[voice + 1]))),
         progress,
     )?;
-    Ok(timbre::print(&vocals, stems::RATE))
+    Ok(VoiceParts { audio: Some(for_whisper(&vocals)), print: timbre::print(&vocals, stems::RATE) })
+}
+
+/// The voice as Whisper listens to it: 16 kHz mono.
+#[cfg(feature = "stems")]
+fn for_whisper(vocals: &[f32]) -> Vec<f32> {
+    let mut rs = StreamResampler::new(stems::RATE, 16_000, 1);
+    let mut out = Vec::with_capacity(vocals.len() * 16_000 / stems::RATE as usize + 1024);
+    for c in vocals.chunks(1 << 16) {
+        rs.process(c, &mut out);
+    }
+    rs.finish(&mut out);
+    out
 }
 
 /// `build`, also giving the voice stem at 16 kHz mono when `keep_voice`,
@@ -280,15 +288,7 @@ pub fn build_with_voice(
     let melody = melody::track(&vocals, stems::RATE, |p| progress("melody", p));
     let mut instrument = melody::track(&other, stems::RATE, |p| progress("instrument", p));
     melody::sustain(&mut instrument);
-    let voice = keep_voice.then(|| {
-        let mut rs = StreamResampler::new(stems::RATE, 16_000, 1);
-        let mut out = Vec::with_capacity(vocals.len() * 16_000 / stems::RATE as usize + 1024);
-        for c in vocals.chunks(1 << 16) {
-            rs.process(c, &mut out);
-        }
-        rs.finish(&mut out);
-        out
-    });
+    let voice = keep_voice.then(|| for_whisper(&vocals));
     let print = timbre::print(&vocals, stems::RATE);
     drop(vocals);
     let map = SongMap {

@@ -243,7 +243,7 @@ export function NowPlayingBar({ inert }: { inert?: boolean }) {
             {live
               ? listenLine(live, other)
               : t
-              ? songMode && building
+              ? songMode && building && !player?.song
                 ? `Preparing Song mode · ${Math.round(building.progress * 100)}%`
                 : <NowLyricLine fallback={t.artist ?? "Unknown artist"} />
               : "Click to choose a song"}

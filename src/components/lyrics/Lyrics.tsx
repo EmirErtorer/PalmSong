@@ -33,6 +33,7 @@ export function Lyrics({ page = false }: { page?: boolean }) {
   const ready = useStore((s) => !!s.prepared[path]);
   const written = useStore((s) => s.lyricsAt[path] ?? 0);
   const stage = useStore((s) => s.songProgress[path]?.stage ?? null);
+  const canWrite = useStore((s) => !!s.settings?.writeLyrics && !!s.lyricsModel?.installed);
   const [editing, setEditing] = useState<Editor | null>(null);
   const [original, swap] = useOriginalLeads();
   const [saved, setSaved] = useState(0);
@@ -67,7 +68,7 @@ export function Lyrics({ page = false }: { page?: boolean }) {
       return id ? api.lyricsState(id) : null;
     },
     setLyricsState,
-    [id, ready, written, saved, stage],
+    [id, ready, written, saved, stage, canWrite],
   );
 
   useFrame(() => {

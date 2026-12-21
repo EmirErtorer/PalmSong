@@ -18,6 +18,14 @@ use crate::source::LocalFileSource;
 /// Songs kept in memory before the old ones go.
 const KEPT_SONGS: usize = 8;
 
+/// What a build made.
+struct Built {
+    /// The map, if it was built just now for the player.
+    map: Option<SongMap>,
+    /// Seconds of work per second of music, if it was built just now.
+    pace: Option<f32>,
+}
+
 impl Engine {
     pub(super) fn spawn_analysis_worker(this: &Arc<Engine>) {
         let weak = Arc::downgrade(this);
@@ -187,7 +195,7 @@ impl Engine {
         }
         match res {
             Ok(built) => {
-                let pace = built.as_ref().filter(|m| m.duration > 1.0).map(|m| m.build_secs / m.duration as f32);
+                let Built { map: built, pace } = built;
                 let wanted = finish(Outcome::Ready { pace });
                 // Background songs stay on disk until they're played.
                 if wanted || self.current_path().as_deref() == Some(path.as_path()) {
@@ -228,99 +236,142 @@ impl Engine {
                 }
                 // Don't leave a held song stuck: play it anyway.
                 self.release_autoplay(&path);
+                if e.is::<NoModel>() {
+                    // Nothing wrong with the song: the windows ask for the download.
+                    return;
+                }
                 let _ = self.events.send(EngineEvent::SongFailed { path, message });
             }
         }
     }
 
-    /// Build a song's map and store it; None if it was stored already. Its lyrics are written
-    /// after the split, with the separation model unloaded.
-    fn build_song(&self, job: &Job) -> anyhow::Result<Option<SongMap>> {
+    /// Makes a song ready. For the player that's its map alone, so it can start: its words come
+    /// after it (`song_arrived`). In the background they're part of the job.
+    fn build_song(&self, job: &Job) -> anyhow::Result<Built> {
+        let t0 = Instant::now();
+        let key = self.song_key(&job.path)?;
+        if self.song_cache.has(&key) && (job.background || self.song_cache.load(&key).is_some()) {
+            if job.background {
+                self.finish_words(job, &key)?;
+            }
+            return Ok(Built { map: None, pace: None });
+        }
+        let map = self.split_song(job, &key)?;
+        let duration = map.duration as f32;
+        let map = if job.background {
+            // Whoever plays it needn't wait for the words.
+            if self.current_path().as_deref() == Some(job.path.as_path()) {
+                self.song_arrived(&job.path, map, false);
+            } else {
+                let _ = self.events.send(EngineEvent::SongReady { path: job.path.clone(), summary: None });
+            }
+            self.finish_words(job, &key)?;
+            None
+        } else {
+            Some(map)
+        };
+        let pace = (duration > 1.0).then(|| t0.elapsed().as_secs_f32() / duration);
+        Ok(Built { map, pace })
+    }
+
+    /// Tells the windows how far a song is, one stage after the other, a percent at a time.
+    fn tell_progress(&self, path: &Path) -> impl FnMut(&str, f32) {
+        let mut last = (String::new(), 0.0f32);
+        let (events, path) = (self.events.clone(), path.to_path_buf());
+        move |stage, progress| {
+            if stage == last.0 && progress - last.1 < 0.01 && progress < 1.0 {
+                return;
+            }
+            last = (stage.to_string(), progress);
+            let _ = events.send(EngineEvent::SongProgress { path: path.clone(), stage: stage.to_string(), progress });
+        }
+    }
+
+    /// Builds a song's map and stores it, with the voice kept for its lyrics if it should get some.
+    #[cfg(feature = "stems")]
+    fn split_song(&self, job: &Job, key: &str) -> anyhow::Result<SongMap> {
         let path = &job.path;
-        let key = self.song_key(path)?;
+        let mut sep = self.separator(job)?;
+        let split = self.separation().split_share();
         #[cfg(feature = "whisper")]
-        let write = self.lyrics_wanted(path, &key);
+        let keep_voice = self.lyrics_wanted(path, key).is_some();
         #[cfg(not(feature = "whisper"))]
-        let write: Option<()> = None;
-        let stored = self.song_cache.has(&key) && (job.background || self.song_cache.load(&key).is_some());
-        if stored && write.is_none() {
-            #[cfg(feature = "stems")]
-            if self.print_wanted(path, &key) {
-                lyrics_step(self.add_print(job, &key), path, "telling the singers apart")?;
-            }
-            #[cfg(feature = "translate")]
-            if let Some(to) = self.translation_wanted(path, &key) {
-                let r = self.translate_song(job, &key, &to, |p| {
-                    let _ = self.events.send(EngineEvent::SongProgress {
-                        path: path.clone(),
-                        stage: "translate".into(),
-                        progress: p,
-                    });
-                });
-                lyrics_step(r, path, "translating lyrics")?;
-            }
-            return Ok(None);
+        let keep_voice = false;
+        let mut tell = self.tell_progress(path);
+        let (m, voice) = crate::song::build_with_voice(path, &mut sep, keep_voice, |stage, p| {
+            tell(stage, crate::prepare::overall(stage, p, split))
+        })?;
+        // Kept even when the map can't be: it's small and stands alone.
+        if let Err(e) = self.song_cache.store_print(key, &voice.print) {
+            log::warn!("voice print of {}: {e}", path.display());
+        }
+        #[cfg(feature = "whisper")]
+        if let Some(audio) = voice.audio {
+            self.keep_draft(key, crate::song::whisper::Draft::new(audio, &m.melody.notes, m.duration));
+        }
+        match self.song_cache.store(key, &m) {
+            Ok(()) => Ok(m),
+            Err(why) => Err(CannotSave { why, map: Box::new(m) }.into()),
+        }
+    }
+
+    #[cfg(not(feature = "stems"))]
+    fn split_song(&self, _: &Job, _: &str) -> anyhow::Result<SongMap> {
+        anyhow::bail!("this build has no stem separation")
+    }
+
+    #[cfg(feature = "stems")]
+    fn separator(&self, job: &Job) -> anyhow::Result<crate::song::stems::Separator> {
+        use crate::song::stems::{Backend, Separator};
+        let model = self.separation();
+        if !model.installed(&self.models_dir) {
+            return Err(NoModel.into());
+        }
+        let load = if job.background { Separator::load_background } else { Separator::load };
+        let mut sep = load(&self.models_dir, model, Backend::Cpu)?;
+        sep.cancel = Some(job.cancel.clone());
+        Ok(sep)
+    }
+
+    /// What a prepared song's words are missing: writing them down, who sings them, a translation.
+    fn finish_words(&self, job: &Job, key: &str) -> anyhow::Result<()> {
+        let path = &job.path;
+        #[allow(unused_mut, unused_variables)]
+        let mut tell = self.tell_progress(path);
+        #[cfg(feature = "whisper")]
+        if let Some(lm) = self.lyrics_wanted(path, key) {
+            let written = self
+                .draft_of(job, key, |p| tell("separate", p))
+                .and_then(|d| self.write_lyrics(job, key, lm, d, |p| tell("lyrics", p)));
+            lyrics_step(written, path, "writing lyrics")?;
         }
         #[cfg(feature = "stems")]
-        {
-            use crate::song::stems::{Backend, Separator};
-            let model = self.separation();
-            if !model.installed(&self.models_dir) {
-                return Err(NoModel.into());
-            }
-            let mut sep = if job.background {
-                Separator::load_background(&self.models_dir, model, Backend::Cpu)?
-            } else {
-                Separator::load(&self.models_dir, model, Backend::Cpu)?
-            };
-            sep.cancel = Some(job.cancel.clone());
-            // Writing lyrics and translating them take the last part of the bar.
-            #[cfg(feature = "translate")]
-            let end = if self.translation_target().is_some() { 0.95 } else { 1.0 };
-            #[cfg(not(feature = "translate"))]
-            let end = 1.0;
-            let share = if write.is_some() { 0.85 * end } else { end };
-            let mut last = -1.0f32;
-            let mut send = |p: f32, stage: &str| {
-                if p - last >= 0.01 || p >= 1.0 {
-                    last = p;
-                    let _ = self.events.send(EngineEvent::SongProgress {
-                        path: path.clone(),
-                        stage: stage.to_string(),
-                        progress: p,
-                    });
-                }
-            };
-            let (m, voice) = crate::song::build_with_voice(path, &mut sep, write.is_some(), |stage, p| {
-                send(share * crate::prepare::overall(stage, p, model.split_share()), stage)
-            })?;
-            drop(sep);
-            // Kept even when the map can't be: it's small and stands alone.
-            if let Err(e) = self.song_cache.store_print(&key, &voice.print) {
-                log::warn!("voice print of {}: {e}", path.display());
-            }
-            #[cfg(not(feature = "whisper"))]
-            let _ = voice;
-            #[cfg(feature = "whisper")]
-            if let (Some(lm), Some(voice)) = (write, voice.audio) {
-                let r = self.write_lyrics(job, &key, lm, &m, &voice, |p| send(share + (end - share) * p, "lyrics"));
-                lyrics_step(r, path, "writing lyrics")?;
-            }
-            #[cfg(feature = "translate")]
-            if let Some(to) = self.translation_wanted(path, &key) {
-                let r = self.translate_song(job, &key, &to, |p| send(end + (1.0 - end) * p, "translate"));
-                lyrics_step(r, path, "translating lyrics")?;
-            }
-            if stored {
-                return Ok(None);
-            }
-            match self.song_cache.store(&key, &m) {
-                Ok(()) => Ok(Some(m)),
-                Err(why) => Err(CannotSave { why, map: Box::new(m) }.into()),
-            }
+        if self.print_wanted(path, key) {
+            lyrics_step(self.add_print(job, key, |p| tell("singers", p)), path, "telling the singers apart")?;
         }
-        #[cfg(not(feature = "stems"))]
-        anyhow::bail!("this build has no stem separation")
+        #[cfg(feature = "translate")]
+        if let Some(to) = self.translation_wanted(path, key) {
+            let r = self.translate_song(job, key, &to, |p| tell("translate", p));
+            lyrics_step(r, path, "translating lyrics")?;
+        }
+        Ok(())
+    }
+
+    /// The voice to write a prepared song's lyrics from: kept from its split, or split again.
+    #[cfg(feature = "whisper")]
+    fn draft_of(
+        &self,
+        job: &Job,
+        key: &str,
+        progress: impl FnMut(f32),
+    ) -> anyhow::Result<crate::song::whisper::Draft> {
+        if let Some(d) = self.take_draft(key) {
+            return Ok(d);
+        }
+        let map = self.song_cache.load(key).ok_or_else(|| anyhow::anyhow!("its song map is gone"))?;
+        let voice = crate::song::voice_of(&job.path, &mut self.separator(job)?, progress)?;
+        self.song_cache.store_print(key, &voice.print)?;
+        Ok(crate::song::whisper::Draft::new(voice.audio.unwrap_or_default(), &map.melody.notes, map.duration))
     }
 
     /// Whether a prepared song with words that don't name their singers lacks the voice print to
@@ -343,22 +394,9 @@ impl Engine {
 
     /// Makes the voice print of a prepared song.
     #[cfg(feature = "stems")]
-    fn add_print(&self, job: &Job, key: &str) -> anyhow::Result<()> {
-        use crate::song::stems::{Backend, Separator};
-        let mut sep = Separator::load_background(&self.models_dir, self.separation(), Backend::Cpu)?;
-        sep.cancel = Some(job.cancel.clone());
-        let mut last = -1.0f32;
-        let print = crate::song::voice_print(&job.path, &mut sep, |p| {
-            if p - last >= 0.01 || p >= 1.0 {
-                last = p;
-                let _ = self.events.send(EngineEvent::SongProgress {
-                    path: job.path.clone(),
-                    stage: "singers".into(),
-                    progress: p,
-                });
-            }
-        })?;
-        self.song_cache.store_print(key, &print)?;
+    fn add_print(&self, job: &Job, key: &str, progress: impl FnMut(f32)) -> anyhow::Result<()> {
+        let voice = crate::song::voice_of(&job.path, &mut self.separator(job)?, progress)?;
+        self.song_cache.store_print(key, &voice.print)?;
         let _ = self.events.send(EngineEvent::LyricsReady { path: job.path.clone() });
         Ok(())
     }
@@ -375,9 +413,8 @@ impl Engine {
         }
         self.release_autoplay(path);
         let _ = self.events.send(EngineEvent::SongReady { path: path.to_path_buf(), summary: Some(summary) });
-        // Lyrics may have been switched on while it was being built without them.
         if !cached {
-            self.catch_up_current();
+            self.catch_up_lyrics(path);
         }
     }
 
@@ -553,9 +590,7 @@ impl Engine {
         if let Some(m) = self.song_for(&cur) {
             self.player.set_song(Some(m));
         }
-        if self.lyrics_work_wanted(&cur) {
-            self.catch_up_lyrics(&cur);
-        }
+        self.catch_up_lyrics(&cur);
         if self.player.params().mode != crate::feel::FeelMode::Song {
             // A song that isn't playing any more needn't be built.
             *self.song_request.latest.lock() = None;
@@ -648,7 +683,7 @@ impl Engine {
         self.song_jobs.plan.lock().status()
     }
 
-    fn send_prepare_status(&self) {
+    pub(super) fn send_prepare_status(&self) {
         // Locked while sending, so that the last event is the latest state.
         let plan = self.song_jobs.plan.lock();
         let _ = self.events.send(EngineEvent::Prepare { status: plan.status() });

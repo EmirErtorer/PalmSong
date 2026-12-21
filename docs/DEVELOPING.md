@@ -249,7 +249,7 @@ The private key is in `~/.tauri/palmsong.key` on the Mac that makes the releases
 
    It checks the versions and signatures, writes `out/release`, and prints the command that makes a draft release. Nobody sees the draft until you publish it on GitHub.
 
-Songs people prepared must keep working: see `SONG_VERSION` in `crates/engine/src/song/mod.rs`. A test reads a song prepared with 0.1.0, and `tools/release.py` refuses a version that can't.
+Songs people prepared must keep working: see `SONG_VERSION` in `crates/engine/src/song/store.rs`. A test reads a song prepared with 0.1.0, and `tools/release.py` refuses a version that can't.
 
 ## README art
 

@@ -110,7 +110,7 @@ def main():
     if not platforms:
         stop(f"there are no builds in {a.folder}")
 
-    songs = re.search(r"FIRST_KEPT: u32 = (\d+)", (ROOT / "crates/engine/src/song/mod.rs").read_text())[1]
+    songs = re.search(r"FIRST_KEPT: u32 = (\d+)", (ROOT / "crates/engine/src/song/store.rs").read_text())[1]
     if int(songs) > FIRST_SONGS and not a.songs_again:
         stop("this version can't use the songs people prepared (FIRST_KEPT went up). Preparing a library takes hours: read the old form too")
     least = json.loads((ROOT / "src-tauri/tauri.conf.json").read_text())["bundle"]["macOS"]["minimumSystemVersion"]

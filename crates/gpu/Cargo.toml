@@ -1,0 +1,15 @@
+[package]
+name = "palmsong-gpu"
+description = "Writes PalmSong's lyrics on the graphics card, apart from the app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# Build it by itself (`tools/gpu-helper.mjs`): built together with the app, the app would need
+# Vulkan too, and not start on computers without it.
+[dependencies]
+engine = { path = "../engine", default-features = false, features = ["whisper"] }
+
+[features]
+vulkan = ["engine/vulkan"]

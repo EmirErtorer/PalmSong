@@ -75,6 +75,8 @@ pub struct Settings {
     /// Write lyrics for songs without any (needs a model download).
     pub write_lyrics: bool,
     pub lyrics_model: engine::song::whisper::LyricsModel,
+    /// Lyrics may be written on the graphics card, where that's faster than the processor.
+    pub graphics_card: bool,
     /// The window that offers the downloads for songs and lyrics was answered.
     pub asked_downloads: bool,
     /// Translate lyrics into this language (a code like "es"); None: off.
@@ -305,6 +307,7 @@ impl Default for Settings {
             separation: Default::default(),
             write_lyrics: true,
             lyrics_model: Default::default(),
+            graphics_card: true,
             asked_downloads: false,
             translate_to: None,
             level_volume: true,

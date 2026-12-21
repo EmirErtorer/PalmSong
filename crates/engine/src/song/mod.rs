@@ -4,6 +4,8 @@
 //! Hz.
 
 mod build;
+#[cfg(feature = "whisper")]
+pub mod card;
 pub mod drums;
 pub mod melody;
 #[cfg(feature = "stems")]

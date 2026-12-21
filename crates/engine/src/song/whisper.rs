@@ -160,14 +160,16 @@ pub struct Writer {
 
 /// Lyrics being written. Stopped halfway, they go on from there: without a graphics chip a song
 /// can take longer to write down than to play.
+#[derive(Serialize, Deserialize)]
 pub struct Draft {
     /// The voice at 16 kHz mono.
-    voice: Vec<f32>,
+    #[serde(skip)]
+    pub(super) voice: Vec<f32>,
     spans: Vec<(f64, f64)>,
     /// How many spans are written.
-    done: usize,
-    lines: Vec<Line>,
-    lang: Option<String>,
+    pub(super) done: usize,
+    pub(super) lines: Vec<Line>,
+    pub(super) lang: Option<String>,
 }
 
 impl Draft {
@@ -179,6 +181,56 @@ impl Draft {
     pub fn sung(&self) -> f64 {
         self.spans.iter().map(|(a, b)| b - a).sum()
     }
+
+    /// How much of the singing is written, 0 to 1.
+    pub fn part(&self) -> f32 {
+        let written: f64 = self.spans[..self.done.min(self.spans.len())].iter().map(|(a, b)| b - a).sum();
+        (written / self.sung().max(1e-6)) as f32
+    }
+
+    /// One stretch of the singing by itself, to try out what writes it fastest. None if the song
+    /// has none that's long enough.
+    pub fn sample(&self) -> Option<Draft> {
+        let (a, b) = *telling(&self.spans).first()?;
+        let at = |t: f64| ((t * RATE as f64) as usize).min(self.voice.len());
+        let voice = self.voice[at(a)..at(b)].to_vec();
+        (b - a >= LONG && voice.len() as f64 >= LONG * RATE as f64)
+            .then(|| Draft { voice, spans: vec![(0.0, b - a)], done: 0, lines: Vec::new(), lang: None })
+    }
+
+    /// A copy, with what's written so far.
+    pub(super) fn again(&self) -> Draft {
+        Draft {
+            voice: self.voice.clone(),
+            spans: self.spans.clone(),
+            done: self.done,
+            lines: self.lines.clone(),
+            lang: self.lang.clone(),
+        }
+    }
+
+    /// The written words, in small letters and without punctuation.
+    pub(super) fn words(&self) -> Vec<String> {
+        let words = self.lines.iter().flat_map(|l| l.text.split_whitespace());
+        words.map(|w| w.to_lowercase().chars().filter(|c| c.is_alphanumeric()).collect()).collect()
+    }
+
+    /// The written lines and their language, once all of it is written.
+    pub fn finish(&mut self) -> (Vec<Line>, Option<String>) {
+        let mut lines = std::mem::take(&mut self.lines);
+        // Times only move forward.
+        let mut last = 0.0;
+        for l in &mut lines {
+            for w in &mut l.words {
+                w.start = w.start.max(last);
+                w.end = w.end.max(w.start);
+                last = w.start;
+            }
+            l.start = l.words.first().map(|w| w.start).unwrap_or(l.start);
+            l.end = l.words.last().map(|w| w.end).unwrap_or(l.end);
+        }
+        (lines, self.lang.take())
+    }
 }
 
 /// Lets whisper.cpp stop in the middle of a span. `stop` is the `AtomicBool` that says so.
@@ -188,10 +240,14 @@ unsafe extern "C" fn stopped(stop: *mut c_void) -> bool {
 }
 
 impl Writer {
-    pub fn load(model: &Path) -> anyhow::Result<Writer> {
+    /// `card` is the graphics card to run on, by its place in the list; None: the processor.
+    pub fn load(model: &Path, card: Option<i32>) -> anyhow::Result<Writer> {
         anyhow::ensure!(supported(), "this computer's processor is too old to write lyrics");
         silence_logs();
-        let params = WhisperContextParameters::default();
+        let mut params = WhisperContextParameters::default();
+        params.use_gpu(card.is_some()).gpu_device(card.unwrap_or(0));
+        // With Vulkan the other way of paying attention skips the first lines of many stretches.
+        params.flash_attn(card.is_some() && cfg!(feature = "vulkan"));
         let path = model.to_str().ok_or_else(|| anyhow::anyhow!("model path isn't text"))?;
         let ctx = WhisperContext::new_with_params(path, params)
             .map_err(|e| anyhow::anyhow!("couldn't load the lyrics model: {e}"))?;
@@ -228,112 +284,111 @@ impl Writer {
         whisper_rs::get_lang_str(best as i32).map(str::to_string)
     }
 
-    /// Writes what's left of a draft, and gives its lines and language. Times are seconds from
+    /// Writes what's left of a draft, telling `each` after every stretch. Times are seconds from
     /// the start of the voice. After `stop` the draft can be given again to go on.
     pub fn write(
         &self,
         draft: &mut Draft,
         stop: &AtomicBool,
-        mut progress: impl FnMut(f32),
-    ) -> anyhow::Result<(Vec<Line>, Option<String>)> {
-        let total = draft.sung().max(1e-6);
-        let Draft { voice, spans, done, lines, lang } = draft;
+        mut each: impl FnMut(&Draft),
+    ) -> anyhow::Result<()> {
         let mut state = self.ctx.create_state()?;
         let threads = crate::work::threads() as i32;
-        if lang.is_none() {
-            *lang = self.language(&mut state, voice, spans, threads as usize);
+        if draft.lang.is_none() {
+            draft.lang = self.language(&mut state, &draft.voice, &draft.spans, threads as usize);
         }
-        while let Some(&(a, b)) = spans.get(*done) {
-            if stop.load(Ordering::Relaxed) {
-                anyhow::bail!(super::stems::Cancelled);
-            }
-            progress((spans[..*done].iter().map(|(a, b)| b - a).sum::<f64>() / total) as f32);
-            let i0 = ((a * RATE as f64) as usize).min(voice.len());
-            let i1 = ((b * RATE as f64) as usize).min(voice.len());
-            if i1 - i0 < RATE as usize / 2 {
-                *done += 1;
+        while draft.done < draft.spans.len() {
+            self.write_next(&mut state, draft, stop, threads)?;
+            each(draft);
+        }
+        Ok(())
+    }
+
+    /// Writes a draft's next stretch.
+    fn write_next(
+        &self,
+        state: &mut whisper_rs::WhisperState,
+        draft: &mut Draft,
+        stop: &AtomicBool,
+        threads: i32,
+    ) -> anyhow::Result<()> {
+        let Draft { voice, spans, done, lines, lang } = draft;
+        let (a, b) = spans[*done];
+        if stop.load(Ordering::Relaxed) {
+            anyhow::bail!(super::stems::Cancelled);
+        }
+        let i0 = ((a * RATE as f64) as usize).min(voice.len());
+        let i1 = ((b * RATE as f64) as usize).min(voice.len());
+        if i1 - i0 < RATE as usize / 2 {
+            *done += 1;
+            return Ok(());
+        }
+        // Whisper wants at least a second; pad short bits with silence.
+        let mut audio = voice[i0..i1].to_vec();
+        if audio.len() < RATE as usize + RATE as usize / 10 {
+            audio.resize(RATE as usize + RATE as usize / 10, 0.0);
+        }
+        let mut p = FullParams::new(SamplingStrategy::Greedy { best_of: 1 });
+        p.set_n_threads(threads);
+        p.set_language(Some(lang.as_deref().unwrap_or("auto")));
+        p.set_token_timestamps(true);
+        p.set_no_context(true);
+        p.set_suppress_nst(true);
+        p.set_print_special(false);
+        p.set_print_progress(false);
+        p.set_print_realtime(false);
+        p.set_print_timestamps(false);
+        // SAFETY: `stop` lives until after `full`, which is the last to use it.
+        unsafe {
+            p.set_abort_callback(Some(stopped));
+            p.set_abort_callback_user_data(std::ptr::from_ref(stop).cast_mut().cast());
+        }
+        let wrote = state.full(p, &audio);
+        if stop.load(Ordering::Relaxed) {
+            anyhow::bail!(super::stems::Cancelled);
+        }
+        wrote?;
+        // Nothing long enough to tell it from: the first stretch decides.
+        if lang.is_none() {
+            *lang = whisper_rs::get_lang_str(state.full_lang_id_from_state()).map(str::to_string);
+        }
+        for seg in state.as_iter() {
+            if seg.no_speech_probability() > 0.6 {
                 continue;
             }
-            // Whisper wants at least a second; pad short bits with silence.
-            let mut audio = voice[i0..i1].to_vec();
-            if audio.len() < RATE as usize + RATE as usize / 10 {
-                audio.resize(RATE as usize + RATE as usize / 10, 0.0);
-            }
-            let mut p = FullParams::new(SamplingStrategy::Greedy { best_of: 1 });
-            p.set_n_threads(threads);
-            p.set_language(Some(lang.as_deref().unwrap_or("auto")));
-            p.set_token_timestamps(true);
-            p.set_no_context(true);
-            p.set_suppress_nst(true);
-            p.set_print_special(false);
-            p.set_print_progress(false);
-            p.set_print_realtime(false);
-            p.set_print_timestamps(false);
-            // SAFETY: `stop` lives until after `full`, which is the last to use it.
-            unsafe {
-                p.set_abort_callback(Some(stopped));
-                p.set_abort_callback_user_data(std::ptr::from_ref(stop).cast_mut().cast());
-            }
-            let wrote = state.full(p, &audio);
-            if stop.load(Ordering::Relaxed) {
-                anyhow::bail!(super::stems::Cancelled);
-            }
-            wrote?;
-            // Nothing long enough to tell it from: the first stretch decides.
-            if lang.is_none() {
-                *lang = whisper_rs::get_lang_str(state.full_lang_id_from_state()).map(str::to_string);
-            }
-            for seg in state.as_iter() {
-                if seg.no_speech_probability() > 0.6 {
+            let mut words: Vec<Word> = Vec::new();
+            let mut probs = (0.0f32, 0usize);
+            for k in 0..seg.n_tokens() {
+                let Some(tok) = seg.get_token(k) else { continue };
+                if tok.token_id() >= self.ctx.token_eot() {
                     continue;
                 }
-                let mut words: Vec<Word> = Vec::new();
-                let mut probs = (0.0f32, 0usize);
-                for k in 0..seg.n_tokens() {
-                    let Some(tok) = seg.get_token(k) else { continue };
-                    if tok.token_id() >= self.ctx.token_eot() {
-                        continue;
-                    }
-                    let d = tok.token_data();
-                    let text = tok.to_str_lossy().map(|c| c.into_owned()).unwrap_or_default();
-                    if text.is_empty() {
-                        continue;
-                    }
-                    probs.0 += d.p;
-                    probs.1 += 1;
-                    let (t0, t1) = (a + d.t0 as f64 / 100.0, a + d.t1 as f64 / 100.0);
-                    let starts_word = text.starts_with(' ') || words.is_empty();
-                    if starts_word {
-                        words.push(Word { start: t0, end: t1.max(t0), text: text.trim().to_string() });
-                    } else if let Some(w) = words.last_mut() {
-                        w.text.push_str(&text);
-                        w.end = w.end.max(t1);
-                    }
-                }
-                words.retain(|w| w.text.chars().any(char::is_alphanumeric));
-                let text = words.iter().map(|w| w.text.as_str()).collect::<Vec<_>>().join(" ");
-                let sure = probs.1 > 0 && probs.0 / probs.1 as f32 >= 0.3;
-                if words.is_empty() || !sure || made_up(&text) {
+                let d = tok.token_data();
+                let text = tok.to_str_lossy().map(|c| c.into_owned()).unwrap_or_default();
+                if text.is_empty() {
                     continue;
                 }
-                lines.extend(split_lines(words));
+                probs.0 += d.p;
+                probs.1 += 1;
+                let (t0, t1) = (a + d.t0 as f64 / 100.0, a + d.t1 as f64 / 100.0);
+                let starts_word = text.starts_with(' ') || words.is_empty();
+                if starts_word {
+                    words.push(Word { start: t0, end: t1.max(t0), text: text.trim().to_string() });
+                } else if let Some(w) = words.last_mut() {
+                    w.text.push_str(&text);
+                    w.end = w.end.max(t1);
+                }
             }
-            *done += 1;
-        }
-        progress(1.0);
-        let mut lines = std::mem::take(lines);
-        // Times only move forward.
-        let mut last = 0.0;
-        for l in &mut lines {
-            for w in &mut l.words {
-                w.start = w.start.max(last);
-                w.end = w.end.max(w.start);
-                last = w.start;
+            words.retain(|w| w.text.chars().any(char::is_alphanumeric));
+            let text = words.iter().map(|w| w.text.as_str()).collect::<Vec<_>>().join(" ");
+            let sure = probs.1 > 0 && probs.0 / probs.1 as f32 >= 0.3;
+            if words.is_empty() || !sure || made_up(&text) {
+                continue;
             }
-            l.start = l.words.first().map(|w| w.start).unwrap_or(l.start);
-            l.end = l.words.last().map(|w| w.end).unwrap_or(l.end);
+            lines.extend(split_lines(words));
         }
-        Ok((lines, lang.take()))
+        *done += 1;
+        Ok(())
     }
 }
 

@@ -35,6 +35,42 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libasound2-dev libudev-dev libxdo-dev libssl-dev
 
+      # Vulkan, for palmsong-gpu (tools/gpu-helper.mjs). The versions are fixed as newer shaderc
+      # refuses some of whisper.cpp's shaders. Try others with a local build first.
+      - name: Vulkan (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          SDK: 1.4.341.0
+        run: |
+          $file = if ("${{ matrix.target }}" -like "aarch64*") { "warm/vulkansdk-windows-ARM64-$env:SDK.exe" } else { "windows/vulkansdk-windows-X64-$env:SDK.exe" }
+          $sum = -split (curl.exe -sSLf "https://sdk.lunarg.com/sdk/sha/$env:SDK/$file.txt" | Out-String)
+          curl.exe -sSLf -o vulkan.exe "https://sdk.lunarg.com/sdk/download/$env:SDK/$file"
+          if ((Get-FileHash vulkan.exe).Hash -ne $sum[0]) { throw "the Vulkan SDK isn't the one LunarG lists" }
+          $at = "C:\VulkanSDK\$env:SDK"
+          Start-Process .\vulkan.exe -Wait -NoNewWindow -ArgumentList "--root", $at, "--accept-licenses", "--default-answer", "--confirm-command", "install"
+          "VULKAN_SDK=$at" >> $env:GITHUB_ENV
+
+      # Ubuntu 22.04's own are too old, and LunarG has none for Arm.
+      - uses: mamba-org/setup-micromamba@v2
+        if: runner.os == 'Linux'
+        with:
+          environment-name: vulkan
+          create-args: -c conda-forge shaderc=2026.2 spirv-tools=2026.1 libvulkan-headers=1.4.341 libvulkan-loader=1.4.341
+
+      - name: Vulkan (Linux)
+        if: runner.os == 'Linux'
+        # Only what's needed: the rest of the folder would hide the system's own libraries.
+        run: |
+          from="$MAMBA_ROOT_PREFIX/envs/vulkan"
+          to="$RUNNER_TEMP/vulkan"
+          mkdir -p "$to/include" "$to/lib" "$to/bin"
+          cp -r "$from/include/vulkan" "$from/include/vk_video" "$to/include/"
+          cp -a "$from"/lib/libvulkan.so* "$to/lib/"
+          ln -s "$from/bin/glslc" "$to/bin/glslc"
+          echo "VULKAN_SDK=$to" >> "$GITHUB_ENV"
+          echo "LIBRARY_PATH=$to/lib" >> "$GITHUB_ENV"
+
       - uses: pnpm/action-setup@v4
         with:
           version: 12

@@ -1,4 +1,8 @@
 {
+  "build": {
+    "beforeDevCommand": "node tools/gpu-helper.mjs && pnpm dev",
+    "beforeBuildCommand": "node tools/gpu-helper.mjs && pnpm build"
+  },
   "app": {
     "windows": [
       {
@@ -29,6 +33,7 @@
     ]
   },
   "bundle": {
+    "externalBin": ["../target/native/palmsong-gpu"],
     "category": "Music",
     "targets": [
       "appimage",
@@ -37,7 +42,7 @@
     "linux": {
       "deb": {
         "depends": ["pulseaudio-utils"],
-        "recommends": ["gstreamer1.0-plugins-bad"],
+        "recommends": ["gstreamer1.0-plugins-bad", "libvulkan1"],
         "postInstallScript": "linux/postinst.sh",
         "files": {
           "/usr/lib/udev/rules.d/70-palmsong-dualsense.rules": "linux/70-palmsong-dualsense.rules"

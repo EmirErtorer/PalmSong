@@ -181,6 +181,7 @@ What each system uses:
 | Any sound | process loopback (`crates/engine/src/tap/win.rs`) | `parec` and `pactl` from PipeWire or PulseAudio (`tap/linux.rs`) |
 | Other app's song | the system media sessions (`src-tauri/src/nowplaying/win.rs`) | MPRIS over D-Bus (`nowplaying/linux.rs`) |
 | Media keys | system media controls (`souvlaki`) | MPRIS (`souvlaki`) |
+| Writing lyrics | the graphics card (Vulkan) or the processor, whichever is faster | the same |
 | Battery, staying awake | power status and power requests | `/sys/class/power_supply`, `systemd-inhibit` |
 
 Not there yet: "Hold the sound back" (it needs the apps muted), Game Mode for Bluetooth (Windows and Linux have no such limit, but the link still has to be measured), and code signing (Windows shows a SmartScreen warning on first launch).
@@ -190,8 +191,12 @@ Windows needs Visual Studio 2022 Build Tools (C++ and a Windows SDK), CMake, Nin
 Linux needs these packages to build (Debian and Ubuntu names):
 
 ```bash
-sudo apt-get install libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libasound2-dev libudev-dev libxdo-dev libssl-dev
+sudo apt-get install libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libasound2-dev libudev-dev libxdo-dev libssl-dev libvulkan-dev glslc
 ```
+
+Both also need Vulkan's build tools, for writing lyrics on the graphics card: on Windows the [Vulkan SDK](https://vulkan.lunarg.com/sdk/home), on Linux the last two packages above (Ubuntu 22.04 has no `glslc` and too old headers; the workflow below shows what it uses instead). Without them, set `PALMSONG_NO_VULKAN=1` and lyrics are written on the processor.
+
+The graphics card work is done by `palmsong-gpu` (`crates/gpu`), a program beside the app that `tools/gpu-helper.mjs` builds before the app. It's apart because an app built with Vulkan doesn't start without it, and because a bad driver can crash the program that uses it. The app tries each lyrics model once on the cards and on the processor with a stretch of a song, and keeps the faster one (`crates/engine/src/song/card.rs`; the result is in `graphics-card.json` in the models folder). Any crash or hang, and the processor goes on from the last finished stretch. On a Mac a debug build uses the helper when `PALMSONG_GPU` is its path, for trying this out.
 
 The controller needs a udev rule to be opened without root. The `.deb` installs it. With the AppImage, plug in the controller and click **Allow** in PalmSong: it asks for your password and installs the rule. Where there's no password window (`pkexec`), do it by hand:
 

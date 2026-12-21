@@ -300,6 +300,9 @@ export function installMock() {
           const model = (args as { model: "turbo" | "small" }).model;
           return { model, installed: false, sizeMb: model === "turbo" ? 574 : 190, downloading: false, progress: 0, error: null };
         }
+        // ?writes=card and the other kinds show each one.
+        case "lyrics_written_on":
+          return { kind: params.get("writes") ?? "chip", card: "NVIDIA GeForce RTX 3050 Laptop GPU", speed: 6.4 };
         case "playlists_get":
           return playlists;
         case "queue_add":

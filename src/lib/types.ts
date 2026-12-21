@@ -136,6 +136,8 @@ export interface Settings {
   /** Write lyrics for songs without any. */
   writeLyrics?: boolean;
   lyricsModel?: LyricsModelName;
+  /** Lyrics may be written on the graphics card. */
+  graphicsCard?: boolean;
   /** The window that offers the downloads for songs and lyrics was answered. */
   askedDownloads?: boolean;
   /** Translate lyrics into this language (a code like "es"); null: off. */
@@ -230,6 +232,12 @@ export interface TranslationDownload {
 }
 
 export type LyricsModelName = "turbo" | "small";
+
+/** What writes the lyrics while the graphics card is allowed (engine: song/card.rs). */
+export type LyricsWrites =
+  | { kind: "chip" | "noCard" }
+  | { kind: "untried" | "processor" | "failed"; card: string }
+  | { kind: "card"; card: string; speed: number };
 
 /** Where a song's lyrics stand. */
 /** What's needed to draw a song, in track seconds (see picture.rs). */

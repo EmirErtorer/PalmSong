@@ -110,8 +110,8 @@ pub fn lyrics_cmd(path: &Path, backend_name: &str, text: Option<&Path>, written:
     Ok(())
 }
 
-pub fn write_lyrics_cmd(path: &Path, model: &str, backend_name: &str) -> Result<()> {
-    use engine::song::whisper::{Draft, LyricsModel, Writer};
+pub fn write_lyrics_cmd(path: &Path, model: &str, backend_name: &str, card: bool) -> Result<()> {
+    use engine::song::whisper::{Draft, LyricsModel};
     let lm = if model == "small" { LyricsModel::Small } else { LyricsModel::Turbo };
     let dir = model_dir()?;
     if !lm.installed(&dir) {
@@ -124,13 +124,12 @@ pub fn write_lyrics_cmd(path: &Path, model: &str, backend_name: &str) -> Result<
     let (m, voice) = engine::song::build_with_voice(path, &mut sep, true, |_, _| {})?;
     drop(sep);
     let split = t0.elapsed().as_secs_f32();
-    let t1 = std::time::Instant::now();
-    let writer = Writer::load(&engine::song::models::installed(&dir, lm.spec()).unwrap())?;
-    let load = t1.elapsed().as_secs_f32();
     let mut draft = Draft::new(voice.audio.unwrap_or_default(), &m.melody.notes, m.duration);
     let sung = draft.sung();
     let t2 = std::time::Instant::now();
-    let (lines, lang) = writer.write(&mut draft, &AtomicBool::new(false), |_| {})?;
+    let model = engine::song::models::installed(&dir, lm.spec()).unwrap();
+    engine::song::card::write(&dir, &model, &mut draft, card, &AtomicBool::new(false), |_| {})?;
+    let (lines, lang) = draft.finish();
     let write = t2.elapsed().as_secs_f32();
     for l in &lines {
         println!("{}:{:05.2}  {}", (l.start / 60.0) as u32, l.start % 60.0, l.text);
@@ -149,7 +148,7 @@ pub fn write_lyrics_cmd(path: &Path, model: &str, backend_name: &str) -> Result<
     };
     SongCache::new(cache_dir()).store_lyrics(&key, &l)?;
     println!(
-        "{} lines, language {:?}. Song {:.0} s, singing {:.0} s. Split + map {split:.1} s, model load {load:.1} s, writing {write:.1} s",
+        "{} lines, language {:?}. Song {:.0} s, singing {:.0} s. Split + map {split:.1} s, writing {write:.1} s",
         lines.len(),
         lang,
         m.duration,

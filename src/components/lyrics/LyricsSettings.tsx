@@ -1,8 +1,9 @@
 // Settings card: let PalmSong write lyrics for songs that have none.
 import { useEffect, useState } from "react";
 import { api } from "../../lib/api";
+import { isMac } from "../../lib/os";
 import { askConfirm, setState, toast, updateSettings, useStore } from "../../lib/store";
-import type { LyricsModelName } from "../../lib/types";
+import type { LyricsModelName, LyricsWrites } from "../../lib/types";
 import { openTranslation } from "../TranslationWindow";
 import { Segmented, Toggle } from "../Controls";
 
@@ -22,7 +23,7 @@ export function LyricsSettings() {
     api.lyricsModelStatus(model).then((m) => setState({ lyricsModel: m }));
   }, [model]);
 
-  const set = (patch: { writeLyrics?: boolean; lyricsModel?: LyricsModelName }) =>
+  const set = (patch: { writeLyrics?: boolean; lyricsModel?: LyricsModelName; graphicsCard?: boolean }) =>
     updateSettings((x) => ({ ...x, ...patch }));
 
   const deleteModel = async () => {
@@ -69,6 +70,7 @@ export function LyricsSettings() {
               onChange={(m) => set({ lyricsModel: m })}
             />
           </div>
+          <RunsOn model={model} card={s.graphicsCard ?? true} onChange={(graphicsCard) => set({ graphicsCard })} />
           <div className="setting">
             {mine?.installed ? (
               <>
@@ -108,6 +110,56 @@ export function LyricsSettings() {
       <Translation to={s.translateTo ?? null} />
     </div>
   );
+}
+
+/** Whether lyrics may be written on the graphics card, and what writes them now. */
+function RunsOn({ model, card, onChange }: { model: LyricsModelName; card: boolean; onChange: (card: boolean) => void }) {
+  const [writes, setWrites] = useState<LyricsWrites | null>(null);
+  useEffect(() => {
+    let here = true;
+    const ask = () => api.lyricsWrittenOn(model).then((w) => here && setWrites(w));
+    ask();
+    // The trial can end while this page is open.
+    const again = setInterval(ask, 10_000);
+    return () => {
+      here = false;
+      clearInterval(again);
+    };
+  }, [model]);
+  return (
+    <div className="setting">
+      <div className="setting-text">
+        <div className="setting-title">Write lyrics with</div>
+        <div className="setting-sub">{card ? (writes ? whatWrites(writes) : "") : `Only the processor. ${isMac ? "Slower, but it leaves the graphics chip" : "It can be slower, but it leaves the graphics card"} free for other apps.`}</div>
+      </div>
+      <Segmented<"auto" | "processor">
+        id="lyrics-runs-on"
+        value={card ? "auto" : "processor"}
+        options={[
+          { value: "auto", label: "Automatic" },
+          { value: "processor", label: "Processor only" },
+        ]}
+        onChange={(v) => onChange(v === "auto")}
+      />
+    </div>
+  );
+}
+
+function whatWrites(w: LyricsWrites): string {
+  switch (w.kind) {
+    case "chip":
+      return "Your Mac's graphics chip does it, much faster than the processor.";
+    case "noCard":
+      return "The processor does it: PalmSong found no graphics card it can use.";
+    case "untried":
+      return `PalmSong tries ${w.card} and the processor with the next song that needs lyrics, and keeps the faster one.`;
+    case "card":
+      return `${w.card} does it, about ${w.speed < 10 ? w.speed.toFixed(1) : Math.round(w.speed)} times as fast as the processor.`;
+    case "processor":
+      return `The processor does it: it's the better one here, compared with ${w.card}.`;
+    case "failed":
+      return `The processor does it, as ${w.card} kept failing. PalmSong tries it again in a few weeks.`;
+  }
 }
 
 /** Translating lyrics: which language, and the window that sets it up. */

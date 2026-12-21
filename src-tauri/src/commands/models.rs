@@ -194,6 +194,14 @@ pub fn lyrics_model_delete(st: State<'_, AppState>, model: LyricsModel) -> Resul
     Ok(())
 }
 
+/// What writes lyrics with this model while the graphics card is allowed. The first time it starts
+/// the helper to ask for the cards.
+#[tauri::command(async)]
+pub fn lyrics_written_on(st: State<'_, AppState>, model: LyricsModel) -> engine::song::card::Writes {
+    let dir = &st.engine.models_dir;
+    engine::song::card::writes(dir, &dir.join(model.spec().file))
+}
+
 /// Download what translating to or from `lang` needs (`translation-progress`).
 /// The song playing gets its translation right after.
 #[tauri::command]

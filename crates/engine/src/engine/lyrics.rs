@@ -104,16 +104,16 @@ impl Engine {
         progress(0.0);
         let model = crate::song::models::installed(&self.models_dir, lm.spec())
             .ok_or_else(|| anyhow::anyhow!("the lyrics model isn't downloaded"))?;
-        let writer = crate::song::whisper::Writer::load(&model)?;
-        let (lines, lang) = match writer.write(&mut draft, &job.cancel, progress) {
-            Ok(found) => found,
-            Err(e) => {
-                if e.is::<crate::song::stems::Cancelled>() {
-                    self.keep_draft(key, draft);
-                }
-                return Err(e);
+        let card = self.graphics_card.load(Ordering::Relaxed);
+        let wrote =
+            crate::song::card::write(&self.models_dir, &model, &mut draft, card, &job.cancel, |d| progress(d.part()));
+        if let Err(e) = wrote {
+            if e.is::<crate::song::stems::Cancelled>() {
+                self.keep_draft(key, draft);
             }
-        };
+            return Err(e);
+        }
+        let (lines, lang) = draft.finish();
         log::info!(
             "wrote lyrics for {}: {} lines, language {:?}, {:.1} s for {:.0} s of singing",
             job.path.display(),
@@ -134,6 +134,12 @@ impl Engine {
     pub fn set_lyrics_model(&self, m: Option<crate::song::whisper::LyricsModel>) {
         *self.lyrics_model.lock() = m;
         self.catch_up_current();
+    }
+
+    /// Whether lyrics may be written on the graphics card, where that's faster.
+    #[cfg(feature = "whisper")]
+    pub fn set_graphics_card(&self, on: bool) {
+        self.graphics_card.store(on, Ordering::Relaxed);
     }
 
     /// The language to translate lyrics to, when its models are here.

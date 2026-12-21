@@ -1,4 +1,8 @@
 {
+  "build": {
+    "beforeDevCommand": "node tools/gpu-helper.mjs && pnpm dev",
+    "beforeBuildCommand": "node tools/gpu-helper.mjs && pnpm build"
+  },
   "app": {
     "windows": [
       {
@@ -32,6 +36,7 @@
     ]
   },
   "bundle": {
+    "externalBin": ["../target/native/palmsong-gpu"],
     "targets": [
       "nsis"
     ],

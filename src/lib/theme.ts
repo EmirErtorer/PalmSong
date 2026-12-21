@@ -1,4 +1,4 @@
-// Light or dark, by the Appearance setting (System follows macOS live). The page gets data-theme,
+// Dark or light, by the Appearance setting (System follows the computer live). The page gets data-theme,
 // the native window the same appearance. The last choice is cached, so the first paint before
 // settings arrive is right.
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -7,14 +7,14 @@ import type { ThemeChoice } from "./types";
 
 const KEY = "palmsong.theme";
 const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
-let choice: ThemeChoice = "system";
+let choice: ThemeChoice = "dark";
 
 function cached(): ThemeChoice {
   try {
     const v = localStorage.getItem(KEY);
-    return v === "light" || v === "dark" ? v : "system";
+    return v === "light" || v === "system" ? v : "dark";
   } catch {
-    return "system";
+    return "dark";
   }
 }
 

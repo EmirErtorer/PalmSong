@@ -101,8 +101,8 @@ interface GameSettings {
   keys: string[];
 }
 
-/** Appearance: follow macOS, or always light or dark. */
-export type ThemeChoice = "system" | "light" | "dark";
+/** Appearance: always dark or light, or as the system is. */
+export type ThemeChoice = "dark" | "light" | "system";
 
 export interface Settings {
   params: FeelParams;

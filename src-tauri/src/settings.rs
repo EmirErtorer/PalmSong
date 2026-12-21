@@ -266,14 +266,14 @@ impl Settings {
     }
 }
 
-/// Appearance: follow macOS, or always light or dark.
+/// Appearance: always dark or light, or as the system is.
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum Theme {
     #[default]
-    System,
-    Light,
     Dark,
+    Light,
+    System,
 }
 
 impl Default for Settings {
@@ -290,7 +290,7 @@ impl Default for Settings {
             hide_dock: false,
             tray_pulse: true,
             game: GameSettings::default(),
-            theme: Theme::System,
+            theme: Theme::Dark,
             listen: ListenSettings::default(),
             shuffle: false,
             repeat: Repeat::Off,

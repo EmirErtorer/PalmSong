@@ -457,6 +457,13 @@ impl Engine {
     pub fn set_params(&self, p: FeelParams) {
         let was_song = self.player.params().mode == crate::feel::FeelMode::Song;
         self.player.set_params(p);
+        self.song_jobs.plan.lock().words_later = !p.song.wait_for_lyrics;
+        if (!p.song.wait_for_lyrics || !p.song.wait_until_ready)
+            && let Some(cur) = self.current_path().filter(|c| self.song_for(c).is_some())
+        {
+            // Held for its lyrics alone: it needn't wait any more.
+            self.release_autoplay(&cur);
+        }
         if p.mode == crate::feel::FeelMode::Song && !was_song {
             self.prepare_song();
         }

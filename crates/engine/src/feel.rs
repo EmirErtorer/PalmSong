@@ -182,6 +182,8 @@ pub struct SongParams {
     /// Hold a song that isn't prepared yet until its song map is ready
     /// (instead of starting it in the Hybrid stand-in).
     pub wait_until_ready: bool,
+    /// And until its lyrics are ready too.
+    pub wait_for_lyrics: bool,
 }
 
 impl Default for SongParams {
@@ -203,6 +205,7 @@ impl Default for SongParams {
             low_hz: 70.0,
             high_hz: 280.0,
             wait_until_ready: true,
+            wait_for_lyrics: true,
         }
     }
 }

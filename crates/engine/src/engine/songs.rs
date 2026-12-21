@@ -101,7 +101,14 @@ impl Engine {
                     let Some(eng) = weak.upgrade() else { return };
                     let mut missing = Vec::new();
                     for path in std::iter::once(current.clone()).chain(next) {
+                        // One that's ready but still getting its words goes on.
+                        if eng.song_jobs.plan.lock().at_work(&path) {
+                            missing.push(path);
+                            continue;
+                        }
                         if eng.song_for(&path).is_some() || missing.contains(&path) {
+                            // Its words may have come just as it was held for them.
+                            eng.release_autoplay(&path);
                             continue;
                         }
                         let stored = eng.song_key(&path).ok().and_then(|k| eng.song_cache.load(&k));
@@ -245,14 +252,14 @@ impl Engine {
         }
     }
 
-    /// Makes a song ready. For the player that's its map alone, so it can start: its words come
-    /// after it (`song_arrived`). In the background they're part of the job.
+    /// Makes a song ready: its map, then its words. If songs don't wait for those, the player gets
+    /// the map alone and the words come after it (`song_arrived`).
     fn build_song(&self, job: &Job) -> anyhow::Result<Built> {
         let t0 = Instant::now();
         let key = self.song_key(&job.path)?;
         if self.song_cache.has(&key) && (job.background || self.song_cache.load(&key).is_some()) {
             if job.background {
-                self.finish_words(job, &key)?;
+                self.finish_words(job, &key, self.tell_progress(&job.path))?;
             }
             return Ok(Built { map: None, pace: None });
         }
@@ -265,9 +272,13 @@ impl Engine {
             } else {
                 let _ = self.events.send(EngineEvent::SongReady { path: job.path.clone(), summary: None });
             }
-            self.finish_words(job, &key)?;
+            self.finish_words(job, &key, self.tell_progress(&job.path))?;
             None
         } else {
+            if !self.song_jobs.plan.lock().words_later {
+                self.use_song(&job.path, map.clone(), false);
+                self.finish_words(job, &key, self.tell_progress(&job.path))?;
+            }
             Some(map)
         };
         let pace = (duration > 1.0).then(|| t0.elapsed().as_secs_f32() / duration);
@@ -334,10 +345,9 @@ impl Engine {
     }
 
     /// What a prepared song's words are missing: writing them down, who sings them, a translation.
-    fn finish_words(&self, job: &Job, key: &str) -> anyhow::Result<()> {
+    #[allow(unused_mut, unused_variables)]
+    fn finish_words(&self, job: &Job, key: &str, mut tell: impl FnMut(&str, f32)) -> anyhow::Result<()> {
         let path = &job.path;
-        #[allow(unused_mut, unused_variables)]
-        let mut tell = self.tell_progress(path);
         #[cfg(feature = "whisper")]
         if let Some(lm) = self.lyrics_wanted(path, key) {
             let written = self
@@ -401,9 +411,17 @@ impl Engine {
         Ok(())
     }
 
-    /// A song map for the player is here: keep it, use it, and start the
-    /// song if it was held.
+    /// A song is ready for the player: use it, start it if it was held, and see to its words.
     fn song_arrived(&self, path: &Path, m: SongMap, cached: bool) {
+        self.use_song(path, m, cached);
+        self.release_autoplay(path);
+        if !cached {
+            self.catch_up_lyrics(path);
+        }
+    }
+
+    /// Keeps a song map in memory, and gives it to the player if the song is on.
+    fn use_song(&self, path: &Path, m: SongMap, cached: bool) {
         let summary = SongSummary::of(&m, cached);
         let m = Arc::new(ready_to_play(path, m, self.written_lyrics(path)));
         self.songs.lock().insert(path.to_path_buf(), (m.clone(), cached));
@@ -411,11 +429,7 @@ impl Engine {
         if self.current_path().as_deref() == Some(path) {
             self.player.set_song(Some(m));
         }
-        self.release_autoplay(path);
         let _ = self.events.send(EngineEvent::SongReady { path: path.to_path_buf(), summary: Some(summary) });
-        if !cached {
-            self.catch_up_lyrics(path);
-        }
     }
 
     /// Songs take megabytes each, so only a few stay in memory: the current one, the next, and
@@ -440,7 +454,7 @@ impl Engine {
 
     /// Start the song that was held for its song map, if it's this one and
     /// still the current track.
-    fn release_autoplay(&self, path: &Path) {
+    pub(super) fn release_autoplay(&self, path: &Path) {
         let mut held = self.song_autoplay.lock();
         if held.as_deref() == Some(path) {
             *held = None;
@@ -455,11 +469,15 @@ impl Engine {
         self.song_autoplay.lock().is_some()
     }
 
-    /// Should a song that's about to start wait for its song map?
+    /// Should a song that's about to start wait for its song map, or for words on their way?
     pub(super) fn should_wait_for_song(&self, path: &Path) -> bool {
         let p = self.player.params();
-        if p.mode != crate::feel::FeelMode::Song || !p.song.wait_until_ready || self.song_for(path).is_some() {
+        if p.mode != crate::feel::FeelMode::Song || !p.song.wait_until_ready {
             return false;
+        }
+        if self.song_for(path).is_some() {
+            let plan = self.song_jobs.plan.lock();
+            return plan.at_work(path) && !plan.words_later;
         }
         #[cfg(feature = "stems")]
         {

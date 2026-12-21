@@ -160,8 +160,8 @@ function ShuffleButton() {
     <button
       className={`icon-btn switch ${on ? "on" : ""}`}
       aria-pressed={on}
-      title={on ? "Shuffle is on" : "Shuffle: artists and albums spread out, favourites a little sooner"}
-      onClick={() => updateSettings((s) => ({ ...s, shuffle: !on }))}
+      title={on ? "Shuffle is on: click to play in order" : "Shuffle: artists and albums spread out, favourites a little sooner"}
+      onClick={() => updateSettings((s) => ({ ...s, shuffle: !s.shuffle }))}
     >
       <IconShuffle />
     </button>
@@ -243,8 +243,8 @@ export function NowPlayingBar({ inert }: { inert?: boolean }) {
             {live
               ? listenLine(live, other)
               : t
-              ? songMode && building && !player?.song
-                ? `Preparing Song mode · ${Math.round(building.progress * 100)}%`
+              ? songMode && building && (!player?.song || player.waiting_for_song)
+                ? `${player?.song ? "Getting its lyrics" : "Preparing Song mode"} · ${Math.round(building.progress * 100)}%`
                 : <NowLyricLine fallback={t.artist ?? "Unknown artist"} />
               : "Click to choose a song"}
           </div>

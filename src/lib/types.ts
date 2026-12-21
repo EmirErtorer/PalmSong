@@ -46,6 +46,7 @@ export interface SongParams {
   low_hz: number;
   high_hz: number;
   wait_until_ready: boolean;
+  wait_for_lyrics: boolean;
 }
 
 /** Song mode settings as the engine fills them in when missing. */
@@ -66,6 +67,7 @@ export const SONG_DEFAULTS: SongParams = {
   low_hz: 70,
   high_hz: 280,
   wait_until_ready: true,
+  wait_for_lyrics: true,
 };
 
 export interface FeelParams {

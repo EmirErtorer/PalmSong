@@ -189,7 +189,7 @@ function SongNotice() {
   const model = useStore((s) => s.model);
   const songMode = useStore((s) => s.settings?.params.mode === "song");
   const t = player?.track;
-  if (!t || player?.song) return null;
+  if (!t || (player?.song && !player.waiting_for_song)) return null;
   if (songMode && model && !model.installed && !player?.listening) {
     return (
       <div className="song-strip row">
@@ -212,20 +212,23 @@ function SongNotice() {
   if (!building && !waiting) return null;
   const pct = Math.round((p?.progress ?? 0) * 100);
   if (waiting) {
+    const words = !!player?.song;
     return (
       <div className="song-notice">
         <div className="kicker" style={{ marginBottom: 2 }}>
-          Song mode · {pct}%
+          {words ? "Lyrics" : "Song mode"} · {pct}%
         </div>
-        <div className="song-notice-title">Getting this song ready to feel</div>
+        <div className="song-notice-title">{words ? "Almost ready: getting its lyrics" : "Getting this song ready to feel"}</div>
         <div className="progress" style={{ width: 260 }}>
           <div className="progress-fill" style={{ width: `${pct}%` }} />
         </div>
         <div className="muted" style={{ fontSize: 12.5, maxWidth: 360, textAlign: "center" }}>
-          Separating the voice, instruments, bass and drums. It starts by itself when ready; this happens once per song.
+          {words
+            ? "The song starts by itself when they're in time with the singing; this happens once per song."
+            : "Separating the voice, instruments, bass and drums. It starts by itself when ready; this happens once per song."}
         </div>
         <button className="btn" onClick={() => api.transport("play")}>
-          Start now (feels like Hybrid until ready)
+          {words ? "Start now (lyrics come later)" : "Start now (feels like Hybrid until ready)"}
         </button>
       </div>
     );

@@ -181,19 +181,35 @@ function Separation() {
   );
 }
 
-/** Whether a new song waits until Song mode has prepared it. */
+/** Whether a new song waits until Song mode has prepared it, and for its lyrics. */
 export function WaitUntilReady() {
-  const wait = useStore((s) => s.settings?.params.song?.wait_until_ready ?? SONG_DEFAULTS.wait_until_ready);
+  const sp = { ...SONG_DEFAULTS, ...useStore((s) => s.settings?.params.song) };
+  const lyrics = useStore((s) => !!s.settings?.writeLyrics);
+  const set = (patch: Partial<SongParams>) => updateParams((p) => ({ ...p, song: { ...SONG_DEFAULTS, ...p.song, ...patch } }));
+  const wait = sp.wait_until_ready;
   return (
-    <div className="setting wait-ready">
-      <div className="setting-text">
-        <div className="setting-title">Wait until a song is ready</div>
-        <div className="setting-sub">
-          {wait ? "A new song starts once Song mode has prepared it." : "A new song starts right away and feels like Hybrid until it's prepared."}
+    <>
+      <div className="setting wait-ready">
+        <div className="setting-text">
+          <div className="setting-title">Wait until a song is ready</div>
+          <div className="setting-sub">
+            {wait ? "A new song starts once Song mode has prepared it." : "A new song starts right away and feels like Hybrid until it's prepared."}
+          </div>
         </div>
+        <Toggle label="Wait until a song is ready" on={wait} onChange={(v) => set({ wait_until_ready: v })} />
       </div>
-      <Toggle label="Wait until a song is ready" on={wait} onChange={(v) => updateParams((p) => ({ ...p, song: { ...SONG_DEFAULTS, ...p.song, wait_until_ready: v } }))} />
-    </div>
+      {wait && lyrics && (
+        <div className="setting wait-ready">
+          <div className="setting-text">
+            <div className="setting-title">Wait for its lyrics too</div>
+            <div className="setting-sub">
+              {sp.wait_for_lyrics ? "It starts with its lyrics in time." : "It starts without them; they appear when they're done. Best on a slower computer."}
+            </div>
+          </div>
+          <Toggle label="Wait for its lyrics too" on={sp.wait_for_lyrics} onChange={(v) => set({ wait_for_lyrics: v })} />
+        </div>
+      )}
+    </>
   );
 }
 

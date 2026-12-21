@@ -31,3 +31,6 @@ node_modules/
 *.dmg
 .vscode/
 .idea/
+
+# Finished builds, collected for a release
+/releases/

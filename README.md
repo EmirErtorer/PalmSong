@@ -28,11 +28,20 @@ https://github.com/user-attachments/assets/eadd19ff-2769-4caf-9cca-ec4698d6fd3c
 <table>
 <tr>
 <td width="50%" valign="top"><img src="assets/readme/lyrics.gif" width="100%" alt="Blank lines filling with words as the song is sung"><br><b>Generate lyrics from a song</b><br>No lyrics? PalmSong listens and writes them, in time with the music. You can fix any word or its timing.</td>
-<td width="50%" valign="top"><img src="assets/readme/singers.gif" width="100%" alt="Lyrics in pink for one singer and green for another"><br><b>See who's singing</b><br>Each singer has a color, so you can follow a duet without hearing it.</td>
+<td width="50%" valign="top"><img src="assets/readme/singers.gif" width="100%" alt="Lyrics in pink for one singer and green for another"><br><b>See who's singing</b><br>Each singer has a color, so you can follow a duet without hearing it. Lines sung together mix the two.</td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="assets/readme/translate.gif" width="100%" alt="Choosing Spanish from a list of languages, then lyrics in Spanish with the English under them"><br><b>Translate lyrics</b><br>Into more than 20 languages, with the original words right below.</td>
 <td width="50%" valign="top"><img src="assets/readme/search.gif" width="100%" alt="Typing half a line of lyrics and finding the song"><br><b>Find a song by its lyrics</b><br>Half a line is enough, and spelling mistakes are fine.</td>
+</tr>
+</table>
+
+## Customizable music player
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="assets/readme/themes.gif" width="100%" alt="The whole app changing from pink to orange, green and blue, then taking its colors from the album cover of each song"></td>
+<td width="50%" valign="top"><b>Color themes</b><br>Pick one, or choose any color for every part of the app.<br><br><b>Colors from the album cover</b><br>The app takes on the colors of the song that's playing.<br><br><b>Lyrics you can read easily</b><br>Make the words bigger, and change their font and color.</td>
 </tr>
 </table>
 
@@ -68,7 +77,9 @@ The light bar follows the music too, and the controller moves around the whole a
    - **Linux** (x64 or Arm): install the **.deb** on Ubuntu, Debian or Mint. On others use the **.AppImage**. When you plug in the controller, click **Allow** and type your password once.
 2. Open PalmSong and plug in the controller with a USB-C cable. If a Mac asks **Allow accessory to connect?**, click **Allow**. The app says **Haptics live**.
 3. Click **Add folder** and pick your music, or drag files onto the window. MP3, FLAC, WAV, AIFF, ALAC, AAC and Ogg all work.
-4. To feel each part of a song, click **Download (157 MB)** in the Song panel, once.
+4. Play a song. PalmSong asks once whether to download **Song mode** (157 MB), to feel each part of a song, and **Lyrics** (190 or 574 MB), to write the words of songs that have none. You can also do it later.
+
+The first time you play a song, PalmSong prepares it, which can take a few minutes on an older laptop. After that it's ready right away.
 
 <details>
 <summary><b>Bluetooth</b></summary>
@@ -96,6 +107,19 @@ Song mode needs the whole song in advance, so with other apps you feel Hybrid. O
 </details>
 
 <details>
+<summary><b>Lyrics</b></summary>
+
+Lyrics in the song itself or in an .lrc file beside it always come first. For other songs, PalmSong listens to the singing and writes them. It gets some words wrong, mostly shouted ones, and you can fix them.
+
+You find these in the settings on the **Lyrics** page:
+
+- **Model**: **Better** gets more words right. **Lighter** is faster, so take it on an older computer.
+- **Write lyrics with**: on **Automatic**, PalmSong uses your graphics card if it's faster than the processor. On Windows and Linux it tries both once, with your first song.
+
+To start a song before its lyrics are written, turn off **Wait for its lyrics too** in the Song panel.
+</details>
+
+<details>
 <summary><b>Play along</b></summary>
 
 1. Open **Play**, pick a song and a difficulty. Start with **Easy**.
@@ -110,10 +134,12 @@ The buttons are **L2** (kick), **D-pad right** (the tune goes down), **□** (th
 
 | On the controller | |
 | --- | --- |
-| ✕ | play or pause |
+| D-pad, left stick or touchpad | move around the app |
+| ✕ | choose what's highlighted |
+| □ | play or pause |
 | L1, R1 | previous or next song |
-| D-pad up, down | stronger or weaker |
-| D-pad left, right | change the mode |
+| Create + D-pad up, down | stronger or weaker |
+| Create + D-pad left, right | change the mode |
 
 On the keyboard: **Space** plays or pauses, **⌘K** finds a song, **⌘1** to **⌘7** open the pages (**Ctrl** instead of **⌘** on Windows and Linux). The keyboard's play keys work too.
 
@@ -123,7 +149,7 @@ On the keyboard: **Space** plays or pauses, **⌘K** finds a song, **⌘1** to *
 <details>
 <summary><b>Privacy</b></summary>
 
-Your music, your library and the sound of other apps never leave your computer. PalmSong goes online only to download what you ask for (separating songs, generating lyrics, translation), once each, and to ask GitHub once a day whether there's a newer version, which you can turn off in Settings.
+Your music, your library and the sound of other apps never leave your computer. PalmSong goes online only to download what you ask for (Song mode, lyrics, translation), once each, and to ask GitHub once a day whether there's a newer version, which you can turn off in Settings.
 </details>
 
 ## Support

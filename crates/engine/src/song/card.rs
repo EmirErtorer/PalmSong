@@ -56,6 +56,9 @@ struct Trial {
     speed: f64,
     /// How often in a row the card has failed since.
     fails: u32,
+    /// How each card did, in words, for finding out why one isn't used.
+    #[serde(default)]
+    notes: Vec<String>,
 }
 
 impl Trial {
@@ -161,6 +164,7 @@ fn choose(
     writer.write(&mut on_processor, stop, |_| {})?;
     let processor = t.elapsed().as_secs_f64();
     let mut best: Option<(Card, f64)> = None;
+    let mut notes = Vec::new();
     for card in &cards {
         let mut on_card = sample.again();
         let limit = STARTING + Duration::from_secs_f64(2.0 * processor);
@@ -168,13 +172,14 @@ fn choose(
         let took = match tried {
             Err(e) if e.is::<Cancelled>() => return Err(e),
             Err(e) => {
-                log::warn!("{} can't write lyrics: {e:#}", card.name);
+                notes.push(format!("{}: {e:#}", card.name));
                 continue;
             }
             Ok(took) => took,
         };
         let same = alike(&on_processor.words(), &on_card.words());
-        log::info!("lyrics on {}: {took:.1} s, processor {processor:.1} s, same words: {same}", card.name);
+        let heard = if same { "the same words".into() } else { format!("other words: {}", on_card.words().join(" ")) };
+        notes.push(format!("{}: {took:.1} s, processor {processor:.1} s, {heard}", card.name));
         if same && took < WORTH_IT * processor && best.as_ref().is_none_or(|(_, b)| took < *b) {
             best = Some((card.clone(), took));
         }
@@ -185,8 +190,12 @@ fn choose(
         // Hundreds of megabytes nobody needs now.
         *loaded = None;
     }
+    if best.is_none() {
+        notes.push(format!("processor: {}", on_processor.words().join(" ")));
+    }
+    notes.iter().for_each(|n| log::info!("trying to write lyrics on {n}"));
     let trial =
-        Trial { cards, version: env!("CARGO_PKG_VERSION").into(), when: now(), best: best.clone(), speed, fails: 0 };
+        Trial { cards, version: env!("CARGO_PKG_VERSION").into(), when: now(), best: best.clone(), speed, fails: 0, notes };
     let mut all = trials(models);
     all.insert(name_of(model), trial);
     store_trials(models, &all);
@@ -487,6 +496,7 @@ mod tests {
             best: Some(cards[0].clone()),
             speed: 5.0,
             fails: 0,
+            notes: Vec::new(),
         };
         assert!(t.holds(&cards) && !t.holds(&[]));
         assert_eq!(t.card(), Some(&cards[0]));

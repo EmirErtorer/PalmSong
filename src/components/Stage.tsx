@@ -42,9 +42,11 @@ function pickStageView(v: StageView) {
   window.dispatchEvent(new Event(STAGE_KEY));
 }
 
-/** The caption of the moment, beside the song's title in the player bar. */
+/** The caption of the moment, beside the song's title in the player bar. On Feel the stage has it. */
 export function BarCaption() {
-  return <SoundCaption picture={usePicture()} variant="bar" />;
+  const picture = usePicture();
+  const onFeel = useStore((s) => s.view === "feel");
+  return onFeel ? null : <SoundCaption picture={picture} variant="bar" />;
 }
 
 /** The song's Score, small, in the player bar: a click opens it on Feel. */

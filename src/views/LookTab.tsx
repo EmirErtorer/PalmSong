@@ -2,6 +2,7 @@
 import { useState, type CSSProperties } from "react";
 import { ColourPicker } from "../components/design/ColourPicker";
 import { Row, Segmented } from "../components/Controls";
+import { Logo } from "../components/Logo";
 import { IconPlus, IconShuffle, IconTrash } from "../components/Icons";
 import { contrast, fromHsv, toHex } from "../lib/colour";
 import { chooseTheme, DEFAULT, deleteTheme, isOwn, lookOf, matchAll, newTheme, renameTheme, setColour, THEMES, useColours, type Mode, type Palette, type Part, type Theme } from "../lib/colours";
@@ -60,7 +61,7 @@ export function LookTab() {
               onChange={(v) => updateSettings((x) => ({ ...x, theme: v }))}
             />
           </Row>
-          <Row title="Corners" sub="Buttons, cards and windows.">
+          <Row title="Corners" sub="How round things are.">
             <Segmented id="corners" value={corners} options={CORNERS} onChange={setCorners} />
           </Row>
         </div>
@@ -79,8 +80,8 @@ function Tile({ theme, mode, on }: { theme: Theme; mode: Mode; on: boolean }) {
   const own = theme.id === DEFAULT;
   return (
     <button className={`theme ${own ? "default" : ""} ${on ? "on" : ""}`} aria-pressed={on} onClick={() => chooseTheme(theme.id)} title={own ? `${theme.name}: PalmSong's own colours` : theme.name}>
-      <span className="theme-picture" style={{ "--b": c.background, "--a": c.accent, "--s": c.second, "--t": c.text } as CSSProperties}>
-        {own ? <img src="/logo.svg" alt="" draggable={false} /> : <i />}
+      <span className="theme-picture" style={{ "--bg-solid": c.background, "--accent": c.accent, "--blood": c.second, "--text": c.text } as CSSProperties}>
+        {own ? <Logo /> : <i />}
         <b />
       </span>
       <span className="theme-name ellipsis">{theme.name}</span>
@@ -137,7 +138,7 @@ function OwnColours() {
             <IconTrash />
           </button>
         ) : (
-          <span className="faint">Change any of {theme.name}'s to make your own</span>
+          <span className="faint">Starting from {theme.name}</span>
         )}
       </div>
       {GROUPS.map((g) => (

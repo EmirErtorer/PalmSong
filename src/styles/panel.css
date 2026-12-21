@@ -38,7 +38,8 @@ html.panel body {
 
 .panel-controller .controller-3d-tools {
   top: auto;
-  left: auto;
+  left: 16px;
+  justify-content: flex-end;
   right: 16px;
   bottom: 4px;
   gap: 6px;
@@ -72,7 +73,9 @@ html.panel body {
 }
 
 /* The caption sits in the gap between the switch and the controller. */
-.panel-controller .sound-caption-slot {
+.panel-controller .sound-caption-slot.over {
   top: 3px;
+  right: auto;
   left: 50%;
+  transform: translateX(-50%);
 }

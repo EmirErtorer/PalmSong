@@ -46,6 +46,8 @@
   --radius-xl: calc(var(--corner) * 1.4);
   --radius-pill: 999px;
   --radius-pill-in: 999px;
+  /* Above the page: room for the Mac's window buttons (less elsewhere, see shell.css). */
+  --top: 44px;
   /* Two control heights: regular and small. */
   --control-h: 32px;
   --control-h-sm: 26px;

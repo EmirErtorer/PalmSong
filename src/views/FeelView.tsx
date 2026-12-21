@@ -289,16 +289,12 @@ export function FeelView() {
     <div className="feel">
       <div className="col" style={{ gap: 0, minWidth: 0 }}>
         <div className="feel-head">
-          <div>
-            <AnimatePresence mode="wait">
-              <motion.h1 key={mode} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18 }}>
-                <span className="hot-text">{MODE_TITLE[mode]}</span>
-              </motion.h1>
-            </AnimatePresence>
-            <div className="muted" style={{ marginTop: 4 }}>
-              {WHAT_FOR[mode === "song" && settings.params.song?.melody_hand === "both" ? "songBoth" : mode]}
-            </div>
-          </div>
+          <AnimatePresence mode="wait">
+            <motion.h1 key={mode} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18 }}>
+              <span className="hot-text">{MODE_TITLE[mode]}</span>
+            </motion.h1>
+          </AnimatePresence>
+          <div className="feel-what muted">{WHAT_FOR[mode === "song" && settings.params.song?.melody_hand === "both" ? "songBoth" : mode]}</div>
           <ModePicker id="mode" big value={mode} live={live} />
         </div>
         <LinkHint />

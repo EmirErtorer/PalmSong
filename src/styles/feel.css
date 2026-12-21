@@ -10,12 +10,18 @@
   grid-template-rows: minmax(0, 1fr);
 }
 
+/* The mode's name and the switch, and what the mode does on a line of its own. */
 .feel-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 6px 16px;
   margin-bottom: 14px;
+}
+
+.feel-what {
+  grid-row: 2;
+  grid-column: 1 / -1;
 }
 
 .stage {
@@ -36,7 +42,7 @@
   display: grid;
   place-items: center;
   height: 380px;
-  container-type: size;
+  container: stage / size;
 }
 
 /* Short of room, it gives way before the three lines above it do. */
@@ -173,6 +179,15 @@
 .feel .stage {
   flex: 1;
   min-height: 0;
+  container: feel-stage / size;
+}
+
+/* A low window: the controller and the words keep their room, and the strips, which would be cut
+   off, go. */
+@container feel-stage (max-height: 520px) {
+  .lyrics ~ .visualizer {
+    display: none;
+  }
 }
 
 .feel .stage-controller {
@@ -200,11 +215,12 @@
   display: block;
 }
 
+/* Ends where the view switch begins: short of room, it goes on in a second row. */
 .controller-3d-tools {
   position: absolute;
   top: 16px;
   left: 18px;
-  right: 18px;
+  right: 226px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -294,6 +310,18 @@
   font-size: 17px;
 }
 
+/* A narrow stage: only what the hands get, not how it's connected. */
+@container stage (max-width: 640px) {
+  .stage-link-sub {
+    display: none;
+  }
+
+  .controller-3d-tools {
+    right: 216px;
+    gap: 6px;
+  }
+}
+
 /* The smallest window: the mode switch and the column beside it get tighter. */
 @media (max-width: 1140px) {
   .feel {
@@ -315,7 +343,7 @@
   position: relative;
   flex: 1;
   height: auto;
-  min-height: clamp(220px, 100vh - 500px, 400px);
+  min-height: clamp(220px, 100vh - 456px - var(--top), 400px);
 }
 
 /* Beside the heading, so they never cover the controller. */

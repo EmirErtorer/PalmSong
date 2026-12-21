@@ -233,7 +233,7 @@ table.devices td {
   margin-bottom: 5px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-sm);
-  background: var(--b);
+  background: var(--bg-solid);
   overflow: hidden;
 }
 
@@ -256,7 +256,7 @@ table.devices td {
   height: 22px;
   margin-bottom: 8px;
   border-radius: 50%;
-  background: var(--a);
+  background: var(--accent);
 }
 
 .theme-picture b {
@@ -265,12 +265,12 @@ table.devices td {
   right: 14%;
   bottom: 9px;
   height: 3px;
-  background: linear-gradient(to right, var(--s) 60%, color-mix(in srgb, var(--t) 25%, transparent) 60%);
+  background: linear-gradient(to right, var(--blood) 60%, color-mix(in srgb, var(--text) 25%, transparent) 60%);
 }
 
-.theme-picture img {
-  width: 40px;
-  height: 40px;
+.theme-picture .logo {
+  width: 44px;
+  height: 44px;
   margin-bottom: 8px;
 }
 
@@ -323,7 +323,7 @@ table.devices td {
 
 .own-colours .colour-picker {
   flex: 1;
-  grid-template-rows: minmax(90px, 1fr) auto;
+  grid-template-rows: minmax(76px, 1fr) auto;
   margin-top: 2px;
 }
 

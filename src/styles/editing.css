@@ -73,6 +73,21 @@
   border-radius: var(--radius-sm);
 }
 
+/* In a short window the editor takes the song's place at the top (the player bar has it too). */
+@media (max-height: 800px) {
+  .lyrics-page:has(.lyrics-page-edit) .lyrics-full-head {
+    display: none;
+  }
+
+  .lyrics-page .lyrics-page-edit {
+    top: 20px;
+  }
+
+  .tap-lane {
+    height: 100px;
+  }
+}
+
 .tap-lines {
   position: relative;
   flex: 1;

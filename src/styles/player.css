@@ -6,11 +6,14 @@
   height: 84px;
   border-top: 1px solid var(--line);
   display: grid;
-  grid-template-columns: minmax(220px, 1fr) minmax(360px, 1.5fr) minmax(220px, 1fr);
+  /* The right side is never narrower than what's in it, so nothing can slide under the middle:
+     the song's title gives way first. */
+  grid-template-columns: minmax(150px, 1fr) minmax(300px, 1.5fr) minmax(min-content, 1fr);
   align-items: center;
   padding: 0 22px;
   gap: 18px;
   background: var(--bg-solid);
+  container: bar / inline-size;
 }
 
 .np-track {
@@ -43,6 +46,13 @@
 
 @container (max-width: 340px) {
   .mini-score {
+    display: none;
+  }
+}
+
+/* The title needs the room more. */
+@container (max-width: 300px) {
+  .np-title-row .sound-caption-slot.bar {
     display: none;
   }
 }
@@ -220,10 +230,29 @@
   color: var(--on-accent);
 }
 
-/* Room for the Any sound pill on narrower windows: the small left/right
-   meter (the stage shows the same) goes first. */
-@media (max-width: 1360px) {
+/* On narrower windows things get smaller in turn: the left/right meter (the stage shows the same)
+   goes first, then the pill becomes its icon and everything moves closer. */
+@container bar (max-width: 1276px) {
   .np-right .lr-meter {
+    display: none;
+  }
+}
+
+@container bar (max-width: 1080px) {
+  .np-right {
+    gap: 4px;
+  }
+
+  .np-right input {
+    margin-left: 2px;
+  }
+
+  .listen-pill {
+    margin-right: 4px;
+    padding: 0 7px;
+  }
+
+  .listen-pill span {
     display: none;
   }
 }

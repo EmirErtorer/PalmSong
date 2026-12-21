@@ -429,6 +429,7 @@ button.lyrics-delay-value:hover {
 
 /* Credits and tools: out of the way until the pointer is over the band. */
 .lyrics-bar {
+  container: lyrics-bar / inline-size;
   position: absolute;
   left: 16px;
   right: 14px;
@@ -453,6 +454,13 @@ button.lyrics-delay-value:hover {
   pointer-events: auto;
 }
 
+/* Short of room, the tools are their icons alone. */
+@container lyrics-bar (max-width: 860px) {
+  .lyrics-tools .lyrics-toggle > span {
+    display: none;
+  }
+}
+
 /* While the bar shows, the words make room for it: a little higher, and
    ending above it instead of running under it. */
 .lyrics:hover .lyrics-roll,
@@ -466,7 +474,7 @@ button.lyrics-delay-value:hover {
 .lyrics-page {
   --singer-1: var(--singer-1-over);
   position: relative;
-  height: calc(100vh - 250px);
+  height: calc(100vh - 206px - var(--top));
   min-height: 460px;
   margin-top: 18px;
   border-radius: var(--radius-lg);

@@ -56,7 +56,7 @@ function entrance(cue: Cue): { initial: TargetAndTransition; animate: TargetAndT
     case "fadeOut":
       return { initial: { opacity: 1 }, animate: { opacity: [1, 1, 0.35], transition: { duration: 3, times: [0, 0.3, 1] } } };
     case "drop":
-      return { initial: { opacity: 0, scale: 1.5, y: -6 }, animate: { opacity: 1, scale: 1, y: 0, transition: { type: "spring", stiffness: 520, damping: 16 } } };
+      return { initial: { opacity: 0, scale: 1.15, y: -3 }, animate: { opacity: 1, scale: 1, y: 0, transition: { type: "spring", stiffness: 520, damping: 16 } } };
     case "buildUp":
       return { initial: { opacity: 0, letterSpacing: "0em" }, animate: { opacity: 1, letterSpacing: "0.12em", transition: { duration: 2.4, ease: "easeIn" } } };
     case "silence":
@@ -66,8 +66,8 @@ function entrance(cue: Cue): { initial: TargetAndTransition; animate: TargetAndT
   }
 }
 
-/** The caption of the moment. `over`: over the stage, larger; `bar`: a
- * small one beside the song's title. */
+/** The caption of the moment. `over`: in the stage's corner; `bar`:
+ * beside the song's title. */
 export function SoundCaption({ picture, variant }: { picture: Picture | null; variant: "over" | "bar" }) {
   const c = useCaption(picture);
   const still = useReducedMotion();

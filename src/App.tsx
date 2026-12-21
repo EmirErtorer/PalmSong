@@ -137,7 +137,9 @@ export function App() {
   return (
     <div className="app">
       <nav className="nav drag" inert={covered}>
-        <Logo />
+        <div className="nav-logo">
+          <Logo />
+        </div>
         {VIEWS.map((v) => (
           <button key={v.id} className={`nav-item ${view === v.id ? "active" : ""}`} aria-current={view === v.id ? "page" : undefined} onClick={() => setView(v.id)} style={{ WebkitAppRegion: "no-drag" } as never}>
             {view === v.id && <motion.div layoutId="nav-pill" className="nav-pill" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}

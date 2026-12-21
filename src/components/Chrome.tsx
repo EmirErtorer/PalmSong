@@ -273,7 +273,7 @@ export function NowPlayingBar({ inert }: { inert?: boolean }) {
             title={live ? "Stop feeling other apps' sound" : `Feel whatever plays on ${thisComputer}: music apps, videos, games, anything`}
           >
             <IconListen />
-            {live ? "Listening" : "Any sound"}
+            <span>{live ? "Listening" : "Any sound"}</span>
           </button>
         )}
         <div className="lr-meter" title="Haptic output, left and right actuators">

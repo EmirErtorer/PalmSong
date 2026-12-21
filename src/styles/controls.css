@@ -373,10 +373,14 @@
 /* What search can find, under the empty search field while it has focus. */
 .search-wrap {
   position: relative;
+  /* Gives way to the buttons beside it. */
+  flex: 0 1 340px;
+  min-width: 140px;
 }
 
 .search-wrap .search {
-  width: 340px;
+  width: 100%;
+  text-overflow: ellipsis;
 }
 
 .search-showcase {

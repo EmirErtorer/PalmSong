@@ -123,13 +123,22 @@ function useTimeLeft(part: number | null) {
   return `, ${fmtLeft((((performance.now() - first.at) / 1000) * (1 - part)) / done)}`;
 }
 
+/** Writing the words down, with the graphics card still being tried out or not. */
+const isWriting = (stage?: string) => stage === "lyrics" || stage === "lyricsTrial";
+
+/** While PalmSong finds out whether the graphics card or the processor is faster. */
+function Trying({ stage }: { stage?: string }) {
+  if (stage !== "lyricsTrial") return null;
+  return <div className="lyrics-wait muted">PalmSong is also trying out whether your graphics card or your processor does this faster. That happens only once.</div>;
+}
+
 /** What PalmSong is doing for this song's words, and how far it is. */
 function useWordsWork(path: string) {
   const ready = useStore((s) => !!s.prepared[path]);
   const work = useStore((s) => s.songProgress[path]);
   const other = useStore((s) => !!s.prepare?.running && s.prepare.running !== path);
   const pct = Math.round((work?.progress ?? 0) * 100);
-  const left = useTimeLeft(work?.stage === "lyrics" ? work.progress : null);
+  const left = useTimeLeft(isWriting(work?.stage) ? work!.progress : null);
   return { ready, stage: work?.stage, other, pct, left };
 }
 
@@ -145,7 +154,7 @@ function Progress({ pct }: { pct: number }) {
 export function TimesProgress({ path }: { path: string }) {
   const { ready, stage, other, pct, left } = useWordsWork(path);
   const text = () => {
-    if (stage === "lyrics") return `Listening to when each word is sung… ${pct}%${left}`;
+    if (isWriting(stage)) return pct ? `Listening to when each word is sung… ${pct}%${left}` : "Starting to listen to when each word is sung…";
     if (stage) return `Getting the voice out of the song to time its words… ${pct}%`;
     if (ready && other) return "Getting another song ready first. These words get their times right after.";
     return ready ? "These words get their times soon." : "The words will follow the singing once this song is prepared.";
@@ -154,6 +163,7 @@ export function TimesProgress({ path }: { path: string }) {
     <>
       <div className="lyrics-wait muted">{text()}</div>
       {stage && <Progress pct={pct} />}
+      <Trying stage={stage} />
     </>
   );
 }
@@ -163,7 +173,7 @@ export function LyricsProgress({ page, state, path, onHide }: { page: boolean; s
   const { ready, stage, other, pct, left } = useWordsWork(path);
   const text = () => {
     if (state === "noneFound") return "PalmSong listened to this song and heard no words to write down.";
-    if (stage === "lyrics") return `Writing the lyrics from the singing… ${pct}%${left}`;
+    if (isWriting(stage)) return pct ? `Writing the lyrics from the singing… ${pct}%${left}` : "Starting to write the lyrics from the singing…";
     if (stage) return `Getting the voice out of the song first. Its lyrics come after that… ${pct}%`;
     if (ready && other) return "Getting another song ready first. This song's lyrics come right after.";
     return ready ? "Lyrics for this song are waiting their turn." : "Lyrics will be written when this song is prepared for Song mode.";
@@ -172,6 +182,7 @@ export function LyricsProgress({ page, state, path, onHide }: { page: boolean; s
     <div className={page ? "lyrics-page-msg" : "lyrics"}>
       <div className="lyrics-wait muted">{text()}</div>
       {stage && state === "waiting" && <Progress pct={pct} />}
+      <Trying stage={stage} />
       {!page && <HideButton hidden={false} onToggle={onHide} name="Lyrics" title="Hide this" />}
     </div>
   );

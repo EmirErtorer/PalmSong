@@ -128,7 +128,9 @@ pub fn write_lyrics_cmd(path: &Path, model: &str, backend_name: &str, card: bool
     let sung = draft.sung();
     let t2 = std::time::Instant::now();
     let model = engine::song::models::installed(&dir, lm.spec()).unwrap();
-    engine::song::card::write(&dir, &model, &mut draft, card, &AtomicBool::new(false), |_| {})?;
+    engine::song::card::write(&dir, &model, &mut draft, card, &AtomicBool::new(false), |d, trying| {
+        eprintln!("{:6.1} s  {:3.0}%{}", t2.elapsed().as_secs_f32(), 100.0 * d.part(), if trying { "  trying the card" } else { "" });
+    })?;
     let (lines, lang) = draft.finish();
     let write = t2.elapsed().as_secs_f32();
     for l in &lines {

@@ -2,8 +2,8 @@
 //! (`palmsong-gpu`), so a crashing driver, or none at all, can't take the app down. What's written
 //! by then is kept, and the processor goes on from there.
 //!
-//! Which of the two writes is tried out once with a stretch of a real song, for each lyrics model:
-//! a card built into the processor can be slower than the processor itself.
+//! Which of the two writes is tried out once for each lyrics model, while the processor writes a
+//! song (`Tryout`): a card built into the processor can be slower than the processor itself.
 //!
 //! The Mac's graphics chip needs none of this: the app uses it by itself.
 
@@ -14,7 +14,7 @@ use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-use crossbeam_channel::{Receiver, RecvTimeoutError};
+use crossbeam_channel::{Receiver, RecvTimeoutError, TryRecvError};
 use serde::{Deserialize, Serialize};
 
 use super::stems::Cancelled;
@@ -30,8 +30,8 @@ const WORTH_IT: f64 = 0.8;
 const TRY_AGAIN: u64 = 30 * 24 * 3600;
 /// Failing this often in a row, it's left alone until then.
 const GIVE_UP: u32 = 3;
-/// The first start can take long: the driver prepares the card's programs.
-const STARTING: Duration = Duration::from_secs(120);
+/// Fewer words than this say too little about whether a card gets them right.
+const ENOUGH_WORDS: usize = 8;
 /// No stretch of a song takes this long on a card that's worth it.
 const STUCK: Duration = Duration::from_secs(180);
 
@@ -56,6 +56,8 @@ struct Trial {
     speed: f64,
     /// How often in a row the card has failed since.
     fails: u32,
+    /// The song was over before a card was ready: tried once more.
+    unfinished: bool,
     /// How each card did, in words, for finding out why one isn't used.
     #[serde(default)]
     notes: Vec<String>,
@@ -63,7 +65,7 @@ struct Trial {
 
 impl Trial {
     fn holds(&self, cards: &[Card]) -> bool {
-        self.cards == cards && self.version == env!("CARGO_PKG_VERSION") && now().saturating_sub(self.when) < TRY_AGAIN
+        !self.unfinished && self.cards == cards && self.version == env!("CARGO_PKG_VERSION") && now().saturating_sub(self.when) < TRY_AGAIN
     }
     fn card(&self) -> Option<&Card> {
         self.best.as_ref().filter(|_| self.fails < GIVE_UP)
@@ -105,21 +107,42 @@ pub fn writes(models: &Path, model: &Path) -> Writes {
 }
 
 /// Writes what's left of a draft: on the graphics card if that's allowed and faster, else on the
-/// processor. `each` is told after every stretch.
+/// processor. `each` is told after every stretch, and whether a card is still being tried out.
 pub fn write(
     models: &Path,
     model: &Path,
     draft: &mut Draft,
     allowed: bool,
     stop: &AtomicBool,
-    mut each: impl FnMut(&Draft),
+    mut each: impl FnMut(&Draft, bool),
 ) -> anyhow::Result<()> {
     if OWN && helper_for_tests().is_none() {
-        return Writer::load(model, allowed.then_some(0))?.write(draft, stop, each);
+        return Writer::load(model, allowed.then_some(0))?.write(draft, stop, |d| {
+            each(d, false);
+            Ok(true)
+        });
     }
-    let mut loaded = None;
-    if allowed && let Some(card) = choose(models, model, draft, stop, &mut loaded)? {
-        let done = Helper::start(&card, model, draft, false).and_then(|h| h.follow(draft, STUCK, stop, &mut each));
+    let cards = if allowed { cards() } else { Vec::new() };
+    let known = trials(models).remove(&name_of(model)).filter(|t| t.holds(&cards));
+    let mut card = known.as_ref().and_then(|t| t.card().cloned());
+    if known.is_none() && !cards.is_empty() {
+        let mut trial = Tryout::new(models, model, stop, cards);
+        let writer = Writer::load(model, None)?;
+        writer.write(draft, stop, |d| {
+            let decided = trial.step(d)?;
+            each(d, !decided);
+            // The processor stops here if a card is to go on.
+            Ok(trial.best.is_none() || !decided)
+        })?;
+        trial.song_over();
+        card = trial.best.take().map(|(c, _)| c);
+    }
+    if known.is_none() && draft.written() {
+        return Ok(());
+    }
+    if let Some(card) = card {
+        let done = Helper::start(&card, model, draft, false)
+            .and_then(|h| h.follow(draft, STUCK, stop, |d| each(d, false)));
         match done {
             Err(e) if e.is::<Cancelled>() => return Err(e),
             done => {
@@ -133,81 +156,159 @@ pub fn write(
             }
         }
     }
-    let writer = match loaded {
-        Some(w) => w,
-        None => Writer::load(model, None)?,
-    };
-    writer.write(draft, stop, each)
+    Writer::load(model, None)?.write(draft, stop, |d| {
+        each(d, false);
+        Ok(true)
+    })
 }
 
-/// The card to use, tried out first if it wasn't yet. Leaves the model loaded for the processor
-/// in `loaded` if it was needed for that.
-fn choose(
-    models: &Path,
-    model: &Path,
-    draft: &Draft,
-    stop: &AtomicBool,
-    loaded: &mut Option<Writer>,
-) -> anyhow::Result<Option<Card>> {
-    let cards = cards();
-    if cards.is_empty() {
-        return Ok(None);
-    }
-    if let Some(t) = trials(models).get(&name_of(model)).filter(|t| t.holds(&cards)) {
-        return Ok(t.card().cloned());
-    }
-    // Too little singing to tell: the processor writes it, and the next song is the trial.
-    let Some(sample) = draft.sample() else { return Ok(None) };
-    let writer = loaded.insert(Writer::load(model, None)?);
-    let mut on_processor = sample.again();
-    let t = Instant::now();
-    writer.write(&mut on_processor, stop, |_| {})?;
-    let processor = t.elapsed().as_secs_f64();
-    let mut best: Option<(Card, f64)> = None;
-    let mut notes = Vec::new();
-    for card in &cards {
-        let mut on_card = sample.again();
-        let limit = STARTING + Duration::from_secs_f64(2.0 * processor);
-        let tried = Helper::start(card, model, &on_card, true).and_then(|h| h.follow(&mut on_card, limit, stop, |_| {}));
-        let took = match tried {
-            Err(e) if e.is::<Cancelled>() => return Err(e),
-            Err(e) => {
-                notes.push(format!("{}: {e:#}", card.name));
-                continue;
-            }
-            Ok(took) => took,
-        };
-        let same = alike(&on_processor.words(), &on_card.words());
-        let heard = if same { "the same words".into() } else { format!("other words: {}", on_card.words().join(" ")) };
-        notes.push(format!("{}: {took:.1} s, processor {processor:.1} s, {heard}", card.name));
-        if same && took < WORTH_IT * processor && best.as_ref().is_none_or(|(_, b)| took < *b) {
-            best = Some((card.clone(), took));
+/// Tries the cards out while the processor writes a song, so nobody waits for it: a card gets
+/// ready beside it, which can take minutes, then writes one stretch the processor has written
+/// already. Only for that the processor pauses, and never longer than it took itself.
+struct Tryout<'a> {
+    models: &'a Path,
+    model: &'a Path,
+    stop: &'a AtomicBool,
+    cards: Vec<Card>,
+    /// How many of the cards were started.
+    started: usize,
+    /// A stretch, what the processor heard in it, and the seconds it took.
+    sample: Option<(Draft, Vec<String>, f64)>,
+    running: Option<Helper>,
+    /// When the processor began its current stretch, and the stretches and lines before it.
+    since: Option<(Instant, usize, usize)>,
+    best: Option<(Card, f64)>,
+    notes: Vec<String>,
+    decided: bool,
+}
+
+impl<'a> Tryout<'a> {
+    fn new(models: &'a Path, model: &'a Path, stop: &'a AtomicBool, cards: Vec<Card>) -> Tryout<'a> {
+        Tryout {
+            models,
+            model,
+            stop,
+            cards,
+            started: 0,
+            sample: None,
+            running: None,
+            since: None,
+            best: None,
+            notes: Vec::new(),
+            decided: false,
         }
     }
-    let speed = best.as_ref().map_or(0.0, |(_, took)| processor / took.max(1e-3));
-    let best = best.map(|(c, _)| c);
-    if best.is_some() {
-        // Hundreds of megabytes nobody needs now.
-        *loaded = None;
+
+    /// Between two stretches of the processor. True once it's known what's faster.
+    fn step(&mut self, d: &Draft) -> anyhow::Result<bool> {
+        if self.sample.is_none()
+            && let Some((began, done, lines)) = self.since
+            && d.done == done + 1
+            && let Some(last) = d.stretch(done)
+        {
+            let words = words_of(&d.lines[lines..]);
+            if words.len() >= ENOUGH_WORDS {
+                self.sample = Some((last, words, began.elapsed().as_secs_f64()));
+            }
+        }
+        while self.sample.is_some() && !self.decided {
+            if self.running.is_none() {
+                let Some(card) = self.cards.get(self.started) else {
+                    self.decide(false);
+                    break;
+                };
+                let sample = &self.sample.as_ref().unwrap().0;
+                self.started += 1;
+                match Helper::start(card, self.model, sample, true) {
+                    Ok(h) => self.running = Some(h),
+                    Err(e) => self.notes.push(format!("{}: {e:#}", card.name)),
+                }
+                continue;
+            }
+            match self.running.as_mut().unwrap().said.try_recv() {
+                Err(TryRecvError::Empty) => break,
+                Ok(Said::Ready) => self.compare()?,
+                other => {
+                    self.notes.push(format!("{}: {other:?}", self.cards[self.started - 1].name));
+                    self.running = None;
+                }
+            }
+        }
+        self.since = Some((Instant::now(), d.done, d.lines.len()));
+        Ok(self.decided)
     }
-    if best.is_none() {
-        notes.push(format!("processor: {}", on_processor.words().join(" ")));
+
+    /// The card that's ready writes the stretch.
+    fn compare(&mut self) -> anyhow::Result<()> {
+        let (Some(mut helper), Some((sample, words, processor))) = (self.running.take(), &self.sample) else {
+            return Ok(());
+        };
+        let card = &self.cards[self.started - 1];
+        let to_beat = self.best.as_ref().map_or(WORTH_IT * processor, |(_, took)| *took);
+        let mut on_card = sample.again();
+        // A little longer, as it's told and answers through the other program.
+        let limit = Duration::from_secs_f64(to_beat + 0.5);
+        let took = helper.go().and_then(|_| helper.follow(&mut on_card, limit, self.stop, |_| {}));
+        let heard = words_of(&on_card.lines);
+        self.notes.push(match took {
+            Err(e) if e.is::<Cancelled>() => return Err(e),
+            Err(e) => format!("{}: {e:#} (over {to_beat:.1} s), processor {processor:.1} s", card.name),
+            Ok(took) if !alike(words, &heard) => {
+                format!("{}: {took:.1} s, processor {processor:.1} s, other words: {}", card.name, heard.join(" "))
+            }
+            Ok(took) => {
+                if took < to_beat {
+                    self.best = Some((card.clone(), took));
+                }
+                format!("{}: {took:.1} s, processor {processor:.1} s, the same words", card.name)
+            }
+        });
+        Ok(())
     }
-    notes.iter().for_each(|n| log::info!("trying to write lyrics on {n}"));
-    let trial =
-        Trial { cards, version: env!("CARGO_PKG_VERSION").into(), when: now(), best: best.clone(), speed, fails: 0, notes };
-    let mut all = trials(models);
-    all.insert(name_of(model), trial);
-    store_trials(models, &all);
-    Ok(best)
+
+    /// The song ended first. A card that isn't ready by then gets one more song.
+    fn song_over(&mut self) {
+        if !self.decided && self.running.take().is_some() {
+            let again = trials(self.models).get(&name_of(self.model)).is_some_and(|t| t.unfinished);
+            self.notes.push(format!("{}: not ready before the song's end", self.cards[self.started - 1].name));
+            self.decide(!again);
+        }
+    }
+
+    fn decide(&mut self, unfinished: bool) {
+        self.decided = true;
+        if self.best.is_none()
+            && let Some((_, words, _)) = &self.sample
+        {
+            self.notes.push(format!("processor: {}", words.join(" ")));
+        }
+        self.notes.iter().for_each(|n| log::info!("trying to write lyrics on {n}"));
+        let processor = self.sample.as_ref().map_or(0.0, |s| s.2);
+        let trial = Trial {
+            cards: self.cards.clone(),
+            version: env!("CARGO_PKG_VERSION").into(),
+            when: now(),
+            best: self.best.as_ref().map(|(c, _)| c.clone()),
+            speed: self.best.as_ref().map_or(0.0, |(_, took)| processor / took.max(1e-3)),
+            fails: 0,
+            unfinished,
+            notes: self.notes.clone(),
+        };
+        let mut all = trials(self.models);
+        all.insert(name_of(self.model), trial);
+        store_trials(self.models, &all);
+    }
+}
+
+/// The words of some lines, in small letters and without punctuation.
+fn words_of(lines: &[Line]) -> Vec<String> {
+    let words = lines.iter().flat_map(|l| l.text.split_whitespace());
+    words.map(|w| w.to_lowercase().chars().filter(|c| c.is_alphanumeric()).collect()).collect()
 }
 
 /// Whether two transcripts are of the same singing. They don't match word for word, but a card
 /// that calculates wrong gives nonsense, or leaves lines out.
 fn alike(a: &[String], b: &[String]) -> bool {
-    if a.len() < 4 {
-        return b.len() < 12;
-    }
     let shared = a.iter().filter(|w| b.contains(w)).count();
     4 * shared >= 3 * a.len() && b.len() <= 2 * a.len()
 }
@@ -301,7 +402,7 @@ fn ask_cards() -> Option<Vec<Card>> {
 struct Request {
     model: PathBuf,
     card: i32,
-    /// Write it twice, and say how long the second time took: the first includes starting up.
+    /// Write it once to get ready, say so, and once more when told to.
     trial: bool,
     draft: Draft,
     samples: usize,
@@ -312,6 +413,8 @@ struct Request {
 #[serde(rename_all = "camelCase", tag = "say")]
 enum Said {
     Cards { cards: Vec<Card> },
+    /// Ready to be told to go, in a trial.
+    Ready,
     /// Written up to here, with the lines since the last time.
     Wrote { done: usize, lang: Option<String>, lines: Vec<Line> },
     Finished { secs: f64 },
@@ -363,6 +466,13 @@ impl Helper {
         to.write_all(&bytes)?;
         to.flush()?;
         Ok(helper)
+    }
+
+    /// Tells a card that's ready to write its stretch.
+    fn go(&mut self) -> anyhow::Result<()> {
+        let to = self.child.stdin.as_mut().ok_or_else(|| anyhow::anyhow!("no way to tell the helper"))?;
+        to.write_all(b"go\n")?;
+        Ok(to.flush()?)
     }
 
     /// The next thing it says, within `limit`.
@@ -449,7 +559,12 @@ fn write_here() -> anyhow::Result<()> {
     input.read_exact(&mut bytes)?;
     ask.draft.voice = bytes.as_chunks::<4>().0.iter().map(|b| f32::from_le_bytes(*b)).collect();
     // The app closes the input when it quits, also when it crashes.
+    let (tell, told_to_go) = crossbeam_channel::bounded(1);
     std::thread::spawn(move || {
+        let mut go = String::new();
+        if input.read_line(&mut go).is_ok_and(|n| n > 0) {
+            tell.send(()).ok();
+        }
         input.read_to_end(&mut Vec::new()).ok();
         std::process::exit(0);
     });
@@ -457,13 +572,16 @@ fn write_here() -> anyhow::Result<()> {
     let writer = Writer::load(&ask.model, Some(ask.card))?;
     let stop = AtomicBool::new(false);
     if ask.trial {
-        writer.write(&mut ask.draft.again(), &stop, |_| {})?;
+        writer.write(&mut ask.draft.again(), &stop, |_| Ok(true))?;
+        say(&Said::Ready);
+        told_to_go.recv()?;
     }
     let t = Instant::now();
     let mut told = ask.draft.lines.len();
     writer.write(&mut ask.draft, &stop, |d| {
         say(&Said::Wrote { done: d.done, lang: d.lang.clone(), lines: d.lines[told..].to_vec() });
         told = d.lines.len();
+        Ok(true)
     })?;
     say(&Said::Finished { secs: t.elapsed().as_secs_f64() });
     Ok(())
@@ -496,6 +614,7 @@ mod tests {
             best: Some(cards[0].clone()),
             speed: 5.0,
             fails: 0,
+            unfinished: false,
             notes: Vec::new(),
         };
         assert!(t.holds(&cards) && !t.holds(&[]));

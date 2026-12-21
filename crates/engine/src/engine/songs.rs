@@ -352,7 +352,7 @@ impl Engine {
         if let Some(lm) = self.lyrics_wanted(path, key) {
             let written = self
                 .draft_of(job, key, |p| tell("separate", p))
-                .and_then(|d| self.write_lyrics(job, key, lm, d, |p| tell("lyrics", p)));
+                .and_then(|d| self.write_lyrics(job, key, lm, d, &mut tell));
             lyrics_step(written, path, "writing lyrics")?;
         }
         #[cfg(feature = "stems")]

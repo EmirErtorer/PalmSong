@@ -188,14 +188,23 @@ impl Draft {
         (written / self.sung().max(1e-6)) as f32
     }
 
-    /// One stretch of the singing by itself, to try out what writes it fastest. None if the song
-    /// has none that's long enough.
-    pub fn sample(&self) -> Option<Draft> {
-        let (a, b) = *telling(&self.spans).first()?;
+    /// Is all of it written?
+    pub(super) fn written(&self) -> bool {
+        self.done >= self.spans.len()
+    }
+
+    /// Stretch `k` by itself, to be written again, in the language found. None if it's short or the
+    /// language isn't known.
+    pub(super) fn stretch(&self, k: usize) -> Option<Draft> {
+        let (a, b) = *self.spans.get(k)?;
         let at = |t: f64| ((t * RATE as f64) as usize).min(self.voice.len());
-        let voice = self.voice[at(a)..at(b)].to_vec();
-        (b - a >= LONG && voice.len() as f64 >= LONG * RATE as f64)
-            .then(|| Draft { voice, spans: vec![(0.0, b - a)], done: 0, lines: Vec::new(), lang: None })
+        (b - a >= LONG && self.lang.is_some()).then(|| Draft {
+            voice: self.voice[at(a)..at(b)].to_vec(),
+            spans: vec![(0.0, b - a)],
+            done: 0,
+            lines: Vec::new(),
+            lang: self.lang.clone(),
+        })
     }
 
     /// A copy, with what's written so far.
@@ -207,12 +216,6 @@ impl Draft {
             lines: self.lines.clone(),
             lang: self.lang.clone(),
         }
-    }
-
-    /// The written words, in small letters and without punctuation.
-    pub(super) fn words(&self) -> Vec<String> {
-        let words = self.lines.iter().flat_map(|l| l.text.split_whitespace());
-        words.map(|w| w.to_lowercase().chars().filter(|c| c.is_alphanumeric()).collect()).collect()
     }
 
     /// The written lines and their language, once all of it is written.
@@ -284,22 +287,21 @@ impl Writer {
         whisper_rs::get_lang_str(best as i32).map(str::to_string)
     }
 
-    /// Writes what's left of a draft, telling `each` after every stretch. Times are seconds from
-    /// the start of the voice. After `stop` the draft can be given again to go on.
+    /// Writes what's left of a draft, telling `each` when it begins and after every stretch, for as
+    /// long as that says to go on. Times are seconds from the start of the voice. After `stop` the draft can be given again to go on.
     pub fn write(
         &self,
         draft: &mut Draft,
         stop: &AtomicBool,
-        mut each: impl FnMut(&Draft),
+        mut each: impl FnMut(&Draft) -> anyhow::Result<bool>,
     ) -> anyhow::Result<()> {
         let mut state = self.ctx.create_state()?;
         let threads = crate::work::threads() as i32;
         if draft.lang.is_none() {
             draft.lang = self.language(&mut state, &draft.voice, &draft.spans, threads as usize);
         }
-        while draft.done < draft.spans.len() {
+        while each(draft)? && !draft.written() {
             self.write_next(&mut state, draft, stop, threads)?;
-            each(draft);
         }
         Ok(())
     }

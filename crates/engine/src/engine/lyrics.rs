@@ -98,15 +98,17 @@ impl Engine {
         key: &str,
         lm: crate::song::whisper::LyricsModel,
         mut draft: Draft,
-        mut progress: impl FnMut(f32),
+        mut progress: impl FnMut(&str, f32),
     ) -> anyhow::Result<()> {
         let t0 = std::time::Instant::now();
-        progress(0.0);
+        progress("lyrics", 0.0);
         let model = crate::song::models::installed(&self.models_dir, lm.spec())
             .ok_or_else(|| anyhow::anyhow!("the lyrics model isn't downloaded"))?;
         let card = self.graphics_card.load(Ordering::Relaxed);
         let wrote =
-            crate::song::card::write(&self.models_dir, &model, &mut draft, card, &job.cancel, |d| progress(d.part()));
+            crate::song::card::write(&self.models_dir, &model, &mut draft, card, &job.cancel, |d, trying| {
+                progress(if trying { "lyricsTrial" } else { "lyrics" }, d.part())
+            });
         if let Err(e) = wrote {
             if e.is::<crate::song::stems::Cancelled>() {
                 self.keep_draft(key, draft);

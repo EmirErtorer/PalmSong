@@ -47,10 +47,12 @@ pub enum Timing {
     Words,
     /// Lines have times in the file; words follow the singing.
     Lines,
-    /// Plain lyrics, lined up with the singing here.
+    /// Plain lyrics, timed by the words that were heard.
     Aligned,
-    /// Plain lyrics and no song map yet: no times.
+    /// Plain lyrics that can't be placed yet: no times.
     None,
+    /// Plain lyrics, placed by counting sung notes: often off, as notes aren't words.
+    Guessed,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

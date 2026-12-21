@@ -64,7 +64,7 @@ impl Engine {
     #[cfg(feature = "whisper")]
     pub(super) fn lyrics_wanted(&self, path: &Path, key: &str) -> Option<crate::song::whisper::LyricsModel> {
         let lm = (*self.lyrics_model.lock())?;
-        if !lm.installed(&self.models_dir) || self.song_cache.has_lyrics(key) {
+        if !lm.installed(&self.models_dir) || !crate::song::whisper::supported() || self.song_cache.has_lyrics(key) {
             return None;
         }
         // Songs without lyrics get them written; songs with plain lyrics (no
@@ -307,7 +307,9 @@ impl Engine {
     pub fn lyrics_for(&self, path: &Path, offset: f64) -> Option<crate::lyrics::Lyrics> {
         let melody = self.melody_of(path);
         let tags = crate::decode::FileDecoder::open(path).map(|d| d.tags).unwrap_or_default();
-        let mut l = crate::lyrics::find(path, tags.lyrics.as_deref(), melody.as_ref(), self.written_lyrics(path), 0.0)?;
+        // Rather no times than guessed ones while the real ones are on their way.
+        let timed_by = melody.as_ref().filter(|_| !self.times_coming(path));
+        let mut l = crate::lyrics::find(path, tags.lyrics.as_deref(), timed_by, self.written_lyrics(path), 0.0)?;
         let print = self.known_key(path).and_then(|k| self.song_cache.load_print(&k));
         let singers = crate::voices::credited(tags.title.as_deref(), tags.artist.as_deref());
         // Translations are matched to the lines as written, names and all.
@@ -315,6 +317,15 @@ impl Engine {
         crate::voices::label(&mut l, melody.as_ref(), print.as_ref(), singers);
         crate::lyrics::shift(&mut l, offset);
         Some(l)
+    }
+
+    /// Whether PalmSong is going to listen to this song, which has words but no times.
+    fn times_coming(&self, path: &Path) -> bool {
+        #[cfg(feature = "whisper")]
+        return crate::lyrics::own_untimed(path, lyrics_tag(path).as_deref())
+            && self.known_key(path).is_some_and(|k| self.lyrics_wanted(path, &k).is_some());
+        #[cfg(not(feature = "whisper"))]
+        false
     }
 
     /// Put lines tapped by hand on the singing (see `lyrics::place_tapped`).

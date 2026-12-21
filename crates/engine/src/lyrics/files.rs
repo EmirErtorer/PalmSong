@@ -35,15 +35,10 @@ pub fn find(
         Some((text, source)) => {
             let heard = written.as_ref().filter(|w| !w.lines.is_empty());
             match (parse_lrc(&text).is_none(), heard) {
-                (true, Some(h)) => match by_transcript(&text, source, h) {
-                    Some(mut l) => {
-                        if let Some(m) = melody {
-                            fit_to_voice(&mut l, &m.notes);
-                        }
-                        l
-                    }
-                    None => from_text(&text, source, melody)?,
-                },
+                (true, Some(h)) => {
+                    let notes = melody.map_or(&[][..], |m| &m.notes);
+                    by_transcript(&text, source, h, notes).or_else(|| from_text(&text, source, melody))?
+                }
                 _ => from_text(&text, source, melody)?,
             }
         }
@@ -302,7 +297,7 @@ pub fn from_text(text: &str, source: Source, melody: Option<&Melody>) -> Option<
                 }
             })
             .collect();
-        return Some(Lyrics::new(lines, Timing::Aligned, source));
+        return Some(Lyrics::new(lines, Timing::Guessed, source));
     }
     let lines =
         plain.into_iter().map(|text| Line { start: 0.0, end: 0.0, words: Vec::new(), text, voice: None }).collect();

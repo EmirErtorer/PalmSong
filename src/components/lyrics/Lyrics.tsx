@@ -10,7 +10,7 @@ import { HideButton, Segmented, useHidden } from "../Controls";
 import { useFrame } from "../../lib/frames";
 import { IconTap } from "../Icons";
 import { LyricsBar, TAP } from "./LyricsBar";
-import { LyricsPage, LyricsProgress, NoLyrics, useSettingsPanel } from "./LyricsPage";
+import { LyricsPage, LyricsProgress, NoLyrics, TimesProgress, useSettingsPanel } from "./LyricsPage";
 import { Roll } from "./Roll";
 import { SingersEdit } from "./SingersEdit";
 import { TapTiming } from "./TapTiming";
@@ -59,7 +59,7 @@ export function Lyrics({ page = false }: { page?: boolean }) {
   useLoad(
     () => (id && !busy ? api.lyrics(id) : null),
     (l) => setLyrics(withoutEmpty(l)),
-    [id, ready, written, saved, busy],
+    [id, ready, written, saved, busy, canWrite],
   );
   // What's happening when there are none yet.
   useLoad(
@@ -154,7 +154,14 @@ export function Lyrics({ page = false }: { page?: boolean }) {
   if (lyrics.timing === "none") {
     return shell(
       <div className={page ? "lyrics-page-msg" : "lyrics"}>
-        <div className="lyrics-wait muted">The words will follow the singing once this song is prepared.</div>
+        <TimesProgress path={path} />
+        {page && (
+          <div className="lyrics-plain">
+            {lyrics.lines.map((l, i) => (
+              <div key={i}>{l.text}</div>
+            ))}
+          </div>
+        )}
         {page ? (
           <button className="btn" onClick={() => edit("timing")} title={TAP}>
             <IconTap />

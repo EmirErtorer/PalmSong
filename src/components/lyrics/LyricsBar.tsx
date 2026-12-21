@@ -106,6 +106,7 @@ function Origin({ lyrics, path }: { lyrics: Lyrics; path: string }) {
     work?.stage === "singers" && `Telling the singers apart ${pct}%`,
     from[lyrics.source],
     lyrics.timing === "aligned" && "Timed from the singing",
+    lyrics.timing === "guessed" && "Roughly timed",
     tr && (tr.edited ? "Your translation" : "Machine translated"),
     lyrics.singersSet && "Singers set by you",
   ].filter(Boolean);

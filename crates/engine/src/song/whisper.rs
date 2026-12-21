@@ -142,7 +142,7 @@ const LONG: f64 = 10.0;
 
 /// Does this processor have the instructions whisper.cpp is built with (.cargo/config.toml)?
 /// Without them the app would crash.
-fn supported() -> bool {
+pub fn supported() -> bool {
     #[cfg(target_arch = "x86_64")]
     return is_x86_feature_detected!("avx2")
         && is_x86_feature_detected!("fma")

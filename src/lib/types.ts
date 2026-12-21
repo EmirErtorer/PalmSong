@@ -591,8 +591,8 @@ export interface LyricsLine {
 export const TOGETHER = 255;
 export interface Lyrics {
   lines: LyricsLine[];
-  /** words/lines: from the file; aligned: from the singing; none: no times yet. */
-  timing: "words" | "lines" | "aligned" | "none";
+  /** words/lines: from the file; aligned: from the words heard; guessed: from the sung notes; none: no times yet. */
+  timing: "words" | "lines" | "aligned" | "guessed" | "none";
   source: "file" | "tags" | "written";
   lang?: string;
   /** One line per lyrics line ("" where there's none). */

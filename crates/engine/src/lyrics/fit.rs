@@ -173,22 +173,106 @@ fn alike(a: &str, b: &str) -> f32 {
     1.0 - row[b.len()] as f32 / a.len().max(b.len()) as f32
 }
 
+/// One word of plain lyrics.
+struct Own<'a> {
+    line: usize,
+    text: &'a str,
+    norm: String,
+    syllables: f64,
+}
+
+/// How much a match says: "the" is sung all over a song.
+fn weight(norm: &str) -> f32 {
+    (0.25 + 0.15 * norm.chars().count() as f32).min(1.0)
+}
+
+/// Where each of our words was heard: both in order, liking runs of words. Skips on either side
+/// cost a little (a chorus written once, words the transcript drops or adds).
+fn heard_at(ours: &[Own], theirs: &[(String, f64, f64)]) -> Vec<Option<(f64, f64)>> {
+    const GAP: f32 = -0.3;
+    const RUN: f32 = 0.4;
+    let (n, m) = (ours.len(), theirs.len());
+    let at = |i: usize, j: usize| i * (m + 1) + j;
+    let mut best = vec![0f32; (n + 1) * (m + 1)];
+    // The best that ends with these two matched, and whether the two before were too.
+    let mut met = vec![(f32::MIN, false); (n + 1) * (m + 1)];
+    for i in 1..=n {
+        best[at(i, 0)] = GAP * i as f32;
+    }
+    for j in 1..=m {
+        best[at(0, j)] = GAP * j as f32;
+    }
+    for i in 1..=n {
+        for j in 1..=m {
+            let like = alike(&ours[i - 1].norm, &theirs[j - 1].0);
+            if like >= 0.5 {
+                let here = (2.0 * like - 0.6) * weight(&ours[i - 1].norm);
+                let (alone, run) = (best[at(i - 1, j - 1)], met[at(i - 1, j - 1)].0 + RUN);
+                met[at(i, j)] = (here + alone.max(run), run > alone);
+            }
+            best[at(i, j)] = met[at(i, j)].0.max(best[at(i - 1, j)] + GAP).max(best[at(i, j - 1)] + GAP);
+        }
+    }
+    let mut found = vec![None; n];
+    let (mut i, mut j, mut in_run) = (n, m, false);
+    while i > 0 && j > 0 {
+        let (score, run) = met[at(i, j)];
+        if in_run || score >= best[at(i, j)] {
+            found[i - 1] = Some((theirs[j - 1].1, theirs[j - 1].2));
+            in_run = run;
+            i -= 1;
+            j -= 1;
+        } else if best[at(i - 1, j)] >= best[at(i, j - 1)] {
+            i -= 1;
+        } else {
+            j -= 1;
+        }
+    }
+    found
+}
+
+/// Keeps the words of a line that were heard together, and none if they say too little: a word
+/// from another chorus would pull the line apart.
+fn together(words: &[Own], found: &mut [Option<(f64, f64)>]) {
+    let heard: Vec<usize> = (0..words.len()).filter(|&k| found[k].is_some()).collect();
+    let near = |a: usize, b: usize| {
+        let sung: f64 = words[a..b].iter().map(|w| w.syllables).sum();
+        found[b].unwrap().0 - found[a].unwrap().0 <= 2.0 + 0.8 * sung
+    };
+    let groups: Vec<&[usize]> = heard.chunk_by(|&a, &b| near(a, b)).collect();
+    let says = |g: &[usize]| g.iter().map(|&k| weight(&words[k].norm)).sum::<f32>();
+    let keep = groups.iter().max_by(|a, b| says(a).total_cmp(&says(b))).map_or(Vec::new(), |g| g.to_vec());
+    let whole: f32 = words.iter().map(|w| weight(&w.norm)).sum();
+    let enough = says(&keep) >= 0.3 * whole;
+    for k in 0..words.len() {
+        if !enough || !keep.contains(&k) {
+            found[k] = None;
+        }
+    }
+}
+
 /// Plain lyrics timed by what was heard: the words are matched in order to a transcript of the
 /// singing, mishearings and all, and take its times. Counting notes drifts when the singer never
-/// pauses; words can't. None when too few match.
-pub fn by_transcript(text: &str, source: Source, heard: &Lyrics) -> Option<Lyrics> {
+/// pauses; words can't. Lines nobody heard go on the notes between those around them. None when
+/// too few match.
+pub fn by_transcript(text: &str, source: Source, heard: &Lyrics, notes: &[Note]) -> Option<Lyrics> {
     let plain: Vec<String> = text
         .lines()
         .map(str::trim)
-        .filter(|l| !l.is_empty() && !is_section_label(l) && line_syllables(l) > 0)
+        .filter(|l| !l.is_empty() && !is_section_label(l) && l.split_whitespace().any(|w| !norm(w).is_empty()))
         .map(str::to_string)
         .collect();
-    // Ours: (line, text, normalised); theirs: (normalised, start, end).
-    let ours: Vec<(usize, &str, String)> = plain
+    let ours: Vec<Own> = plain
         .iter()
         .enumerate()
-        .flat_map(|(k, l)| l.split_whitespace().map(move |w| (k, w, norm(w))))
-        .filter(|(_, _, n)| !n.is_empty())
+        .flat_map(|(line, l)| {
+            l.split_whitespace().map(move |text| Own {
+                line,
+                text,
+                norm: norm(text),
+                syllables: syllables(text).max(1) as f64,
+            })
+        })
         .collect();
     let theirs: Vec<(String, f64, f64)> = heard
         .lines
@@ -196,95 +280,163 @@ pub fn by_transcript(text: &str, source: Source, heard: &Lyrics) -> Option<Lyric
         .flat_map(|l| l.words.iter().map(|w| (norm(&w.text), w.start, w.end)))
         .filter(|(n, _, _)| !n.is_empty())
         .collect();
-    let (n, m) = (ours.len(), theirs.len());
-    if n == 0 || m == 0 {
+    let mut found = heard_at(&ours, &theirs);
+    let words: Vec<std::ops::Range<usize>> = (0..plain.len())
+        .map(|k| ours.partition_point(|w| w.line < k)..ours.partition_point(|w| w.line <= k))
+        .collect();
+    for r in &words {
+        together(&ours[r.clone()], &mut found[r.clone()]);
+    }
+    let is_heard = |k: usize| found[words[k].clone()].iter().any(Option::is_some);
+    if (0..plain.len()).filter(|&k| is_heard(k)).count() * 5 < plain.len().max(1) {
         return None;
     }
-    // Global alignment: a match scores by likeness, a skip on either side costs a little (a
-    // chorus written once, words the transcript drops or adds).
-    const GAP: f32 = -0.4;
-    let score = |i: usize, j: usize| {
-        let a = alike(&ours[i].2, &theirs[j].0);
-        if a >= 0.5 { 2.0 * a - 0.6 } else { -1.0 }
-    };
-    let mut dp = vec![0f32; (n + 1) * (m + 1)];
-    let at = |i: usize, j: usize| i * (m + 1) + j;
-    for i in 1..=n {
-        dp[at(i, 0)] = GAP * i as f32;
-    }
-    for j in 1..=m {
-        dp[at(0, j)] = GAP * j as f32;
-    }
-    for i in 1..=n {
-        for j in 1..=m {
-            let d = dp[at(i - 1, j - 1)] + score(i - 1, j - 1);
-            let u = dp[at(i - 1, j)] + GAP;
-            let l = dp[at(i, j - 1)] + GAP;
-            dp[at(i, j)] = d.max(u).max(l);
-        }
-    }
-    let mut time: Vec<Option<(f64, f64)>> = vec![None; n];
-    let (mut i, mut j) = (n, m);
-    while i > 0 && j > 0 {
-        let here = dp[at(i, j)];
-        if (here - (dp[at(i - 1, j - 1)] + score(i - 1, j - 1))).abs() < 1e-4 {
-            if alike(&ours[i - 1].2, &theirs[j - 1].0) >= 0.5 {
-                time[i - 1] = Some((theirs[j - 1].1, theirs[j - 1].2));
-            }
-            i -= 1;
-            j -= 1;
-        } else if (here - (dp[at(i - 1, j)] + GAP)).abs() < 1e-4 {
-            i -= 1;
-        } else {
-            j -= 1;
-        }
-    }
-    let matched = time.iter().filter(|t| t.is_some()).count();
-    if (matched as f32) < 0.35 * n as f32 {
-        return None;
-    }
-    // Words not heard get times between the heard ones around them, by
-    // syllables; at either end, at a steady pace away from the nearest.
-    const PER_SYL: f64 = 0.3;
-    let syl: Vec<f64> = ours.iter().map(|(_, w, _)| syllables(w).max(1) as f64).collect();
-    let mut k = 0;
-    while k < n {
-        if time[k].is_some() {
-            k += 1;
-            continue;
-        }
-        let a = k;
-        while k < n && time[k].is_none() {
-            k += 1;
-        }
-        let run: f64 = syl[a..k].iter().sum();
-        let (from, to) = match (a.checked_sub(1).and_then(|p| time[p]), time.get(k).copied().flatten()) {
-            (Some(p), Some(q)) => (p.1, q.0.max(p.1)),
-            (Some(p), None) => (p.1, p.1 + run * PER_SYL),
-            (None, Some(q)) => ((q.0 - run * PER_SYL).max(0.0), q.0),
-            (None, None) => return None,
-        };
-        let mut t = from;
-        for x in a..k {
-            let len = (to - from) * syl[x] / run;
-            time[x] = Some((t, t + len));
-            t += len;
-        }
-    }
+
+    let pace = pace(&ours, &found, &words);
     let mut lines: Vec<Line> = plain
         .iter()
         .map(|text| Line { start: 0.0, end: 0.0, text: text.clone(), words: Vec::new(), voice: None })
         .collect();
-    for (x, (line, w, _)) in ours.iter().enumerate() {
-        let (s, e) = time[x]?;
-        lines[*line].words.push(Word { start: s, end: e, text: w.to_string() });
+    let heard_lines: Vec<usize> = (0..plain.len()).filter(|&k| is_heard(k)).collect();
+    // The first and last word heard of each of them.
+    let edges: Vec<(f64, f64)> = heard_lines
+        .iter()
+        .map(|&k| {
+            let t: Vec<(f64, f64)> = found[words[k].clone()].iter().flatten().copied().collect();
+            (t[0].0, t[t.len() - 1].1)
+        })
+        .collect();
+    for (x, &k) in heard_lines.iter().enumerate() {
+        let after = if x > 0 { edges[x - 1].1 } else { 0.0 };
+        let before = edges.get(x + 1).map_or(f64::MAX, |e| e.0);
+        let r = words[k].clone();
+        lines[k].words = around_heard(&ours[r.clone()], &found[r], pace, (after, before), notes);
+        set_span(&mut lines[k]);
     }
-    lines.retain(|l| !l.words.is_empty());
-    for l in &mut lines {
-        l.start = l.words[0].start;
-        l.end = l.words[l.words.len() - 1].end;
+    // The runs of lines between them.
+    let mut from = 0.0;
+    let song_end = notes.last().map_or(f64::MAX, |n| n.end);
+    for next in heard_lines.iter().map(|&k| Some(k)).chain([None]) {
+        let first = lines[..next.unwrap_or(lines.len())].iter().rposition(|l| l.end > 0.0).map_or(0, |k| k + 1);
+        let last = next.unwrap_or(lines.len());
+        let to = next.map_or(song_end, |k| lines[k].start);
+        place_between(&mut lines[first..last], from, to, pace, notes);
+        from = next.map_or(from, |k| lines[k].end);
+    }
+    // Times only move forward.
+    for k in 1..lines.len() {
+        let start = lines[k].start;
+        let l = &mut lines[k - 1];
+        for w in &mut l.words {
+            w.start = w.start.min(start);
+            w.end = w.end.min(start).max(w.start);
+        }
+        l.start = l.start.min(start);
+        l.end = l.end.min(start).max(l.start);
     }
     Some(Lyrics::new(lines, Timing::Aligned, source))
+}
+
+fn set_span(l: &mut Line) {
+    if let (Some(a), Some(b)) = (l.words.first(), l.words.last()) {
+        (l.start, l.end) = (a.start, b.end.max(a.start));
+    }
+}
+
+/// Seconds a syllable takes in this song, from the lines heard best.
+fn pace(ours: &[Own], found: &[Option<(f64, f64)>], lines: &[std::ops::Range<usize>]) -> f64 {
+    let mut all: Vec<f64> = lines
+        .iter()
+        .filter_map(|r| {
+            let heard: Vec<usize> = r.clone().filter(|&k| found[k].is_some()).collect();
+            let (&a, &b) = (heard.first()?, heard.last()?);
+            let sung: f64 = ours[a..b].iter().map(|w| w.syllables).sum();
+            (heard.len() >= 3).then(|| (found[b].unwrap().0 - found[a].unwrap().0) / sung)
+        })
+        .collect();
+    all.sort_by(f64::total_cmp);
+    all.get(all.len() / 2).map_or(0.3, |p| p.clamp(0.12, 0.6))
+}
+
+/// The words of a line of which some were heard: the others go between them, or next to them at
+/// the song's pace. Not over the neighbours' words, `room`.
+fn around_heard(
+    words: &[Own],
+    found: &[Option<(f64, f64)>],
+    pace: f64,
+    room: (f64, f64),
+    notes: &[Note],
+) -> Vec<Word> {
+    let heard: Vec<usize> = (0..words.len()).filter(|&k| found[k].is_some()).collect();
+    let (Some(&first), Some(&last)) = (heard.first(), heard.last()) else { return Vec::new() };
+    let sung = |r: std::ops::Range<usize>| words[r].iter().map(|w| w.syllables).sum::<f64>();
+    let start = found[first].unwrap().0;
+    let start = voice_near((start - pace * sung(0..first)).max(room.0.min(start)), first > 0, notes);
+    let end = found[last].unwrap().1;
+    let end = (end + pace * sung(last + 1..words.len())).min(room.1.max(end));
+    // Fixed points in time, by word: the words between two share the time by syllables.
+    let mut at: Vec<(usize, f64)> = vec![(0, start)];
+    for &k in &heard {
+        let (s, e) = found[k].unwrap();
+        if k > 0 && s > at[at.len() - 1].1 {
+            at.push((k, s));
+        }
+        if k == last && k + 1 < words.len() {
+            at.push((k + 1, e.max(at[at.len() - 1].1)));
+        }
+    }
+    at.push((words.len(), end.max(at[at.len() - 1].1)));
+    let mut out = Vec::with_capacity(words.len());
+    for w in at.windows(2) {
+        let ((a, from), (b, to)) = (w[0], w[1]);
+        let whole = sung(a..b).max(1.0);
+        let mut t = from;
+        for word in &words[a..b] {
+            let len = (to - from) * word.syllables / whole;
+            out.push(Word { start: t, end: t + len, text: word.text.to_string() });
+            t += len;
+        }
+    }
+    out
+}
+
+/// Where the voice comes in near `t`: Whisper often starts a line in the silence before it.
+/// `guess`: the first words weren't heard, so it can be further off.
+fn voice_near(t: f64, guess: bool, notes: &[Note]) -> f64 {
+    let sung: Vec<&Note> = notes.iter().filter(|n| n.level >= QUIET && n.end > t - 1.0 && n.start < t + 4.0).collect();
+    let singing = sung.iter().any(|n| n.start <= t + 0.1 && n.end > t + 0.1);
+    if singing || guess {
+        return sung_near(t, notes);
+    }
+    sung.iter().find(|n| n.start >= t).map_or(t, |n| n.start)
+}
+
+/// Lines of which nothing was heard, onto the notes between `from` and `to`: whole phrases if
+/// there are enough, else one after the other.
+fn place_between(lines: &mut [Line], from: f64, to: f64, pace: f64, notes: &[Note]) {
+    if lines.is_empty() {
+        return;
+    }
+    let sung: Vec<Note> =
+        notes.iter().filter(|n| n.level >= QUIET && n.start >= from - 0.05 && n.end <= to + 0.05).copied().collect();
+    let texts: Vec<String> = lines.iter().map(|l| l.text.clone()).collect();
+    if let Some(spans) = align(&texts, &sung) {
+        for (l, (a, b)) in lines.iter_mut().zip(spans) {
+            l.words = words_on_notes(&l.text, &sung[a..b]);
+            set_span(l);
+        }
+        return;
+    }
+    let need: Vec<f64> = texts.iter().map(|t| line_syllables(t) as f64 * pace + pace).collect();
+    let mut t = sung.first().map_or(from, |n| n.start);
+    let squeeze = ((to - t).max(0.0) / need.iter().sum::<f64>()).min(1.0);
+    for (l, need) in lines.iter_mut().zip(need) {
+        let next = t + need * squeeze;
+        l.words = spread_words(&l.text, t, next, &[]);
+        set_span(l);
+        l.end = l.end.min(next);
+        t = next;
+    }
 }
 
 /// Silence that ends a sung phrase.
@@ -609,7 +761,7 @@ mod tests {
             Some(&melody(notes.clone())),
         )
         .unwrap();
-        assert_eq!(l.timing, Timing::Aligned);
+        assert_eq!(l.timing, Timing::Guessed);
         let starts: Vec<f64> = l.lines.iter().map(|x| x.start).collect();
         assert_eq!(starts, vec![notes[0].start, notes[4].start, notes[10].start]);
         assert_eq!(l.lines[0].words.len(), 4);
@@ -655,12 +807,47 @@ mod tests {
             voices: Vec::new(),
             singers_set: false,
         };
-        let l = by_transcript("Brucie dreams, life's a highway\nToo many roads", Source::Tags, &heard).unwrap();
+        let l = by_transcript("Brucie dreams, life's a highway\nToo many roads", Source::Tags, &heard, &[]).unwrap();
         assert_eq!(l.lines.len(), 2);
         // The intro sound before 2 s isn't taken for the first line, and the
         // second line starts where its words were heard, not a line early.
         assert!((l.lines[0].start - 2.0).abs() < 0.6, "{}", l.lines[0].start);
         assert_eq!(l.lines[1].start, 6.0);
+    }
+
+    fn heard(words: &[(&str, f64)]) -> Lyrics {
+        let words = words.iter().map(|(t, s)| Word { start: *s, end: s + 0.4, text: t.to_string() }).collect();
+        let line = Line { start: 0.0, end: 0.0, text: String::new(), words, voice: None };
+        Lyrics::new(vec![line], Timing::Words, Source::Written)
+    }
+
+    #[test]
+    fn a_word_from_another_chorus_does_not_pull_a_line_apart() {
+        // "you" is heard once on its own, long before the line is sung.
+        let h = heard(&[
+            ("you", 5.0),
+            ("bring", 40.0),
+            ("back", 40.5),
+            ("summer", 41.0),
+            ("rain", 41.5),
+            ("falling", 60.0),
+            ("slowly", 60.5),
+            ("down", 61.0),
+        ]);
+        let l = by_transcript("You bring back summer rain\nFalling slowly down", Source::Tags, &h, &[]).unwrap();
+        assert!((l.lines[0].start - 39.7).abs() < 0.5, "{}", l.lines[0].start);
+        // It ends with its own words, not when the next line starts.
+        assert!(l.lines[0].end < 43.0, "{}", l.lines[0].end);
+        assert_eq!(l.lines[1].start, 60.0);
+    }
+
+    #[test]
+    fn lines_nobody_heard_go_between_the_others() {
+        let h = heard(&[("silver", 10.0), ("morning", 10.5), ("quiet", 30.0), ("evening", 30.5)]);
+        let notes: Vec<Note> = (0..6).map(|i| note(20.0 + i as f64 * 0.4, 20.3 + i as f64 * 0.4)).collect();
+        let l = by_transcript("Silver morning\nOver the river\nQuiet evening", Source::Tags, &h, &notes).unwrap();
+        assert_eq!(l.lines[1].start, 20.0);
+        assert!(l.lines[1].end <= 30.0 && l.lines[1].words.len() == 3);
     }
 
     #[test]

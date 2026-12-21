@@ -37,7 +37,8 @@ const clock = (t: number) => `${fmtTime(t)}.${Math.floor((t % 1) * 10)}`;
 /** `startAt`: the line being sung, where tapping starts. Saving makes the
  *  delay part of the times. */
 export function TapTiming({ id, path, lyrics, delay, startAt, onDone, children }: EditorProps & { startAt: number }) {
-  const timed = lyrics.timing !== "none";
+  // Guessed times are no help: lines between taps are spread out instead.
+  const timed = lyrics.timing !== "none" && lyrics.timing !== "guessed";
   const text = lyrics.lines.map((l) => l.text).join("\n");
   const picture = usePicture();
   const playing = useStore((s) => songPlaying(s.player));

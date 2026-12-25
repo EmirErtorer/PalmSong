@@ -13,7 +13,7 @@ start(<App />).then(() => {
   followScrollbars();
   window.addEventListener("error", (e) => tell(e.error ?? e.message));
   window.addEventListener("unhandledrejection", (e) => tell(e.reason));
-  connect().catch((e) => toast(`Could not reach the engine: ${e}`, "error"));
+  connect().catch((e) => toast(`Something went wrong. Restart PalmSong. (${e})`, "error"));
   // Ready before someone opens it, but after everything else has started.
   setTimeout(prepareController, 1500);
 });

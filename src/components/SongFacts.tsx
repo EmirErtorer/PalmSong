@@ -45,7 +45,7 @@ export function SongFacts() {
     id: "gain",
     value: <b ref={gain}>0.0 dB</b>,
     label: "Auto gain",
-    about: "How much PalmSong turns the feel up or down right now, so quiet and loud songs feel about as strong.",
+    about: "Strength adjustment so all songs feel similar.",
     live: gain,
   });
   if (song) {
@@ -54,13 +54,13 @@ export function SongFacts() {
         id: "voice",
         value: `${Math.round(song.voiced * 100)}%`,
         label: "With singing",
-        about: "How much of the song has a voice in it. The melody you feel is there only while someone sings.",
+        about: "How much of the song has singing.",
       },
       {
         id: "range",
         value: song.notes > 0 ? `${noteName(song.low)}–${noteName(song.high)}` : "–",
         label: "Voice range",
-        about: "The lowest to the highest note sung. The melody's feel follows the notes within this range.",
+        about: "Lowest to highest note sung.",
       },
       {
         id: "drums",
@@ -74,7 +74,7 @@ export function SongFacts() {
       id: "kicks",
       value: a.kicks.toLocaleString(),
       label: "Kicks found",
-      about: "Kick drum hits found in the song. Each one is a punch in your hands.",
+      about: "Kick drum hits found in the song.",
     });
   }
   const shown = facts.find((f) => f.id === open);

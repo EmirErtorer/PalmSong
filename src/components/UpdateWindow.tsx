@@ -51,7 +51,7 @@ export function UpdateWindow() {
   return (
     <Sheet title={`PalmSong ${newer.version}`} className="ask update" onClose={close}>
       <div className="muted">
-        {newer.early && "An early version, still being tried out. "}
+        {newer.early && "This is a test version. "}
         You have {u.version}.{newer.size > 0 && ` The download is ${mb(newer.size)} MB.`}
       </div>
       {newer.notes.trim() && <Notes text={newer.notes} />}
@@ -77,8 +77,8 @@ export function UpdateWindow() {
       )}
       {step.at === "ready" && !problem && (
         <div className="muted">
-          It's downloaded. PalmSong closes and opens again at the same song and place.
-          {preparing && " The songs still waiting to be prepared stop; the ones that are done stay done."}
+          Ready. PalmSong will restart where you left off.
+          {preparing && " Preparing will stop. Finished songs are kept."}
         </div>
       )}
       {step.at === "installing" && <div className="muted">Putting it in place…</div>}

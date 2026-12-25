@@ -221,7 +221,7 @@ export function SingersEdit({ id, path, lyrics, delay, lineNow, onDone, children
         ))}
       </div>
       <EditFoot
-        hint={names.length < 2 ? "One singer: the words stay in one colour." : "Your choice is always used for this song."}
+        hint={names.length < 2 ? "One singer uses one colour." : ""}
         saveTitle="Saved in the .lrc file next to the song"
         canSave={!saving}
         onCancel={() => {
@@ -231,7 +231,7 @@ export function SingersEdit({ id, path, lyrics, delay, lineNow, onDone, children
         onSave={() => store(true)}
         more={
           lyrics.singersSet && (
-            <button className="btn small" disabled={saving} onClick={() => store(false)} title="Forget what you set, and let PalmSong tell the singers apart">
+            <button className="btn small" disabled={saving} onClick={() => store(false)} title="Detect singers automatically">
               Let PalmSong decide
             </button>
           )

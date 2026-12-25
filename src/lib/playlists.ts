@@ -19,7 +19,7 @@ export const BUILT_IN: Playlist[] = [
 /** What a built-in list is, in a line. */
 export const BUILT_IN_ABOUT: Record<string, string> = {
   "built:fav": "Songs you marked with a heart.",
-  "built:played": "What you played lately, the latest first.",
+  "built:played": "Songs you played recently.",
   "built:most": "The songs you play most.",
   "built:recent": "The last 25 songs added to the library.",
   "built:ready": "Songs prepared for Song mode, lyrics and the Score.",

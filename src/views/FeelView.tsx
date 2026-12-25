@@ -30,7 +30,7 @@ export async function pickFiles(folder = false) {
 }
 
 const PRESET_INFO: Record<Preset, { name: string; desc: string; glyph: string }> = {
-  punchy: { name: "Punchy", desc: "Kicks hit like fists", glyph: "M2 12h4l2-9 2 18 2-9h12" },
+  punchy: { name: "Punchy", desc: "Hard-hitting kicks", glyph: "M2 12h4l2-9 2 18 2-9h12" },
   deep: { name: "Deep", desc: "808s and sub drops", glyph: "M2 12c3 0 4-8 8-8s5 16 8 16 3-8 4-8" },
   rumble: { name: "Rumble", desc: "Full, continuous bass", glyph: "M2 12c1-3 2 3 3 0s2 3 3 0 2 3 3 0 2 3 3 0 2 3 3 0 2 3 3 0" },
   clean: { name: "Clean", desc: "Tight and subtle", glyph: "M2 12h6l2-4 2 4h12" },
@@ -81,14 +81,11 @@ function SubwooferControls() {
       <div className="card">
         <div className="card-head">
           <h3>Tuning</h3>
-          <span className="faint" style={{ fontSize: 11.5 }}>
-            Applies instantly
-          </span>
         </div>
         <div className="sliders">
           <Slider label="Intensity" value={sub.intensity} min={0} max={1} onChange={(v) => set({ intensity: v })} />
-          <Slider label="Punch" value={sub.punch} min={0} max={1} onChange={(v) => set({ punch: v })} hint="How hard kicks and attacks hit over the bass body" />
-          <Slider label="Depth" value={sub.depth} min={0} max={1} onChange={(v) => set({ depth: v })} hint="Weight of the deepest sub-bass, moved up into the range the actuators feel best" />
+          <Slider label="Punch" value={sub.punch} min={0} max={1} onChange={(v) => set({ punch: v })} hint="How hard drum hits feel over the bass" />
+          <Slider label="Depth" value={sub.depth} min={0} max={1} onChange={(v) => set({ depth: v })} hint="Strength of the deepest bass" />
           <Slider
             label="Crossover"
             value={sub.crossover}
@@ -107,7 +104,7 @@ function SubwooferControls() {
             max={1.5}
             format={(v) => (sub.mono ? "Mono" : `${Math.round(v * 100)}%`)}
             onChange={(v) => set({ width: v, mono: false })}
-            hint="Stereo image across the two grips"
+            hint="Left and right separation"
           />
           <div className="row" style={{ justifyContent: "space-between" }}>
             <span className="slider-label">Mono</span>
@@ -126,11 +123,11 @@ function BeatControls({ hybrid }: { hybrid: boolean }) {
   return (
     <div className="card">
       <div className="card-head">
-        <h3>{hybrid ? "Beat events + bass bed" : "Beat events"}</h3>
+        <h3>{hybrid ? "Drums + bass" : "Drums"}</h3>
       </div>
       <div className="sliders">
         {hybrid && (
-          <Slider label="Bass bed" value={params.hybrid_bed} min={0} max={1} onChange={(v) => updateParams((p) => ({ ...p, hybrid_bed: v }))} hint="Level of the Subwoofer signal under the events" />
+          <Slider label="Bass bed" value={params.hybrid_bed} min={0} max={1} onChange={(v) => updateParams((p) => ({ ...p, hybrid_bed: v }))} hint="How strong the bass is under the drums" />
         )}
         <Slider label="Events" value={b.intensity} min={0} max={1} onChange={(v) => set({ intensity: v })} />
         <Slider label="Kick thump" value={b.kick} min={0} max={1} onChange={(v) => set({ kick: v })} />
@@ -195,8 +192,8 @@ function SongNotice() {
       <div className="song-strip row">
         <span>
           {model.downloading
-            ? `Downloading what Song mode needs · ${Math.round(model.progress * 100)}%. Until then you're feeling Hybrid.`
-            : `Song mode needs one download first (${Math.round(model.sizeMb)} MB). Until then you're feeling Hybrid.`}
+            ? `Downloading Song mode · ${Math.round(model.progress * 100)}%. Using Hybrid for now.`
+            : `Song mode needs a ${Math.round(model.sizeMb)} MB download. Using Hybrid for now.`}
         </span>
         {!model.downloading && (
           <button className="btn small" onClick={() => api.modelDownload()}>
@@ -224,18 +221,18 @@ function SongNotice() {
         </div>
         <div className="muted" style={{ fontSize: 12.5, maxWidth: 360, textAlign: "center" }}>
           {words
-            ? "The song starts by itself when they're in time with the singing; this happens once per song."
-            : "Separating the voice, instruments, bass and drums. It starts by itself when ready; this happens once per song."}
+            ? "It plays once the lyrics are timed. Only needed once."
+            : "Splitting the song into parts. It plays when ready."}
         </div>
         <button className="btn" onClick={() => api.transport("play")}>
-          {words ? "Start now (lyrics come later)" : "Start now (feels like Hybrid until ready)"}
+          {words ? "Play now, add lyrics later" : "Play now in Hybrid"}
         </button>
       </div>
     );
   }
   return (
     <div className="song-strip">
-      Song mode isn't ready for this song yet: you're feeling Hybrid · {pct}%
+      Playing in Hybrid while Song mode gets ready · {pct}%
     </div>
   );
 }
@@ -269,7 +266,7 @@ function FeelForWhom({ genre, feelOf }: { genre?: string | null; feelOf?: string
   const now = (feelOf?.split(":")[0] as FeelFor | undefined) ?? "all";
   return (
     <div className="feel-for">
-      <span className="slider-label" title="The mode and intensity chosen here come back by themselves whenever it plays.">
+      <span className="slider-label" title="This song will always use this mode and strength.">
         Keep this feel for
       </span>
       <Segmented
@@ -284,11 +281,11 @@ function FeelForWhom({ genre, feelOf }: { genre?: string | null; feelOf?: string
 
 /** What each mode does, under its name. */
 const WHAT_FOR: Record<FeelMode | "songBoth", string> = {
-  song: "The voice's melody in one hand, the bass in the other, drums in both.",
-  songBoth: "The voice's melody, the bass and the drums, in both hands.",
-  subwoofer: "Your music's bass, in your hands.",
-  beat: "Designed hits for every kick, snare and hat.",
-  hybrid: "A soft bass bed with beat hits on top.",
+  song: "Voice in one hand, bass in the other, drums in both.",
+  songBoth: "Voice, bass and drums in both hands.",
+  subwoofer: "The bass from your music.",
+  beat: "A hit for every kick, snare and hi-hat.",
+  hybrid: "Drums over soft bass.",
 };
 
 export function FeelView() {

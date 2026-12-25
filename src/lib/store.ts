@@ -340,7 +340,7 @@ export async function connect() {
         });
         break;
       case "analysisFailed":
-        toast(`Analysis failed: ${e.message}`, "error");
+        toast(`Couldn't read this song: ${e.message}`, "error");
         break;
       case "playbackError":
         toast(e.message, "error");

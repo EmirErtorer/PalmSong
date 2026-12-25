@@ -137,7 +137,7 @@ export function SongPicker() {
           <input
             ref={input}
             className="search picker-search"
-            placeholder="Find a song, or do something: lyrics, beat mode, shuffle…"
+            placeholder="Search songs or actions"
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
@@ -156,7 +156,7 @@ export function SongPicker() {
             <IconListen />
             <span>
               <b>Any sound on {thisComputer}</b>
-              <span className="faint">Feel Spotify, YouTube, a film: whatever is playing</span>
+              <span className="faint">Feel Spotify, YouTube or any other sound</span>
             </span>
           </button>
         )}

@@ -85,7 +85,7 @@ export function ListenCard() {
       </div>
       {l.state !== "deaf" && l.state !== "failed" && <div className="listen-state faint">{listenText(l, other)}</div>}
       <Trouble />
-      {songMode && <div className="listen-state faint">Song mode needs a song from your library, so this feels like Hybrid.</div>}
+      {songMode && <div className="listen-state faint">Song mode only works with library songs. Using Hybrid.</div>}
       {/* Holding the sound back needs muting apps, which only the Mac does so far. */}
       {isMac && (bluetooth || l.hold) && (
         <div className="listen-hold">
@@ -95,8 +95,8 @@ export function ListenCard() {
           </div>
           <div className="faint">
             {l.hold
-              ? "You hear and feel it together. Videos run a sixth of a second ahead of their sound."
-              : "Bluetooth needs a moment, so you feel it just after you hear it. This delays the sound to match."}
+              ? "Sound and feel match. Video may look slightly ahead."
+              : "Delays sound to match Bluetooth vibration."}
           </div>
         </div>
       )}

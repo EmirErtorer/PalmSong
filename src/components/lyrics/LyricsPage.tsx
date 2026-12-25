@@ -61,7 +61,7 @@ export function NoLyrics({ song, state, onSettings }: { song: boolean; state: Ly
     return (
       <div className="lyrics-page-msg">
         <h2>Play a song to see its words</h2>
-        <p>They light up as they're sung, with a translation under each line if you want one.</p>
+        <p>Lyrics highlight as they're sung. Translation optional.</p>
         <button className="btn primary" onClick={() => openPicker(true)}>
           Choose a song
         </button>
@@ -87,7 +87,7 @@ export function NoLyrics({ song, state, onSettings }: { song: boolean; state: Ly
     return (
       <div className="lyrics-page-msg">
         <h2>This song has no lyrics</h2>
-        <p>PalmSong can listen to the singing and write them down, on this computer. It needs one download of {Math.round(model.sizeMb)} MB for that.</p>
+        <p>PalmSong can write them from the singing. It needs a {Math.round(model.sizeMb)} MB download, once.</p>
         <div className="row">
           <button className="btn primary" onClick={() => api.lyricsModelDownload(model.model)}>
             Download
@@ -102,7 +102,7 @@ export function NoLyrics({ song, state, onSettings }: { song: boolean; state: Ly
   return (
     <div className="lyrics-page-msg">
       <h2>This song has no lyrics</h2>
-      <p>Turn on “Listen to the singing for lyrics” and PalmSong writes them down, on this computer.</p>
+      <p>Turn on “Listen to the singing for lyrics” to add them.</p>
       <button className="btn primary" onClick={onSettings}>
         Lyrics settings
       </button>
@@ -129,7 +129,7 @@ const isWriting = (stage?: string) => stage === "lyrics" || stage === "lyricsTri
 /** While PalmSong finds out whether the graphics card or the processor is faster. */
 function Trying({ stage }: { stage?: string }) {
   if (stage !== "lyricsTrial") return null;
-  return <div className="lyrics-wait muted">PalmSong is also trying out whether your graphics card or your processor does this faster. That happens only once.</div>;
+  return <div className="lyrics-wait muted">Also checking if your graphics card is faster. Only once.</div>;
 }
 
 /** What PalmSong is doing for this song's words, and how far it is. */
@@ -154,10 +154,10 @@ function Progress({ pct }: { pct: number }) {
 export function TimesProgress({ path }: { path: string }) {
   const { ready, stage, other, pct, left } = useWordsWork(path);
   const text = () => {
-    if (isWriting(stage)) return pct ? `Listening to when each word is sung… ${pct}%${left}` : "Starting to listen to when each word is sung…";
-    if (stage) return `Getting the voice out of the song to time its words… ${pct}%`;
-    if (ready && other) return "Getting another song ready first. These words get their times right after.";
-    return ready ? "These words get their times soon." : "The words will follow the singing once this song is prepared.";
+    if (isWriting(stage)) return pct ? `Timing the words… ${pct}%${left}` : "Starting to listen to when each word is sung…";
+    if (stage) return `Separating the voice first… ${pct}%`;
+    if (ready && other) return "Timing these after another song.";
+    return ready ? "Timing these soon." : "Lyrics will be timed once the song is prepared.";
   };
   return (
     <>
@@ -172,9 +172,9 @@ export function TimesProgress({ path }: { path: string }) {
 export function LyricsProgress({ page, state, path, onHide }: { page: boolean; state: LyricsState; path: string; onHide: () => void }) {
   const { ready, stage, other, pct, left } = useWordsWork(path);
   const text = () => {
-    if (state === "noneFound") return "PalmSong listened to this song and heard no words to write down.";
-    if (isWriting(stage)) return pct ? `Writing the lyrics from the singing… ${pct}%${left}` : "Starting to write the lyrics from the singing…";
-    if (stage) return `Getting the voice out of the song first. Its lyrics come after that… ${pct}%`;
+    if (state === "noneFound") return "No words found in this song.";
+    if (isWriting(stage)) return pct ? `Writing the lyrics… ${pct}%${left}` : "Starting on the lyrics…";
+    if (stage) return `Separating the voice first… ${pct}%`;
     if (ready && other) return "Getting another song ready first. This song's lyrics come right after.";
     return ready ? "Lyrics for this song are waiting their turn." : "Lyrics will be written when this song is prepared for Song mode.";
   };

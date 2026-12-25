@@ -59,7 +59,7 @@ function Duplicates() {
       ) : (
         <>
           <p className="muted">
-            The best copy of each is kept: the one that sounds best, then the one that's prepared. Copies on another album stay unless you pick them.
+            Keeps the best-sounding copy. Other albums' copies stay unless picked.
           </p>
           <div
             className="dupes-list"

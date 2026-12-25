@@ -233,9 +233,9 @@ export function GlowScene({ picture }: { picture: Picture | null }) {
 /** What each part of the Glow picture is, in its colours. */
 export function MusicLegend({ song }: { song: boolean }) {
   const parts = [
-    ...(song ? [[MUSIC.voice, "Voice", "the ribbon: higher when the singing goes up, thicker when it's loud"]] : []),
+    ...(song ? [[MUSIC.voice, "Voice", "the ribbon, higher for high notes"]] : []),
     [MUSIC.inst, song ? "Instruments" : "Music", "the drifting light"],
-    [MUSIC.bass, "Bass", "the glow: it swells on each beat"],
+    [MUSIC.bass, "Bass", "the glow, on each beat"],
     [MUSIC.drums, "Drums", "bursts from the middle: a soft flash for kicks, sparks for snares, a twinkle for hi-hats"],
   ];
   return (

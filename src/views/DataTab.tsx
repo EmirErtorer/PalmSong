@@ -4,7 +4,7 @@ import { open, save } from "@tauri-apps/plugin-dialog";
 import { useCallback, useEffect, useState } from "react";
 import { Row } from "../components/Controls";
 import { api } from "../lib/api";
-import { thisComputer, yourComputer } from "../lib/os";
+import { thisComputer } from "../lib/os";
 import { askConfirm, loadPrepared, toast } from "../lib/store";
 import { kept } from "../lib/updates";
 import type { BackupContents, BugReport, Space } from "../lib/types";
@@ -35,11 +35,11 @@ const KINDS: Record<Space["kind"], { name: string; about: string; colour: string
   covers: { name: "Cover art", about: "Copies of the covers in your songs. “Smaller cover art” in General shrinks them.", colour: "#7a63ff" },
   words: {
     name: "Written lyrics and translations",
-    about: "The ones PalmSong made. Words you edited are beside your songs and stay.",
+    about: "Made by PalmSong. Your edits are kept.",
     colour: "#57c7a3",
     lose: "PalmSong writes and translates them again when the songs play.",
   },
-  leftovers: { name: "Leftovers", about: "Files of older versions and covers nothing uses. Safe to clear.", colour: "#9a8f92", lose: "" },
+  leftovers: { name: "Leftovers", about: "Old and unused files. Safe to clear.", colour: "#9a8f92", lose: "" },
 };
 
 function StorageCard() {
@@ -127,7 +127,7 @@ function BackupCard() {
     const ok = await askConfirm({
       title: "Use this backup?",
       text: `It has ${listed(c)}, and takes the place of the library, playlists and settings here. ${
-        away ? `${count(away, "song")} in it can't be found on ${thisComputer}: add the folder they're in and they come back. ` : ""
+        away ? `${count(away, "song")} in it missing on ${thisComputer}. Add their folder to restore them. ` : ""
       }PalmSong starts again afterwards.`,
       yes: "Use it",
       danger: true,
@@ -148,7 +148,7 @@ function BackupCard() {
           Save…
         </button>
       </Row>
-      <Row title="Use a backup" sub={`On ${thisComputer} or another one. What's here is kept first, in PalmSong's data folder.`}>
+      <Row title="Use a backup" sub="Your current data is backed up first.">
         <button className="btn" disabled={busy} onClick={restore}>
           Choose…
         </button>
@@ -173,7 +173,7 @@ function ReportCard() {
       <div className="card-head">
         <h3>Something went wrong?</h3>
       </div>
-      <Row title="For a bug report" sub={`The version, your controller and what PalmSong wrote down lately. It stays on ${yourComputer} until you paste it somewhere.`}>
+      <Row title="For a bug report" sub="Version, controller and recent logs. Nothing is sent.">
         {r ? (
           <button className="btn primary" onClick={copy}>
             Copy
@@ -191,7 +191,7 @@ function ReportCard() {
           </pre>
           <div className="row" style={{ justifyContent: "space-between", gap: 12 }}>
             <span className="muted" style={{ fontSize: 12.5 }}>
-              Names of songs can be in it. Have a look before you share it.
+              May include song names. Check before sharing.
             </span>
             {r.folder && (
               <button className="btn ghost" onClick={() => api.revealFile(r.folder!).catch((e) => toast(String(e), "error"))}>

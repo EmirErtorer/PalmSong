@@ -7,7 +7,7 @@ import { Controller3D } from "../components/Controller3D";
 import { Segmented, Toggle } from "../components/Controls";
 import { LinkHint, linkName, needsFullScreen, onBluetooth } from "../components/LinkStatus";
 import { IconBolt, IconCheck, IconLight, IconPulse, IconRefresh, IconWave } from "../components/Icons";
-import { bluetoothSettings, isMac, os, yourComputer } from "../lib/os";
+import { bluetoothSettings, isMac, os } from "../lib/os";
 
 const TESTS = [
   { id: "left-pulse", label: "Left pulse", icon: IconBolt },
@@ -44,8 +44,8 @@ function Checks() {
       </div>
       {!d?.connected ? (
         <Check mark="" title="No controller">
-          Plug it in with a USB-C cable. Some cables only charge, so try another one if nothing happens. Or connect it over Bluetooth: hold Create and
-          the PS button until the light blinks fast, then pick it in {bluetoothSettings}.
+          Use a USB-C data cable; some cables only charge. For Bluetooth, hold Create and the PS button until the light blinks fast, then pick it in{" "}
+          {bluetoothSettings}.
         </Check>
       ) : (
         <>
@@ -112,7 +112,7 @@ function FeelIt() {
       </div>
       <div className="faint">
         {d?.connected
-          ? "Each side gives three pulses, only in that hand. Press any button to see it here. If no pulse comes, try Rumble on the Details tab."
+          ? "Each side pulses three times. Nothing? Try Rumble on Details."
           : "Connect the controller to try it."}
       </div>
     </div>
@@ -234,9 +234,8 @@ export function DetailsTab() {
               onChange={(p) => updateSettings((s) => ({ ...s, hapticsPath: p }))}
             />
             <div className="faint" style={{ fontSize: 12, lineHeight: 1.45 }}>
-              HD audio drives the voice coils with the full signal and is the default. Rumble is a fallback that sends a
-              coarse motor level over HID; use it if HD audio doesn't work on {yourComputer}.{" "}
-              {isMac ? "Over Bluetooth, HD needs the app in full screen; in a window you get rumble." : "Over Bluetooth, HD needs a fast enough link; otherwise you get rumble."}
+              HD audio feels best. Use Rumble if it doesn't work.{" "}
+              {isMac ? "Over Bluetooth, HD needs full screen." : "Over Bluetooth, HD needs a good connection."}
             </div>
             <div className="setting" style={{ padding: "6px 0", border: "none" }}>
               <div className="setting-text">

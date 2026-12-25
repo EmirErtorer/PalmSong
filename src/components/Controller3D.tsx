@@ -85,7 +85,7 @@ export function Controller3D({ live = false, bodyColour = null, head = null }: {
           className={still ? "on" : ""}
           aria-pressed={still}
           onClick={() => setStill((v) => !v)}
-          title="Freeze the controller face-on instead of following its motion"
+          title="Stop the model moving with your controller"
         >
           Hold still
         </button>

@@ -151,7 +151,7 @@ function FolderStrip() {
     toast(`Stopped watching ${folderName(f)}. Its songs stay in the library.`);
   };
   return (
-    <div className="folder-strip" title="New songs put in these folders join the library by themselves, at start and every ten minutes. Moved songs keep their playlists.">
+    <div className="folder-strip" title="New songs here are added automatically.">
       <span className="folder-strip-label">
         <IconFolder /> Watching
       </span>
@@ -223,7 +223,7 @@ export function LibraryView() {
         <button className="btn" onClick={() => pickFiles(false)}>
           <IconPlus /> Files
         </button>
-        <button className="btn" onClick={() => pickFiles(true)} title="Add a folder; new songs put in it later are added too">
+        <button className="btn" onClick={() => pickFiles(true)} title="Add a folder and keep it up to date">
           <IconFolder /> Folder
         </button>
       </div>
@@ -256,7 +256,7 @@ export function LibraryView() {
         <div className="card" style={{ padding: 40, textAlign: "center" }}>
           <h2>Your library is empty</h2>
           <div className="muted" style={{ marginTop: 6 }}>
-            Drag files or folders onto the window, or use the buttons above. Your files stay where they are, and folders you add are watched for new songs.
+            Drag in files or folders. Your files stay where they are.
           </div>
         </div>
       ) : tab === "songs" ? (

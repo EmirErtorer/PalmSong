@@ -145,7 +145,7 @@ export function PlaylistHead({ p, songs, onGone, about }: { p: Playlist; songs: 
           {songs.length} {songs.length === 1 ? "song" : "songs"}
           {songs.length > 0 && ` · ${totalTime(songs)}`}
           {missing > 0 && ` · ${missing} not found`}
-          {p.smart && !fixed ? " · fills itself" : !p.smart && songs.length > 1 ? " · drag to reorder" : ""}
+          {p.smart && !fixed ? " · updates automatically" : !p.smart && songs.length > 1 ? " · drag to reorder" : ""}
         </span>
         <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
           <button className="btn primary" disabled={!playable.length} onClick={() => playAll(playable)}>
@@ -195,7 +195,7 @@ function ExportButton({ p, songs }: { p: Playlist; songs: Track[] }) {
           <button onClick={() => go(false)} title="An .m3u8 file other players on this computer can open">
             Playlist file…
           </button>
-          <button onClick={() => go(true)} title="A folder with the list and the lyrics. Someone with the same songs gets both by importing the list.">
+          <button onClick={() => go(true)} title="Saves the playlist and lyrics. Songs not included.">
             Folder with lyrics…
           </button>
         </div>

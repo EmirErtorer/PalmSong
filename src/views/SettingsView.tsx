@@ -63,7 +63,7 @@ function General() {
           </div>
           <LoudnessSetting />
           {isMac && (
-            <Row title="Hide Dock icon" sub="Run from the menu bar only. Closing the window always keeps the app in the menu bar.">
+            <Row title="Hide Dock icon" sub="Run from the menu bar only.">
               <Toggle label="Hide Dock icon" on={s.hideDock} onChange={(v) => updateSettings((x) => ({ ...x, hideDock: v }))} />
             </Row>
           )}
@@ -73,7 +73,7 @@ function General() {
             </div>
             <Toggle label={`${trayIcon} pulses with the beat`} on={s.trayPulse} onChange={(v) => updateSettings((x) => ({ ...x, trayPulse: v }))} />
           </div>
-          <Row title="Welcome" sub="The first steps again, with the instruments to feel.">
+          <Row title="Welcome" sub="Replay the introduction.">
             <button className="btn" onClick={() => updateSettings((x) => ({ ...x, welcomed: false }))}>
               Show it again
             </button>
@@ -106,7 +106,7 @@ function ControllerSettings() {
           <div className="setting">
             <div className="setting-text">
               <div className="setting-title">Effect</div>
-              <div className="setting-sub">Pulse: a short push on each downbeat. Build: resistance rises before drops and releases on the drop.</div>
+              <div className="setting-sub">Pulse: kicks on each bar. Build: tightens before a drop.</div>
             </div>
             <TriggerPicker id="trig-mode" value={s.triggers.mode} />
           </div>
@@ -171,7 +171,7 @@ function LoudnessSetting() {
       <div className="setting-text">
         <div className="setting-title">Even out loudness</div>
         <div className="setting-sub">
-          Loud songs are turned down to match quieter ones, so the volume doesn't jump between songs. Never turns anything up.
+          Turns loud songs down to match quieter ones. Never turns anything up.
           {s.levelVolume !== false && db && ` This song: ${db}.`}
         </div>
       </div>
@@ -208,10 +208,10 @@ function UpdateSettings() {
           </button>
         )}
       </Row>
-      <Row title="Look for updates" sub="Asks GitHub once a day. Nothing about you or your music is sent, and nothing installs by itself.">
+      <Row title="Look for updates" sub="Checks GitHub once a day. You choose when to install.">
         <Toggle label="Look for updates" on={on} onChange={(v) => updateSettings((x) => ({ ...x, lookForUpdates: v }))} />
       </Row>
-      <Row title="Early versions" sub="Try what's next before it's finished. Switched off, you stay on yours until a finished one passes it.">
+      <Row title="Early versions" sub="Get test versions before they're finished.">
         <Toggle label="Early versions" on={early} onChange={(v) => updateSettings((x) => ({ ...x, earlyVersions: v }))} />
       </Row>
     </div>
@@ -238,7 +238,7 @@ function CoverSetting() {
           {busy
             ? `${on ? "Shrinking" : "Bringing back full-size"} covers… ${info!.done} of ${info!.total}`
             : on
-              ? "Covers are kept at 600 px, enough for anything PalmSong shows. Turn it off to bring back the full-size art from your songs."
+              ? "Covers are shrunk to save space. Turn off to restore them."
               : "Keeps cover art at 600 px to save space. Your song files are never changed."}
           {info && !busy && info.files > 0 && ` Covers use ${size(info.bytes)} now.`}
           {info && !busy && !on && info.keptSmall > 0 &&

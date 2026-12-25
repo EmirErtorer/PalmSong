@@ -15,9 +15,9 @@ const GROUPS: { name: string; parts: { key: Part; name: string; what: string }[]
   {
     name: "App",
     parts: [
-      { key: "accent", name: "Highlight", what: "Buttons, what's on and what's playing" },
+      { key: "accent", name: "Highlight", what: "Buttons and active items" },
       { key: "second", name: "Second", what: "Sliders, the song's position and the page you're on" },
-      { key: "background", name: "Background", what: "Behind everything. Cards and lines take their shade from it" },
+      { key: "background", name: "Background", what: "Background, cards and lines" },
       { key: "text", name: "Text", what: "Words and icons" },
     ],
   },
@@ -63,7 +63,7 @@ export function LookTab() {
               onChange={(v) => updateSettings((x) => ({ ...x, theme: v }))}
             />
           </Row>
-          <Row title="Corners" sub="How round things are.">
+          <Row title="Corners" sub="Corner roundness.">
             <Segmented id="corners" value={corners} options={CORNERS} onChange={setCorners} />
           </Row>
         </div>
@@ -162,14 +162,14 @@ function OwnColours() {
         {warn ? warn.say : `${all.find((p) => p.key === part)!.what}.`}
       </div>
       <div className="row own-colours-acts">
-        <button className="btn small" onClick={() => matchAll(c.accent)} title="Works out every other colour from the highlight">
+        <button className="btn small" onClick={() => matchAll(c.accent)} title="Set all colours from the highlight">
           Match everything to the highlight
         </button>
         <button className="btn small" onClick={surprise} title="A look from a random colour">
           <IconShuffle /> Surprise me
         </button>
         {part !== "accent" && own && part in chosen && (
-          <button className="btn small" onClick={() => setColour(part, null)} title="Works this one out from the others again">
+          <button className="btn small" onClick={() => setColour(part, null)} title="Reset to automatic">
             Automatic
           </button>
         )}

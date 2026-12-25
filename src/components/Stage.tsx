@@ -129,7 +129,7 @@ export function Stage({
           className={view === "glow" ? "on" : ""}
           aria-pressed={view === "glow"}
           onClick={() => setView("glow")}
-          title="The song as a calm picture of light"
+          title="Calm lights that move with the song"
         >
           Glow
         </button>

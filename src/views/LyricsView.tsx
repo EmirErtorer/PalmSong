@@ -6,7 +6,7 @@ export function LyricsView() {
   return (
     <div className="lyrics-view">
       <h1>Lyrics</h1>
-      <div className="muted lyrics-view-sub">The words light up as they're sung, with a translation under each line if you want one. All on this computer.</div>
+      <div className="muted lyrics-view-sub">Follow along with lyrics and translations, all on this computer.</div>
       <Lyrics page />
     </div>
   );

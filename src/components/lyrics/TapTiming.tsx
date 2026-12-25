@@ -184,8 +184,8 @@ export function TapTiming({ id, path, lyrics, delay, startAt, onDone, children }
     <>
       <div className="tap-how muted">
         {timed
-          ? "For words that come too early or too late. Click a line to play up to it, then press Space the moment it starts. If the lines after it are off too, move them along."
-          : "Press Space the moment each line starts. The words in it then follow the voice."}
+          ? "Click a line, then press Space as it starts. You can move the lines after it too."
+          : "Press Space as each line starts."}
       </div>
       <div className="tap-lane">
         <VoiceLane picture={picture} marks={marks} />
@@ -227,7 +227,7 @@ export function TapTiming({ id, path, lyrics, delay, startAt, onDone, children }
         hint={
           <>
             {tapped.length ? `${tapped.length} of ${count} lines tapped${taken ? `, ${taken} moved along` : ""}. ` : ""}
-            {timed ? !moved && "The other lines keep their times." : "Lines you skip are spread between the tapped ones."}
+            {timed ? !moved && "The other lines keep their times." : "Skipped lines are timed automatically."}
           </>
         }
         canSave={tapped.length > 0 && !saving}

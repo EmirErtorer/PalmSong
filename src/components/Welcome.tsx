@@ -19,17 +19,17 @@ const STEPS = ["Connect", "How it feels", "Four ways to feel", "Start"];
 const inHand = (hand: Hand, melody: boolean) => (hand === "both" ? "in both hands" : `in your ${(hand === "left") === melody ? "left" : "right"} hand`);
 
 const INSTRUMENTS: { id: Instrument; name: string; what: string; feel: (hand: Hand) => string }[] = [
-  { id: "kick", name: "Kick", what: "The big drum. It carries the beat.", feel: () => "A deep thump in both hands" },
+  { id: "kick", name: "Kick", what: "The big drum that keeps the beat.", feel: () => "A deep thump in both hands" },
   { id: "snare", name: "Snare", what: "The sharp drum that answers the kick.", feel: () => "A crisp knock in both hands" },
   { id: "hat", name: "Hi-hat", what: "The small cymbals that keep the time.", feel: () => "Light, quick ticks in both hands" },
-  { id: "bass", name: "Bass", what: "The low notes under everything.", feel: (h) => `A slow, heavy hum, strongest ${inHand(h, false)}` },
+  { id: "bass", name: "Bass", what: "The low notes.", feel: (h) => `A slow, heavy hum, strongest ${inHand(h, false)}` },
   { id: "voice", name: "Voice", what: "The singing, with its tune.", feel: (h) => `A buzz that gets finer as the voice goes up, ${inHand(h, true)}` },
   { id: "melody", name: "Instruments", what: "Guitar, piano, strings, synths.", feel: (h) => `Softer, shorter notes, ${inHand(h, true)}` },
 ];
 
 const MODES: { id: FeelMode; name: string; text: string }[] = [
-  { id: "song", name: "Song", text: "The whole song: the tune, the bass and the drums, each in its place. For songs from your library. The first time, a song takes a minute or two to get ready." },
-  { id: "subwoofer", name: "Subwoofer", text: "Only the bass, like standing next to a big speaker." },
+  { id: "song", name: "Song", text: "Voice, bass and drums. Library songs take 1–2 minutes first time." },
+  { id: "subwoofer", name: "Subwoofer", text: "Only the bass." },
   { id: "beat", name: "Beat", text: "Only the drums: one hit for every kick, snare and hi-hat." },
   { id: "hybrid", name: "Hybrid", text: "The drums, with a soft bass under them." },
 ];
@@ -119,8 +119,8 @@ function Connect({ head }: Head) {
   const device = useStore((s) => s.device);
   return (
     <>
-      <Title head={head} sub="PalmSong turns music into touch. You hold a PlayStation DualSense controller, and each part of a song moves under your hands.">
-        Music you can <span className="hot-text">hold</span>
+      <Title head={head} sub="Hold a PS5 DualSense controller and feel each part of a song.">
+        Feel your <span className="hot-text">music</span>
       </Title>
       <div className="welcome-stage">
         <Controller3D />
@@ -142,7 +142,7 @@ function Connect({ head }: Head) {
               <IconUsb /> Cable
             </h3>
             <div>
-              Plug it in with a USB-C cable that carries data. This feels best. If {isMac ? "macOS" : "the system"} asks, click <b>Allow</b>.
+              Use a USB-C data cable for the best feel. If {isMac ? "macOS" : "the system"} asks, click <b>Allow</b>.
             </div>
           </div>
           <div className="card">
@@ -235,7 +235,7 @@ function Feel({ head }: Head) {
         head={head}
         sub={
           connected
-            ? "Hold the controller and try each one. Then you'll know what you're feeling when a song plays."
+            ? "Try each one to learn how it feels."
             : "Without the controller you can still see what each hand would feel."
         }
       >

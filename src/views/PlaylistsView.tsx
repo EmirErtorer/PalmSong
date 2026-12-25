@@ -75,7 +75,7 @@ export function PlaylistsView() {
         <div style={{ marginRight: "auto" }}>
           <h1>Playlists</h1>
           <div className="muted" style={{ marginTop: 4 }}>
-            {lists.length ? `${lists.length} of yours` : "Make your own, or let a smart one fill itself"}
+            {lists.length ? `${lists.length} of yours` : "Make your own, or one that fills automatically"}
           </div>
         </div>
         <button className="btn" onClick={async () => setState({ playlistOpen: (await importM3u()) ?? null })}>
@@ -91,7 +91,7 @@ export function PlaylistsView() {
       <section className="pl-group auto">
         <div className="pl-group-head">
           <h2>Automatic</h2>
-          <span className="faint">Filled from your favourites, what you play and what you add</span>
+          <span className="faint">Updated automatically</span>
         </div>
         <div className="pl-grid">
           {BUILT_IN.map((p) => (

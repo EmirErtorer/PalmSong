@@ -162,7 +162,7 @@ export function SongTable({
       className={`lib-sort ${sort.key === key ? "on" : ""}`}
       style={right ? { justifyContent: "flex-end" } : undefined}
       onClick={() => setSort(sort.key !== key ? { key, desc: false } : !sort.desc ? { key, desc: true } : { key: "added", desc: false })}
-      title={`Sort by ${label.toLowerCase()} (again: the other way, a third time: as added)`}
+      title={`Sort by ${label.toLowerCase()}`}
     >
       {label}
       {sort.key === key && (sort.desc ? " ↑" : " ↓")}

@@ -270,13 +270,13 @@ export function NowPlayingBar({ inert }: { inert?: boolean }) {
           <button
             className={`listen-pill ${live ? "on" : ""}`}
             onClick={() => (live ? api.listenStop() : startListening())}
-            title={live ? "Stop feeling other apps' sound" : `Feel whatever plays on ${thisComputer}: music apps, videos, games, anything`}
+            title={live ? "Stop feeling other apps' sound" : `Feel any sound from ${thisComputer}`}
           >
             <IconListen />
             <span>{live ? "Listening" : "Any sound"}</span>
           </button>
         )}
-        <div className="lr-meter" title="Haptic output, left and right actuators">
+        <div className="lr-meter" title="Vibration level, left and right">
           <LRMeter />
         </div>
         <IconSpeaker style={{ width: 16, height: 16, color: "var(--text-3)" }} />

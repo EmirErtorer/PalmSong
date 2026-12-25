@@ -39,7 +39,7 @@ export function ColourCard() {
     const with_ = key === "shell" && paint.back === paint.shell ? { back: hex } : {};
     tryLook((l) => ({ ...l, colour: { ...paint, ...with_, [key]: hex } }));
   };
-  const matched = !device?.connected ? (known ? "The last one that was connected." : "Connect it once, and its colour shows here.") : device.colour ? "The colour of the one that's connected." : known ? "This one doesn't say its colour, so it's the last one known." : "This one doesn't say its colour. Pick one below.";
+  const matched = !device?.connected ? (known ? "The last one that was connected." : "Connect it once, and its colour shows here.") : device.colour ? "The colour of the one that's connected." : known ? "Colour unknown. Showing the last one." : "This one doesn't say its colour. Pick one below.";
   const name = look.colour === "match" ? "Your controller's own" : own ? "Your own" : READY_PAINTS.find((p) => p.id === look.colour)?.name;
 
   return (

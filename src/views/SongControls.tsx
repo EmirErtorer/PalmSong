@@ -6,7 +6,6 @@ import { openPicker, setState, updateParams, updateSettings, useStore } from "..
 import { SONG_DEFAULTS, type SeparationModel, type SongParams } from "../lib/types";
 import { Segmented, Slider, Toggle } from "../components/Controls";
 import { FocusPicker } from "../components/Picks";
-import { yourComputer } from "../lib/os";
 
 const NOTE = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 export function noteName(m: number) {
@@ -43,7 +42,7 @@ export function ModelSetup({ children }: { children: ReactNode }) {
         <h3>One-time setup</h3>
       </div>
       <div className="muted" style={{ fontSize: 13 }}>
-        {children} a {size} MB model to split each song into voice, instruments, bass and drums. It runs on {yourComputer}; nothing is uploaded.
+        {children} a {size} MB download to split songs into parts. Nothing is uploaded.
       </div>
       {model?.downloading ? (
         <div className="col" style={{ gap: 6, marginTop: 12 }}>
@@ -90,7 +89,7 @@ function SongStatus() {
           <h3>Song mode</h3>
         </div>
         <div className="muted" style={{ fontSize: 13 }}>
-          Pick a song. The voice's melody goes to one hand, the bass to the other, drums to both.
+          Pick a song. Voice in one hand, bass in the other, drums in both.
         </div>
         <button className="btn primary" style={{ marginTop: 12 }} onClick={() => openPicker(true)}>
           Choose a song
@@ -231,7 +230,7 @@ export function SongControls() {
           </div>
           <div className="faint" style={{ fontSize: 12, marginTop: -4 }}>
             {sp.focus === "all"
-              ? "Everything together. Pick one layer to feel it alone, in both hands."
+              ? "Pick one part to feel it on its own."
               : `Only the ${sp.focus === "instrument" ? "instruments" : sp.focus}, in both hands.`}
           </div>
           <div className="row" style={{ justifyContent: "space-between" }}>
@@ -264,9 +263,6 @@ export function SongControls() {
       <div className="card">
         <div className="card-head">
           <h3>Layers</h3>
-          <span className="faint" style={{ fontSize: 11.5 }}>
-            Applies instantly
-          </span>
         </div>
         <div className="sliders">
           <Slider label="Voice" value={sp.voice} min={0} max={1} onChange={(v) => set({ voice: v })} hint="The singing melody, in the melody hand" />
@@ -286,7 +282,7 @@ export function SongControls() {
             min={0}
             max={1}
             onChange={(v) => set({ drum_room: v })}
-            hint="How far the voice, instruments and bass step back at each drum hit, so the beat comes through"
+            hint="How much other parts quieten on drum hits"
           />
           <Slider
             label="Drum sound"
@@ -295,7 +291,7 @@ export function SongControls() {
             max={1}
             format={(v) => (v < 0.05 ? "Taps" : v > 0.95 ? "The song's own" : `${Math.round(v * 100)}%`)}
             onChange={(v) => set({ drum_sound: v })}
-            hint="Every drum as the same short tap, or as deep, dry or long as it is in this song"
+            hint="Same tap for every drum, or match each one"
           />
           <Slider
             label="Syllables"
@@ -303,7 +299,7 @@ export function SongControls() {
             min={0}
             max={1}
             onChange={(v) => set({ syllables: v })}
-            hint="How clearly each syllable and note starts. At 0 the voice hums on from one to the next"
+            hint="How clearly each note starts"
           />
           <Slider
             label="Quiet and loud"
@@ -311,7 +307,7 @@ export function SongControls() {
             min={0}
             max={1}
             onChange={(v) => set({ dynamics: v })}
-            hint="How much softer a quiet verse feels than a loud chorus. At 0 they're about equally strong"
+            hint="Difference between quiet and loud parts"
           />
           <Slider
             label="Melody"
@@ -320,7 +316,7 @@ export function SongControls() {
             max={1}
             format={(v) => (v < 0.34 ? "Exact pitch" : v > 0.66 ? "Note steps" : "Balanced")}
             onChange={(v) => set({ steps: v })}
-            hint="Follow every slide and vibrato of the voice, or jump cleanly from note to note"
+            hint="Follow the voice smoothly or note by note"
           />
           <Slider
             label="Instrument texture"
@@ -329,7 +325,7 @@ export function SongControls() {
             max={1}
             format={(v) => (v < 0.05 ? "Smooth" : v > 0.66 ? "Rough" : "Grainy")}
             onChange={(v) => set({ instrument_texture: v })}
-            hint="Smooth like the voice, or rough so instruments stand apart from it"
+            hint="Rough makes instruments easier to tell from the voice"
           />
         </div>
       </div>

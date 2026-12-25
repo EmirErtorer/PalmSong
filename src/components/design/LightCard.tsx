@@ -43,7 +43,7 @@ export function LightCard() {
           onChange={(mode) => set({ mode })}
         />
       </div>
-      {l.mode === "energy" && <div className="faint light-about">Its colour and brightness follow the music: blue when it's calm, red at the peak.</div>}
+      {l.mode === "energy" && <div className="faint light-about">Follows the music: blue when it's calm, red when it peaks.</div>}
       {l.mode === "off" && <div className="faint light-about">The light bar stays dark.</div>}
       {l.mode === "static" && (
         <>

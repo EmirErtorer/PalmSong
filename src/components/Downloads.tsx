@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { setState, updateSettings, useStore } from "../lib/store";
 import type { LyricsModelName } from "../lib/types";
-import { isMac, yourComputer } from "../lib/os";
+import { isMac } from "../lib/os";
 import { Segmented, Toggle } from "./Controls";
 import { LYRICS_MODELS } from "./lyrics/LyricsSettings";
 import { Overlay, rise } from "./Sheet";
@@ -57,14 +57,14 @@ function Choices({ close }: { close: () => void }) {
 
   return (
     <>
-      <h2 id="downloads-title">Get more out of your songs</h2>
-      <div className="muted">PalmSong needs a one-time download for this. It all runs on {yourComputer}; your music is never uploaded.</div>
+      <h2 id="downloads-title">Optional downloads</h2>
+      <div className="muted">One-time download. Your music is never uploaded.</div>
       <div>
         {needsSong && (
           <div className="setting">
             <div className="setting-text">
               <div className="setting-title">Song mode · {songMb} MB</div>
-              <div className="setting-sub">Feel the voice, the instruments, the bass and the drums, each in its place. Without it, songs feel like Hybrid: drums over a soft bass.</div>
+              <div className="setting-sub">Feel each part of a song. Without it, you get Hybrid.</div>
             </div>
             <Toggle label="Download Song mode" on={song} onChange={setSong} />
           </div>
@@ -73,7 +73,7 @@ function Choices({ close }: { close: () => void }) {
           <div className="setting">
             <div className="setting-text">
               <div className="setting-title">Lyrics · {LYRICS_MODELS[which].mb} MB</div>
-              <div className="setting-sub">PalmSong listens to the singing and writes the words of songs that have none.</div>
+              <div className="setting-sub">Adds lyrics to songs that have none.</div>
             </div>
             <Toggle label="Download lyrics" on={lyrics} onChange={setLyrics} />
           </div>
@@ -83,7 +83,7 @@ function Choices({ close }: { close: () => void }) {
             <div className="setting-text">
               <div className="setting-sub">
                 {LYRICS_MODELS[which].about}
-                {which === "turbo" && !isMac && " On an older computer it can take longer than the song. The song plays meanwhile."}
+                {which === "turbo" && !isMac && " Can be slow on older computers."}
               </div>
             </div>
             <Segmented<LyricsModelName>

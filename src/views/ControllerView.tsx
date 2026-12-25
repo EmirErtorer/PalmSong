@@ -223,7 +223,7 @@ function FeelIt({ scene }: { scene: Shown }) {
     <button
       className={`btn small ${playing && on ? "primary" : ""}`}
       aria-pressed={playing ? on : undefined}
-      title={playing ? "Show what your hands feel while the song plays" : "A few pulses, to see the dots through your stickers"}
+      title={playing ? "Show what your hands feel while the song plays" : "Test pulse"}
       onClick={() => (playing ? setOn(!on) : pulses())}
     >
       Feel it

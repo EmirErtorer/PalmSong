@@ -49,7 +49,7 @@ function TextColours() {
       <div className="card-head">
         <h3>Colour</h3>
         {theme[mode]?.[part] && theme.id.startsWith("own-") && (
-          <button className="btn small" onClick={() => setColour(part, null)} title="Works it out from the other colours again">
+          <button className="btn small" onClick={() => setColour(part, null)} title="Reset to automatic">
             Automatic
           </button>
         )}

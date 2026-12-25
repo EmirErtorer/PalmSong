@@ -37,7 +37,7 @@ function Body({ close }: { close: () => void }) {
 
   const download = (l: TranslationLanguage) => {
     if (dl?.downloading) {
-      toast("One download at a time: this one starts when you pick it again after the other finishes");
+      toast("Another download is running. Pick this again afterwards.");
       return;
     }
     api.translationDownload(l.kind, l.code);
@@ -55,7 +55,7 @@ function Body({ close }: { close: () => void }) {
       text:
         l.kind === "to"
           ? `This frees ${size(l.fullSize)}.${selected ? " Lyrics show as they're sung until you pick a language again." : ""} You can download it again any time.`
-          : `This frees ${size(l.fullSize)}. Songs sung in ${l.name} go through the general model again, which loses more. You can download it again any time.`,
+          : `This frees ${size(l.fullSize)}. Translations from ${l.name} will be less accurate. You can download it again.`,
       yes: "Delete",
       danger: true,
     });
@@ -86,7 +86,6 @@ function Body({ close }: { close: () => void }) {
     }
   };
 
-  const target = cat?.to.find((l) => l.code === to);
   return (
     <>
       <header className="tw-head">
@@ -99,14 +98,14 @@ function Body({ close }: { close: () => void }) {
         </button>
       </header>
       <p className="tw-lede">
-        PalmSong translates the lyrics line by line, on this computer, with translation models you download once. No words are sent anywhere.
+        Translated on this computer. Nothing is sent anywhere.
       </p>
       <div className="tw-warn" role="note">
         <span className="tw-warn-mark" aria-hidden>
           !
         </span>
         <span>
-          <b>Translations are literal.</b> Wordplay, idioms and slang can come out odd or lose their meaning. Fix any line with Edit on the lyrics.
+          <b>Translations are literal.</b> Slang and wordplay may be wrong. Use Edit to fix them.
         </span>
       </div>
 
@@ -152,8 +151,7 @@ function Body({ close }: { close: () => void }) {
                 Songs sung in <span className="tw-optional">optional</span>
               </h3>
               <div className="tw-sub">
-                Songs in English{target && target.code !== "en" ? ` or ${target.ownName}` : ""} need nothing here. Songs in other languages go through English with a general model, which
-                loses more. Add the languages you listen to for better lines.
+                Add the languages you listen to for better translations.
               </div>
             </div>
           </div>

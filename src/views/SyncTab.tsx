@@ -21,7 +21,7 @@ function Outputs() {
       <div>
         <div className="setting-title">These values are for {outputs[now].name}</div>
         <div className="setting-sub">
-          PalmSong remembers them for each sound output and changes them by itself when you switch.
+          Saved separately for each speaker or headphones.
           {others.length > 0 && ` Also remembered: ${others.map(([, o]) => `${o.name} (${ms(o.offsetMs)})`).join(", ")}.`}
         </div>
       </div>
@@ -53,8 +53,7 @@ export function SyncTab() {
         </div>
         <div className="col" style={{ gap: 14 }}>
           <div className="muted" style={{ lineHeight: 1.5 }}>
-            Start the click track, hold the controller, and move the slider until each thump lands exactly on the click you hear. If the thump comes
-            first, move right (later). If it trails, move left.
+            Start the clicks and move the slider until each thump matches its click. Thump too early: move right. Too late: move left.
           </div>
           <div className="row">
             <button
@@ -87,8 +86,8 @@ export function SyncTab() {
         <div className="col" style={{ gap: 14 }}>
           <div className="muted" style={{ lineHeight: 1.5 }}>
             {Math.abs(s.game.timingMs) < 1
-              ? "Nothing to set here. Everybody presses a little early or late; PalmSong learns how much while you play and counts it in."
-              : `You usually press ${Math.abs(Math.round(s.game.timingMs))} ms ${s.game.timingMs > 0 ? "late" : "early"} with this sound output. PalmSong learned that while you played and counts it in.`}
+              ? "No setup needed. PalmSong learns your timing as you play."
+              : `You usually press ${Math.abs(Math.round(s.game.timingMs))} ms ${s.game.timingMs > 0 ? "late" : "early"} with this sound output. PalmSong adjusts for this.`}
           </div>
           <div className="row">
             <button className="btn" disabled={s.game.timingMs === 0} onClick={() => updateSettings((x) => ({ ...x, game: { ...x.game, timingMs: 0 } }))}>

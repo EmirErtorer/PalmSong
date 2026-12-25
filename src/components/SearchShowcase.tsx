@@ -36,7 +36,7 @@ function examples(library: Track[], words: Record<string, string | null | undefi
       .join(" ")
       .replace(/[.,!?;:"]+/g, "")
       .toLowerCase();
-    out.push({ kind: "A line you remember", q, finds: `${t.title}${t.artist ? ` · ${t.artist}` : ""}` });
+    out.push({ kind: "A line of lyrics", q, finds: `${t.title}${t.artist ? ` · ${t.artist}` : ""}` });
     break;
   }
   // An artist, spelled a little wrong.
@@ -70,12 +70,12 @@ export function SearchShowcase({ library, onPick }: { library: Track[]; onPick: 
   if (!list.length) return null;
   return (
     <div className="search-showcase" role="listbox" aria-label="Things to search for" onMouseDown={(e) => e.preventDefault()}>
-      <div className="search-showcase-head">Search by anything you remember</div>
+      <div className="search-showcase-head">Search tips</div>
       {list.map((x) => (
         <button key={x.kind} className="search-example" role="option" onClick={() => onPick(x.q)}>
           <span className="search-example-kind">{x.kind}</span>
           <span className="search-example-q">
-            <IconSearch /> {x.kind === "A line you remember" ? `“${x.q}”` : x.q}
+            <IconSearch /> {x.kind === "A line of lyrics" ? `“${x.q}”` : x.q}
           </span>
           <span className="search-example-finds ellipsis">finds {x.finds}</span>
         </button>

@@ -14,7 +14,7 @@ export function startLookingForUpdates() {
   const look = () => api.updateLook(false).then((update) => (setState({ update }), update));
   api
     .updateArrived()
-    .then((a) => a && (a.ok ? toast(`PalmSong is updated to ${a.version}`) : toast("The update wasn't put in place. PalmSong is as it was.", "error")))
+    .then((a) => a && (a.ok ? toast(`PalmSong is updated to ${a.version}`) : toast("Update failed. Nothing was changed.", "error")))
     .catch(() => {});
   look().then(pointOut).catch(() => {});
   const t = setInterval(() => look().catch(() => {}), EVERY);

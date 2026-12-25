@@ -19,12 +19,11 @@ export function PrepareButton({ list, filtered }: { list: Track[]; filtered: boo
   const later = useStore((s) => s.prepareLater);
   const todo = useMemo(() => list.filter((t) => !prepared[t.path]), [list, prepared]);
   if (active || later || todo.length === 0) return null;
-  const [songs, them] = todo.length === 1 ? ["this song", "it"] : [`these ${todo.length} songs`, "them"];
   return (
     <button
       className="btn"
       onClick={() => prepareSongs(todo.map((t) => t.id))}
-      title={`Get ${songs} ready for Song mode now, so there's no wait when you play ${them}. Songs that are ready are skipped.`}
+      title="Prepare for Song mode now, so there's no wait later"
     >
       <IconBolt /> {todo.length < list.length ? `Prepare ${todo.length} more` : filtered ? "Prepare these" : "Prepare all"}
     </button>
@@ -135,7 +134,7 @@ export function PrepareStrip() {
       <Strip
         value={model?.progress ?? 0}
         buttons={
-          <button className="btn" onClick={() => setState({ prepareLater: null })} title="The download goes on; songs won't be prepared after it">
+          <button className="btn" onClick={() => setState({ prepareLater: null })} title="Keeps downloading, but won't prepare songs">
             Don't prepare
           </button>
         }
@@ -154,7 +153,7 @@ export function PrepareStrip() {
     <Strip
       value={(s.done + (onList ? at : 0)) / s.total}
       buttons={
-        <button className="btn" onClick={() => api.prepareStop()} title="Songs that are ready stay ready. Press Prepare later to go on with the rest.">
+        <button className="btn" onClick={() => api.prepareStop()} title="Finished songs are kept">
           Stop
         </button>
       }
@@ -164,7 +163,7 @@ export function PrepareStrip() {
         {!s.paused && time && ` · ${time}`}
       </div>
       <div className="faint" style={{ fontSize: 12 }}>
-        {s.paused ? "The battery is below 30%. " : "You can keep playing music. "}Stop whenever you like: songs that are ready stay ready.
+        {s.paused ? "The battery is below 30%. " : "You can keep listening. "}Stopping keeps finished songs.
       </div>
     </Strip>
   );

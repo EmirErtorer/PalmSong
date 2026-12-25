@@ -8,7 +8,7 @@ import { shareLyric } from "../ShareCard";
 import type { Editor } from "./Lyrics";
 import { singerClass } from "./SingersEdit";
 
-export const TAP = "Words out of time? Press Space as each line starts, and they follow";
+export const TAP = "Lyrics out of time? Press Space as each line starts";
 /** One press moves the words by this much (s). */
 const STEP = 0.25;
 
@@ -73,7 +73,7 @@ function Delay({ delay, setDelay }: { delay: number; setDelay: (d: number) => vo
   now.current = delay;
   const nudge = (by: number) => setDelay((now.current += by));
   return (
-    <div className={`lyrics-delay ${delay !== 0 ? "moved" : ""}`} title="If the words come too early or too late for this song, move them. Remembered for this song. Shift: a whole second.">
+    <div className={`lyrics-delay ${delay !== 0 ? "moved" : ""}`} title="Shift lyrics earlier or later. Hold Shift for 1 s steps.">
       <StepButton label="Show the words sooner (Shift: a whole second)" onStep={(big) => nudge(big ? -1 : -STEP)}>
         <IconMinus />
       </StepButton>

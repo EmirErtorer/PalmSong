@@ -6,7 +6,7 @@ import { meters, useStore } from "../lib/store";
 import { noteName } from "../views/SongControls";
 import { FoldCard } from "./FoldCard";
 import { useFrame } from "../lib/frames";
-import { num, percent, tx } from "../i18n";
+import { num, percent, range, tx } from "../i18n";
 
 type Fact = { id: string; value: ReactNode; label: string; about: string; live?: RefObject<HTMLElement | null> };
 
@@ -51,7 +51,7 @@ export function SongFacts() {
       },
       {
         id: "range",
-        value: song.notes > 0 ? `${noteName(song.low)}–${noteName(song.high)}` : "–",
+        value: song.notes > 0 ? range(noteName(song.low), noteName(song.high)) : "–",
         label: tx("Voice range"),
         about: tx("Lowest to highest note sung."),
       },

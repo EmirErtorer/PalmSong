@@ -3,7 +3,7 @@ import { distanceFrom } from "./alike";
 import { driveOf, factsNow, type Facts } from "./facts";
 import { genresOf, isFav, playsOf, splitArtists } from "./music";
 import type { Smart, SmartRule, Track } from "./types";
-import { tx, txc } from "../i18n";
+import { range, tx, txc } from "../i18n";
 
 /** Songs with these are known from the parts Song mode splits a song into. */
 export const HANDS = ["bass", "voice", "drums", "shape", "feel"] as const;
@@ -280,7 +280,7 @@ export function ideas(library: Track[]): Idea[] {
     { id: "follow", name: tx("Songs to read along"), about: tx("Lots of singing, with lyrics to follow."), smart: { rules: [{ on: "lyrics" }, any("voice", "lots")], order: "mixed" } },
     { id: "never", name: tx("Never played"), about: tx("25 songs you haven't tried, new ones each day."), smart: { rules: [{ on: "plays", max: 0 }], order: "mixed", limit: { n: 25 } } },
   ];
-  if (from) list.push({ id: "years", name: `${from}–${from + 9}`, about: tx("The years most of your songs are from."), smart: { rules: [{ on: "year", min: from, max: from + 9 }], order: "yearUp" } });
+  if (from) list.push({ id: "years", name: range(from, from + 9), about: tx("The years most of your songs are from."), smart: { rules: [{ on: "year", min: from, max: from + 9 }], order: "yearUp" } });
   return list;
 }
 

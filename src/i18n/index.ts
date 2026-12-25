@@ -99,6 +99,8 @@ export function txn(n: number, one: string, other: string, vars?: Vars) {
 /** A number as this language writes it: 12,480 or 12.480. */
 export const num = (n: number, decimals?: number) =>
   decimals == null ? numbers.format(n) : n.toLocaleString(tag, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+/** From one number to another, the first one on the left in every language: 2010–2019. */
+export const range = (from: string | number, to: string | number) => (rtl ? `\u2068${from}–${to}\u2069` : `${from}–${to}`);
 /** 0.4 as "40%", "%40" or "40 %". */
 export const percent = (part: number, decimals?: number) =>
   decimals == null ? percents.format(Math.round(part * 100) / 100) : part.toLocaleString(tag, { style: "percent", minimumFractionDigits: decimals, maximumFractionDigits: decimals });

@@ -11,7 +11,7 @@ import { prepareSongs, useStore } from "../lib/store";
 import type { Playlist, Smart, SmartRule, Track } from "../lib/types";
 import { Cover, Segmented, useDismiss } from "./Controls";
 import { IconBolt, IconCheck, IconChevron, IconPlus, IconSearch, IconSpark, IconX } from "./Icons";
-import { num, rtl, tx, txc, txn } from "../i18n";
+import { num, range, rtl, tx, txc, txn } from "../i18n";
 import { rich } from "../i18n/rich";
 
 /** Everything a line can be about, in the groups of the menu that adds one. */
@@ -576,7 +576,7 @@ function inShort(s: Smart, songs: Track[]): string {
     if (r.on === "format") return `${name}: ${(r.any ?? []).map((v) => FORMATS[v] ?? v).join(", ")}`;
     const values = [r.text && `“${r.text}”`, ...(r.any ?? [])].filter(Boolean).join(", ");
     if (values) return `${name}: ${values}`;
-    if (["year", "tempo", "length", "plays"].includes(r.on)) return `${name}: ${r.min == null ? `≤ ${r.max}` : r.max == null ? `≥ ${r.min}` : r.min === r.max ? r.min : `${r.min}–${r.max}`}`;
+    if (["year", "tempo", "length", "plays"].includes(r.on)) return `${name}: ${r.min == null ? `≤ ${r.max}` : r.max == null ? `≥ ${r.min}` : r.min === r.max ? r.min : range(r.min, r.max)}`;
     if (r.on === "played") return `${r.not ? tx("not in the last") : tx("in the last")} ${tx("{n} days", { n: r.max ?? 30 })}`;
     if (r.on === "added") return `${name}: ${r.max ?? 25}`;
     return r.not ? `${name}: ${tx("No")}` : name;

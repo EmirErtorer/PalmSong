@@ -2,7 +2,6 @@
 
 use std::path::Path;
 use std::sync::Arc;
-use std::sync::atomic::Ordering;
 
 use super::{Engine, EngineEvent};
 use crate::prepare::Job;
@@ -257,7 +256,7 @@ impl Engine {
         let t0 = std::time::Instant::now();
         let texts: Vec<String> = l.lines.iter().map(|x| x.text.clone()).collect();
         let cancel = job.cancel.clone();
-        let stop = move || cancel.load(Ordering::Relaxed);
+        let stop = move || cancel.load(std::sync::atomic::Ordering::Relaxed);
         let done = crate::translate::translate(&self.models_dir, to, l.lang.as_deref(), &texts, &stop, progress)?;
         log::info!(
             "translated lyrics of {} from {:?} into {to} via {:?}: {} lines in {:.1} s",

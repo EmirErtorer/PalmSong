@@ -3,7 +3,7 @@ import { dropCover } from "./EditDetails";
 import { isPicture, isSticker, stickerDrop } from "./PlaylistCover";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { AUDIO_EXTENSIONS, api, fmtTime } from "../lib/api";
 import { listenLine, listenTitle, startListening } from "../lib/listen";
 import { livePosition, openPicker, setState, songPlaying, toast, updateSettings, useStore } from "../lib/store";
@@ -293,7 +293,7 @@ export function NowPlayingBar({ inert }: { inert?: boolean }) {
             updateSettings((s) => ({ ...s, volume: v }));
           }}
           disabled={!!live && !live.hold}
-          style={{ width: 90, accentColor: "var(--accent)" }}
+          style={{ width: 90, accentColor: "var(--accent)", "--at": settings?.volume ?? 1 } as CSSProperties}
           title={live && !live.hold ? tx("The app you're listening to sets its own volume") : tx("Music volume (haptics are set separately)")}
         />
       </div>

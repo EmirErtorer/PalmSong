@@ -287,6 +287,47 @@
   flex-shrink: 0;
 }
 
+/* Linux draws its own grey box here, whatever the colours say. */
+:root[data-os="linux"] select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-inline-end: 28px !important;
+  background-image: linear-gradient(45deg, transparent 50%, var(--text-2) 50%), linear-gradient(-45deg, transparent 50%, var(--text-2) 50%);
+  background-position: right 14px center, right 9px center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+
+:root[data-os="linux"][dir="rtl"] select {
+  background-position: left 9px center, left 14px center;
+}
+
+/* And a white knob that sticks out of the volume's end. */
+:root[data-os="linux"] input[type="range"] {
+  --filled: calc(7px + (100% - 14px) * var(--at, 0));
+  --to: right;
+  appearance: none;
+  -webkit-appearance: none;
+  height: 14px;
+  background: linear-gradient(to var(--to), var(--accent) var(--filled), var(--track) var(--filled)) center / 100% 4px no-repeat;
+}
+
+:root[data-os="linux"][dir="rtl"] input[type="range"] {
+  --to: left;
+}
+
+:root[data-os="linux"] input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+:root[data-os="linux"] input[type="range"]:disabled {
+  opacity: 0.4;
+}
+
 .menu-wrap {
   position: relative;
   display: inline-flex;

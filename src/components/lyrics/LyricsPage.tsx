@@ -151,10 +151,13 @@ function Trying({ stage }: { stage?: string }) {
 function useWordsWork(path: string) {
   const ready = useStore((s) => !!s.prepared[path]);
   const work = useStore((s) => s.songProgress[path]);
-  const other = useStore((s) => !!s.prepare?.running && s.prepare.running !== path);
+  const running = useStore((s) => s.prepare?.running);
+  const other = !!running && running !== path;
+  // A page that opened in the middle of it hears how far it is a little later.
+  const stage = work?.stage ?? (ready && running === path ? "lyrics" : undefined);
   const pct = Math.round((work?.progress ?? 0) * 100);
   const left = useTimeLeft(isWriting(work?.stage) ? work!.progress : null);
-  return { ready, stage: work?.stage, other, pct, left };
+  return { ready, stage, other, pct, left };
 }
 
 function Progress({ pct }: { pct: number }) {

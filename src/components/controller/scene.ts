@@ -47,6 +47,8 @@ export type Scene = {
   body: { paint: Paint; own: boolean } | null;
   /** A body colour to show instead of the look's (the lab). */
   bodyOverride: string | null;
+  /** Shown instead of the look that's on. */
+  wears: Look | null;
   stickers: Stickers | null;
   /** The sticker that's being moved. */
   live: Sticker | null;
@@ -121,6 +123,7 @@ function createScene(): Scene {
     look: null,
     body: null,
     bodyOverride: null,
+    wears: null,
     stickers: null,
     live: null,
     turn: null,
@@ -308,7 +311,7 @@ export function frame(s: Scene, dt: number, now: number, live: boolean) {
   const model = s.model;
   if (!model) return;
   const st = getState();
-  const look = lookOn(st);
+  const look = s.wears ?? lookOn(st);
   if (look !== s.look) {
     s.look = look;
     s.colours.at = -1e9;

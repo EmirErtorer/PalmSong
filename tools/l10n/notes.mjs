@@ -113,7 +113,7 @@ export const NOTES = {
   "end of the song\u0004End": "Under the right end of a chart over the song.",
   "On the controller: <key>D-pad</key> choose · <key>✕</key> feel it · <key>R1</key> continue": "The words in <key> are drawn as buttons. ✕ and R1 stay as they are.",
   "<key>↓</key> choose · <key>↩</key> go · <key>esc</key> close": "The words in <key> are drawn as keys. Keep it short: it's one line at the foot of the search.",
-  "<key>1</key> to <key>6</key>": "The keys 1 to 6.",
+  "<key>1</key> to <key>7</key>": "The keys 1 to 7.",
   Create: "A button on the PS5 controller. Use the name Sony uses for it in your language, usually Create.",
   Options: "A button on the PS5 controller. Use the name Sony uses for it in your language, usually Options.",
   "D-pad {dir}": "The four arrow buttons of a controller; {dir} is Up, Right, Down or Left.",

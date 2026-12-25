@@ -16,6 +16,7 @@ msgstr "Poczuj"
 #: src/App.tsx
 #: src/components/SongTable.tsx
 #: src/components/TranslationWindow.tsx
+#: src/components/Welcome.tsx
 #: src/components/lyrics/LyricsBar.tsx
 #: src/components/lyrics/LyricsSettings.tsx
 #: src/lib/commands.tsx
@@ -2553,6 +2554,10 @@ msgid "Four ways to feel"
 msgstr "Cztery sposoby odczuwania"
 
 #: src/components/Welcome.tsx
+msgid "What else"
+msgstr "Co jeszcze"
+
+#: src/components/Welcome.tsx
 #: src/views/GameView.tsx
 msgid "Start"
 msgstr "Zacznij"
@@ -2642,8 +2647,8 @@ msgid "Softer, shorter notes, {inhand}"
 msgstr "Łagodniejsze, krótsze dźwięki, {inhand}"
 
 #: src/components/Welcome.tsx
-msgid "Voice, bass and drums. Library songs take 1–2 minutes first time."
-msgstr "Wokal, bas i perkusja. Utwory z biblioteki za pierwszym razem potrzebują 1–2 minut."
+msgid "Voice, bass and drums. The first time you play a song, it takes a moment to prepare."
+msgstr "Wokal, bas i perkusja. Przy pierwszym odtworzeniu utwór potrzebuje chwili na przygotowanie."
 
 #: src/components/Welcome.tsx
 msgid "Only the bass."
@@ -2816,6 +2821,37 @@ msgid "Open the queue"
 msgstr "Otwórz kolejkę"
 
 #: src/components/Welcome.tsx
+msgid "Each has its own page in the menu."
+msgstr "Każde ma swoją stronę w menu."
+
+#: src/components/Welcome.tsx
+msgid "Also in <hot>PalmSong</hot>"
+msgstr "W <hot>PalmSong</hot> także"
+
+#: src/components/Welcome.tsx
+msgid "Follow the words as they're sung. PalmSong can write them for songs without lyrics, and translate them."
+msgstr "Śledź tekst w trakcie śpiewania. PalmSong może go napisać do utworów bez tekstu, a także przetłumaczyć."
+
+#. The name of the game where one presses buttons in time with a song.
+#: src/components/Welcome.tsx
+#: src/lib/commands.tsx
+#: src/views/SyncTab.tsx
+msgid "Play along"
+msgstr "Graj do rytmu"
+
+#: src/components/Welcome.tsx
+msgid "Press the buttons in time with your own songs."
+msgstr "Naciskaj przyciski w rytm własnych utworów."
+
+#: src/components/Welcome.tsx
+msgid "Your controller"
+msgstr "Twój kontroler"
+
+#: src/components/Welcome.tsx
+msgid "Pick its colours and decorate it with stickers."
+msgstr "Wybierz kolory i ozdób go naklejkami."
+
+#: src/components/Welcome.tsx
 msgid "Use your own music files, or feel what another app plays."
 msgstr "Użyj własnych plików muzycznych albo poczuj to, co gra inna aplikacja."
 
@@ -2834,6 +2870,10 @@ msgid "Add a folder"
 msgstr "Dodaj folder"
 
 #: src/components/Welcome.tsx
+msgid "With your first song, PalmSong offers two optional downloads: Song mode and lyrics."
+msgstr "Przy pierwszym utworze PalmSong zaproponuje dwa opcjonalne pobrania: tryb Utwór i teksty."
+
+#: src/components/Welcome.tsx
 msgid "On the controller"
 msgstr "Na kontrolerze"
 
@@ -2841,10 +2881,6 @@ msgstr "Na kontrolerze"
 #: src/views/SettingsView.tsx
 msgid "Only while PalmSong is in front, so your games aren't affected."
 msgstr "Tylko gdy PalmSong jest na wierzchu, więc nie przeszkadza to w grach."
-
-#: src/components/Welcome.tsx
-msgid "On the touchpad"
-msgstr "Na panelu dotykowym"
 
 #: src/components/Welcome.tsx
 msgid "On the keyboard"
@@ -2860,12 +2896,12 @@ msgstr "Znajdź utwór"
 
 #. The keys 1 to 6.
 #: src/components/Welcome.tsx
-msgid "<key>1</key> to <key>6</key>"
-msgstr "<key>1</key> do <key>6</key>"
+msgid "<key>1</key> to <key>7</key>"
+msgstr "<key>1</key> do <key>7</key>"
 
 #: src/components/Welcome.tsx
-msgid "Feel, Lyrics, Library, Playlists, Play, Settings"
-msgstr "Poczuj, Teksty, Biblioteka, Playlisty, Graj, Ustawienia"
+msgid "Open a page"
+msgstr "Otwórz stronę"
 
 #: src/components/Welcome.tsx
 msgid "The play keys of your Mac work too, also when PalmSong is in the back."
@@ -2874,6 +2910,10 @@ msgstr "Klawisze odtwarzania na Macu też działają, nawet gdy PalmSong jest w 
 #: src/components/Welcome.tsx
 msgid "The play keys of your computer work too, also when PalmSong is in the back."
 msgstr "Klawisze odtwarzania na komputerze też działają, nawet gdy PalmSong jest w tle."
+
+#: src/components/Welcome.tsx
+msgid "All buttons and touchpad gestures are in Settings > Controller."
+msgstr "Wszystkie przyciski i gesty panelu dotykowego znajdziesz w Ustawienia > Kontroler."
 
 #. The name of a body colour of the controller. Poetic, short.
 #: src/components/controller/bodyColours.ts
@@ -4859,12 +4899,6 @@ msgstr "Wykonawcy"
 #: src/lib/commands.tsx
 msgid "page"
 msgstr "strona artyści"
-
-#. The name of the game where one presses buttons in time with a song.
-#: src/lib/commands.tsx
-#: src/views/SyncTab.tsx
-msgid "Play along"
-msgstr "Graj do rytmu"
 
 #. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
 #: src/lib/commands.tsx

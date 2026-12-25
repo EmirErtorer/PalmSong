@@ -44,7 +44,7 @@ let playlists: Playlist[] = params.has("empty")
 let looks: Looks = { looks: [], current: "", pictures: [], controllers: {} };
 
 let settings: Settings = {
-  params: { mode: "subwoofer", master: 0.8, sub: { ...PRESETS.punchy }, beat: { kick: 1, snare: 0.7, hat: 0.35, intensity: 0.85 }, hybrid_bed: 0.4 },
+  params: { mode: params.has("welcome") ? "song" : "subwoofer", master: 0.8, sub: { ...PRESETS.punchy }, beat: { kick: 1, snare: 0.7, hat: 0.35, intensity: 0.85 }, hybrid_bed: 0.4 },
   lights: { mode: "energy", flash_on_beats: false, color: [120, 60, 255], brightness: 0.9, led_meter: true },
   triggers: { mode: "off", strength: 0.6 },
   hapticsPath: "audio",

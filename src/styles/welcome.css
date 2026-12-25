@@ -86,17 +86,6 @@
   gap: 14px;
 }
 
-.welcome-way {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-/* The last card ends where the one beside it does. */
-.welcome-way .card:last-child {
-  flex: 1;
-}
-
 .welcome-ways .card {
   display: flex;
   flex-direction: column;
@@ -170,7 +159,7 @@
   grid-template-columns: 80px 1fr;
   grid-template-rows: 1fr 1fr;
   align-items: center;
-  height: 110px;
+  height: clamp(78px, 11.2vh, 110px);
   border-block: 1px solid var(--line);
   color: var(--text-2);
 }
@@ -216,6 +205,128 @@
 .welcome-start .btn {
   height: 40px;
   padding: 0 18px;
+}
+
+.welcome-downloads {
+  margin: -10px 0 24px;
+}
+
+.welcome-rest {
+  margin-top: 14px;
+}
+
+/* What else there is: three cards, each with a small picture. */
+.welcome-also {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.welcome-also .card {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  line-height: 1.5;
+}
+
+.also-picture {
+  position: relative;
+  height: clamp(130px, 24vh, 200px);
+  margin-bottom: 10px;
+}
+
+.also-lyrics {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 18px;
+}
+
+.also-lyrics i {
+  width: 55%;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--line-strong);
+}
+
+/* The line being sung, lit up to the word it's at. */
+.also-lyrics i:nth-child(2) {
+  width: 82%;
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(to right, var(--accent) 62%, var(--text-3) 62%);
+}
+
+[dir="rtl"] .also-lyrics i:nth-child(2) {
+  background: linear-gradient(to left, var(--accent) 62%, var(--text-3) 62%);
+}
+
+.also-lyrics i:last-child {
+  width: 66%;
+}
+
+/* Four lanes with a note on its way to each button. They stay left to right, as in the game. */
+.also-play {
+  direction: ltr;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.also-play div {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  border-inline-start: 1px solid var(--line);
+}
+
+.also-play div:last-child {
+  border-inline-end: 1px solid var(--line);
+}
+
+.also-play svg {
+  max-width: 100%;
+}
+
+.also-play svg:first-child {
+  position: absolute;
+  top: var(--at);
+}
+
+.also-play svg:last-child {
+  opacity: 0.35;
+}
+
+.also-play div:nth-child(1) {
+  --at: 48%;
+}
+
+.also-play div:nth-child(2) {
+  --at: 8%;
+}
+
+.also-play div:nth-child(3) {
+  --at: 30%;
+}
+
+.also-play div:nth-child(4) {
+  --at: 0%;
+}
+
+/* Larger than its place, as the scene leaves room around the controller. */
+.also-controller .controller-3d {
+  position: absolute;
+  inset: -20%;
+  width: auto;
+  height: auto;
+}
+
+.also-controller .controller-3d-tools {
+  display: none;
 }
 
 .welcome-foot {

@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useFrame } from "../lib/frames";
 import { useStore } from "../lib/store";
+import type { Look } from "../lib/looks";
 import type { Scene } from "./controller/scene";
 import { tx } from "../i18n";
 
@@ -47,7 +48,7 @@ export function useController(host: RefObject<HTMLElement | null>): Shown | "fai
 
 export const No3D = () => <div className="controller-3d-none muted">{tx("The controller can't be drawn in 3D on this computer.")}</div>;
 
-export function Controller3D({ live = false, bodyColour = null, head = null }: { live?: boolean; bodyColour?: string | null; head?: ReactNode }) {
+export function Controller3D({ live = false, bodyColour = null, look = null, head = null }: { live?: boolean; bodyColour?: string | null; look?: Look | null; head?: ReactNode }) {
   const host = useRef<HTMLDivElement>(null);
   const shown = useController(host);
   const scene = shown === "failed" ? null : shown;
@@ -71,6 +72,14 @@ export function Controller3D({ live = false, bodyColour = null, head = null }: {
     scene.s.bodyOverride = bodyColour;
     scene.s.colours.at = -1e9;
   }, [bodyColour, scene]);
+  useEffect(() => {
+    if (!scene) return;
+    const { s } = scene;
+    s.wears = look;
+    return () => {
+      s.wears = null;
+    };
+  }, [look, scene]);
   useFrame((dt, now) => {
     scene?.frame(scene.s, dt, now, live);
   });

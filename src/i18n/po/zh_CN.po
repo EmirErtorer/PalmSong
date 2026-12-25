@@ -16,6 +16,7 @@ msgstr "感受"
 #: src/App.tsx
 #: src/components/SongTable.tsx
 #: src/components/TranslationWindow.tsx
+#: src/components/Welcome.tsx
 #: src/components/lyrics/LyricsBar.tsx
 #: src/components/lyrics/LyricsSettings.tsx
 #: src/lib/commands.tsx
@@ -2501,6 +2502,10 @@ msgid "Four ways to feel"
 msgstr "四种感受方式"
 
 #: src/components/Welcome.tsx
+msgid "What else"
+msgstr "更多功能"
+
+#: src/components/Welcome.tsx
 #: src/views/GameView.tsx
 msgid "Start"
 msgstr "开始"
@@ -2590,8 +2595,8 @@ msgid "Softer, shorter notes, {inhand}"
 msgstr "更柔和、更短促的音符，由{inhand}感受"
 
 #: src/components/Welcome.tsx
-msgid "Voice, bass and drums. Library songs take 1–2 minutes first time."
-msgstr "人声、贝斯和鼓。音乐库中的歌曲首次需要 1–2 分钟。"
+msgid "Voice, bass and drums. The first time you play a song, it takes a moment to prepare."
+msgstr "人声、贝斯和鼓。第一次播放一首歌时，需要一点时间准备。"
 
 #: src/components/Welcome.tsx
 msgid "Only the bass."
@@ -2764,6 +2769,37 @@ msgid "Open the queue"
 msgstr "打开队列"
 
 #: src/components/Welcome.tsx
+msgid "Each has its own page in the menu."
+msgstr "它们在菜单中都有自己的页面。"
+
+#: src/components/Welcome.tsx
+msgid "Also in <hot>PalmSong</hot>"
+msgstr "<hot>PalmSong</hot> 还可以"
+
+#: src/components/Welcome.tsx
+msgid "Follow the words as they're sung. PalmSong can write them for songs without lyrics, and translate them."
+msgstr "歌词随演唱同步显示。PalmSong 可以为没有歌词的歌曲写出歌词，还能翻译。"
+
+#. The name of the game where one presses buttons in time with a song.
+#: src/components/Welcome.tsx
+#: src/lib/commands.tsx
+#: src/views/SyncTab.tsx
+msgid "Play along"
+msgstr "节奏游戏"
+
+#: src/components/Welcome.tsx
+msgid "Press the buttons in time with your own songs."
+msgstr "跟着你自己的歌曲的节奏按键。"
+
+#: src/components/Welcome.tsx
+msgid "Your controller"
+msgstr "你的手柄"
+
+#: src/components/Welcome.tsx
+msgid "Pick its colours and decorate it with stickers."
+msgstr "选择颜色，用贴纸装饰它。"
+
+#: src/components/Welcome.tsx
 msgid "Use your own music files, or feel what another app plays."
 msgstr "使用你自己的音乐文件，或感受其他应用播放的内容。"
 
@@ -2782,6 +2818,10 @@ msgid "Add a folder"
 msgstr "添加文件夹"
 
 #: src/components/Welcome.tsx
+msgid "With your first song, PalmSong offers two optional downloads: Song mode and lyrics."
+msgstr "播放第一首歌时，PalmSong 会提供两项可选下载：歌曲模式和歌词。"
+
+#: src/components/Welcome.tsx
 msgid "On the controller"
 msgstr "手柄"
 
@@ -2789,10 +2829,6 @@ msgstr "手柄"
 #: src/views/SettingsView.tsx
 msgid "Only while PalmSong is in front, so your games aren't affected."
 msgstr "仅当 PalmSong 在最前面时有效，不会影响你的游戏。"
-
-#: src/components/Welcome.tsx
-msgid "On the touchpad"
-msgstr "触摸板"
 
 #: src/components/Welcome.tsx
 msgid "On the keyboard"
@@ -2808,12 +2844,12 @@ msgstr "查找歌曲"
 
 #. The keys 1 to 6.
 #: src/components/Welcome.tsx
-msgid "<key>1</key> to <key>6</key>"
-msgstr "<key>1</key> 到 <key>6</key>"
+msgid "<key>1</key> to <key>7</key>"
+msgstr "<key>1</key> 到 <key>7</key>"
 
 #: src/components/Welcome.tsx
-msgid "Feel, Lyrics, Library, Playlists, Play, Settings"
-msgstr "感受、歌词、音乐库、歌单、游戏、设置"
+msgid "Open a page"
+msgstr "打开页面"
 
 #: src/components/Welcome.tsx
 msgid "The play keys of your Mac work too, also when PalmSong is in the back."
@@ -2822,6 +2858,10 @@ msgstr "Mac 上的播放键也可以用，即使 PalmSong 在后台。"
 #: src/components/Welcome.tsx
 msgid "The play keys of your computer work too, also when PalmSong is in the back."
 msgstr "电脑上的播放键也可以用，即使 PalmSong 在后台。"
+
+#: src/components/Welcome.tsx
+msgid "All buttons and touchpad gestures are in Settings > Controller."
+msgstr "所有按键和触摸板手势都在“设置 > 手柄”中。"
 
 #. The name of a body colour of the controller. Poetic, short.
 #: src/components/controller/bodyColours.ts
@@ -4799,12 +4839,6 @@ msgstr "艺人"
 #: src/lib/commands.tsx
 msgid "page"
 msgstr "页面"
-
-#. The name of the game where one presses buttons in time with a song.
-#: src/lib/commands.tsx
-#: src/views/SyncTab.tsx
-msgid "Play along"
-msgstr "节奏游戏"
 
 #. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
 #: src/lib/commands.tsx

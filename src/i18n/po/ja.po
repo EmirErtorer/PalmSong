@@ -16,6 +16,7 @@ msgstr "体感"
 #: src/App.tsx
 #: src/components/SongTable.tsx
 #: src/components/TranslationWindow.tsx
+#: src/components/Welcome.tsx
 #: src/components/lyrics/LyricsBar.tsx
 #: src/components/lyrics/LyricsSettings.tsx
 #: src/lib/commands.tsx
@@ -2501,6 +2502,10 @@ msgid "Four ways to feel"
 msgstr "4つの感じ方"
 
 #: src/components/Welcome.tsx
+msgid "What else"
+msgstr "ほかの機能"
+
+#: src/components/Welcome.tsx
 #: src/views/GameView.tsx
 msgid "Start"
 msgstr "はじめる"
@@ -2590,8 +2595,8 @@ msgid "Softer, shorter notes, {inhand}"
 msgstr "柔らかく短い音。{inhand}に伝わります"
 
 #: src/components/Welcome.tsx
-msgid "Voice, bass and drums. Library songs take 1–2 minutes first time."
-msgstr "ボーカル、ベース、ドラム。ライブラリの曲は初回のみ1〜2分かかります。"
+msgid "Voice, bass and drums. The first time you play a song, it takes a moment to prepare."
+msgstr "ボーカル、ベース、ドラム。曲を初めて再生するときは、準備に少し時間がかかります。"
 
 #: src/components/Welcome.tsx
 msgid "Only the bass."
@@ -2764,6 +2769,37 @@ msgid "Open the queue"
 msgstr "キューを開く"
 
 #: src/components/Welcome.tsx
+msgid "Each has its own page in the menu."
+msgstr "それぞれメニューに専用のページがあります。"
+
+#: src/components/Welcome.tsx
+msgid "Also in <hot>PalmSong</hot>"
+msgstr "<hot>PalmSong</hot>のほかの楽しみ方"
+
+#: src/components/Welcome.tsx
+msgid "Follow the words as they're sung. PalmSong can write them for songs without lyrics, and translate them."
+msgstr "歌に合わせて歌詞を追えます。歌詞のない曲に歌詞を付けたり、翻訳したりもできます。"
+
+#. The name of the game where one presses buttons in time with a song.
+#: src/components/Welcome.tsx
+#: src/lib/commands.tsx
+#: src/views/SyncTab.tsx
+msgid "Play along"
+msgstr "リズムゲーム"
+
+#: src/components/Welcome.tsx
+msgid "Press the buttons in time with your own songs."
+msgstr "自分の曲に合わせてボタンを押しましょう。"
+
+#: src/components/Welcome.tsx
+msgid "Your controller"
+msgstr "あなたのコントローラー"
+
+#: src/components/Welcome.tsx
+msgid "Pick its colours and decorate it with stickers."
+msgstr "色を選んで、ステッカーで飾れます。"
+
+#: src/components/Welcome.tsx
 msgid "Use your own music files, or feel what another app plays."
 msgstr "手持ちの音楽ファイルを使うか、ほかのアプリの音を体感します。"
 
@@ -2782,6 +2818,10 @@ msgid "Add a folder"
 msgstr "フォルダを追加"
 
 #: src/components/Welcome.tsx
+msgid "With your first song, PalmSong offers two optional downloads: Song mode and lyrics."
+msgstr "最初の曲を再生すると、2つの追加ダウンロード（任意）が案内されます：ソングモードと歌詞。"
+
+#: src/components/Welcome.tsx
 msgid "On the controller"
 msgstr "コントローラー"
 
@@ -2789,10 +2829,6 @@ msgstr "コントローラー"
 #: src/views/SettingsView.tsx
 msgid "Only while PalmSong is in front, so your games aren't affected."
 msgstr "PalmSongが手前にあるときだけ働くので、ゲームには影響しません。"
-
-#: src/components/Welcome.tsx
-msgid "On the touchpad"
-msgstr "タッチパッド"
 
 #: src/components/Welcome.tsx
 msgid "On the keyboard"
@@ -2808,12 +2844,12 @@ msgstr "曲を検索"
 
 #. The keys 1 to 6.
 #: src/components/Welcome.tsx
-msgid "<key>1</key> to <key>6</key>"
-msgstr "<key>1</key>〜<key>6</key>"
+msgid "<key>1</key> to <key>7</key>"
+msgstr "<key>1</key>〜<key>7</key>"
 
 #: src/components/Welcome.tsx
-msgid "Feel, Lyrics, Library, Playlists, Play, Settings"
-msgstr "体感、歌詞、ライブラリ、プレイリスト、ゲーム、設定"
+msgid "Open a page"
+msgstr "ページを開く"
 
 #: src/components/Welcome.tsx
 msgid "The play keys of your Mac work too, also when PalmSong is in the back."
@@ -2822,6 +2858,10 @@ msgstr "PalmSongが背面にあるときも、Macの再生キーを使えます�
 #: src/components/Welcome.tsx
 msgid "The play keys of your computer work too, also when PalmSong is in the back."
 msgstr "PalmSongが背面にあるときも、コンピューターの再生キーを使えます。"
+
+#: src/components/Welcome.tsx
+msgid "All buttons and touchpad gestures are in Settings > Controller."
+msgstr "すべてのボタンとタッチパッドの操作は「設定 > コントローラー」にあります。"
 
 #. The name of a body colour of the controller. Poetic, short.
 #: src/components/controller/bodyColours.ts
@@ -4799,12 +4839,6 @@ msgstr "アーティスト"
 #: src/lib/commands.tsx
 msgid "page"
 msgstr "ページ"
-
-#. The name of the game where one presses buttons in time with a song.
-#: src/lib/commands.tsx
-#: src/views/SyncTab.tsx
-msgid "Play along"
-msgstr "リズムゲーム"
 
 #. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
 #: src/lib/commands.tsx

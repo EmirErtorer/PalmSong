@@ -18,7 +18,7 @@ interface Kept {
   tint: number;
 }
 const KEY = "palmsong.window";
-const NORMAL: Kept = { on: false, see: 0.6, cards: 0.5, tint: 0.4 };
+const NORMAL: Kept = { on: false, see: 1, cards: 1, tint: 1 };
 /** Was "Reduce transparency" on in macOS the last time? */
 const REDUCE = "palmsong.lessTransparency";
 

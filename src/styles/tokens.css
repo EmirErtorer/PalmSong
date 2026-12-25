@@ -1,6 +1,6 @@
 /* Design tokens: wine-black ink, cherry pink as the signal colour, blood red beside it, and a
-   flat colour for every layer of a song. No gradients, glow or frosted glass. Headings are an
-   editorial serif, labels small monospaced capitals. */
+   flat colour for every layer of a song. No gradients or glow. Headings are an editorial serif,
+   labels small monospaced capitals. The frosted window on a Mac changes some of these: frost.css. */
 :root {
   color-scheme: light dark;
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;

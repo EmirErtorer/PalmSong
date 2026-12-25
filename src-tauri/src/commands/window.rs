@@ -8,7 +8,7 @@ use engine::PlayerStatus;
 use engine::device::DeviceStatus;
 use engine::library::Track;
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, Manager, State};
+use tauri::{AppHandle, Manager, State};
 
 use crate::feed;
 use crate::nowplaying::OtherSong;
@@ -112,6 +112,7 @@ pub fn reduce_transparency() -> bool {
 #[cfg(target_os = "macos")]
 pub fn watch_transparency(app: AppHandle) {
     use objc2::{class, msg_send, rc::Retained, runtime::AnyObject};
+    use tauri::Emitter;
     let changed = block2::RcBlock::new(move |_: *mut AnyObject| {
         let _ = app.emit("reduce-transparency", reduce_transparency());
     });

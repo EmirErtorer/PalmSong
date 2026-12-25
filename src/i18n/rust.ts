@@ -28,7 +28,8 @@ export const RUST_TEXTS = [
   "Couldn't read the backup: {e}",
   "That isn't a PalmSong backup.",
   "This backup was made by a newer PalmSong. Update PalmSong first.",
-  "This backup is damaged: its {what} can't be read.",
+  "This backup is damaged: its library can't be read.",
+  "This backup is damaged: its settings can't be read.",
   // Lyrics, playlists and the library
   "Couldn't save the lyrics next to the song ({file}): {e}",
   "That song has no lyrics.",

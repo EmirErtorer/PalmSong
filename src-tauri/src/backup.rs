@@ -109,10 +109,9 @@ impl Backup {
             return Err("This backup was made by a newer PalmSong. Update PalmSong first.".into());
         }
         // Nothing is written unless all of it can be read.
-        let bad = |what: &str| format!("This backup is damaged: its {what} can't be read.");
-        b.tracks().ok_or_else(|| bad("library"))?;
+        b.tracks().ok_or_else(|| "This backup is damaged: its library can't be read.".to_string())?;
         if let Some(s) = b.files.get(SETTINGS) {
-            serde_json::from_value::<crate::settings::Settings>(s.clone()).map_err(|_| bad("settings"))?;
+            serde_json::from_value::<crate::settings::Settings>(s.clone()).map_err(|_| "This backup is damaged: its settings can't be read.".to_string())?;
         }
         Ok(b)
     }

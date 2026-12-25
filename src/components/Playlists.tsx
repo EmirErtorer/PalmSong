@@ -83,7 +83,7 @@ function MusicRule({ r, set }: { r: SmartRule; set: (x: Partial<SmartRule>) => v
       <select value={r.voice ?? ""} onChange={(e) => set({ voice: pick<"sung" | "instrumental">(e.target.value) })} aria-label={tx("Voice")}>
         <option value="">{tx("sung or not")}</option>
         <option value="sung">{tx("sung")}</option>
-        <option value="instrumental">{tx("instrumental")}</option>
+        <option value="instrumental">{txc("music", "instrumental")}</option>
       </select>
       <span className="muted">{tx("with words in")}</span>
       <select value={r.lang ?? ""} onChange={(e) => set({ lang: e.target.value || null })} aria-label={tx("Language of the words")}>

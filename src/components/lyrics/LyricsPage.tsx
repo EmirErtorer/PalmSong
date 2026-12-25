@@ -8,7 +8,7 @@ import { HideButton, useDismiss } from "../Controls";
 import { IconSliders } from "../Icons";
 import { fmtLeft } from "../Prepare";
 import { LyricsSettings } from "./LyricsSettings";
-import { percent, tx } from "../../i18n";
+import { comma, percent, tx } from "../../i18n";
 
 /** The settings' open state, and the button for them. */
 export function useSettingsPanel() {
@@ -135,7 +135,7 @@ function useTimeLeft(part: number | null) {
   const first = (start.current ??= { part, at: performance.now() });
   const done = part - first.part;
   if (done < 0.05 || part >= 1) return "";
-  return `, ${fmtLeft((((performance.now() - first.at) / 1000) * (1 - part)) / done)}`;
+  return `${comma()}${fmtLeft((((performance.now() - first.at) / 1000) * (1 - part)) / done)}`;
 }
 
 /** Writing the words down, with the graphics card still being tried out or not. */

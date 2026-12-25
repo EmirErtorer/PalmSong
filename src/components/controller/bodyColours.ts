@@ -2,7 +2,7 @@
 // crates/dualsense/src/colour.rs), and the colours to choose from. Printed special editions get a
 // close base colour, and no name or choice of their own.
 import type { Look, Paint } from "../../lib/looks";
-import { tx } from "../../i18n";
+import { tx, txc } from "../../i18n";
 
 const BLACK_CORE = "#17161b";
 
@@ -40,7 +40,7 @@ const PAINTS: Record<string, Paint> = {
 /** The colours to choose from, under PalmSong's own names. */
 export const READY_PAINTS: { id: string; name: string }[] = [
   { id: WHITE, name: tx("Snow") },
-  { id: "12", name: tx("Shell") },
+  { id: "12", name: txc("body colour", "Shell") },
   { id: "08", name: tx("Moonlight") },
   { id: "30", name: tx("Pebble") },
   { id: "06", name: tx("Smoke") },

@@ -12,7 +12,7 @@ import { IconList, IconPlay, IconPlus, IconSpark } from "../components/Icons";
 import { PlaylistHead } from "../components/Playlists";
 import { PlaylistArt } from "../components/PlaylistCover";
 import { SongTable } from "../components/SongTable";
-import { tx, txn } from "../i18n";
+import { tx, txn, txc } from "../i18n";
 
 /** Up to four different covers from a list's songs. */
 function Card({ p, songs }: { p: Playlist; songs: Track[] }) {
@@ -87,7 +87,7 @@ export function PlaylistsView() {
       </div>
       <section className="pl-group auto">
         <div className="pl-group-head">
-          <h2>{tx("Automatic")}</h2>
+          <h2>{txc("playlists", "Automatic")}</h2>
           <span className="faint">{tx("Updated automatically")}</span>
         </div>
         <div className="pl-grid">

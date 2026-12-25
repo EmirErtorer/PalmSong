@@ -17,7 +17,7 @@ import { searchBy } from "../lib/search";
 import { useFacts } from "../lib/facts";
 import { useVisibleRows } from "../lib/useVisibleRows";
 import { openSongMenu, type SongPlace } from "./SongMenu";
-import { fromRust, lower, percent, tx, txn } from "../i18n";
+import { fromRust, lower, percent, tx, txn, txc } from "../i18n";
 import { isMac } from "../lib/os";
 
 /** Height of a song row (fixed, so only the rows on screen are drawn). */
@@ -310,7 +310,7 @@ export function SongTable({
           >{tx("Actions…")}</button>
           <button className="btn small" onClick={() => setFav(picked().map((x) => rows[x].t.id), true)}>
             <IconHeart />{" "}{tx("Favourite")}</button>
-          <button className="btn small ghost" onClick={() => setSel(new Set())}>{tx("Clear")}</button>
+          <button className="btn small ghost" onClick={() => setSel(new Set())}>{txc("selected songs", "Clear")}</button>
         </div>
       )}
     </div>

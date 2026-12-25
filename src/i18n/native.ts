@@ -1,7 +1,7 @@
 // The texts of the system's own menus: the menu-bar icon's and, on the Mac, the app's at the top of
 // the screen. The app makes them in English (src-tauri/src/menus.rs) and gets the rest from here.
 import { api } from "../lib/api";
-import { tx } from ".";
+import { tx, txc } from ".";
 
 export const translateMenus = () =>
   api.menuTexts({
@@ -16,7 +16,7 @@ export const translateMenus = () =>
     "Quit PalmSong": tx("Quit PalmSong"),
     File: tx("File"),
     "Close Window": tx("Close Window"),
-    Edit: tx("Edit"),
+    Edit: txc("menu", "Edit"),
     Undo: tx("Undo"),
     Redo: tx("Redo"),
     Cut: tx("Cut"),

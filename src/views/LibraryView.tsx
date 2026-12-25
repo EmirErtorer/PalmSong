@@ -217,7 +217,7 @@ export function LibraryView() {
         <button className="btn" onClick={() => pickFiles(true)} title={tx("Add a folder and keep it up to date")}>
           <IconFolder />{" "}{tx("Folder")}</button>
       </div>
-      <div className="row" style={{ gap: 10 }}>
+      <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
         <Tabs at={tab} />
         <div className="search-wrap" style={{ marginRight: "auto" }}>
           <input

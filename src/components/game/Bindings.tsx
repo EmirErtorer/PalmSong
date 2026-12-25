@@ -7,7 +7,7 @@ import type { Parts } from "../../lib/game";
 import { useDismiss } from "../Controls";
 import { useFrame } from "../../lib/frames";
 import { ButtonCap, DEFAULT_KEYS, DEFAULT_PAD, LANE_PARTS, PAD, RESERVED_KEYS, keyName, padPressed, useBindings, useLooks, type PadButton } from "./buttons";
-import { tx } from "../../i18n";
+import { tx, capsLang } from "../../i18n";
 
 type Waiting = { lane: number; what: "pad" | "key" } | null;
 
@@ -74,7 +74,7 @@ export function LaneBindings({ parts }: { parts: Parts }) {
       {LANE_PARTS[parts].map((part, i) => (
         <div key={i} className="lane-binding">
           <ButtonCap lane={i} look={looks[i]} size={74} />
-          <span className="stage-label">{part}</span>
+          <span className="stage-label" lang={capsLang(part)}>{part}</span>
           <div className="lane-keys">
             <button className={`bind-chip ${is(i, "pad") ? "waiting" : ""}`} onClick={() => setWaiting(is(i, "pad") ? null : { lane: i, what: "pad" })} title={tx("Controller button for {part}", { part })} aria-label={tx("Controller button for {part}: {button}", { part, button: PAD[pad[i]].label })}>
               {is(i, "pad") ? (connected ? tx("Press one") : tx("Connect it")) : PAD[pad[i]].label}

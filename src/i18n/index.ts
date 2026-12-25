@@ -93,7 +93,11 @@ export const percent = (part: number, decimals?: number) =>
   decimals == null ? percents.format(Math.round(part * 100) / 100) : part.toLocaleString(tag, { style: "percent", minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 /** A name in the middle of an English sentence. Other languages keep it as it's written. */
 export const lower = (s: string) => (lang === "en" ? s.toLowerCase() : s);
-export const upper = (s: string) => s.toLocaleUpperCase(tag);
+export const upper = (s: string) => s.toLocaleUpperCase(capsLang(s) ?? tag);
+/** What `lang` a label in capitals needs: in Turkish, kick would become KİCK. */
+export const capsLang = (s: string) => (lang === "tr" && /kick|hi-hat/i.test(s) ? "en" : undefined);
+/** Between two parts of a sentence. */
+export const comma = () => (lang === "ja" ? "、" : lang === "zh_CN" ? "，" : ", ");
 /** For Intl's own formats. */
 export const langTag = () => tag;
 

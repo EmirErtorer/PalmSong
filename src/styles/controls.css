@@ -7,6 +7,7 @@
   background: transparent;
   border: 1px solid var(--line-strong);
   gap: 2px;
+  max-width: 100%;
 }
 
 .seg button {
@@ -17,6 +18,7 @@
   font-weight: 560;
   color: var(--text-2);
   transition: color 0.15s;
+  min-width: 0;
 }
 
 .seg button.on {
@@ -214,6 +216,9 @@
 }
 
 @media (max-width: 1140px) {
+  .seg button {
+    padding: 0 8px;
+  }
 
   .seg.big button {
     padding: 0 13px;

@@ -13,6 +13,8 @@ use std::time::UNIX_EPOCH;
 
 use serde::{Deserialize, Serialize};
 
+use crate::song::SongMap;
+
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Facts {
     /// Beats per minute, once the song was analysed.
@@ -24,6 +26,11 @@ pub struct Facts {
     pub loudness: Option<f32>,
     /// Share of the song with a voice, once prepared for Song mode.
     pub singing: Option<f32>,
+    /// The bass part's share of the song's sound, 0 to 1 (prepared songs).
+    pub bass: Option<f32>,
+    /// How far the song's quiet stretches are below its loud ones, in dB (prepared songs): a few
+    /// for one that's the same all through, 10 or more for one that builds up.
+    pub swing: Option<f32>,
     /// Prepared for Song mode with the model in use.
     pub ready: bool,
     /// The language the words are in, when known or guessed.
@@ -42,8 +49,40 @@ pub struct Facts {
     pub lrc_translations: Vec<String>,
 }
 
+/// The bass part's share of everything heard in a song.
+pub(crate) fn bass_share(m: &SongMap) -> Option<f32> {
+    let part = |s: usize| {
+        let a = &m.activity[s];
+        let power: f32 = a.iter().map(|&v| (v as f32 / 255.0).powi(2)).sum();
+        power / a.len().max(1) as f32 * m.stem_loudness[s].powi(2)
+    };
+    let all: f32 = (0..4).map(part).sum();
+    // Compared as loudness rather than power, where one loud part hides the rest.
+    let sum: f32 = (0..4).map(|s| part(s).sqrt()).sum();
+    (all > 0.0).then(|| part(1).sqrt() / sum)
+}
+
+/// How far a song's quiet stretches are below its loud ones, in dB.
+pub(crate) fn swing(m: &SongMap) -> Option<f32> {
+    /// Stretches of 8 s, so a rest between two notes isn't one.
+    const STRETCH: usize = 80;
+    let arc = m.loudness_arc();
+    let mut parts: Vec<f32> = arc
+        .chunks_exact(STRETCH)
+        .map(|c| 10.0 * (c.iter().map(|db| 10f32.powf(db / 10.0)).sum::<f32>() / STRETCH as f32).max(1e-3).log10())
+        .collect();
+    // The last stretch is often the fade-out.
+    parts.pop();
+    if parts.len() < 5 {
+        return None;
+    }
+    parts.sort_unstable_by(f32::total_cmp);
+    let at = |share: f32| parts[((parts.len() - 1) as f32 * share).round() as usize];
+    Some(at(0.9) - at(0.1))
+}
+
 /// Raised when `Facts` changes shape: the stored file is then read afresh.
-const VERSION: u32 = 2;
+const VERSION: u32 = 3;
 
 #[derive(Default, Serialize, Deserialize)]
 struct Stored {
@@ -253,6 +292,26 @@ pub fn guess_lang(text: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bass_and_swing_of_a_song() {
+        use crate::song::ACTIVITY_RATE;
+        let secs = |n: usize, v: u8| vec![v; n * ACTIVITY_RATE as usize];
+        let map = |other: Vec<u8>| SongMap {
+            activity: [secs(120, 0), secs(120, 200), other, secs(120, 0)],
+            stem_loudness: [0.1, 0.1, 0.1, 0.1],
+            ..SongMap::default()
+        };
+        let same = map(secs(120, 200));
+        assert!((bass_share(&same).unwrap() - 0.5).abs() < 0.01);
+        assert!(swing(&same).unwrap() < 0.1);
+        let mut builds = map(secs(120, 250));
+        for stem in &mut builds.activity {
+            stem[..60 * ACTIVITY_RATE as usize].iter_mut().for_each(|v| *v /= 4);
+        }
+        assert!(swing(&builds).unwrap() > 9.0);
+        assert_eq!((bass_share(&SongMap::default()), swing(&SongMap::default())), (None, None));
+    }
 
     #[test]
     fn guesses_languages() {

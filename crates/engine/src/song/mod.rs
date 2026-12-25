@@ -47,7 +47,7 @@ pub const STEM_VOCALS: usize = 3;
 /// the pulse, the strongest hit at a beat of the drum part.
 pub const BEAT: u8 = 8;
 
-#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
 pub struct SongMap {
     pub version: u32,
     pub duration: f64,

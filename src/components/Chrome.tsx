@@ -15,7 +15,7 @@ import { setSleep, useSleep } from "../lib/sleep";
 import { LRMeter } from "./Visualizer";
 import { NowLyricLine } from "./lyrics/NowLyricLine";
 import { BarCaption, MiniScore } from "./Stage";
-import { percent, tx, txn } from "../i18n";
+import { percent, rtl, tx, txn } from "../i18n";
 import { isMac, os, shortcut } from "../lib/os";
 
 function seekTo(t: number) {
@@ -238,10 +238,10 @@ export function NowPlayingBar({ inert }: { inert?: boolean }) {
         <NowCover />
         <div style={{ minWidth: 0 }}>
           <div className="np-title-row">
-            <div className="np-title">{live ? listenTitle(live, other) : t ? t.title : tx("Nothing playing")}</div>
+            <div dir="auto" className="np-title">{live ? listenTitle(live, other) : t ? t.title : tx("Nothing playing")}</div>
             {t && !live && <BarCaption />}
           </div>
-          <div className="np-artist">
+          <div dir="auto" className="np-artist">
             {live
               ? listenLine(live, other)
               : t
@@ -442,7 +442,7 @@ export function Toasts() {
             className={`toast ${t.kind}`}
             initial={{ opacity: 0, y: 10, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, x: 20 }}
+            exit={{ opacity: 0, x: rtl ? -20 : 20 }}
             transition={{ type: "spring", stiffness: 500, damping: 35 }}
           >
             {t.text}

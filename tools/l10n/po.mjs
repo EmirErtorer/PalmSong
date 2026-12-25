@@ -5,7 +5,7 @@
 export const CONTEXT = "\u0004";
 
 /** The plural forms a language's msgstr[0], msgstr[1]... stand for, in Intl.PluralRules' names. */
-export const FORMS = { ja: ["other"], ko: ["other"], zh_CN: ["other"], pl: ["one", "few", "many"], ru: ["one", "few", "many"] };
+export const FORMS = { ja: ["other"], ko: ["other"], zh_CN: ["other"], pl: ["one", "few", "many"], ru: ["one", "few", "many"], ar: ["zero", "one", "two", "few", "many", "other"] };
 export const formsOf = (code) => FORMS[code] ?? ["one", "other"];
 
 const unquote = (s) => JSON.parse(s.trim());

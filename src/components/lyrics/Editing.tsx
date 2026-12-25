@@ -48,7 +48,7 @@ export function EditFoot(props: {
   return (
     <div className="row lyrics-edit-foot">
       {children}
-      <span className="faint" style={{ marginRight: "auto", fontSize: 12 }}>
+      <span className="faint" style={{ marginInlineEnd: "auto", fontSize: 12 }}>
         {hint}
       </span>
       {more}

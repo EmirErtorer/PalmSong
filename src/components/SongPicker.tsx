@@ -47,8 +47,8 @@ function SongRow(props: {
         )}
       </div>
       <div style={{ minWidth: 0, flex: 1 }}>
-        <div className="ellipsis song-title">{t.title}</div>
-        <div className="ellipsis faint song-sub">
+        <div dir="auto" className="ellipsis song-title">{t.title}</div>
+        <div dir="auto" className="ellipsis faint song-sub">
           {t.error ? <span className="err-text">{fromRust(t.error)}</span> : progress ? progress : [t.artist, t.album].filter(Boolean).join(" · ") || tx("Unknown artist")}
         </div>
         {query && <LyricHit t={t} q={query} />}

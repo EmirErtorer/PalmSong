@@ -1,6 +1,6 @@
 // The languages the app speaks. To add one: a line here, then `pnpm texts` makes its file in po/.
 
-export type LangCode = "en" | "tr" | "de" | "fr" | "es" | "pt_BR" | "it" | "pl" | "ru" | "ja" | "ko" | "zh_CN";
+export type LangCode = "en" | "tr" | "de" | "fr" | "es" | "pt_BR" | "it" | "pl" | "ru" | "ja" | "ko" | "zh_CN" | "ar" | "fa";
 
 /** Each in its own words, so people find theirs whatever the app is set to. */
 export const LANGUAGES: { code: LangCode; name: string }[] = [
@@ -16,7 +16,12 @@ export const LANGUAGES: { code: LangCode; name: string }[] = [
   { code: "ja", name: "日本語" },
   { code: "ko", name: "한국어" },
   { code: "zh_CN", name: "简体中文" },
+  { code: "ar", name: "العربية" },
+  { code: "fa", name: "فارسی" },
 ];
+
+/** Written from right to left. */
+export const RTL: LangCode[] = ["ar", "fa"];
 
 /** The first of the system's languages the app speaks, or English. */
 export function matchLanguage(wanted: readonly string[]): LangCode {

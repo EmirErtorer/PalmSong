@@ -33,7 +33,7 @@ import {
   IconX,
   IconSpark,
 } from "./Icons";
-import { fromRust, tx, txn } from "../i18n";
+import { fromRust, rtl, tx, txn } from "../i18n";
 import { isMac, os } from "../lib/os";
 
 /** Where the songs came from, for the "remove" item. */
@@ -112,7 +112,8 @@ export function SongMenuHost() {
   useLayoutEffect(() => {
     if (!open || !ref.current) return setPos(null);
     const r = ref.current.getBoundingClientRect();
-    const left = Math.min(open.x, window.innerWidth - r.width - 8);
+    // It opens towards the end of the line.
+    const left = rtl ? Math.max(8, open.x - r.width) : Math.min(open.x, window.innerWidth - r.width - 8);
     const top = open.y + r.height > window.innerHeight - 8 ? Math.max(8, open.y - r.height) : open.y;
     setPos({ left, top });
   }, [open]);
@@ -174,7 +175,7 @@ export function SongMenuHost() {
       style={{ left: pos?.left ?? open.x, top: pos?.top ?? open.y, visibility: pos ? "visible" : "hidden" }}
       onContextMenu={(e) => e.preventDefault()}
     >
-      <div className="menu-label ellipsis">{name}</div>
+      <div dir="auto" className="menu-label ellipsis">{name}</div>
       {ok.length > 0 && (
         <>
           <button onClick={act(() => playTrack(ok[0], ok))}>
@@ -214,7 +215,7 @@ export function SongMenuHost() {
                 {lists.map((p) => (
                   <button key={p.id} onClick={act(() => addToPlaylist(p, ok))}>
                     {p.smart ? <IconSpark /> : <IconNote />}
-                    <span className="ellipsis">{p.name}</span>
+                    <span dir="auto" className="ellipsis">{p.name}</span>
                   </button>
                 ))}
                 {lists.length > 0 && <i className="menu-sep" />}

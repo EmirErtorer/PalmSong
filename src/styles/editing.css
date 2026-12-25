@@ -44,7 +44,7 @@
 
 .lyrics-edit-orig {
   font-size: 11px;
-  padding-left: 9px;
+  padding-inline-start: 9px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -108,7 +108,7 @@
   background: transparent;
   color: var(--text-3);
   font: 500 15px var(--font);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   transition: color 0.15s, background 0.15s;
 }
@@ -192,7 +192,7 @@
   place-items: center;
   width: 20px;
   height: 20px;
-  margin-right: -5px;
+  margin-inline-end: -5px;
   padding: 0;
   border: none;
   border-radius: var(--radius-xs);
@@ -224,18 +224,19 @@
   display: grid;
   grid-template-columns: 56px minmax(0, 1fr);
   align-items: stretch;
-  border-left: 3px solid var(--singer, transparent);
+  border-inline-start: 3px solid var(--singer, transparent);
 }
 
 .singers-line button {
   border: none;
   background: none;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 
 .singers-line .tap-time {
-  padding: 0 0 0 10px;
+  padding-block: 0;
+  padding-inline: 10px 0;
 }
 
 .singers-line .tap-time:hover {

@@ -3,7 +3,7 @@ import { motion, useReducedMotion, useSpring } from "motion/react";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { coverUrl, smallCoverUrl } from "../lib/api";
 import { IconBack, IconEyeOff, IconNote } from "./Icons";
-import { percent, tx } from "../i18n";
+import { percent, rtl, tx } from "../i18n";
 
 /** Makes a plain element work like a button, with the keyboard too. */
 export const clickable = (f: () => void) => ({
@@ -54,7 +54,7 @@ export function Slider(props: {
 
   const setFromX = (clientX: number) => {
     const r = ref.current!.getBoundingClientRect();
-    const f = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
+    const f = Math.min(1, Math.max(0, (rtl ? r.right - clientX : clientX - r.left) / r.width));
     const raw = min + f * (max - min);
     const v = Math.round(raw / step) * step;
     onChange(Math.min(max, Math.max(min, Number(v.toFixed(4)))));
@@ -77,7 +77,7 @@ export function Slider(props: {
         onPointerUp={() => setDrag(false)}
         onPointerCancel={() => setDrag(false)}
         onKeyDown={(e) => {
-          const d = { ArrowLeft: -5, ArrowDown: -5, ArrowRight: 5, ArrowUp: 5 }[e.key];
+          const d = { ArrowLeft: rtl ? 5 : -5, ArrowDown: -5, ArrowRight: rtl ? -5 : 5, ArrowUp: 5 }[e.key];
           if (!d) return;
           e.preventDefault();
           onChange(Math.min(max, Math.max(min, Number((value + step * d).toFixed(4)))));

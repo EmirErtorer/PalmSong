@@ -31,12 +31,12 @@ function Panel() {
         <NowCover />
         <div style={{ minWidth: 0, flex: 1 }}>
           <div className="faint" style={{ fontSize: 10.5, textTransform: "uppercase", letterSpacing: "0.08em", fontWeight: 600 }}>{tx("Now feeling")}</div>
-          <div className="np-title">{live ? listenTitle(live, other) : (t?.title ?? tx("Nothing playing"))}</div>
-          <div className="np-artist">{live ? listenLine(live, other) : t ? <NowLyricLine always fallback={t.artist ?? tx("Unknown artist")} /> : " "}</div>
+          <div dir="auto" className="np-title">{live ? listenTitle(live, other) : (t?.title ?? tx("Nothing playing"))}</div>
+          <div dir="auto" className="np-artist">{live ? listenLine(live, other) : t ? <NowLyricLine always fallback={t.artist ?? tx("Unknown artist")} /> : " "}</div>
         </div>
         <LRMeter width={56} height={22} />
       </div>
-      <div className="row" style={{ justifyContent: "center", gap: 6 }}>
+      <div className="row transport" style={{ justifyContent: "center", gap: 6 }}>
         <button
           className="icon-btn"
           title={tx("Choose a song")}
@@ -69,7 +69,7 @@ function Panel() {
             <>
               {onBluetooth(device) ? <IconBluetooth style={{ width: 14, height: 14 }} /> : <IconUsb style={{ width: 14, height: 14 }} />}
               {linkName(device)}
-              <IconBattery level={device.battery ?? 0} style={{ width: 18, height: 18, marginLeft: 6 }} />
+              <IconBattery level={device.battery ?? 0} style={{ width: 18, height: 18, marginInlineStart: 6 }} />
               {device.battery ?? "–"}%
             </>
           ) : (

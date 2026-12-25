@@ -55,7 +55,7 @@ export function Sheet({ title, className = "", onClose, children }: { title: str
     <div className="sheet-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className={`sheet ${className}`} role="dialog" aria-modal="true" aria-label={title}>
         <div className="row" style={{ gap: 10 }}>
-          <h2 className="ellipsis" style={{ marginRight: "auto" }}>
+          <h2 dir="auto" className="ellipsis" style={{ marginInlineEnd: "auto" }}>
             {title}
           </h2>
           <button className="icon-btn" onClick={onClose} title={tx("Close (Esc)")}>

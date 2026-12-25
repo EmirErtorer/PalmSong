@@ -5,7 +5,7 @@ import { feltMode } from "../lib/listen";
 import { getState, meters } from "../lib/store";
 import { useFrame } from "../lib/frames";
 import { themeColour } from "../lib/theme";
-import { tx, upper } from "../i18n";
+import { rtl, tx, upper } from "../i18n";
 
 type LaneKey = "sub" | "bass" | "kick" | "voice" | "instrument" | "drums";
 /** Each lane is drawn in one flat colour, a CSS variable. */
@@ -87,7 +87,7 @@ export function Visualizer() {
       g.lineTo(W, mid);
       g.stroke();
       g.fillStyle = faint;
-      g.font = "500 9.5px ui-monospace, SFMono-Regular, monospace";
+      g.font = rtl ? "500 11px system-ui" : "500 9.5px ui-monospace, SFMono-Regular, monospace";
       g.fillText(lane.label, 16, mid + 3.5);
       const data = h[lane.key];
       g.fillStyle = shade(lane.color) || "#ccc";

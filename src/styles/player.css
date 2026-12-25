@@ -31,7 +31,7 @@
   flex: none;
   width: 112px;
   height: 44px;
-  margin-left: auto;
+  margin-inline-start: auto;
   padding: 0;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
@@ -177,8 +177,9 @@
 .np-track.clickable {
   cursor: pointer;
   border-radius: var(--radius-sm);
-  padding: 4px 8px 4px 4px;
-  margin-left: -4px;
+  padding-block: 4px;
+  padding-inline: 4px 8px;
+  margin-inline-start: -4px;
   transition: background 0.15s;
 }
 
@@ -201,8 +202,9 @@
   align-items: center;
   gap: 7px;
   height: var(--control-h);
-  padding: 0 12px 0 10px;
-  margin-right: 6px;
+  padding-block: 0;
+  padding-inline: 10px 12px;
+  margin-inline-end: 6px;
   border: 1px solid var(--line);
   border-radius: var(--radius-pill);
   background: transparent;
@@ -244,11 +246,11 @@
   }
 
   .np-right input {
-    margin-left: 2px;
+    margin-inline-start: 2px;
   }
 
   .listen-pill {
-    margin-right: 4px;
+    margin-inline-end: 4px;
     padding: 0 7px;
   }
 
@@ -264,7 +266,8 @@
 .np-right .icon-btn.sleep-btn.on-soft {
   width: auto;
   gap: 4px;
-  padding: 0 9px 0 7px;
+  padding-block: 0;
+  padding-inline: 7px 9px;
   display: inline-flex;
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--accent) 14%, transparent);

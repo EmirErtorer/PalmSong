@@ -6,7 +6,7 @@
 .sound-caption-slot.over {
   position: absolute;
   top: calc(24px + var(--control-h));
-  left: 20px;
+  inset-inline-start: 20px;
   z-index: 3;
   pointer-events: none;
 }
@@ -14,8 +14,8 @@
 /* The Score and the Glow fill the stage, so there it's in the top row, before the switch. */
 .stage-music .sound-caption-slot.over {
   top: calc(16px + var(--control-h) / 2);
-  right: 228px;
-  left: auto;
+  inset-inline-end: 228px;
+  inset-inline-start: auto;
   transform: translateY(-50%);
 }
 

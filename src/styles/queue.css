@@ -4,7 +4,7 @@
 .queue-panel {
   position: fixed;
   top: 52px;
-  right: 14px;
+  inset-inline-end: 14px;
   bottom: 96px;
   z-index: 40;
   width: 340px;

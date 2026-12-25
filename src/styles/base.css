@@ -419,7 +419,7 @@ table.devices th,
   text-decoration: underline;
   text-underline-offset: 3px;
   text-decoration-color: var(--line-strong);
-  margin-left: 10px;
+  margin-inline-start: 10px;
 }
 
 .link-btn.danger:hover {
@@ -482,7 +482,8 @@ table.devices th,
 /* Back to the page above: a quiet button, left-aligned over the heading. */
 .back-btn {
   align-self: flex-start;
-  padding: 0 12px 0 8px;
+  padding-block: 0;
+  padding-inline: 8px 12px;
   gap: 4px;
   color: var(--text-2);
 }

@@ -31,7 +31,7 @@ function useSoundApps(): SoundApp[] {
 function Choice(props: { name: string; note?: string; on: boolean; onPick: () => void }) {
   return (
     <button className={`listen-choice ${props.on ? "on" : ""}`} role="radio" aria-checked={props.on} onClick={props.onPick}>
-      <span className="ellipsis">{props.name}</span>
+      <span dir="auto" className="ellipsis">{props.name}</span>
       {props.note && <span className="faint listen-note">{props.note}</span>}
     </button>
   );

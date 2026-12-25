@@ -11,7 +11,7 @@ import { prepareSongs, useStore } from "../lib/store";
 import type { Playlist, Smart, SmartRule, Track } from "../lib/types";
 import { Cover, Segmented, useDismiss } from "./Controls";
 import { IconBolt, IconCheck, IconChevron, IconPlus, IconSearch, IconSpark, IconX } from "./Icons";
-import { num, tx, txc, txn } from "../i18n";
+import { num, rtl, tx, txc, txn } from "../i18n";
 import { rich } from "../i18n/rich";
 
 /** Everything a line can be about, in the groups of the menu that adds one. */
@@ -201,8 +201,8 @@ function Picker({ label, start, options, chosen, single, onPick, free }: { label
                 <button key={o.value} aria-pressed={on} onClick={() => (onPick(o.value), single && close())}>
                   {o.cover !== undefined && <Cover path={o.cover} size={28} />}
                   <span className="smart-option">
-                    <span className="ellipsis">{o.label}</span>
-                    {o.sub && <span className="faint ellipsis">{o.sub}</span>}
+                    <span dir="auto" className="ellipsis">{o.label}</span>
+                    {o.sub && <span dir="auto" className="faint ellipsis">{o.sub}</span>}
                   </span>
                   {on ? <IconCheck /> : o.n != null && <span className="faint tabular">{num(o.n)}</span>}
                 </button>
@@ -245,7 +245,7 @@ function Range({ on, rule, songs, facts, onChange }: { on: string; rule: SmartRu
   };
   const from = (x: number) => {
     const r = rail.current!.getBoundingClientRect();
-    return min + Math.min(1, Math.max(0, (x - r.left) / r.width)) * (max - min);
+    return min + Math.min(1, Math.max(0, (rtl ? r.right - x : x - r.left) / r.width)) * (max - min);
   };
   const say = (v: number, open: boolean) => {
     const plus = open && v === max && on !== "year" ? "+" : "";
@@ -293,7 +293,7 @@ function Range({ on, rule, songs, facts, onChange }: { on: string; rule: SmartRu
             aria-valuenow={v}
             aria-valuetext={say(v, !!i)}
             onKeyDown={(e) => {
-              const d = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key];
+              const d = { ArrowLeft: rtl ? 1 : -1, ArrowDown: -1, ArrowRight: rtl ? -1 : 1, ArrowUp: 1 }[e.key];
               if (!d) return;
               e.preventDefault();
               put(i as 0 | 1, v + d * step);
@@ -410,7 +410,7 @@ function Line({ rule, fresh, songs, facts, onChange, onRemove }: { rule: SmartRu
               label={
                 seed ? (
                   <>
-                    <Cover path={seed.cover} size={22} /> <span className="ellipsis">{seed.title}</span>
+                    <Cover path={seed.cover} size={22} /> <span dir="auto" className="ellipsis">{seed.title}</span>
                   </>
                 ) : (
                   <>
@@ -474,7 +474,8 @@ function AddLine({ rules, onAdd }: { rules: SmartRule[]; onAdd: (r: SmartRule) =
   const ref = useRef<HTMLDivElement>(null);
   useDismiss(open, () => setOpen(false), [ref]);
   // Opens towards the middle of the window.
-  const toLeft = (ref.current?.getBoundingClientRect().left ?? 0) > window.innerWidth / 2;
+  const inRightHalf = (ref.current?.getBoundingClientRect().left ?? 0) > window.innerWidth / 2;
+  const toStart = inRightHalf !== rtl;
   const free = (on: string) => OFTEN.includes(on) || !rules.some((r) => r.on === on);
   const add = (on: string) => {
     onAdd({ on, ...KINDS.get(on)!.start });
@@ -492,7 +493,7 @@ function AddLine({ rules, onAdd }: { rules: SmartRule[]; onAdd: (r: SmartRule) =
           {txc("more rules", "More…")}
         </button>
         {open && (
-          <div className={`menu smart-kinds ${toLeft ? "right" : "left"}`} ref={intoSight}>
+          <div className={`menu smart-kinds ${toStart ? "right" : "left"}`} ref={intoSight}>
             {GROUPS.map((g) => (
               <div key={g.name}>
                 <div className="kicker-sm">{g.name}</div>
@@ -528,7 +529,9 @@ function Ideas({ onPick }: { onPick: (name: string, s: Smart) => void }) {
   const [more, setMore] = useState({ before: false, after: false });
   const look = () => {
     const r = row.current;
-    if (r) setMore({ before: r.scrollLeft > 4, after: r.scrollLeft + r.clientWidth < r.scrollWidth - 4 });
+    // Right to left, it counts down from 0.
+    const gone = Math.abs(r?.scrollLeft ?? 0);
+    if (r) setMore({ before: gone > 4, after: gone + r.clientWidth < r.scrollWidth - 4 });
   };
   useEffect(() => {
     look();
@@ -536,7 +539,7 @@ function Ideas({ onPick }: { onPick: (name: string, s: Smart) => void }) {
     if (row.current) watch.observe(row.current);
     return () => watch.disconnect();
   }, [found]);
-  const move = (by: number) => row.current?.scrollBy({ left: by * row.current.clientWidth * 0.7, behavior: "smooth" });
+  const move = (by: number) => row.current?.scrollBy({ left: (rtl ? -by : by) * row.current.clientWidth * 0.7, behavior: "smooth" });
   if (!found.length) return null;
   return (
     <div className={`smart-ideas ${more.before ? "before" : ""} ${more.after ? "after" : ""}`}>

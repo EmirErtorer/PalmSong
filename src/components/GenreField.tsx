@@ -72,11 +72,11 @@ export function GenreField({ songs, library, edit, onChange, onTyping }: { songs
             {some ? (
               <button type="button" className="genre-all" title={tx("Add to all")} onClick={() => add(name)}>
                 <IconPlus />
-                <span className="ellipsis">{name}</span>
+                <span dir="auto" className="ellipsis">{name}</span>
                 <span className="faint tabular">{tx("{n} of {all}", { n: some, all: songs.length })}</span>
               </button>
             ) : (
-              <span className="ellipsis">{name}</span>
+              <span dir="auto" className="ellipsis">{name}</span>
             )}
             <button type="button" aria-label={tx("Remove {name}", { name })} title={tx("Remove {name}", { name })} onClick={() => drop(name)}>
               <IconX />

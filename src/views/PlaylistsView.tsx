@@ -28,7 +28,7 @@ function Card({ p, songs }: { p: Playlist; songs: Track[] }) {
           </RowButton>
         )}
       </div>
-      <div className="pl-card-name ellipsis">
+      <div dir="auto" className="pl-card-name ellipsis">
         {p.smart && !isBuiltIn(p) && <IconSpark />}
         {p.name}
       </div>
@@ -79,7 +79,7 @@ export function PlaylistsView() {
   return (
     <div className="col" style={{ gap: 18 }}>
       <div className="row" style={{ gap: 8, alignItems: "flex-end" }}>
-        <div style={{ marginRight: "auto" }}>
+        <div style={{ marginInlineEnd: "auto" }}>
           <h1>{tx("Playlists")}</h1>
           <div className="muted" style={{ marginTop: 4 }}>
             {lists.length ? txn(lists.length, "{n} of yours", "{n} of yours") : tx("Make your own, or one that fills automatically")}

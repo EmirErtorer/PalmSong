@@ -69,7 +69,7 @@ function Duplicates() {
               <div key={g.key} className="dupe">
                 <Cover path={g.songs[0].cover} size={44} />
                 <div style={{ minWidth: 0 }}>
-                  <div className="ellipsis">
+                  <div dir="auto" className="ellipsis">
                     <b>{g.songs[0].title}</b> <span className="muted">{g.songs[0].artist}</span>
                   </div>
                   {g.songs.map((t) => {
@@ -78,7 +78,7 @@ function Duplicates() {
                       <button key={t.id} className={`dupe-copy ${out ? "out" : ""}`} aria-pressed={!out} onClick={() => flip(g, t.id)} title={t.path}>
                         <span className={`add-tick ${out ? "" : "on"}`}>{!out && <IconCheck />}</span>
                         <span className="badge">{formatBadge(t)}</span>
-                        <span className="ellipsis">
+                        <span dir="auto" className="ellipsis">
                           {t.album ?? tx("No album")} <span className="faint">{shortPath(t.path)}</span>
                         </span>
                         <span className="dupe-what">{out ? tx("Goes") : tx("Stays")}</span>
@@ -90,7 +90,7 @@ function Duplicates() {
             ))}
           </div>
           <div className="row" style={{ gap: 8 }}>
-            <span className="muted" style={{ marginRight: "auto", fontSize: 12.5 }}>{tx("The files stay on your disk. Playlists and favourites use the copy that stays.")}</span>
+            <span className="muted" style={{ marginInlineEnd: "auto", fontSize: 12.5 }}>{tx("The files stay on your disk. Playlists and favourites use the copy that stays.")}</span>
             <button className="btn" onClick={close}>{tx("Cancel")}</button>
             <button className="btn primary" disabled={!pairs.length} onClick={remove}>{txn(pairs.length, "Take out {n} copy", "Take out {n} copies")}</button>
           </div>

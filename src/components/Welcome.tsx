@@ -12,7 +12,7 @@ import { Key, Slider } from "./Controls";
 import { useFrame } from "../lib/frames";
 import { IconBluetooth, IconFolder, IconLibrary, IconListen, IconPlay, IconPlus, IconUsb } from "./Icons";
 import { LinkHint, linkDot, linkName } from "./LinkStatus";
-import { percent, tx } from "../i18n";
+import { percent, rtl, tx } from "../i18n";
 import { rich } from "../i18n/rich";
 import { anySound, bluetoothSettings, isMac, modKey } from "../lib/os";
 
@@ -69,10 +69,12 @@ function Steps() {
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => title.current?.focus(), [step]);
 
+  // On the right to left page the button is on the left, where the Mac has its window buttons.
+  const skipDown = rtl && isMac ? 26 : 0;
   return (
     <div className="welcome" role="dialog" aria-modal="true" aria-label={tx("Welcome to PalmSong")}>
       <div className="welcome-top drag" data-tauri-drag-region>
-        <button className="btn small" style={{ WebkitAppRegion: "no-drag" } as never} onClick={() => finish()}>{tx("Skip")}</button>
+        <button className="btn small" style={{ WebkitAppRegion: "no-drag", marginTop: skipDown } as never} onClick={() => finish()}>{tx("Skip")}</button>
       </div>
       <div className="welcome-body">
         <motion.div key={step} className="welcome-step" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>

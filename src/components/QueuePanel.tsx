@@ -10,7 +10,7 @@ import type { Track } from "../lib/types";
 import { Cover, RowButton, useDismiss } from "./Controls";
 import { IconPlay, IconX } from "./Icons";
 import { openSongMenu } from "./SongMenu";
-import { tx, txn } from "../i18n";
+import { rtl, tx, txn } from "../i18n";
 
 function Row({
   t,
@@ -40,10 +40,10 @@ function Row({
         </RowButton>
       </div>
       <div style={{ minWidth: 0, flex: 1 }}>
-        <div className="ellipsis" style={{ fontWeight: 560, fontSize: 13 }}>
+        <div dir="auto" className="ellipsis" style={{ fontWeight: 560, fontSize: 13 }}>
           {t.title}
         </div>
-        <div className="ellipsis faint" style={{ fontSize: 12 }}>
+        <div dir="auto" className="ellipsis faint" style={{ fontSize: 12 }}>
           {t.artist ?? tx("Unknown artist")}
         </div>
       </div>
@@ -105,9 +105,9 @@ export function QueuePanel() {
       {open && (
         <motion.aside
           className="queue-panel"
-          initial={{ x: 24, opacity: 0 }}
+          initial={{ x: rtl ? -24 : 24, opacity: 0 }}
           animate={{ x: 0, opacity: 1 }}
-          exit={{ x: 24, opacity: 0 }}
+          exit={{ x: rtl ? -24 : 24, opacity: 0 }}
           transition={{ type: "spring", stiffness: 420, damping: 38 }}
           aria-label={tx("Queue")}
         >
@@ -130,7 +130,7 @@ export function QueuePanel() {
                 </>
               )}
               <div className="row q-label" style={{ gap: 8 }}>
-                <span style={{ marginRight: "auto" }}>{[tx("Next"), txn(next.length, "{n} song", "{n} songs"), next.length > 0 && totalTime(next)].filter(Boolean).join(" · ")}</span>
+                <span style={{ marginInlineEnd: "auto" }}>{[tx("Next"), txn(next.length, "{n} song", "{n} songs"), next.length > 0 && totalTime(next)].filter(Boolean).join(" · ")}</span>
                 {next.length > 0 && (
                   <>
                     <button

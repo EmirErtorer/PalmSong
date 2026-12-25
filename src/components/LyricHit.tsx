@@ -8,7 +8,7 @@ export function LyricHit({ t, q }: { t: Track; q: string }) {
   const h = lyricHit(t, q);
   if (!h) return null;
   return (
-    <div className="lyric-hit ellipsis" title={`${h.before}${h.hit}${h.after}`}>
+    <div dir="auto" className="lyric-hit ellipsis" title={`${h.before}${h.hit}${h.after}`}>
       <span className="lyric-hit-mark" aria-hidden>
         ♪
       </span>

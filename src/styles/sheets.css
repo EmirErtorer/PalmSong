@@ -37,7 +37,7 @@
   display: flex;
   flex-direction: column;
   gap: 1px;
-  padding-right: 2px;
+  padding-inline-end: 2px;
 }
 
 .picker-section {
@@ -64,7 +64,7 @@
   padding: 9px 12px;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
-  text-align: left;
+  text-align: start;
   font-size: 13px;
 }
 
@@ -151,13 +151,13 @@
 
 .update-point {
   position: relative;
-  padding-left: 14px;
+  padding-inline-start: 14px;
 }
 
 .update-point::before {
   content: "";
   position: absolute;
-  left: 2px;
+  inset-inline-start: 2px;
   top: 0.62em;
   width: 5px;
   height: 5px;
@@ -167,15 +167,16 @@
 
 .update-note {
   padding: 10px 12px;
-  border-left: 3px solid var(--accent);
+  border-inline-start: 3px solid var(--accent);
   background: var(--surface);
-  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  border-start-end-radius: var(--radius-sm);
+  border-end-end-radius: var(--radius-sm);
   font-size: 13px;
   line-height: 1.5;
 }
 
 .update-note.bad {
-  border-left-color: var(--bad);
+  border-inline-start-color: var(--bad);
 }
 
 .confirm-backdrop {
@@ -303,7 +304,7 @@
   align-items: center;
   max-width: 100%;
   height: 26px;
-  padding-left: 10px;
+  padding-inline-start: 10px;
   font-size: 13px;
   color: var(--text);
   background: color-mix(in srgb, var(--accent) 14%, var(--surface-2));
@@ -313,7 +314,7 @@
 
 /* Only some of the songs have it. */
 .genre-tag.some {
-  padding-left: 0;
+  padding-inline-start: 0;
   background: transparent;
   border: 1px dashed var(--line-strong);
 }
@@ -338,7 +339,8 @@
   flex: 0 1 auto;
   width: auto;
   min-width: 0;
-  padding: 0 2px 0 8px;
+  padding-block: 0;
+  padding-inline: 8px 2px;
 }
 
 .genre-tag button:hover {
@@ -376,7 +378,8 @@
   grid-template-columns: 44px minmax(0, 1fr);
   gap: 14px;
   flex: none;
-  padding: 12px 6px 12px 0;
+  padding-block: 12px;
+  padding-inline: 0 6px;
   border-top: 1px solid var(--line);
 }
 
@@ -386,14 +389,14 @@
   align-items: center;
   gap: 10px;
   width: 100%;
-  margin-left: -8px;
+  margin-inline-start: -8px;
   padding: 5px 8px;
   border: none;
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-2);
   font: 400 12.5px var(--font);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 
@@ -431,7 +434,7 @@
   background: transparent;
   color: var(--text);
   font: 400 13.5px var(--font);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 
@@ -443,7 +446,7 @@
 }
 
 .picker-do .faint {
-  margin-left: auto;
+  margin-inline-start: auto;
   font-size: 12px;
 }
 
@@ -513,7 +516,7 @@
   background: transparent;
   color: var(--text-2);
   font: 400 16px/1.35 var(--font-display);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 

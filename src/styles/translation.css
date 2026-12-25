@@ -68,8 +68,9 @@
   display: flex;
   flex-direction: column;
   gap: 22px;
-  padding: 4px 4px 6px 0;
-  margin-right: -4px;
+  padding-block: 4px 6px;
+  padding-inline: 0 4px;
+  margin-inline-end: -4px;
 }
 
 .tw-section {
@@ -117,7 +118,7 @@
   text-transform: uppercase;
   color: var(--text-3);
   font-weight: 500;
-  margin-left: 6px;
+  margin-inline-start: 6px;
 }
 
 .tw-sub {
@@ -130,7 +131,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
   gap: 8px;
-  padding-left: 36px;
+  padding-inline-start: 36px;
 }
 
 .tw-tile {
@@ -145,7 +146,7 @@
   background: var(--surface);
   border: 1px solid var(--line);
   cursor: pointer;
-  text-align: left;
+  text-align: start;
   transition: border-color 0.15s, background 0.15s, transform 0.12s, box-shadow 0.15s;
 }
 
@@ -184,7 +185,7 @@
   font-size: 17px;
   line-height: 1.2;
   color: var(--text);
-  padding-right: 22px;
+  padding-inline-end: 22px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -227,7 +228,7 @@
 .tw-pick {
   position: absolute;
   top: 9px;
-  right: 9px;
+  inset-inline-end: 9px;
   width: 20px;
   height: 20px;
   border-radius: 50%;
@@ -245,7 +246,7 @@
 .tw-plus {
   position: absolute;
   top: 8px;
-  right: 11px;
+  inset-inline-end: 11px;
   font-size: 18px;
   line-height: 1;
   color: var(--text-3);
@@ -259,7 +260,7 @@
 .tw-del {
   position: absolute;
   bottom: 8px;
-  right: 8px;
+  inset-inline-end: 8px;
   width: var(--control-h-sm);
   height: var(--control-h-sm);
   border-radius: var(--radius-sm);
@@ -289,8 +290,8 @@
 
 .tw-bar {
   position: absolute;
-  left: 0;
-  right: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
   bottom: 0;
   height: 3px;
   background: color-mix(in srgb, var(--accent) 18%, transparent);
@@ -325,7 +326,7 @@
 
 @media (max-width: 760px) {
   .tw-grid {
-    padding-left: 0;
+    padding-inline-start: 0;
     grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
   }
 }

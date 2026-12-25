@@ -49,10 +49,10 @@ export function AddSongs({ list, songs, onClose }: { list: Playlist; songs: Trac
             <button key={t.id} className={`add-song ${on ? "on" : ""}`} onClick={() => toggle(t.id)} aria-pressed={on}>
               <Cover path={t.cover} size={34} />
               <span className="add-song-text">
-                <span className="ellipsis" style={{ fontWeight: 560 }}>
+                <span dir="auto" className="ellipsis" style={{ fontWeight: 560 }}>
                   {t.title}
                 </span>
-                <span className="ellipsis muted">
+                <span dir="auto" className="ellipsis muted">
                   {t.artist ?? "–"}
                   {t.album ? ` · ${t.album}` : ""}
                   {there ? " · " + tx("already in the list") : ""}
@@ -68,7 +68,7 @@ export function AddSongs({ list, songs, onClose }: { list: Playlist; songs: Trac
         {!shown.length && <div className="faint" style={{ padding: 10 }}>{tx("Nothing matches “{q}”.", { q })}</div>}
       </div>
       <div className="row" style={{ gap: 8, justifyContent: "flex-end" }}>
-        <span className="muted" style={{ marginRight: "auto" }}>
+        <span className="muted" style={{ marginInlineEnd: "auto" }}>
           {picked.length ? txn(picked.length, "{n} picked", "{n} picked") : tx("Click songs to pick them")}
         </span>
         <button className="btn" onClick={onClose}>{tx("Cancel")}</button>

@@ -70,7 +70,7 @@ table.devices {
 }
 
 table.devices th {
-  text-align: left;
+  text-align: start;
   padding: 0 8px 8px;
 }
 
@@ -183,12 +183,12 @@ table.devices td {
   display: inline-block;
   width: 8px;
   height: 8px;
-  margin-right: 8px;
+  margin-inline-end: 8px;
   border-radius: 50%;
 }
 
 .space-size {
-  margin-left: auto;
+  margin-inline-start: auto;
   white-space: nowrap;
 }
 
@@ -352,7 +352,7 @@ table.devices td {
   display: inline-block;
   width: 8px;
   height: 8px;
-  margin-right: 7px;
+  margin-inline-end: 7px;
   border-radius: 50%;
   background: var(--warn);
 }

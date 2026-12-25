@@ -38,3 +38,8 @@ Change the text in quotes after `msgstr`, then run `pnpm texts:check`.
 
 Add it to `src/i18n/languages.ts` and, for how it counts, to `FORMS` in `tools/l10n/po.mjs`. Run
 `pnpm texts`, translate the file, and add it to `bundle.macOS.files` in `src-tauri/tauri.conf.json`.
+
+A language that runs from right to left also goes in `RTL` in `src/i18n/languages.ts`. The page turns
+over by itself, as the styles say start and end instead of left and right: keep to that in new ones.
+What needs more than that is in `src/styles/rtl.css`. Time, the player's buttons and the controller's
+left and right never turn over.

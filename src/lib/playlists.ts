@@ -6,7 +6,7 @@ import { askConfirm, getState, setState, toast } from "./store";
 import { favourites, mostPlayed, recentlyPlayed } from "./music";
 import { smartSongs, smartSongsWith } from "./smart";
 import type { Playlist, PlaylistEntry, Smart, Track } from "./types";
-import { fromRust, tx, txn } from "../i18n";
+import { fromRust, tx, txn, unmarked } from "../i18n";
 
 /** Lists that are always there and can't be changed. */
 export const BUILT_IN: Playlist[] = [
@@ -93,7 +93,7 @@ export const hasContent = (p: Playlist) => !!p.smart?.rules.length || !!p.smart?
 /** Open a smart playlist to set up. It's saved by saveDraft. Without a start, one left half done opens again. */
 export function draftSmart(name?: string, smart?: Smart) {
   const left = getState().draft;
-  const p = !smart && left && hasContent(left) ? left : { id: newId(), name: freeName(name ?? tx("New smart playlist")), entries: [], smart: smart ?? { rules: [] } };
+  const p = !smart && left && hasContent(left) ? left : { id: newId(), name: freeName(unmarked(name ?? tx("New smart playlist"))), entries: [], smart: smart ?? { rules: [] } };
   setState({ draft: p, view: "playlists", playlistOpen: p.id });
 }
 

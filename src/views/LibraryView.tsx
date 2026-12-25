@@ -44,8 +44,8 @@ function AlbumCard({ a }: { a: Album }) {
           <IconPlay />
         </RowButton>
       </div>
-      <div className="pl-card-name ellipsis">{a.title}</div>
-      <div className="faint ellipsis">
+      <div dir="auto" className="pl-card-name ellipsis">{a.title}</div>
+      <div dir="auto" className="faint ellipsis">
         {a.artist}
         {a.year ? ` · ${a.year}` : ""}
       </div>
@@ -57,7 +57,7 @@ function ArtistRow({ a }: { a: Artist }) {
   return (
     <button className="artist-row" onClick={() => go({ tab: "artist", name: a.name })}>
       <Cover path={a.cover} size={44} round />
-      <span className="ellipsis" style={{ fontWeight: 560 }}>
+      <span dir="auto" className="ellipsis" style={{ fontWeight: 560 }}>
         {a.name}
       </span>
       <span className="muted">
@@ -76,7 +76,7 @@ function AlbumPage({ a }: { a: Album }) {
         <Cover path={a.cover} size={150} />
         <div className="col" style={{ gap: 10, minWidth: 0, flex: 1 }}>
           <div className="kicker-sm">{tx("Album")}</div>
-          <h1 className="ellipsis">{a.title}</h1>
+          <h1 dir="auto" className="ellipsis">{a.title}</h1>
           <span className="muted">
             {splitArtists(a.artist).map((name, i) => (
               <span key={name}>
@@ -110,9 +110,9 @@ function ArtistPage({ name, library }: { name: string; library: Track[] }) {
     <div className="col" style={{ gap: 16 }}>
       <BackButton to={tx("Artists")} onClick={() => go({ tab: "artists" })} />
       <div className="row" style={{ gap: 8, alignItems: "flex-end" }}>
-        <div style={{ marginRight: "auto", minWidth: 0 }}>
+        <div style={{ marginInlineEnd: "auto", minWidth: 0 }}>
           <div className="kicker-sm">{tx("Artist")}</div>
-          <h1 className="ellipsis">{name}</h1>
+          <h1 dir="auto" className="ellipsis">{name}</h1>
           <div className="muted" style={{ marginTop: 4 }}>
             {txn(songs.length, "{n} song", "{n} songs")}
             {albums.length > 0 && ` · ${txn(albums.length, "{n} album", "{n} albums")}`} · {totalTime(songs)}
@@ -152,7 +152,7 @@ function FolderStrip() {
         <IconFolder />{" "}{tx("Watching")}</span>
       {folders.map((f) => (
         <span key={f} className="folder-chip" title={f}>
-          <span className="ellipsis">{folderName(f)}</span>
+          <span dir="auto" className="ellipsis">{folderName(f)}</span>
           <button className="folder-chip-x" aria-label={tx("Stop watching {folder}", { folder: folderName(f) })} title={tx("Stop watching (its songs stay in the library)")} onClick={() => stop(f)}>
             <IconX />
           </button>
@@ -196,7 +196,7 @@ export function LibraryView() {
   return (
     <div className="col" style={{ minWidth: 0, gap: 16 }}>
       <div className="row" style={{ gap: 8, alignItems: "flex-end" }}>
-        <div style={{ marginRight: "auto" }}>
+        <div style={{ marginInlineEnd: "auto" }}>
           <h1>{tx("Library")}</h1>
           <div className="muted" style={{ marginTop: 4 }}>
             {txn(library.length, "{n} song", "{n} songs")} · {txn(albums.length, "{n} album", "{n} albums")} · {txn(artists.length, "{n} artist", "{n} artists")}
@@ -219,7 +219,7 @@ export function LibraryView() {
       </div>
       <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
         <Tabs at={tab} />
-        <div className="search-wrap" style={{ marginRight: "auto" }}>
+        <div className="search-wrap" style={{ marginInlineEnd: "auto" }}>
           <input
             id="library-search"
             className="search"

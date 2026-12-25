@@ -8,7 +8,7 @@ import { MUSIC } from "../../lib/colours";
 import type { Picture } from "../../lib/types";
 import { useFrame } from "../../lib/frames";
 import { AHEAD, DRUM_ROWS, drawBass, drawDrums, drawNotes, drawVoice, fit, lowerBound, noteAt, noteName, rgba, yOf } from "./draw";
-import { tx, upper } from "../../i18n";
+import { rtl, tx, upper } from "../../i18n";
 
 type Lane = readonly [number, number];
 type Lanes = Record<"inst" | "voice" | "drums" | "bass", Lane>;
@@ -16,7 +16,7 @@ type Lanes = Record<"inst" | "voice" | "drums" | "bass", Lane>;
 /** Where the names on the left start, and how wide they get before they're squeezed. */
 const SIDE = 14;
 const WIDEST = 110;
-const sideFont = (size: number) => `600 ${size}px ui-monospace, monospace`;
+const sideFont = (size: number) => `600 ${size}px ${rtl ? "" : "ui-monospace, "}system-ui, monospace`;
 
 let gutterWidth = 0;
 

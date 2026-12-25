@@ -3,7 +3,7 @@
 // A language is loaded before the rest of the page (see open-main.ts), so tx works anywhere, also in
 // constants. Changing it loads the page again; the music plays on in the engine.
 import { CONTEXT, formsOf } from "../../tools/l10n/po.mjs";
-import { LANGUAGES, matchLanguage, type LangCode } from "./languages";
+import { LANGUAGES, matchLanguage, RTL, type LangCode } from "./languages";
 import { RUST_TEXTS } from "./rust";
 
 type Vars = Record<string, string | number | null | undefined>;
@@ -18,6 +18,8 @@ export let lang: LangCode = "en";
 let texts: Catalogue = {};
 /** The language as the web writes it: "pt-BR". */
 let tag = "en";
+/** The page runs from right to left. */
+export let rtl = false;
 let plurals = new Intl.PluralRules("en");
 let numbers = new Intl.NumberFormat("en");
 let percents = new Intl.NumberFormat("en", { style: "percent" });
@@ -33,10 +35,14 @@ export const systemLanguage = () => matchLanguage(navigator.languages);
 export async function loadLanguage() {
   lang = pickedLanguage() ?? systemLanguage();
   tag = lang.replace("_", "-");
+  rtl = RTL.includes(lang);
+  // Times and measures are in these digits, so the other numbers are too.
+  if (rtl) tag += "-u-nu-latn";
   plurals = new Intl.PluralRules(tag);
   numbers = new Intl.NumberFormat(tag);
   percents = new Intl.NumberFormat(tag, { style: "percent" });
-  document.documentElement.lang = tag;
+  document.documentElement.lang = lang.replace("_", "-");
+  document.documentElement.dir = rtl ? "rtl" : "ltr";
   try {
     if (lang !== "en") texts = (await FILES[`./po/${lang}.po`]()).default;
   } catch (e) {
@@ -63,7 +69,12 @@ export function cameBackTo<T extends object>(): Partial<T> {
   return s ? (JSON.parse(s) as Partial<T>) : {};
 }
 
-const fill = (s: string, vars?: Vars) => (vars ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in vars ? String(vars[k] ?? "") : all)) : s);
+const fill = (s: string, vars?: Vars) => (vars ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in vars ? apart(String(vars[k] ?? "")) : all)) : s);
+/** A name in Latin letters or a number with its sign keeps its own direction, with its dots and brackets, among words that run
+ *  from right to left. The marks around it can't be seen. */
+const apart = (s: string) => (rtl && /[A-Za-z]|^[+-]/.test(s) ? `\u2068${s}\u2069` : s);
+/** A text without those marks, for a name or a file. */
+export const unmarked = (s: string) => s.replace(/[\u2068\u2069]/g, "");
 
 const find = (key: string) => {
   const s = texts[key];
@@ -97,7 +108,7 @@ export const upper = (s: string) => s.toLocaleUpperCase(capsLang(s) ?? tag);
 /** What `lang` a label in capitals needs: in Turkish, kick would become KİCK. */
 export const capsLang = (s: string) => (lang === "tr" && /kick|hi-hat/i.test(s) ? "en" : undefined);
 /** Between two parts of a sentence. */
-export const comma = () => (lang === "ja" ? "、" : lang === "zh_CN" ? "，" : ", ");
+export const comma = () => (lang === "ja" ? "、" : lang === "zh_CN" ? "，" : rtl ? "، " : ", ");
 /** For Intl's own formats. */
 export const langTag = () => tag;
 

@@ -19,7 +19,7 @@
   align-items: center;
   gap: 4px;
   padding: 52px 0 16px;
-  border-right: 1px solid var(--line);
+  border-inline-end: 1px solid var(--line);
   background: var(--bg-solid);
 }
 
@@ -78,11 +78,12 @@
 /* On the window's edge, clear of the longest name. */
 .nav-pill {
   position: absolute;
-  inset: 0 0 0 -5.5px;
+  inset-block: 0;
+  inset-inline: -5.5px 0;
   border-radius: 0;
   background: transparent;
   border: none;
-  box-shadow: inset 3px 0 0 var(--blood);
+  box-shadow: inset calc(3px * var(--side)) 0 0 var(--blood);
 }
 
 .nav-spacer {
@@ -119,7 +120,8 @@
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 0 28px 32px 32px;
+  padding-block: 0 32px;
+  padding-inline: 32px 28px;
 }
 
 /* A short window needs the height more than the space under the page. */
@@ -148,7 +150,7 @@
 
 .toasts {
   position: fixed;
-  right: 20px;
+  inset-inline-end: 20px;
   bottom: 100px;
   display: flex;
   flex-direction: column;
@@ -162,13 +164,13 @@
   border-radius: var(--radius-lg);
   background: var(--bg-solid);
   border: 1px solid var(--line-strong);
-  box-shadow: inset 3px 0 0 var(--blood);
+  box-shadow: inset calc(3px * var(--side)) 0 0 var(--blood);
   border-color: var(--line-strong);
 }
 
 .toast.error {
   border-color: rgba(248, 113, 113, 0.5);
-  box-shadow: inset 3px 0 0 var(--bad);
+  box-shadow: inset calc(3px * var(--side)) 0 0 var(--bad);
 }
 
 .nav-item.active svg {
@@ -210,7 +212,7 @@
 /* The card asking for support, by its button. */
 .support-card {
   position: fixed;
-  left: 98px;
+  inset-inline-start: 98px;
   bottom: 98px;
   z-index: 55;
   width: 350px;
@@ -222,7 +224,8 @@
 }
 
 .support-card h2 {
-  margin: 0 30px 7px 0;
+  margin-block: 0 7px;
+  margin-inline: 0 30px;
   font-family: var(--font-display);
   font-size: 22px;
   font-weight: 500;
@@ -249,7 +252,7 @@
 .support-x {
   position: absolute;
   top: 12px;
-  right: 12px;
+  inset-inline-end: 12px;
 }
 
 .support-later {
@@ -281,8 +284,8 @@
 
 .hud-place {
   position: fixed;
-  left: 84px;
-  right: 0;
+  inset-inline-start: 84px;
+  inset-inline-end: 0;
   bottom: 108px;
   z-index: 50;
   display: grid;

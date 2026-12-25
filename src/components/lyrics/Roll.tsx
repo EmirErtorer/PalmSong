@@ -12,6 +12,9 @@ import { tx } from "../../i18n";
  *  longer ones take two. Larger lyrics (the Text settings) never shrink. */
 const SMALLEST = 0.7;
 
+/** Words whose first letter is from a script that runs from right to left, such as Arabic. */
+const RUNS_LEFT = /^\P{L}*[\u0590-\u08ff\ufb1d-\ufefc]/u;
+
 /** How much of its full size the text gets so lines stay on one row: the same for every line,
  *  from the longest one that can. */
 function fitOf(box: HTMLElement, track: HTMLElement, texts: string[], size: number): number {
@@ -182,6 +185,7 @@ export function Roll({
             return (
               <div
                 key={k}
+                dir={RUNS_LEFT.test((translationFirst && tr?.lines[k]) || l.text) ? "rtl" : "ltr"}
                 className={`ly-line d${dist} ${on ? "on" : k < at.line ? "past" : ""} ${singerClass(l.voice)}`}
                 onClick={() => {
                   if (dragged.current) return;

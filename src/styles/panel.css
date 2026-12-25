@@ -38,9 +38,9 @@ html.panel body {
 
 .panel-controller .controller-3d-tools {
   top: auto;
-  left: 16px;
+  inset-inline-start: 16px;
   justify-content: flex-end;
-  right: 16px;
+  inset-inline-end: 16px;
   bottom: 4px;
   gap: 6px;
 }
@@ -67,7 +67,8 @@ html.panel body {
 /* The switch gets its own row above the stage. */
 .panel-controller .stage-view-switch {
   top: -42px;
-  right: auto;
+  inset-inline-end: auto;
+  inset-inline: auto;
   left: 50%;
   transform: translateX(-50%);
 }
@@ -75,7 +76,8 @@ html.panel body {
 /* The caption sits in the gap between the switch and the controller. */
 .panel-controller .sound-caption-slot.over {
   top: 3px;
-  right: auto;
+  inset-inline-end: auto;
+  inset-inline: auto;
   left: 50%;
   transform: translateX(-50%);
 }

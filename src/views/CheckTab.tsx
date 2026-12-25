@@ -93,7 +93,7 @@ function FeelIt() {
       <div className="stage-controller">
         <Controller3D />
       </div>
-      <div className="row">
+      <div className="row" dir="ltr">
         <button className="btn" disabled={!d?.connected} onClick={() => test("left-pulse")}>{tx("Left hand")}</button>
         <button className="btn" disabled={!d?.connected} onClick={() => api.deviceBlink()}>
           <IconLight />{" "}{tx("Light")}</button>
@@ -200,7 +200,7 @@ export function DetailsTab() {
                   <td style={{ fontWeight: 560 }}>{a.name}</td>
                   <td className="tabular">{a.maxChannels}</td>
                   <td className="tabular faint">{`${a.rates.join(", ")} Hz`}</td>
-                  <td style={{ textAlign: "right" }}>
+                  <td style={{ textAlign: "end" }}>
                     {a.isDefault && <span className="badge">{tx("System output")}</span>} {a.isController && <span className="badge hot">{tx("Controller")}</span>}
                   </td>
                 </tr>

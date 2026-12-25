@@ -87,10 +87,10 @@ function Picker({ choice, setChoice, onStart }: { choice: Choice | null; setChoi
             >
               <Cover path={t.cover} size={36} />
               <div style={{ minWidth: 0, flex: 1 }}>
-                <div className="ellipsis" style={{ fontWeight: 560 }}>
+                <div dir="auto" className="ellipsis" style={{ fontWeight: 560 }}>
                   {t.title}
                 </div>
-                <div className="ellipsis faint" style={{ fontSize: 12 }}>
+                <div dir="auto" className="ellipsis faint" style={{ fontSize: 12 }}>
                   {t.artist ?? "–"}
                 </div>
               </div>
@@ -106,7 +106,7 @@ function Picker({ choice, setChoice, onStart }: { choice: Choice | null; setChoi
               <Cover path={track.cover} size={104} />
               <div style={{ minWidth: 0 }}>
                 <div className="play-title">{track.title}</div>
-                <div className="muted ellipsis">{[track.artist, track.album].filter(Boolean).join(" · ") || "–"}</div>
+                <div dir="auto" className="muted ellipsis">{[track.artist, track.album].filter(Boolean).join(" · ") || "–"}</div>
                 <div className="stage-label">
                   {prepared[track.path] ? tx("Ready to play") : tx("Needs preparing first")}
                 </div>

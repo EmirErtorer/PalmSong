@@ -15,9 +15,10 @@
   gap: 10px;
   flex: none;
   height: 32px;
-  padding: 0 10px 0 12px;
+  padding-block: 0;
+  padding-inline: 12px 10px;
   border-radius: var(--radius-sm);
-  text-align: left;
+  text-align: start;
   color: var(--text-2);
 }
 
@@ -28,7 +29,7 @@
 
 .listen-choice.on {
   background: var(--surface-2);
-  box-shadow: inset 3px 0 0 var(--blood);
+  box-shadow: inset calc(3px * var(--side)) 0 0 var(--blood);
   color: var(--text);
 }
 

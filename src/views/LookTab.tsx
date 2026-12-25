@@ -135,7 +135,7 @@ function Tile({ theme, mode, on }: { theme: Theme; mode: Mode; on: boolean }) {
         {own ? <Logo /> : cover ? <NowCover /> : <i />}
         <b />
       </span>
-      <span className="theme-name ellipsis">{theme.name}</span>
+      <span dir="auto" className="theme-name ellipsis">{theme.name}</span>
       {own && <span className="theme-default">{tx("Default")}</span>}
     </button>
   );

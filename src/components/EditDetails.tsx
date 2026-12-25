@@ -108,7 +108,7 @@ function EditDetails({ songs }: { songs: Track[] }) {
             <button type="button" className="btn small" onClick={async () => setCover((await pickPicture()) ?? cover)}>
               {cover ? tx("Another picture…") : tx("Choose a picture…")}
             </button>
-            {cover && <span className="faint ellipsis">{cover.file.split(/[\\/]/).pop()}</span>}
+            {cover && <span dir="auto" className="faint ellipsis">{cover.file.split(/[\\/]/).pop()}</span>}
           </div>
           <div className="edit-fields" style={{ gridTemplateColumns: `repeat(${fields.filter((f) => f.number).length}, minmax(0, 1fr))` }}>
             {fields.map((f) => (
@@ -138,7 +138,7 @@ function EditDetails({ songs }: { songs: Track[] }) {
           </div>
         </div>
         <div className="row" style={{ gap: 8, justifyContent: "flex-end" }}>
-          <span className="muted" style={{ marginRight: "auto", fontSize: 12.5 }}>
+          <span className="muted" style={{ marginInlineEnd: "auto", fontSize: 12.5 }}>
             {noTitle ? tx("A song needs a title.") : tx("Kept in PalmSong. Your music files stay as they are.")}
           </span>
           {songs.some((t) => t.edited) && (

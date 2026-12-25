@@ -17,7 +17,7 @@ import { searchBy } from "../lib/search";
 import { useFacts } from "../lib/facts";
 import { useVisibleRows } from "../lib/useVisibleRows";
 import { openSongMenu, type SongPlace } from "./SongMenu";
-import { fromRust, lower, percent, tx, txn, txc } from "../i18n";
+import { fromRust, lower, percent, rtl, tx, txc, txn } from "../i18n";
 import { isMac } from "../lib/os";
 
 /** Height of a song row (fixed, so only the rows on screen are drawn). */
@@ -256,7 +256,7 @@ export function SongTable({
               </div>
               <div className="lib-title">
                 <div style={{ minWidth: 0 }}>
-                  <div className="ellipsis" style={{ fontWeight: 560 }}>
+                  <div dir="auto" className="ellipsis" style={{ fontWeight: 560 }}>
                     {t.title}
                     {added?.ids.has(t.id) && (
                       <span className="by-hand" title={tx("Added by hand")}>
@@ -286,8 +286,8 @@ export function SongTable({
                   </button>
                 )}
               </div>
-              <div className="ellipsis muted">{t.artist ?? "–"}</div>
-              <div className="ellipsis muted">{albumView ? "" : (t.album ?? "–")}</div>
+              <div dir="auto" className="ellipsis muted">{t.artist ?? "–"}</div>
+              <div dir="auto" className="ellipsis muted">{albumView ? "" : (t.album ?? "–")}</div>
               <div className="muted tabular">{t.year ?? ""}</div>
               <div>{!t.error && <span className="badge">{formatBadge(t)}</span>}</div>
               <div>{!t.error && <LyricsBadge facts={facts[t.path]} />}</div>
@@ -300,7 +300,7 @@ export function SongTable({
                   onClick={(e) => {
                     const ks = sel.has(k) ? picked() : [k];
                     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                    openSongMenu({ clientX: r.left - 180, clientY: r.bottom + 4, stopPropagation: () => e.stopPropagation() }, ks.map((x) => rows[x].t), place(ks));
+                    openSongMenu({ clientX: rtl ? r.right + 180 : r.left - 180, clientY: r.bottom + 4, stopPropagation: () => e.stopPropagation() }, ks.map((x) => rows[x].t), place(ks));
                   }}
                 >
                   <IconMore />

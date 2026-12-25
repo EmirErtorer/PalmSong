@@ -541,8 +541,8 @@ export class Highway {
     ctx.font = `600 10px ${css["--mono"]}`;
     ctx.textBaseline = "middle";
     ctx.textAlign = "right";
-    ctx.fillText("EARLY", cx - 124, py);
+    ctx.fillText(upper(tx("early")), cx - 124, py);
     ctx.textAlign = "left";
-    ctx.fillText("LATE", cx + 124, py);
+    ctx.fillText(upper(tx("late")), cx + 124, py);
   }
 }

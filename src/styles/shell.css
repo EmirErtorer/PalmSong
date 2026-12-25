@@ -74,9 +74,10 @@
   z-index: 1;
 }
 
+/* On the window's edge, clear of the longest name. */
 .nav-pill {
   position: absolute;
-  inset: 0;
+  inset: 0 0 0 -5.5px;
   border-radius: 0;
   background: transparent;
   border: none;

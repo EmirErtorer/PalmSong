@@ -1,14 +1,15 @@
 // Settings, Look: dark or light, the corners, and the app's colours.
 import { useState, type CSSProperties } from "react";
 import { ColourPicker } from "../components/design/ColourPicker";
-import { Row, Segmented } from "../components/Controls";
+import { Row, Segmented, Slider } from "../components/Controls";
 import { NowCover } from "../components/Chrome";
 import { Logo } from "../components/Logo";
 import { IconPlus, IconShuffle, IconTrash } from "../components/Icons";
 import { contrast, fromHsv, toHex } from "../lib/colour";
 import { chooseTheme, COVER, DEFAULT, deleteTheme, isOwn, lookOf, matchAll, newTheme, renameTheme, setColour, useColours, type Mode, type Palette, type Part, type Theme } from "../lib/colours";
 import { CORNERS, useCorners } from "../lib/corners";
-import { yourComputer } from "../lib/os";
+import { setFrost, useFrost } from "../lib/frost";
+import { isMac, yourComputer } from "../lib/os";
 import { updateSettings, useStore } from "../lib/store";
 
 const GROUPS: { name: string; parts: { key: Part; name: string; what: string }[] }[] = [
@@ -66,6 +67,7 @@ export function LookTab() {
           <Row title="Corners" sub="Corner roundness.">
             <Segmented id="corners" value={corners} options={CORNERS} onChange={setCorners} />
           </Row>
+          {isMac && <WindowLook />}
         </div>
         <Themes />
       </div>
@@ -73,6 +75,34 @@ export function LookTab() {
         <OwnColours />
       </div>
     </div>
+  );
+}
+
+/** Solid or frosted, and how much of what's behind the window shows. */
+function WindowLook() {
+  const { on, see, cards, tint, reduce } = useFrost();
+  return (
+    <>
+      <Row title="Window" sub={on && reduce ? "Solid while Reduce transparency is on in System Settings, Accessibility." : "Frosted lets what's behind the window show through softly."}>
+        <Segmented
+          id="window"
+          label="Window"
+          value={on ? "frosted" : "solid"}
+          options={[
+            { value: "solid", label: "Solid" },
+            { value: "frosted", label: "Frosted" },
+          ]}
+          onChange={(v) => setFrost({ on: v === "frosted" })}
+        />
+      </Row>
+      {on && !reduce && (
+        <div className="sliders frost-sliders">
+          <Slider label="Transparency" value={see} min={0} max={1} onChange={(v) => setFrost({ see: v })} hint="How much shows through the window" />
+          <Slider label="Cards" value={cards} min={0} max={1} onChange={(v) => setFrost({ cards: v })} hint="How much shows through the cards" />
+          <Slider label="Theme colour" value={tint} min={0} max={1} onChange={(v) => setFrost({ tint: v })} hint="How strong the theme's colour is in the window" />
+        </div>
+      )}
+    </>
   );
 }
 

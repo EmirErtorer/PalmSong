@@ -11,6 +11,11 @@ export const CORNERS = [
 ];
 const DEFAULT = "14";
 
+const listeners = new Set<() => void>();
+
+/** Calls back when the corners change. */
+export const onCorners = (f: () => void) => void listeners.add(f);
+
 function load(): string {
   try {
     const v = localStorage.getItem(KEY);
@@ -23,6 +28,7 @@ function load(): string {
 
 function apply(size: string) {
   document.documentElement.style.setProperty("--corner", `${size}px`);
+  listeners.forEach((f) => f());
 }
 
 /** Apply the Corners setting in this window, and follow changes made in another one. */

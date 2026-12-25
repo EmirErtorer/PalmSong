@@ -1,0 +1,92 @@
+/* The frosted window on a Mac (lib/frost.ts, which works out the --frost colours). The page is
+   see-through over macOS's blur, cards a little less so, and what floats over the page hardly at
+   all, with a blur of its own. Canvases read the root's colours, which stay solid. */
+:root[data-window="frosted"] {
+  --solid-surface: var(--surface);
+  --solid-surface-2: var(--surface-2);
+  --solid-hover: var(--surface-hover);
+  --solid-line: var(--line);
+  --solid-line-strong: var(--line-strong);
+  --solid-track: var(--track);
+  --solid-text: var(--text);
+  --solid-text-2: var(--text-2);
+  --solid-text-3: var(--text-3);
+  --solid-ok: var(--ok);
+  --solid-bad: var(--bad);
+}
+
+/* Shades of the text's colour, so they show on whatever is behind them. */
+:root[data-window="frosted"] body {
+  --text: var(--frost-text);
+  --text-2: var(--frost-text-2);
+  --text-3: var(--frost-text-3);
+  --ok: var(--frost-ok);
+  --bad: var(--frost-bad);
+  --accent-word: var(--frost-accent);
+  --surface: var(--frost-card);
+  --surface-2: color-mix(in srgb, var(--solid-text) 10%, transparent);
+  --surface-hover: color-mix(in srgb, var(--solid-text) 15%, transparent);
+  --line: color-mix(in srgb, var(--solid-text) 14%, transparent);
+  --line-strong: color-mix(in srgb, var(--solid-text) 26%, transparent);
+  --track: color-mix(in srgb, var(--solid-text) 22%, transparent);
+}
+
+:root[data-window="frosted"]:not(.panel) body,
+:root[data-window="frosted"] .panel-root {
+  background: var(--frost-page);
+}
+
+:root[data-window="frosted"] :is(.nav, .npbar) {
+  background: transparent;
+}
+
+:root[data-window="frosted"] :is(.search, .bind-chip) {
+  background: color-mix(in srgb, var(--bg-solid) 40%, transparent);
+}
+
+/* Solid: the music and the controller, which move all the time, and whole pages of their own. */
+:root[data-window="frosted"] :is(.stage, .design-stage, .card:has(.controller-3d), .lyrics-page, .stage-cover, .welcome),
+/* Nearly solid: what floats over the page. */
+:root[data-window="frosted"] :is(.sheet, .menu, .search-showcase, .queue-panel, .toast, .support-card, .hud, .sel-bar, .prepare-strip) {
+  --surface: var(--solid-surface);
+  --surface-2: var(--solid-surface-2);
+  --surface-hover: var(--solid-hover);
+  --line: var(--solid-line);
+  --line-strong: var(--solid-line-strong);
+  --track: var(--solid-track);
+  --text: var(--solid-text);
+  --text-2: var(--solid-text-2);
+  --text-3: var(--solid-text-3);
+  --ok: var(--solid-ok);
+  --bad: var(--solid-bad);
+  --accent-word: var(--accent);
+  color: var(--text);
+}
+
+:root[data-window="frosted"] :is(.sheet, .menu, .search-showcase, .queue-panel, .toast, .support-card, .hud, .sel-bar, .prepare-strip) {
+  background: var(--frost-float);
+  -webkit-backdrop-filter: blur(28px) saturate(1.5);
+  backdrop-filter: blur(28px) saturate(1.5);
+}
+
+/* Words and icons in the highlight colour, which can also be what a button is filled with. */
+:root[data-window="frosted"]
+  :is(
+    .btn.danger,
+    .icon-btn:is(.heart, .switch).on,
+    .icon-btn:is(.live, .on-soft),
+    .fold-reset,
+    .prepare-mark.ready svg,
+    .song-facts .fact.on span,
+    .lyric-hit mark,
+    .lyrics-badge i,
+    .bind-chip.waiting,
+    .play-best,
+    .play-ready,
+    .pl-card-name svg,
+    .check.ok,
+    .nav-item.active svg,
+    .nav-update
+  ) {
+  color: var(--accent-word);
+}

@@ -4,6 +4,7 @@ import { StrictMode, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { followTheme } from "./lib/theme";
 import { followCorners } from "./lib/corners";
+import { followFrost } from "./lib/frost";
 import { followText } from "./lib/text";
 import { followCover } from "./lib/coverColours";
 import "./styles/index.css";
@@ -11,6 +12,7 @@ import "./styles/index.css";
 export async function start(page: ReactNode) {
   followTheme();
   followCorners();
+  followFrost();
   followText();
   followCover();
   // In a plain browser during development, fake the engine for UI work.

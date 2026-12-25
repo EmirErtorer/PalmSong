@@ -49,7 +49,7 @@ const hue = (hex: string) => {
 };
 
 /** A colour moved lighter or darker until it stands out enough from what's behind it. */
-function readable(hex: string, on: string, enough: number): string {
+export function readable(hex: string, on: string, enough: number): string {
   const up = toLab(on)[0] < 0.6;
   let out = hex;
   for (let L = toLab(hex)[0]; contrast(out, on) < enough && L > 0 && L < 1; L += up ? 0.02 : -0.02) out = atLight(hex, L);
@@ -57,7 +57,7 @@ function readable(hex: string, on: string, enough: number): string {
 }
 
 /** Part of the way from one colour to another. */
-function mix(from: string, to: string, part: number): string {
+export function mix(from: string, to: string, part: number): string {
   const [a, b] = [toLab(from), toLab(to)];
   return fromLab([0, 1, 2].map((i) => a[i] + (b[i] - a[i]) * part) as [number, number, number]);
 }
@@ -194,6 +194,9 @@ function change(next: Partial<Kept>) {
   show();
   listeners.forEach((f) => f());
 }
+
+/** The look that shows now, and whether it's the dark or the light one. */
+export const lookNow = () => ({ look: lookOf(find(kept.on), mode), mode });
 
 /** Shows the theme's dark or light look from now on. */
 export function coloursFor(next: Mode) {

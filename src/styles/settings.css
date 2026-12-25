@@ -437,3 +437,8 @@ table.devices td {
   font: 500 12px var(--mono);
   color: var(--text-3);
 }
+
+/* Under the Window setting. */
+.frost-sliders {
+  padding: 6px 0 2px;
+}

@@ -4,9 +4,10 @@ import { AnimatePresence, motion } from "motion/react";
 import { AUDIO_EXTENSIONS, api } from "../lib/api";
 import { startListening } from "../lib/listen";
 import { openPicker, updateParams, updateSettings, useStore } from "../lib/store";
-import { PRESETS, matchPreset, type FeelFor, type FeelMode, type FeelParams, type Hand, type Preset } from "../lib/types";
+import { BASS_BED_DEFAULT, BEAT_DEFAULTS, MASTER_DEFAULT, PRESETS, SONG_DEFAULTS, matchPreset, type FeelFor, type FeelMode, type FeelParams, type Hand, type Preset } from "../lib/types";
 import { Lyrics } from "../components/lyrics/Lyrics";
 import { Segmented, Slider, Toggle } from "../components/Controls";
+import { FoldCard, pick } from "../components/FoldCard";
 import { IconFolder, IconLibrary, IconListen, IconPlus } from "../components/Icons";
 import { switchFlash } from "../components/Overlays";
 import { ListenCard } from "../components/Listen";
@@ -60,11 +61,7 @@ function SubwooferControls() {
   const set = (patch: Partial<typeof sub>) => updateParams((p) => ({ ...p, sub: { ...p.sub, ...patch } }));
   return (
     <>
-      <div className="card">
-        <div className="card-head">
-          <h3>Presets</h3>
-          {!current && <span className="badge">Custom</span>}
-        </div>
+      <FoldCard id="presets" title="Presets" summary={current ? PRESET_INFO[current].name : "Custom"} badge={!current && <span className="badge">Custom</span>}>
         <div className="presets">
           {(Object.keys(PRESETS) as Preset[]).map((p) => (
             <button key={p} className={`preset ${current === p ? "on" : ""}`} onClick={() => set({ ...PRESETS[p], mono: sub.mono })}>
@@ -77,11 +74,8 @@ function SubwooferControls() {
             </button>
           ))}
         </div>
-      </div>
-      <div className="card">
-        <div className="card-head">
-          <h3>Tuning</h3>
-        </div>
+      </FoldCard>
+      <FoldCard id="tuning" title="Tuning" resets={{ now: { ...sub }, usual: { ...PRESETS.punchy }, set }}>
         <div className="sliders">
           <Slider label="Intensity" value={sub.intensity} min={0} max={1} onChange={(v) => set({ intensity: v })} />
           <Slider label="Punch" value={sub.punch} min={0} max={1} onChange={(v) => set({ punch: v })} hint="How hard drum hits feel over the bass" />
@@ -111,7 +105,7 @@ function SubwooferControls() {
             <Toggle label="Mono" on={sub.mono} onChange={(m) => set({ mono: m })} />
           </div>
         </div>
-      </div>
+      </FoldCard>
     </>
   );
 }
@@ -121,10 +115,15 @@ function BeatControls({ hybrid }: { hybrid: boolean }) {
   const b = params.beat;
   const set = (patch: Partial<typeof b>) => updateParams((p) => ({ ...p, beat: { ...p.beat, ...patch } }));
   return (
-    <div className="card">
-      <div className="card-head">
-        <h3>{hybrid ? "Drums + bass" : "Drums"}</h3>
-      </div>
+    <FoldCard
+      id="drums"
+      title={hybrid ? "Drums + bass" : "Drums"}
+      resets={{
+        now: { ...b, bed: hybrid ? params.hybrid_bed : BASS_BED_DEFAULT },
+        usual: { ...BEAT_DEFAULTS, bed: BASS_BED_DEFAULT },
+        set: ({ bed, ...beat }) => updateParams((p) => ({ ...p, beat, hybrid_bed: hybrid ? bed : p.hybrid_bed })),
+      }}
+    >
       <div className="sliders">
         {hybrid && (
           <Slider label="Bass bed" value={params.hybrid_bed} min={0} max={1} onChange={(v) => updateParams((p) => ({ ...p, hybrid_bed: v }))} hint="How strong the bass is under the drums" />
@@ -134,7 +133,7 @@ function BeatControls({ hybrid }: { hybrid: boolean }) {
         <Slider label="Snare tap" value={b.snare} min={0} max={1} onChange={(v) => set({ snare: v })} />
         <Slider label="Hi-hat tick" value={b.hat} min={0} max={1} onChange={(v) => set({ hat: v })} />
       </div>
-    </div>
+    </FoldCard>
   );
 }
 
@@ -142,10 +141,20 @@ function QuickFx() {
   const s = useStore((st) => st.settings!);
   const live = useStore((st) => !!st.player?.listening);
   return (
-    <div className="card">
-      <div className="card-head">
-        <h3>Triggers & light</h3>
-      </div>
+    <FoldCard
+      id="quickFx"
+      title="Triggers & light"
+      resets={{
+        now: { triggers: s.triggers.mode, light: s.lights.mode, flash: s.lights.flash_on_beats },
+        usual: { triggers: "off", light: "energy", flash: false },
+        set: (v) =>
+          updateSettings((x) => ({
+            ...x,
+            triggers: { ...x.triggers, mode: v.triggers as typeof x.triggers.mode },
+            lights: { ...x.lights, mode: v.light as typeof x.lights.mode, flash_on_beats: v.flash },
+          })),
+      }}
+    >
       <div className="col" style={{ gap: 12 }}>
         <div className="row" style={{ justifyContent: "space-between" }}>
           <span className="slider-label">Triggers</span>
@@ -174,7 +183,7 @@ function QuickFx() {
           </div>
         )}
       </div>
-    </div>
+    </FoldCard>
   );
 }
 
@@ -298,6 +307,9 @@ export function FeelView() {
   const canListen = useStore((s) => s.canListen);
   if (!settings) return null;
   const mode = live && settings.params.mode === "song" ? "hybrid" : settings.params.mode;
+  const song = { ...SONG_DEFAULTS, ...settings.params.song };
+  // Reset with the strength where they're shown beside it.
+  const waits = mode === "song" && !live ? (["wait_until_ready", "wait_for_lyrics"] as const) : [];
   const anySound = canListen && (
     <button className="btn small" onClick={() => startListening({ app: null })}>
       <IconListen /> Any sound on {thisComputer}
@@ -352,7 +364,16 @@ export function FeelView() {
       </div>
       <div className="side">
         {live && <ListenCard />}
-        <div className="card">
+        <FoldCard
+          id="strength"
+          title="Strength"
+          summary={`${Math.round(settings.params.master * 100)}%`}
+          resets={{
+            now: { master: settings.params.master, ...pick(song, ...waits) },
+            usual: { master: MASTER_DEFAULT, ...pick(SONG_DEFAULTS, ...waits) },
+            set: ({ master, ...wait }) => updateParams((p) => ({ ...p, master, song: { ...SONG_DEFAULTS, ...p.song, ...wait } })),
+          }}
+        >
           <Slider
             label="Master intensity"
             value={settings.params.master}
@@ -362,7 +383,7 @@ export function FeelView() {
           />
           {hasTrack && !live && <FeelForWhom genre={genre} feelOf={settings.feelOf} />}
           {mode === "song" && !live && <WaitUntilReady />}
-        </div>
+        </FoldCard>
         <SongFacts />
         {mode === "song" && <SongControls />}
         {mode === "subwoofer" && <SubwooferControls />}

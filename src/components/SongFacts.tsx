@@ -4,7 +4,7 @@ import { useRef, useState, type ReactNode, type RefObject } from "react";
 import { feltMode } from "../lib/listen";
 import { meters, useStore } from "../lib/store";
 import { noteName } from "../views/SongControls";
-import { HideButton, useHidden } from "./Controls";
+import { FoldCard } from "./FoldCard";
 import { useFrame } from "../lib/frames";
 
 type Fact = { id: string; value: ReactNode; label: string; about: string; live?: RefObject<HTMLElement | null> };
@@ -13,7 +13,6 @@ export function SongFacts() {
   const player = useStore((s) => s.player);
   const songMode = useStore((s) => feltMode(s) === "song");
   const [open, setOpen] = useState<string | null>(null);
-  const [hidden, toggle] = useHidden("palmsong.factsHidden");
   const gain = useRef<HTMLElement>(null);
   useFrame(() => {
     if (gain.current) {
@@ -23,13 +22,6 @@ export function SongFacts() {
   });
   const live = !!player?.listening;
   if (!player?.track && !live) return null;
-  if (hidden) {
-    return (
-      <div className="facts-hidden">
-        <HideButton hidden onToggle={toggle} name="Song facts" title="Show the tempo, voice and drums of the song" />
-      </div>
-    );
-  }
   const a = live ? null : player?.analysis;
   const song = songMode && !live ? player?.song : null;
   const facts: Fact[] = [];
@@ -79,12 +71,12 @@ export function SongFacts() {
   }
   const shown = facts.find((f) => f.id === open);
   return (
-    <div className="card song-status">
-      <div className="card-head">
-        <h3>{song ? "Ready" : live ? "Listening" : "This song"}</h3>
-        {song && <span className="badge">{song.cached ? "Prepared earlier" : `Prepared in ${Math.round(song.build_secs)} s`}</span>}
-        <HideButton hidden={false} onToggle={toggle} name="Song facts" title="Hide the song's facts" />
-      </div>
+    <FoldCard
+      id="facts"
+      title={song ? "Ready" : live ? "Listening" : "This song"}
+      summary={a && `${Math.round(a.tempo)} BPM`}
+      badge={song && <span className="badge">{song.cached ? "Prepared earlier" : `Prepared in ${Math.round(song.build_secs)} s`}</span>}
+    >
       <div className="song-facts">
         {facts.map((f) => (
           <button key={f.id} className={`fact ${open === f.id ? "on" : ""}`} onClick={() => setOpen(open === f.id ? null : f.id)} title="What's this?">
@@ -94,6 +86,6 @@ export function SongFacts() {
         ))}
       </div>
       {shown ? <div className="fact-about">{shown.about}</div> : <div className="fact-hint faint">Tap a number to see what it means.</div>}
-    </div>
+    </FoldCard>
   );
 }

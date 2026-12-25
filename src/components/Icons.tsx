@@ -94,6 +94,11 @@ export const IconRepeat = ({ one, ...p }: P & { one?: boolean }) => (
     {one && <path d="m11 10.4 1.4-.9v5.2" strokeWidth={1.6} />}
   </svg>
 );
+export const IconChevron = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M6 9l6 6 6-6" />
+  </svg>
+);
 export const IconBack = (p: P) => (
   <svg {...base(p)}>
     <path d="M15 18l-6-6 6-6" />

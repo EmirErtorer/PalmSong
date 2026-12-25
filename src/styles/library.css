@@ -182,11 +182,6 @@
   margin: 0 -8px;
 }
 
-.facts-hidden {
-  display: flex;
-  justify-content: flex-end;
-}
-
 .song-facts div {
   display: flex;
   flex-direction: column;

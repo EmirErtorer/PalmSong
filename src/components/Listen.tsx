@@ -5,6 +5,7 @@ import { listenText, startListening } from "../lib/listen";
 import { useStore } from "../lib/store";
 import type { SoundApp } from "../lib/types";
 import { Toggle } from "./Controls";
+import { FoldCard } from "./FoldCard";
 import { IconStop } from "./Icons";
 import { onBluetooth } from "./LinkStatus";
 import { isMac, thisComputer } from "../lib/os";
@@ -69,13 +70,16 @@ export function ListenCard() {
   const app = choice?.app ?? null;
   const gone = app && !apps.some((a) => a.path === app);
   return (
-    <div className="card">
-      <div className="card-head">
-        <h3>Listening to</h3>
+    <FoldCard
+      id="listen"
+      title="Listening to"
+      summary={app ? (l.app ?? apps.find((a) => a.path === app)?.name) : "Any sound"}
+      badge={
         <button className="btn small" onClick={() => api.listenStop()}>
           <IconStop /> Stop
         </button>
-      </div>
+      }
+    >
       <div className="listen-choices" role="radiogroup" aria-label="What to listen to">
         <Choice name={`Any sound on ${thisComputer}`} on={!app} onPick={() => startListening({ app: null })} />
         {gone && <Choice name={l.app ?? app} note="not open" on onPick={() => {}} />}
@@ -100,6 +104,6 @@ export function ListenCard() {
           </div>
         </div>
       )}
-    </div>
+    </FoldCard>
   );
 }

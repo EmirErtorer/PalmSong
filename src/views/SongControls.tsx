@@ -5,6 +5,7 @@ import { api } from "../lib/api";
 import { openPicker, setState, updateParams, updateSettings, useStore } from "../lib/store";
 import { SONG_DEFAULTS, type SeparationModel, type SongParams } from "../lib/types";
 import { Segmented, Slider, Toggle } from "../components/Controls";
+import { FoldCard, pick, type Resets } from "../components/FoldCard";
 import { FocusPicker } from "../components/Picks";
 
 const NOTE = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
@@ -153,10 +154,7 @@ function Separation() {
     setTimeout(() => api.modelStatus().then((m) => setState({ model: m })), 300);
   };
   return (
-    <div className="card">
-      <div className="card-head">
-        <h3>Splitting songs</h3>
-      </div>
+    <FoldCard id="splitting" title="Splitting songs">
       <div className="col" style={{ gap: 8 }}>
         <div className="seg-full">
           <Segmented<SeparationModel>
@@ -176,7 +174,7 @@ function Separation() {
           Songs prepared with one stay prepared when you switch back.
         </div>
       </div>
-    </div>
+    </FoldCard>
   );
 }
 
@@ -216,13 +214,16 @@ export function SongControls() {
   const params = useStore((s) => s.settings!.params);
   const sp: SongParams = { ...SONG_DEFAULTS, ...params.song };
   const set = (patch: Partial<SongParams>) => updateParams((p) => ({ ...p, song: { ...SONG_DEFAULTS, ...p.song, ...patch } }));
+  const part = (...names: (keyof SongParams)[]): Resets => ({ now: pick(sp, ...names), usual: pick(SONG_DEFAULTS, ...names), set });
   return (
     <>
       <SongStatus />
-      <div className="card">
-        <div className="card-head">
-          <h3>What you feel</h3>
-        </div>
+      <FoldCard
+        id="focus"
+        title="What you feel"
+        summary={`${sp.focus === "all" ? "Everything" : sp.focus[0].toUpperCase() + sp.focus.slice(1)} · ${sp.rich ? "Rich" : "Simple"}`}
+        resets={part("focus", "rich", "melody_hand")}
+      >
         <div className="col" style={{ gap: 12 }}>
           <span className="slider-label">Focus</span>
           <div className="seg-full" style={{ marginTop: -6 }}>
@@ -259,22 +260,16 @@ export function SongControls() {
             />
           </div>
         </div>
-      </div>
-      <div className="card">
-        <div className="card-head">
-          <h3>Layers</h3>
-        </div>
+      </FoldCard>
+      <FoldCard id="layers" title="Layers" resets={part("voice", "instrument", "bass", "drums")}>
         <div className="sliders">
           <Slider label="Voice" value={sp.voice} min={0} max={1} onChange={(v) => set({ voice: v })} hint="The singing melody, in the melody hand" />
           <Slider label="Instruments" value={sp.instrument} min={0} max={1} onChange={(v) => set({ instrument: v })} hint="Brass, strings, guitar and synths, in the melody hand when nobody sings" />
           <Slider label="Bass" value={sp.bass} min={0} max={1} onChange={(v) => set({ bass: v })} hint="The bass line, in the other hand" />
           <Slider label="Drums" value={sp.drums} min={0} max={1} onChange={(v) => set({ drums: v })} hint="Drum hits as short taps, in both hands" />
         </div>
-      </div>
-      <div className="card">
-        <div className="card-head">
-          <h3>Detail</h3>
-        </div>
+      </FoldCard>
+      <FoldCard id="detail" title="Detail" resets={part("drum_room", "drum_sound", "syllables", "dynamics", "steps", "instrument_texture")}>
         <div className="sliders">
           <Slider
             label="Room for the drums"
@@ -328,7 +323,7 @@ export function SongControls() {
             hint="Rough makes instruments easier to tell from the voice"
           />
         </div>
-      </div>
+      </FoldCard>
       {/* HT-Demucs may not be shared: the choice is for development builds only. */}
       {import.meta.env.DEV && <Separation />}
     </>

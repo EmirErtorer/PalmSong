@@ -71,6 +71,11 @@ export const SONG_DEFAULTS: SongParams = {
   wait_for_lyrics: true,
 };
 
+/** How the engine's other settings come (`Default` in feel.rs and lights.rs). */
+export const BEAT_DEFAULTS: BeatParams = { kick: 1, snare: 0.7, hat: 0.35, intensity: 0.85 };
+export const MASTER_DEFAULT = 0.8;
+export const BASS_BED_DEFAULT = 0.4;
+
 export interface FeelParams {
   mode: FeelMode;
   master: number;

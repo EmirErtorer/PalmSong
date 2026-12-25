@@ -130,6 +130,8 @@ pub fn run() {
                 show_in_dock(app.handle(), false);
             }
             tray::build(app.handle())?;
+            #[cfg(target_os = "macos")]
+            commands::window::watch_transparency(app.handle().clone());
             follow_output(app.handle(), &app.state::<AppState>());
             let (todo, asked) = crossbeam_channel::unbounded();
             spawn_doer(app.handle().clone(), asked);
@@ -256,6 +258,7 @@ pub fn run() {
             commands::data::bug_report,
             commands::window::window_error,
             commands::window::page_seen,
+            commands::window::reduce_transparency,
             commands::data::backup_make,
             commands::data::backup_look,
             commands::data::backup_restore,

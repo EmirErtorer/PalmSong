@@ -8,7 +8,7 @@ use engine::PlayerStatus;
 use engine::device::DeviceStatus;
 use engine::library::Track;
 use serde::Serialize;
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::feed;
 use crate::nowplaying::OtherSong;
@@ -90,6 +90,41 @@ pub fn hide_dock_after_full_screen(app: AppHandle, w: tauri::WebviewWindow) {
         let hide = app.state::<AppState>().settings.lock().hide_dock;
         show_in_dock(&app, !hide);
     });
+}
+
+/// Is "Reduce transparency" on in macOS? Windows with a see-through look stay solid then.
+#[tauri::command]
+pub fn reduce_transparency() -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        use objc2::{class, msg_send, runtime::AnyObject};
+        // SAFETY: NSWorkspace's shared object lives as long as the app, and only answers a question.
+        unsafe {
+            let workspace: *mut AnyObject = msg_send![class!(NSWorkspace), sharedWorkspace];
+            msg_send![&*workspace, accessibilityDisplayShouldReduceTransparency]
+        }
+    }
+    #[cfg(not(target_os = "macos"))]
+    false
+}
+
+/// Tells the windows when that changes (`reduce-transparency`).
+#[cfg(target_os = "macos")]
+pub fn watch_transparency(app: AppHandle) {
+    use objc2::{class, msg_send, rc::Retained, runtime::AnyObject};
+    let changed = block2::RcBlock::new(move |_: *mut AnyObject| {
+        let _ = app.emit("reduce-transparency", reduce_transparency());
+    });
+    // SAFETY: the notification center keeps the block, and the app watches until it quits.
+    unsafe {
+        let name: Retained<AnyObject> =
+            msg_send![class!(NSString), stringWithUTF8String: c"NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification".as_ptr()];
+        let workspace: *mut AnyObject = msg_send![class!(NSWorkspace), sharedWorkspace];
+        let center: *mut AnyObject = msg_send![&*workspace, notificationCenter];
+        let none = std::ptr::null_mut::<AnyObject>();
+        let _: *mut AnyObject =
+            msg_send![&*center, addObserverForName: &*name, object: none, queue: none, usingBlock: &*changed];
+    }
 }
 
 /// A window's page can be seen again, or not any more.

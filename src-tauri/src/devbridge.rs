@@ -3,6 +3,7 @@
 //! - `POST /eval?w=main` runs the body, a JavaScript function body (`await` and `return` work),
 //!   in that window and answers its value as JSON, or `{"error": ...}`.
 //! - `GET /show?w=main` and `/close?w=main` show and close it.
+//! - `GET /behind?w=panel` shows it behind every other window, without focus.
 //! - `GET /shot?w=main&out=/path.png` saves a screenshot of it.
 
 use std::collections::HashMap;
@@ -27,14 +28,21 @@ pub fn background() -> bool {
     std::env::var_os("PALMSONG_BACKGROUND").is_some()
 }
 
-/// Keep the main window at the back, and keep its page drawing there:
-/// WebKit stops animation frames in windows it thinks nobody sees.
+/// Keep the main window at the back.
 pub fn keep_behind(app: &AppHandle) {
     if !background() {
         return;
     }
     let Some(win) = app.get_webview_window("main") else { return };
     let _ = win.hide();
+    behind(&win);
+}
+
+/// Shows a window behind everything else, and keeps its page drawing there:
+/// WebKit stops animation frames in windows it thinks nobody sees.
+fn behind(win: &tauri::WebviewWindow) {
+    #[cfg(not(target_os = "macos"))]
+    let _ = win;
     #[cfg(target_os = "macos")]
     let _ = win.with_webview(|wv| {
         let view = wv.inner() as *mut objc2::runtime::AnyObject;
@@ -64,6 +72,7 @@ pub fn keep_behind(app: &AppHandle) {
             let ns = wv.ns_window() as *mut objc2::runtime::AnyObject;
             if !ns.is_null() {
                 let none = std::ptr::null::<objc2::runtime::AnyObject>();
+                let _: () = objc2::msg_send![&*ns, setLevel: 0isize];
                 let _: () = objc2::msg_send![&*ns, orderBack: none];
             }
         }
@@ -227,6 +236,10 @@ fn handle(app: &AppHandle, mut stream: TcpStream) -> std::io::Result<()> {
     if path.starts_with("/close") {
         // Like the red button.
         let _ = win.close();
+        return respond(&mut stream, "200 OK", r#"{"ok":true}"#);
+    }
+    if path.starts_with("/behind") {
+        behind(&win);
         return respond(&mut stream, "200 OK", r#"{"ok":true}"#);
     }
     if path.starts_with("/show") {

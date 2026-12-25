@@ -34,9 +34,10 @@ env_logger.workspace = true
 crossbeam-channel.workspace = true
 cpal.workspace = true
 
-# Debug-only dev bridge: find the window number for window screenshots.
+# What macOS says about transparency, and the dev bridge's window screenshots (debug only).
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
+block2 = "0.6"
 
 # Media keys and the system's media controls on Windows (SMTC) and Linux (MPRIS), and only one
 # PalmSong at a time, which the Mac sees to itself.

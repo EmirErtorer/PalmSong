@@ -2,17 +2,19 @@
 import { useRef, useState, useSyncExternalStore, type PointerEvent } from "react";
 import { api } from "../../lib/api";
 import { MOST, TRAY, dropPicture, keepPicture, lookOn, looksOf, newId, type Sticker } from "../../lib/looks";
-import { READY_MADE, artName, artUrl, trimPicture } from "../../lib/stickerArt";
+import { READY_MADE, YUZSUZ_ART, artName, artUrl, isReadyMade, isYuzsuz, trimPicture } from "../../lib/stickerArt";
 import { toast, useStore } from "../../lib/store";
 import type { Editor } from "../controller/editor";
 import { RowButton, clickable } from "../Controls";
-import { IconChevron, IconPlus, IconX } from "../Icons";
+import { IconChevron, IconCrown, IconPlus, IconX } from "../Icons";
 import { pickStickers } from "../PlaylistCover";
 
 /** How big a sticker starts (mm). */
 const SIZE = 26;
+/** Yüzsüz starts bigger than the rest. */
+const QUEEN_SIZE = 36;
 
-const fresh = (art: string): Omit<Sticker, "side" | "x" | "z"> => ({ id: newId(), art, size: SIZE, turn: 0, cut: "cut", border: true });
+const fresh = (art: string): Omit<Sticker, "side" | "x" | "z"> => ({ id: newId(), art, size: isYuzsuz(art) ? QUEEN_SIZE : SIZE, turn: 0, cut: "cut", border: true });
 
 const full = () => lookOn().stickers.length >= MOST;
 const sayFull = () => toast(`${MOST} stickers fit on one look. Take one off to add another.`);
@@ -81,7 +83,7 @@ export const readFile = (path: string) => async () => new Blob([await api.pictur
 /** Far enough that it's a drag and not a click (px). */
 const SLACK = 5;
 
-function Tile({ art, editor }: { art: string; editor: Editor | null }) {
+function Tile({ art, editor, wide }: { art: string; editor: Editor | null; wide?: number }) {
   const from = useRef<{ x: number; y: number } | null>(null);
   const carried = useRef(false);
   const [gone, setGone] = useState(false);
@@ -103,7 +105,8 @@ function Tile({ art, editor }: { art: string; editor: Editor | null }) {
   return (
     <div
       {...clickable(put)}
-      className="tile"
+      className={wide ? "tile yuzsuz" : "tile"}
+      style={wide ? { flexGrow: wide, aspectRatio: wide } : undefined}
       aria-label={`Add ${name}`}
       title={`${name}: click, or drag it onto the controller`}
       onPointerDown={(e) => {
@@ -117,7 +120,7 @@ function Tile({ art, editor }: { art: string; editor: Editor | null }) {
       onPointerUp={() => (from.current = null)}
     >
       {gone ? <span className="faint">?</span> : <img src={artUrl(art)} alt="" draggable={false} loading="lazy" decoding="async" onError={() => setGone(true)} />}
-      {!READY_MADE.includes(art) && (
+      {!isReadyMade(art) && (
         <RowButton className="tile-x" title="Take it out of the tray" onClick={() => dropPicture(art)}>
           <IconX />
         </RowButton>
@@ -147,6 +150,16 @@ export function StickersCard({ editor, picked }: { editor: Editor | null; picked
             {on.length} of {MOST}
           </span>
         )}
+      </div>
+      <div className={`queen ${editor ? "" : "off"}`} inert={!editor} role="group" aria-labelledby="queen-name">
+        <div className="queen-name" id="queen-name">
+          <IconCrown /> Yüzsüz The Magnificent
+        </div>
+        <div className="queen-row">
+          {YUZSUZ_ART.map(({ art, wide }) => (
+            <Tile key={art} art={art} editor={editor} wide={wide} />
+          ))}
+        </div>
       </div>
       <div className={`tiles ${editor ? "" : "off"} ${open ? "open" : ""}`} inert={!editor}>
         {READY_MADE.map((art) => (

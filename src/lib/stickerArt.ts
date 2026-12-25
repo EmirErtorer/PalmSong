@@ -1,5 +1,10 @@
 // The pictures on stickers: the ready-made ones, drawn for this app, and people's own. Each is
 // drawn once at one size, cut to its shape, with its white border.
+import lounge from "../art/yuzsuz/lounge.webp";
+import peek from "../art/yuzsuz/peek.webp";
+import pose from "../art/yuzsuz/pose.webp";
+import rest from "../art/yuzsuz/rest.webp";
+import sit from "../art/yuzsuz/sit.webp";
 import { coverUrl } from "./api";
 import { pictureFile, type Sticker } from "./looks";
 import { loadImage } from "./shareCard";
@@ -31,11 +36,26 @@ const MADE: Record<string, { name: string; svg: string }> = {
 const PREFIX = "made:";
 export const READY_MADE = Object.keys(MADE).map((k) => PREFIX + k);
 
-export const artName = (art: string) => MADE[art.slice(PREFIX.length)]?.name ?? "Your picture";
+/** Yüzsüz, a real cat, in photos. `wide`: width by height. */
+const YUZSUZ: Record<string, { name: string; url: string; wide: number }> = {
+  "yuzsuz-peek": { name: "Yüzsüz peeking", url: peek, wide: 503 / 512 },
+  "yuzsuz-sit": { name: "Yüzsüz sitting", url: sit, wide: 372 / 512 },
+  "yuzsuz-lounge": { name: "Yüzsüz lounging", url: lounge, wide: 512 / 389 },
+  "yuzsuz-pose": { name: "Yüzsüz posing", url: pose, wide: 288 / 512 },
+  "yuzsuz-rest": { name: "Yüzsüz resting", url: rest, wide: 506 / 512 },
+};
+export const YUZSUZ_ART = Object.entries(YUZSUZ).map(([k, { wide }]) => ({ art: PREFIX + k, wide }));
+
+const madeArt = (art: string) => (art.startsWith(PREFIX) ? art.slice(PREFIX.length) : "");
+export const isReadyMade = (art: string) => art.startsWith(PREFIX);
+export const isYuzsuz = (art: string) => madeArt(art) in YUZSUZ;
+
+export const artName = (art: string) => (MADE[madeArt(art)] ?? YUZSUZ[madeArt(art)])?.name ?? "Your picture";
 
 /** Where the picture can be shown from. */
 export function artUrl(art: string): string {
-  const made = art.startsWith(PREFIX) ? MADE[art.slice(PREFIX.length)] : null;
+  if (isYuzsuz(art)) return YUZSUZ[madeArt(art)].url;
+  const made = MADE[madeArt(art)];
   if (!made) return coverUrl(pictureFile(art))!;
   return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 100 100">${made.svg}</svg>`)}`;
 }

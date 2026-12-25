@@ -307,6 +307,11 @@ export const IconSpark = (p: P) => (
     <path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6" />
   </svg>
 );
+export const IconCrown = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M4.5 18.5h15M4.5 15.5 3.3 7.2l4.9 3.6L12 4.5l3.8 6.3 4.9-3.6-1.2 8.3Z" />
+  </svg>
+);
 export const IconStar = (p: P) => (
   <svg {...base(p)}>
     <path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.6 9.7l5.8-.8Z" />

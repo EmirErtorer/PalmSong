@@ -1084,7 +1084,7 @@ msgstr "ze śpiewem"
 #: src/components/Playlists.tsx
 msgctxt "music"
 msgid "instrumental"
-msgstr ""
+msgstr "instrumentalna"
 
 #. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
 #: src/components/Playlists.tsx
@@ -1938,7 +1938,7 @@ msgstr "perkusja milknie"
 #. A caption for a sound, shown in [brackets] like subtitles for the deaf. Lower case, short.
 #: src/components/SoundCaption.tsx
 msgid "instrumental"
-msgstr "instrumentalna"
+msgstr "instrumentalnie"
 
 #. A caption for a sound, shown in [brackets] like subtitles for the deaf. Lower case, short.
 #: src/components/SoundCaption.tsx
@@ -4514,7 +4514,7 @@ msgstr "model {name} nie jest pobrany"
 #. The name of a colour theme for the app. Short.
 #: src/lib/colours.ts
 msgid "Sunset"
-msgstr "Zachód słońca"
+msgstr "Zachód"
 
 #. The name of a colour theme for the app. Short.
 #: src/lib/colours.ts

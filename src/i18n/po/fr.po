@@ -4487,7 +4487,7 @@ msgstr "le modèle {name} n’est pas téléchargé"
 #. The name of a colour theme for the app. Short.
 #: src/lib/colours.ts
 msgid "Sunset"
-msgstr "Coucher de soleil"
+msgstr "Couchant"
 
 #. The name of a colour theme for the app. Short.
 #: src/lib/colours.ts

@@ -398,7 +398,7 @@ msgstr "Повернуть геймпад прямо (или дважды наж
 #. On a small button: keep it short. The 3D controller faces the front again.
 #: src/components/Controller3D.tsx
 msgid "Re-centre"
-msgstr "Выровнять"
+msgstr "Центр"
 
 #: src/components/Controls.tsx
 msgid "Hide"
@@ -671,7 +671,7 @@ msgstr "Пока нет доступа"
 
 #: src/components/LinkStatus.tsx
 msgid "Haptics live"
-msgstr "Отдача работает"
+msgstr "Отдача вкл."
 
 #: src/components/LinkStatus.tsx
 msgid "Haptics off"
@@ -1084,7 +1084,7 @@ msgstr "с вокалом"
 #: src/components/Playlists.tsx
 msgctxt "music"
 msgid "instrumental"
-msgstr ""
+msgstr "без вокала"
 
 #. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
 #: src/components/Playlists.tsx
@@ -1938,7 +1938,7 @@ msgstr "ударные смолкают"
 #. A caption for a sound, shown in [brackets] like subtitles for the deaf. Lower case, short.
 #: src/components/SoundCaption.tsx
 msgid "instrumental"
-msgstr "без вокала"
+msgstr "проигрыш"
 
 #. A caption for a sound, shown in [brackets] like subtitles for the deaf. Lower case, short.
 #: src/components/SoundCaption.tsx
@@ -2744,7 +2744,7 @@ msgstr "{name}: код цвета"
 #: src/components/design/LightCard.tsx
 #: src/lib/colours.ts
 msgid "Violet"
-msgstr "Фиолетовый"
+msgstr "Фиалка"
 
 #: src/components/design/LightCard.tsx
 msgid "Pink"

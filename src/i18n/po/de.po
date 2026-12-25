@@ -1073,7 +1073,7 @@ msgstr "mit Gesang"
 #: src/components/Playlists.tsx
 msgctxt "music"
 msgid "instrumental"
-msgstr ""
+msgstr "instrumental"
 
 #. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
 #: src/components/Playlists.tsx

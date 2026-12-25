@@ -393,7 +393,7 @@ msgstr "Rimetti il controller di fronte (o fai doppio clic su di esso)"
 #. On a small button: keep it short. The 3D controller faces the front again.
 #: src/components/Controller3D.tsx
 msgid "Re-centre"
-msgstr "Ricentra"
+msgstr "Centra"
 
 #: src/components/Controls.tsx
 msgid "Hide"

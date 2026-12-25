@@ -1062,7 +1062,7 @@ msgstr "有人声"
 #: src/components/Playlists.tsx
 msgctxt "music"
 msgid "instrumental"
-msgstr ""
+msgstr "纯音乐"
 
 #. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
 #: src/components/Playlists.tsx

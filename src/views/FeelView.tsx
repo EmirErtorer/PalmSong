@@ -160,7 +160,7 @@ function QuickFx() {
       }}
     >
       <div className="col" style={{ gap: 12 }}>
-        <div className="row" style={{ justifyContent: "space-between" }}>
+        <div className="row trigger-row" style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
           <span className="slider-label">{tx("Triggers")}</span>
           <TriggerPicker id="trig-quick" value={s.triggers.mode} />
         </div>

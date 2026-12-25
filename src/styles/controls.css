@@ -215,9 +215,23 @@
   background: var(--blood);
 }
 
+/* Long words go on a second line instead of being cut. */
+.trigger-row .seg {
+  flex-wrap: wrap;
+}
+
+.trigger-row .seg button {
+  flex: 1 0 auto;
+}
+
 @media (max-width: 1140px) {
   .seg button {
     padding: 0 8px;
+  }
+
+  :is(.seg-full, .feel-for) .seg button {
+    padding: 0 4px;
+    font-size: 12px;
   }
 
   .seg.big button {

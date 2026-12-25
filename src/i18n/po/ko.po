@@ -1062,7 +1062,7 @@ msgstr "보컬 있음"
 #: src/components/Playlists.tsx
 msgctxt "music"
 msgid "instrumental"
-msgstr ""
+msgstr "연주곡"
 
 #. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
 #: src/components/Playlists.tsx
@@ -1892,7 +1892,7 @@ msgstr "드럼 멈춤"
 #. A caption for a sound, shown in [brackets] like subtitles for the deaf. Lower case, short.
 #: src/components/SoundCaption.tsx
 msgid "instrumental"
-msgstr "연주곡"
+msgstr "연주"
 
 #. A caption for a sound, shown in [brackets] like subtitles for the deaf. Lower case, short.
 #: src/components/SoundCaption.tsx

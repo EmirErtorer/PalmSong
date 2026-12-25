@@ -80,7 +80,7 @@ msgstr "Kol bağlı değil"
 
 #: src/App.tsx
 msgid "PalmSong {version} is downloaded: restart to use it"
-msgstr "PalmSong {version} indirildi: kullanmak için yeniden aç"
+msgstr "PalmSong {version} indirildi: kullanmak için yeniden başlat"
 
 #: src/App.tsx
 msgid "PalmSong {version} is out: see what's in it"
@@ -89,7 +89,7 @@ msgstr "PalmSong {version} çıktı: neler var, bak"
 #. In the narrow menu on the left, under an icon (72 px wide, about 10 letters): keep it very short.
 #: src/App.tsx
 msgid "Restart"
-msgstr "Yeniden aç"
+msgstr "Yeniden başlat"
 
 #. In the narrow menu on the left, under an icon (72 px wide, about 10 letters): keep it very short.
 #: src/App.tsx
@@ -2164,7 +2164,7 @@ msgstr "İndiriliyor: {got} / {total} MB. Bu pencereyi kapatıp dinlemeye devam 
 
 #: src/components/UpdateWindow.tsx
 msgid "Ready. PalmSong will restart where you left off."
-msgstr "Hazır. PalmSong kaldığın yerden yeniden açılacak."
+msgstr "Hazır. PalmSong kaldığın yerden yeniden başlayacak."
 
 #: src/components/UpdateWindow.tsx
 msgid "Preparing will stop. Finished songs are kept."
@@ -2176,7 +2176,7 @@ msgstr "Yerine yerleştiriliyor…"
 
 #: src/components/UpdateWindow.tsx
 msgid "Restart PalmSong"
-msgstr "PalmSong’u yeniden aç"
+msgstr "PalmSong’u yeniden başlat"
 
 #: src/components/UpdateWindow.tsx
 #: src/components/lyrics/LyricsSettings.tsx
@@ -4147,7 +4147,7 @@ msgstr "GitHub’a ulaşılamadı. İnternet bağlantını kontrol edip yeniden 
 #. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
 #: src/i18n/rust.ts
 msgid "Wait for the other download to finish, then restart."
-msgstr "Diğer indirmenin bitmesini bekle, sonra yeniden aç."
+msgstr "Diğer indirmenin bitmesini bekle, sonra yeniden başlat."
 
 #. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
 #: src/i18n/rust.ts
@@ -5281,7 +5281,7 @@ msgstr "PalmSong {version} en yeni sürüm"
 
 #: src/main.tsx
 msgid "Something went wrong. Restart PalmSong. ({error})"
-msgstr "Bir sorun çıktı. PalmSong’u yeniden aç. ({error})"
+msgstr "Bir sorun çıktı. PalmSong’u yeniden başlat. ({error})"
 
 #: src/panel.tsx
 msgid "Now feeling"
@@ -5806,7 +5806,7 @@ msgstr[1] "İçindeki {n} şarkı burada yok. Geri getirmek için klasörlerini 
 
 #: src/views/DataTab.tsx
 msgid "PalmSong starts again afterwards."
-msgstr "Ardından PalmSong yeniden açılır."
+msgstr "Ardından PalmSong yeniden başlar."
 
 #: src/views/DataTab.tsx
 #: src/views/TextTab.tsx

@@ -1062,7 +1062,7 @@ msgstr "歌あり"
 #: src/components/Playlists.tsx
 msgctxt "music"
 msgid "instrumental"
-msgstr ""
+msgstr "インスト"
 
 #. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
 #: src/components/Playlists.tsx
@@ -2698,7 +2698,7 @@ msgstr "{name}：カラーコード"
 #: src/components/design/LightCard.tsx
 #: src/lib/colours.ts
 msgid "Violet"
-msgstr "バイオレット"
+msgstr "すみれ"
 
 #: src/components/design/LightCard.tsx
 msgid "Pink"
@@ -4475,7 +4475,7 @@ msgstr "オーシャン"
 #. The name of a colour theme for the app. Short.
 #: src/lib/colours.ts
 msgid "Graphite"
-msgstr "グラファイト"
+msgstr "黒鉛"
 
 #. The name a new colour theme gets, with a number after it from the second on: “My colours 2”.
 #: src/lib/colours.ts

@@ -161,6 +161,10 @@ It's how the UI is tested end to end against the real engine without clicking by
 | `src` | The UI (React, Motion) |
 | `docs/` | [Architecture](ARCHITECTURE.md) and [protocol notes](PROTOCOL.md) |
 
+## Languages
+
+The app's texts are translated in `src/i18n/po`, one file per language. After adding or changing a text, run `pnpm texts`, translate what it added in every file, and run `pnpm texts:check`. The build and every push stop when a text is missing in a language. How it all works is in [tools/l10n/README.md](../tools/l10n/README.md).
+
 ## Renaming
 
 To rename everything (product name, window titles, package names, bundle identifier):

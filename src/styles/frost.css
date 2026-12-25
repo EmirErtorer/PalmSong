@@ -1,5 +1,5 @@
-/* The frosted window on a Mac (lib/frost.ts, which works out the --frost colours). The page is
-   see-through over macOS's blur, cards a little less so, and what floats over the page hardly at
+/* The frosted window on a Mac and on Windows (lib/frost.ts, which works out the --frost colours). The page is
+   see-through over the system's blur, cards a little less so, and what floats over the page hardly at
    all, with a blur of its own. Canvases read the root's colours, which stay solid. */
 :root[data-window="frosted"] {
   --solid-surface: var(--surface);
@@ -53,6 +53,11 @@
 :root[data-window="frosted"]:not(.panel) body,
 :root[data-window="frosted"] .panel-root {
   background: var(--frost-page);
+}
+
+/* Windows rounds the panel itself, less than the page would. */
+:root[data-window="frosted"][data-os="windows"] .panel-root {
+  border-radius: 0;
 }
 
 :root[data-window="frosted"] :is(.nav, .npbar) {

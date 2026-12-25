@@ -50,7 +50,7 @@ use state::{AppState, leave, status_payload};
 /// window that isn't in front isn't repainted when its theme changes.
 #[cfg(windows)]
 fn open_windows(app: &tauri::App, choice: settings::Theme) -> tauri::Result<()> {
-    use tauri::{Theme, WebviewWindowBuilder, window::Color};
+    use tauri::{Theme, WebviewWindowBuilder};
     for w in &app.config().app.windows {
         WebviewWindowBuilder::from_config(app.handle(), w)?.build()?;
     }
@@ -62,7 +62,7 @@ fn open_windows(app: &tauri::App, choice: settings::Theme) -> tauri::Result<()> 
     };
     w.set_theme(theme)?;
     let dark = theme.unwrap_or(w.theme()?) == Theme::Dark;
-    w.set_background_color(Some(if dark { Color(0x12, 0x0c, 0x0d, 255) } else { Color(0xf6, 0xec, 0xea, 255) }))?;
+    w.set_background_color(Some(commands::window::ground(dark)))?;
     w.show()
 }
 
@@ -130,7 +130,7 @@ pub fn run() {
                 show_in_dock(app.handle(), false);
             }
             tray::build(app.handle())?;
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", windows))]
             commands::window::watch_transparency(app.handle().clone());
             follow_output(app.handle(), &app.state::<AppState>());
             let (todo, asked) = crossbeam_channel::unbounded();
@@ -260,6 +260,8 @@ pub fn run() {
             commands::window::page_seen,
             commands::window::reduce_transparency,
             commands::window::open_transparency,
+            #[cfg(windows)]
+            commands::window::frost_window,
             commands::data::backup_make,
             commands::data::backup_look,
             commands::data::backup_restore,

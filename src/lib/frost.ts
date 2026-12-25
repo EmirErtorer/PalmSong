@@ -1,5 +1,5 @@
-// The Window setting on a Mac: solid, or frosted, where what's behind the window shows through softly.
-// macOS blurs it; the page lies over that in the theme's colours, partly see-through (frost.css).
+// The Window setting on a Mac and on Windows: solid, or frosted, where what's behind the window shows
+// through softly. The system blurs it; the page lies over that in the theme's colours, partly see-through (frost.css).
 // Kept in this computer's local storage so it applies before the first paint; other windows follow live.
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
@@ -8,7 +8,7 @@ import { useSyncExternalStore } from "react";
 import { contrast, fromHex, toHex } from "./colour";
 import { lookNow, mix, onColours, readable, shades } from "./colours";
 import { onCorners } from "./corners";
-import { isMac } from "./os";
+import { isMac, isWindows } from "./os";
 
 interface Kept {
   on: boolean;
@@ -19,7 +19,9 @@ interface Kept {
 }
 const KEY = "palmsong.window";
 const NORMAL: Kept = { on: false, see: 1, cards: 1, tint: 1 };
-/** Was "Reduce transparency" on in macOS the last time? */
+/** Can windows be frosted on this system? */
+export const canFrost = isMac || isWindows;
+/** Did the system ask for solid windows the last time ("Reduce transparency" on a Mac, "Transparency effects" off on Windows)? */
 const REDUCE = "palmsong.lessTransparency";
 
 /** How much of the page's own colour covers the blur, from the slider's lowest to its highest. */
@@ -27,23 +29,37 @@ const PAGE = { dark: [0.92, 0.28], light: [0.9, 0.24] } as const;
 const CARD = [0.85, 0.12] as const;
 /** The more see-through the window, the stronger the shade right behind the words: this much at most. */
 const SHADE = 0.55;
-/** The brightest (dark look) or darkest (light look) macOS makes the blur, over a white or black picture. */
-const WORST = { dark: "#a9a9a9", light: "#767676" } as const;
+/** The brightest (dark look) or darkest (light look) the system makes the blur, over a white or black picture. */
+const WORST = isMac ? { dark: "#a9a9a9", light: "#767676" } : { dark: "#929292", light: "#878787" };
+/** Windows 11 lays this much of a grey over its blur. Older ones don't, so there the page does. */
+const VEIL = { dark: "#555555", light: "#d3d3d3", part: 0.64 } as const;
+/** Is it a Windows whose blur has no grey of its own? As it was the last time. */
+const PLAIN = "palmsong.plainBlur";
 
 let kept = NORMAL;
 let reduce = false;
+let plain = false;
 const listeners = new Set<() => void>();
 
 function load() {
   try {
     kept = { ...NORMAL, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") };
     reduce = localStorage.getItem(REDUCE) === "1";
+    plain = localStorage.getItem(PLAIN) === "1";
   } catch {
     kept = NORMAL;
   }
 }
 
 const between = ([a, b]: readonly [number, number], part: number) => a + (b - a) * part;
+
+function keep(key: string, is: boolean) {
+  try {
+    localStorage.setItem(key, is ? "1" : "0");
+  } catch {
+    /* only the first paint is affected */
+  }
+}
 
 /** One colour lying over another, as the screen mixes them. */
 function over(top: string, part: number, under: string): string {
@@ -56,7 +72,7 @@ const seeThrough = (hex: string, part: number) => `rgb(${fromHex(hex)!.join(" ")
 /** Puts the page's colours for the frosted look in place. */
 function show() {
   const page = document.documentElement;
-  const on = kept.on && !reduce && isMac;
+  const on = kept.on && !reduce && canFrost;
   if (!on) {
     delete page.dataset.window;
     delete page.dataset.frost;
@@ -73,7 +89,10 @@ function show() {
   const behind = over(base, shade / 2, over(base, part, WORST[mode]));
   const words = (hex: string, enough: number) => (contrast(hex, behind) < enough ? readable(hex, behind, enough) : hex);
   const set = (name: string, value: string) => page.style.setProperty(`--frost-${name}`, value);
-  set("page", seeThrough(base, part));
+  if (plain) {
+    const covered = part + (1 - part) * VEIL.part;
+    set("page", seeThrough(over(base, part / covered, VEIL[mode]), covered));
+  } else set("page", seeThrough(base, part));
   set("card", seeThrough(tinted(c.surface), between(CARD, kept.cards)));
   set("float", seeThrough(tinted(c.bg), 0.88));
   set("shade", seeThrough(base, Math.min(1, shade * 1.5)));
@@ -97,9 +116,10 @@ function show() {
 
 let blurred: string | undefined;
 
-/** Asks macOS for the blur. A solid window keeps the one it starts with (tauri.conf.json). */
+/** Asks the system for the blur. A solid window stays as it starts. */
 function blur() {
-  if (!isMac || !("__TAURI_INTERNALS__" in window)) return;
+  if (!canFrost || !("__TAURI_INTERNALS__" in window)) return;
+  if (isWindows) return blurOnWindows();
   const win = getCurrentWindow();
   const panel = win.label === "panel";
   const on = kept.on && !reduce;
@@ -112,6 +132,20 @@ function blur() {
   win.setEffects({ effects, state: on || panel ? EffectState.Active : EffectState.FollowsWindowActiveState, radius }).catch(() => {});
 }
 
+/** The window itself is see-through on Windows only while it's frosted. */
+function blurOnWindows() {
+  const on = kept.on && !reduce;
+  const want = `${on}`;
+  if (want === blurred || (!on && blurred === undefined)) return;
+  blurred = want;
+  invoke<boolean>("frost_window", { on, dark: lookNow().mode === "dark" }).then((is) => {
+    if (is === plain) return;
+    plain = is;
+    keep(PLAIN, is);
+    show();
+  }, () => {});
+}
+
 function apply() {
   show();
   blur();
@@ -121,17 +155,13 @@ function apply() {
 function reduced(is: boolean) {
   if (is === reduce) return;
   reduce = is;
-  try {
-    localStorage.setItem(REDUCE, is ? "1" : "0");
-  } catch {
-    /* only the first paint is affected */
-  }
+  keep(REDUCE, is);
   apply();
 }
 
-/** Apply the Window setting in this window, and follow changes made in another one and in macOS. */
+/** Apply the Window setting in this window, and follow changes made in another one and in the system. */
 export function followFrost() {
-  if (!isMac) return;
+  if (!canFrost) return;
   load();
   apply();
   onColours(show);
@@ -158,7 +188,7 @@ export function setFrost(next: Partial<Kept>) {
 
 let snapshot = { ...kept, reduce };
 
-/** The Window setting, and whether macOS asks for less transparency. */
+/** The Window setting, and whether the system asks for less transparency. */
 export function useFrost() {
   return useSyncExternalStore(
     (f) => {

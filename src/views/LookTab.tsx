@@ -9,7 +9,7 @@ import { contrast, fromHsv, toHex } from "../lib/colour";
 import { chooseTheme, COVER, DEFAULT, deleteTheme, isOwn, lookOf, matchAll, newTheme, renameTheme, setColour, useColours, type Mode, type Palette, type Part, type Theme } from "../lib/colours";
 import { CORNERS, useCorners } from "../lib/corners";
 import { api } from "../lib/api";
-import { setFrost, useFrost } from "../lib/frost";
+import { canFrost, setFrost, useFrost } from "../lib/frost";
 import { isMac, yourComputer } from "../lib/os";
 import { updateSettings, useStore } from "../lib/store";
 
@@ -68,7 +68,7 @@ export function LookTab() {
           <Row title="Corners" sub="Corner roundness.">
             <Segmented id="corners" value={corners} options={CORNERS} onChange={setCorners} />
           </Row>
-          {isMac && <WindowLook />}
+          {canFrost && <WindowLook />}
         </div>
         <Themes />
       </div>
@@ -89,9 +89,9 @@ function WindowLook() {
         sub={
           on && reduce ? (
             <>
-              Your Mac turns see-through windows off. To use Frosted, turn off “Reduce transparency”.{" "}
+              {isMac ? "Your Mac turns see-through windows off. To use Frosted, turn off “Reduce transparency”." : "Windows has see-through windows turned off. To use Frosted, turn on “Transparency effects”."}{" "}
               <button className="link" onClick={() => void api.openTransparency()}>
-                Open System Settings
+                {isMac ? "Open System Settings" : "Open Settings"}
               </button>
             </>
           ) : on ? (

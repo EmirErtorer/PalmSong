@@ -92,7 +92,8 @@ pub fn hide_dock_after_full_screen(app: AppHandle, w: tauri::WebviewWindow) {
     });
 }
 
-/// Is "Reduce transparency" on in macOS? Windows with a see-through look stay solid then.
+/// Is "Reduce transparency" on in macOS, or are "Transparency effects" off on Windows? Windows with
+/// a see-through look stay solid then.
 #[tauri::command]
 pub fn reduce_transparency() -> bool {
     #[cfg(target_os = "macos")]
@@ -104,8 +105,87 @@ pub fn reduce_transparency() -> bool {
             msg_send![&*workspace, accessibilityDisplayShouldReduceTransparency]
         }
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(windows)]
+    {
+        let ui = windows::UI::ViewManagement::UISettings::new();
+        !ui.and_then(|ui| ui.AdvancedEffectsEnabled()).unwrap_or(true)
+    }
+    #[cfg(not(any(target_os = "macos", windows)))]
     false
+}
+
+/// Tells the windows when that changes (`reduce-transparency`).
+#[cfg(windows)]
+pub fn watch_transparency(app: AppHandle) {
+    use tauri::Emitter;
+    use windows::Foundation::TypedEventHandler;
+    use windows::UI::ViewManagement::UISettings;
+    let Ok(ui) = UISettings::new() else { return };
+    let changed = TypedEventHandler::new(move |_, _| {
+        let _ = app.emit("reduce-transparency", reduce_transparency());
+        Ok(())
+    });
+    let _ = ui.AdvancedEffectsEnabledChanged(&changed);
+    // It only tells for as long as this is there, so it's kept until the app quits.
+    std::mem::forget(ui);
+}
+
+/// What's under the main window's page until it's drawn.
+#[cfg(windows)]
+pub fn ground(dark: bool) -> tauri::window::Color {
+    use tauri::window::Color;
+    if dark { Color(0x12, 0x0c, 0x0d, 255) } else { Color(0xf6, 0xec, 0xea, 255) }
+}
+
+/// Makes the window see-through with Windows' blur behind it, or solid again. Windows are made solid,
+/// so one that was never frosted has nothing of this. True if it's the plain blur of an older Windows.
+#[cfg(windows)]
+#[tauri::command]
+pub fn frost_window(window: tauri::WebviewWindow, on: bool, dark: bool) -> CmdResult<bool> {
+    use tauri::utils::config::WindowEffectsConfig;
+    use tauri::window::{Color, Effect};
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::Graphics::Dwm::{
+        DWM_BB_BLURREGION, DWM_BB_ENABLE, DWM_BLURBEHIND, DWMSBT_AUTO, DWMWA_SYSTEMBACKDROP_TYPE, DwmEnableBlurBehindWindow, DwmSetWindowAttribute,
+    };
+    use windows::Win32::Graphics::Gdi::{CreateRectRgn, DeleteObject, HRGN};
+    let hwnd = HWND(window.hwnd().map_err(|e| e.to_string())?.0);
+    // See-through where the page is: the blur asked for here has an empty region, so it shows nothing.
+    // Windows takes a region only when it's switched on.
+    // SAFETY: the window is open, and Windows makes its own copy of the region.
+    let seen = unsafe {
+        let nowhere = if on { CreateRectRgn(0, 0, -1, -1) } else { HRGN::default() };
+        let see = DWM_BLURBEHIND {
+            dwFlags: if on { DWM_BB_ENABLE | DWM_BB_BLURREGION } else { DWM_BB_ENABLE },
+            fEnable: on.into(),
+            hRgnBlur: nowhere,
+            fTransitionOnMaximized: false.into(),
+        };
+        let seen = DwmEnableBlurBehindWindow(hwnd, &see);
+        if on {
+            let _ = DeleteObject(nowhere.into());
+        }
+        seen
+    };
+    if on {
+        seen.map_err(|e| e.to_string())?;
+    }
+    // The panel starts without a colour of its own.
+    let solid = (window.label() == "main").then(|| ground(dark));
+    window.set_background_color(if on { Some(Color(0, 0, 0, 0)) } else { solid }).map_err(|e| e.to_string())?;
+    // Acrylic makes a window slow to move before Windows 11 22H2, the plain blur after it.
+    let build = crate::updates::system_version().and_then(|v| v.rsplit('.').next()?.parse::<u32>().ok());
+    let acrylic = build.is_some_and(|b| b >= 22621);
+    let blur = if acrylic { Effect::Acrylic } else { Effect::Blur };
+    let effects = on.then(|| WindowEffectsConfig { effects: vec![blur], ..Default::default() });
+    window.set_effects(effects).map_err(|e| e.to_string())?;
+    if !on {
+        // The title bar is Windows' own again, not a plain black one.
+        let own = DWMSBT_AUTO;
+        // SAFETY: the window is open, and the value lives through the call.
+        let _ = unsafe { DwmSetWindowAttribute(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, (&raw const own).cast(), size_of_val(&own) as u32) };
+    }
+    Ok(!acrylic)
 }
 
 /// Tells the windows when that changes (`reduce-transparency`).
@@ -168,10 +248,14 @@ pub fn open_github() -> CmdResult<()> {
     open_link("https://github.com/EmirErtorer/PalmSong")
 }
 
-/// The page of the Mac's settings with "Reduce transparency".
+/// The page of the system's settings with "Reduce transparency" or "Transparency effects".
 #[tauri::command]
 pub fn open_transparency() -> CmdResult<()> {
-    open_link("x-apple.systempreferences:com.apple.preference.universalaccess?Seeing_Display")
+    #[cfg(windows)]
+    let page = "ms-settings:colors";
+    #[cfg(not(windows))]
+    let page = "x-apple.systempreferences:com.apple.preference.universalaccess?Seeing_Display";
+    open_link(page)
 }
 
 /// Opens the file manager with the file selected, which most Linux desktops can do.

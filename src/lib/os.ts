@@ -7,6 +7,7 @@ const ua = typeof navigator === "undefined" ? "" : navigator.userAgent;
 
 export const os: Os = /Mac/.test(ua) ? "mac" : /Windows/.test(ua) ? "windows" : "linux";
 export const isMac = os === "mac";
+export const isWindows = os === "windows";
 
 /** A shortcut as it's written on this system: "⌘K" or "Ctrl K". */
 export const shortcut = (k: string) => `${isMac ? "⌘" : "Ctrl "}${k}`;

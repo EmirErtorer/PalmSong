@@ -92,12 +92,12 @@ export function Stage(props: {
         {paused && (
           <motion.div className="stage-paused" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}>
             <div className="stage-sheet" role="dialog" aria-label="Paused">
-              <h1>{paused.noController ? "Controller gone" : "Paused"}</h1>
+              <h1>{paused.noController ? "Controller disconnected" : "Paused"}</h1>
               <div className="muted">
-                {paused.noController ? "Connect it again, then go on. Your score is safe." : "The song goes back 2 seconds when you go on."}
+                {paused.noController ? "Reconnect to continue." : "The song goes back 2 seconds when you continue."}
               </div>
               <button className="btn primary" autoFocus onClick={() => onPause(false)}>
-                <Key>✕</Key> Go on
+                <Key>✕</Key> Continue
               </button>
               <button className="btn" onClick={onAgain}>
                 Start over

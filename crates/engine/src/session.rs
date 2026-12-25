@@ -289,7 +289,7 @@ fn run_game(
     let notes: Vec<Note> =
         chart.notes.into_iter().filter(|n| n.time >= start + 0.8 && n.time + n.hold <= end).collect();
     if notes.len() < 5 {
-        anyhow::bail!("There are too few clear notes to play along. Pick another part or another song.");
+        anyhow::bail!("Not enough clear notes here. Try another part or song.");
     }
     let windows = game::windows(difficulty);
     let inside = |v: &[f64]| v.iter().copied().filter(|t| (start..end).contains(t)).collect();

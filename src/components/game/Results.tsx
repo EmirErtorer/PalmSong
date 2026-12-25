@@ -17,10 +17,10 @@ const BARS = 72;
 
 const SAY: Record<string, string> = {
   S: "Nearly every note, right on time.",
-  A: "You had this song in your hands.",
-  B: "Most of it was there.",
-  C: "A good start. It gets easier the second time.",
-  D: "Try it one step easier, or slower to warm up.",
+  A: "Brilliant!",
+  B: "Nice work.",
+  C: "Good start. Try again.",
+  D: "Try an easier or slower setting.",
 };
 
 /** How well it went over the song, in equal parts of time. */

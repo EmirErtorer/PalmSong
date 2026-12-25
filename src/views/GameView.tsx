@@ -64,12 +64,12 @@ function Picker({ choice, setChoice, onStart }: { choice: Choice | null; setChoi
             Play <span className="hot-text">along</span>
           </h1>
           <div className="muted" style={{ marginTop: 4 }}>
-            Press what you feel. Every note is really in the song.
+            Press the buttons in time with what you feel.
           </div>
         </div>
         <input className="search" placeholder="Search songs" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
-      {bluetooth && <div className="notice">Over Bluetooth you feel the click of your own hits about 0.1 seconds late. The cable is better for this.</div>}
+      {bluetooth && <div className="notice">Bluetooth delays your hits slightly. A cable is better.</div>}
       <div className="play-cols">
         <div className="card play-list" onKeyDown={listKeys}>
           {list.length === 0 && (
@@ -109,7 +109,7 @@ function Picker({ choice, setChoice, onStart }: { choice: Choice | null; setChoi
                 <div className="play-title">{track.title}</div>
                 <div className="muted ellipsis">{[track.artist, track.album].filter(Boolean).join(" · ") || "–"}</div>
                 <div className="stage-label">
-                  {prepared[track.path] ? "Ready to play" : "Gets its notes first, once. About a third of the song's length"}
+                  {prepared[track.path] ? "Ready to play" : "Needs preparing first"}
                 </div>
               </div>
             </div>

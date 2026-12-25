@@ -98,7 +98,7 @@ function fixed(s: AppState): Command[] {
       { name: tx("Shuffle"), also: alsoWords("random"), hint: on(set.shuffle), icon: I.IconShuffle, run: () => updateSettings((x) => ({ ...x, shuffle: !x.shuffle })) },
       { name: tx("Repeat the song"), also: alsoWords("loop one"), hint: on(set.repeat === "one"), icon: I.IconRepeat, run: () => updateSettings((x) => ({ ...x, repeat: x.repeat === "one" ? "off" : "one" })) },
       ...(["dark", "light", "system"] as const).map((theme) => ({
-        name: theme === "system" ? tx("Appearance like the system") : theme === "light" ? tx("Light appearance") : tx("Dark appearance"),
+        name: theme === "system" ? tx("System appearance") : theme === "light" ? tx("Light appearance") : tx("Dark appearance"),
         also: alsoWords("theme mode colour color"),
         hint: (set.theme ?? "dark") === theme ? tx("On") : undefined,
         icon: I.IconLight,

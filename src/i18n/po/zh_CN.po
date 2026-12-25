@@ -4783,8 +4783,8 @@ msgid "loop one"
 msgstr "循环 重复 单曲"
 
 #: src/lib/commands.tsx
-msgid "Appearance like the system"
-msgstr "外观跟随系统"
+msgid "System appearance"
+msgstr "系统外观"
 
 #: src/lib/commands.tsx
 msgid "Light appearance"
@@ -6578,8 +6578,8 @@ msgstr "语言"
 
 #. {language} is the name of a language in that language, such as Türkçe.
 #: src/views/SettingsView.tsx
-msgid "Same as the system ({language})"
-msgstr "跟随系统（{language}）"
+msgid "System language ({language})"
+msgstr "系统语言（{language}）"
 
 #: src/views/SettingsView.tsx
 msgid "Adaptive triggers"

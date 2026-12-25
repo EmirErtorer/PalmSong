@@ -4811,7 +4811,7 @@ msgid "loop one"
 msgstr "bucle una repetición"
 
 #: src/lib/commands.tsx
-msgid "Appearance like the system"
+msgid "System appearance"
 msgstr "Apariencia del sistema"
 
 #: src/lib/commands.tsx
@@ -6619,8 +6619,8 @@ msgstr "Idioma"
 
 #. {language} is the name of a language in that language, such as Türkçe.
 #: src/views/SettingsView.tsx
-msgid "Same as the system ({language})"
-msgstr "El mismo del sistema ({language})"
+msgid "System language ({language})"
+msgstr "Idioma del sistema ({language})"
 
 #: src/views/SettingsView.tsx
 msgid "Adaptive triggers"

@@ -199,7 +199,7 @@ export const NOTES = {
   Solid: "The window isn't see-through. The other choice is “Frosted”.",
   Frosted: "The window is see-through and blurred, like frosted glass.",
   "Your Mac turns see-through windows off. To use Frosted, turn off “Reduce transparency”.": "“Reduce transparency” is a setting of macOS: use its exact name in your language.",
-  "Same as the system ({language})": "{language} is the name of a language in that language, such as Türkçe.",
+  "System language ({language})": "{language} is the name of a language in that language, such as Türkçe.",
   "System Settings > Bluetooth": "A place in macOS. Use the exact names macOS uses in your language.",
   "Settings > Bluetooth & devices": "A place in Windows. Use the exact names Windows uses in your language.",
   "Hold <b>Create</b> and the <b>PS button</b> until the light blinks fast. Then pick the controller in {place}.": "{place} is such as “System Settings > Bluetooth”. Avoid a form that needs an ending on it.",

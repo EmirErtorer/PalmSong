@@ -103,7 +103,7 @@ function LanguageSetting() {
     // Also in English, for finding the way back out of a language one can't read.
     <Row title={tx("Language")} sub={lang === "en" ? "" : "Language"}>
       <select aria-label={tx("Language")} value={pickedLanguage() ?? ""} onChange={(e) => pickLanguage((e.target.value || null) as LangCode | null, { view: "settings", settingsTab: "general" })}>
-        <option value="">{tx("Same as the system ({language})", { language: name(systemLanguage()) })}</option>
+        <option value="">{tx("System language ({language})", { language: name(systemLanguage()) })}</option>
         {LANGUAGES.map((l) => (
           <option key={l.code} value={l.code}>
             {l.name}

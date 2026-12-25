@@ -86,7 +86,21 @@ fn skip_cleanup() {
     unsafe { atexit(end) };
 }
 
+/// The AppImage's own start script picks light or dark for the title bar, whatever the app's
+/// Appearance says. Without its pick the title bar follows the app. True if there was one.
+#[cfg(target_os = "linux")]
+fn free_title_bar() -> bool {
+    let picked = std::env::var_os("APPIMAGE").is_some() && std::env::var_os("GTK_THEME").is_some_and(|t| t.to_string_lossy().starts_with("Adwaita:"));
+    if picked {
+        // SAFETY: the first thing the program does, so no other thread reads the variables.
+        unsafe { std::env::remove_var("GTK_THEME") };
+    }
+    picked
+}
+
 pub fn run() {
+    #[cfg(target_os = "linux")]
+    let in_app_image = free_title_bar();
     report::start_logging();
     let builder = tauri::Builder::default();
     // Opening PalmSong again brings up the one that's running.
@@ -106,7 +120,13 @@ pub fn run() {
         })
         .manage(updates::Updates::default())
         .manage(menus::Menus::default())
-        .setup(|app| {
+        .setup(move |app| {
+            // Only GTK's own theme is in the AppImage; others look broken there.
+            #[cfg(target_os = "linux")]
+            if in_app_image && let Some(settings) = gtk::Settings::default() {
+                use gtk::prelude::*;
+                settings.set_gtk_theme_name(Some("Adwaita"));
+            }
             report::keep_log(&app.path().app_log_dir()?);
             let cache = app.path().app_cache_dir()?;
             let data = app.path().app_data_dir()?;

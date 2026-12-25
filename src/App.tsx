@@ -24,6 +24,8 @@ import { QueuePanel } from "./components/QueuePanel";
 import { followController } from "./lib/looks";
 import { followPad } from "./lib/pad";
 import { startPlayCounting } from "./lib/music";
+import { answerSupport, startAsking } from "./lib/support";
+import { SupportCard } from "./components/SupportCard";
 import { newerVersion, startLookingForUpdates } from "./lib/updates";
 import { LyricsView } from "./views/LyricsView";
 import { FeelView } from "./views/FeelView";
@@ -114,6 +116,9 @@ export function App() {
   useEffect(() => followController(), []);
   useEffect(() => followPad(), []);
 
+  useEffect(() => (ready ? startAsking() : undefined), [ready]);
+  const supporting = useStore((s) => !!s.support);
+
   // A newer version shows above Support.
   const newer = useStore(newerVersion);
   const updateReady = useStore((s) => s.update?.step.at === "ready");
@@ -155,7 +160,7 @@ export function App() {
             <span className="tabular">{updateReady ? "Restart" : got ?? "Update"}</span>
           </button>
         )}
-        <button className="nav-item nav-support" title="Support PalmSong on Buy Me a Coffee (opens your browser)" onClick={() => api.openSupport()} style={{ WebkitAppRegion: "no-drag" } as never}>
+        <button className="nav-item nav-support" title="Support PalmSong with a coffee or a star" aria-expanded={supporting} onClick={() => (supporting ? answerSupport(false) : setState({ support: "button" }))} style={{ WebkitAppRegion: "no-drag" } as never}>
           <IconCup />
           <span>Support</span>
         </button>
@@ -199,6 +204,7 @@ export function App() {
       <TranslationWindow />
       <UpdateWindow />
       <ConfirmBox />
+      <SupportCard />
       <Toasts />
     </div>
   );

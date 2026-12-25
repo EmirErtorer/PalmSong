@@ -83,6 +83,7 @@ export const api = {
   listenStop: () => invoke<void>("listen_stop"),
   openListenPermission: () => invoke<void>("open_listen_permission"),
   openSupport: () => invoke<void>("open_support"),
+  openGithub: () => invoke<void>("open_github"),
   /** Whether there's a newer version. `now`: ask GitHub whatever the setting. */
   updateLook: (now: boolean) => invoke<Update>("update_look", { now }),
   updateTold: () => invoke<Update>("update_told"),

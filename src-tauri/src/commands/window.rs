@@ -126,6 +126,12 @@ pub fn open_support() -> CmdResult<()> {
     open_link("https://buymeacoffee.com/emirertorer")
 }
 
+/// PalmSong's page on GitHub, to give it a star.
+#[tauri::command]
+pub fn open_github() -> CmdResult<()> {
+    open_link("https://github.com/EmirErtorer/PalmSong")
+}
+
 /// Opens the file manager with the file selected, which most Linux desktops can do.
 #[cfg(target_os = "linux")]
 fn show_in_file_manager(app: &AppHandle, file: &std::path::Path) -> bool {

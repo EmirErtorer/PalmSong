@@ -208,6 +208,7 @@ pub fn run() {
             commands::playback::listen_stop,
             commands::playback::open_listen_permission,
             commands::window::open_support,
+            commands::window::open_github,
             commands::update::update_look,
             commands::update::update_told,
             commands::update::update_arrived,

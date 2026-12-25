@@ -67,6 +67,8 @@ export interface AppState {
   hud: Hud | null;
   /** Asking before the lightbar may flash. */
   askFlash: boolean;
+  /** The card asking for support: opened with the button, or by itself the first or last time. */
+  support: "button" | "first" | "last" | null;
   /** A game has the window to itself. */
   playing: boolean;
   view: ViewId;
@@ -123,6 +125,7 @@ let state: AppState = {
   toasts: [],
   hud: null,
   askFlash: false,
+  support: null,
   playing: false,
   view: "feel",
   settingsTab: "general",

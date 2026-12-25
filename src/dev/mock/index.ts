@@ -450,6 +450,9 @@ export function installMock() {
         case "open_update":
           console.log("open_update");
           return null;
+        case "open_github":
+          console.log("open_github");
+          return null;
         case "open_support":
           console.log("open_support");
           return null;

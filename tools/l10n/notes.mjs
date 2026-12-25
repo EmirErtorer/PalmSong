@@ -9,8 +9,7 @@ const theme = "The name of a colour theme for the app. Short.";
 const sticker = "The name of a sticker.";
 const cat = "Yüzsüz is a real cat with a gold card of her own among the stickers. Her name never changes.";
 const cue = "A caption for a sound, shown in [brackets] like subtitles for the deaf. Lower case, short.";
-const rule = "Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.";
-const rule2 = "Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.";
+const mood = "How a whole song feels, in the editor of a smart playlist: calm, steady or driving. On a small button.";
 const lane = "What one of the four lanes of the game stands for. Under a button, short.";
 const search = "Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.";
 const engine = "An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.";
@@ -62,20 +61,9 @@ export const NOTES = {
   "Score, best {best}": "The points in the game.",
   Glow: "The view with calm lights that move with the song. On a small button.",
   "mood of a song\u0004Feel": "Whether music feels calm, steady or driving.",
-  "Songs whose": rule,
-  has: rule,
-  title: rule,
-  artist: rule,
-  album: rule,
-  "title, artist or album": rule,
-  "any text": rule,
-  "ready for Song mode": rule,
-  "only the last <n></n> added": `${rule} <n></n> is a box with the number: keep it as it is.`,
-  "only the last added": rule,
-  translated: `${rule2} A box to tick: only songs that have a translation.`,
-  ...Object.fromEntries(["Music that feels", "any way", "calm", "steady", "driving", "at", "any tempo", "slow tempo, under 90 BPM", "medium tempo, 90–120", "fast tempo, over 120", "sung or not", "sung", "with words in", "any language"].map((s) => [s, rule2])),
+  "any text": "Placeholder in the box of a smart playlist's rule: Title has [any text].",
+  ...Object.fromEntries(["calm", "steady", "driving"].map((s) => [s, mood])),
   instrumental: cue,
-  "music\u0004instrumental": `${rule2} It goes with the word for music.`,
   "body colour\u0004Shell": `${paint} A seashell.`,
   "selected songs\u0004Clear": `${button} Unselects the songs that are selected.`,
   "playlists\u0004Automatic": "A heading over the playlists that fill themselves.",
@@ -200,6 +188,18 @@ export const NOTES = {
   Frosted: "The window is see-through and blurred, like frosted glass.",
   "Windows has see-through windows turned off. To use Frosted, turn on “Transparency effects”.": "“Transparency effects” is a setting of Windows 11 (Personalization > Colors): use its exact name in your language.",
   "Open Settings": "The settings of Windows, not of PalmSong.",
+  "song fits": "After a big number, in the editor of a smart playlist: 34 songs fit (its rules).",
+  Shape: "How a whole song goes: even, changing or building up. A tile's title beside Bass, Voice and Drums.",
+  "Ideas": "Button: shows ready-made smart playlists to start from.",
+  "or": "On a button that adds another choice: Genre is [Pop] [+ or].",
+  "Click to change": "Tooltip of a button that switches between is and isn't.",
+  "in the last": "Last played: [in the last] [30] days.",
+  "not in the last": "Last played: [not in the last] [30] days.",
+  "Like {title}": "Name of a playlist with songs similar to {title}, the name of a song.",
+  "Strong left hand": "Name of a playlist. The left hand feels the bass.",
+  "Calm hands": "Name of a playlist with gentle songs.",
+  "how close\u0004Close": "How similar the songs are: very close, close, roughly.",
+  "Better than CD": "Sound quality: files with more detail than a CD (hi-res).",
   "Your Mac turns see-through windows off. To use Frosted, turn off “Reduce transparency”.": "“Reduce transparency” is a setting of macOS: use its exact name in your language.",
   "System language ({language})": "{language} is the name of a language in that language, such as Türkçe.",
   "System Settings > Bluetooth": "A place in macOS. Use the exact names macOS uses in your language.",

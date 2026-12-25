@@ -36,7 +36,7 @@ let playlists: Playlist[] = params.has("empty")
         ],
         smart: null,
       },
-      { id: "pl2", name: "Josh", entries: [], smart: { text: "josh", field: "artist", ready: false, recent: null } },
+      { id: "pl2", name: "Josh", entries: [], smart: { rules: [{ on: "artist", text: "josh" }, { on: "tempo", min: 90, max: 130 }] } },
     ];
 
 // How the controller looks, kept for the page's life.

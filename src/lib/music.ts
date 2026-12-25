@@ -91,6 +91,9 @@ export const mostPlayed = (library: Track[], max = 50) =>
 
 const playCount = (id: string) => plays[id]?.n ?? 0;
 
+/** How often a song was played, and when last (ms), if it was. */
+export const playsOf = (id: string) => plays[id];
+
 /** Counts a play once a song has played for 30 seconds (or half of a
  * shorter one). Playing it again from the start counts again. */
 export function startPlayCounting() {

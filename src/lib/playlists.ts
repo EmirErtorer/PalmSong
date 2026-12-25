@@ -4,17 +4,17 @@ import { save, open } from "@tauri-apps/plugin-dialog";
 import { api } from "./api";
 import { getState, toast } from "./store";
 import { favourites, mostPlayed, recentlyPlayed } from "./music";
-import { energyOf, factsNow, type Facts } from "./facts";
-import type { Feel, Playlist, PlaylistEntry, SmartRule, TempoBand, Track } from "./types";
+import { smartSongs } from "./smart";
+import type { Playlist, PlaylistEntry, Smart, Track } from "./types";
 import { fromRust, tx, txn } from "../i18n";
 
 /** Lists that are always there and can't be changed. */
 export const BUILT_IN: Playlist[] = [
-  { id: "built:fav", name: tx("Favourites"), entries: [], smart: { text: "", field: "any", ready: false } },
-  { id: "built:played", name: tx("Recently played"), entries: [], smart: { text: "", field: "any", ready: false } },
-  { id: "built:most", name: tx("Most played"), entries: [], smart: { text: "", field: "any", ready: false } },
-  { id: "built:recent", name: tx("Recently added"), entries: [], smart: { text: "", field: "any", ready: false, recent: 25 } },
-  { id: "built:ready", name: tx("Ready for Song mode"), entries: [], smart: { text: "", field: "any", ready: true } },
+  { id: "built:fav", name: tx("Favourites"), entries: [], smart: { rules: [] } },
+  { id: "built:played", name: tx("Recently played"), entries: [], smart: { rules: [] } },
+  { id: "built:most", name: tx("Most played"), entries: [], smart: { rules: [] } },
+  { id: "built:recent", name: tx("Recently added"), entries: [], smart: { rules: [{ on: "added", max: 25 }], order: "newest" } },
+  { id: "built:ready", name: tx("Ready for Song mode"), entries: [], smart: { rules: [{ on: "ready" }] } },
 ];
 
 /** What a built-in list is, in a line. */
@@ -29,61 +29,13 @@ export const isBuiltIn = (p: Playlist) => p.id.startsWith("built:");
 
 const entryOf = (t: Track): PlaylistEntry => ({ id: t.id, path: t.path, title: t.title, artist: t.artist ?? null });
 
-/** The band of a song's feel, from how driven it is next to the others. */
-export function feelOf(path: string): Feel | null {
-  const e = energyOf(path);
-  return e == null ? null : e < 0.34 ? "calm" : e < 0.67 ? "steady" : "driving";
-}
-
-export function tempoOf(f: Facts | undefined): TempoBand | null {
-  const bpm = f?.tempo;
-  return bpm == null ? null : bpm < 90 ? "slow" : bpm <= 120 ? "medium" : "fast";
-}
-
-/** Sung or not: from the voice in the song when it's been prepared, else
- * from having words. Unknown when neither tells. */
-export function voiceOf(f: Facts | undefined): "sung" | "instrumental" | null {
-  if (f?.singing != null) return f.singing >= 0.12 || f.words ? "sung" : "instrumental";
-  return f?.words ? "sung" : null;
-}
-
-/** Whether a rule asks about the music itself, which only songs that were
- * played or prepared can answer. */
-export const asksMusic = (r: SmartRule) => !!(r.feel || r.tempo || r.voice);
-
-function musicMatches(t: Track, r: SmartRule) {
-  const f = factsNow()[t.path];
-  if (r.feel && feelOf(t.path) !== r.feel) return false;
-  if (r.tempo && tempoOf(f) !== r.tempo) return false;
-  if (r.voice && voiceOf(f) !== r.voice) return false;
-  if (r.lang && f?.lang !== r.lang) return false;
-  if (r.translated && !f?.translations.length) return false;
-  return true;
-}
-
-function ruleMatches(t: Track, r: SmartRule, prepared: Record<string, true>) {
-  if (t.error) return false;
-  if (r.ready && !prepared[t.path]) return false;
-  if (!musicMatches(t, r)) return false;
-  const q = r.text.trim().toLowerCase();
-  if (!q) return true;
-  const { title, artist, album } = t;
-  const where = r.field === "any" ? [title, artist, album] : [t[r.field]];
-  return where.map((x) => x ?? "").join(" ").toLowerCase().includes(q);
-}
-
 /** The songs of a list as library tracks. A song that's gone comes back as
  *  a stand-in with an error, so it shows greyed out and can't be played. */
 export function songsOf(p: Playlist, library: Track[], prepared: Record<string, true>): Track[] {
   if (p.id === "built:fav") return favourites(library);
   if (p.id === "built:played") return recentlyPlayed(library);
   if (p.id === "built:most") return mostPlayed(library);
-  if (p.smart) {
-    const r = p.smart;
-    let pool = library;
-    if (r.recent) pool = library.slice(-r.recent).reverse();
-    return pool.filter((t) => ruleMatches(t, r, prepared));
-  }
+  if (p.smart) return smartSongs(p.smart, library, prepared);
   const byId = new Map(library.map((t) => [t.id, t]));
   return p.entries.map((e) => {
     const t = byId.get(e.id);
@@ -121,8 +73,8 @@ export function createPlaylist(tracks: Track[] = [], name = tx("New playlist")):
   return p;
 }
 
-export function createSmart(): Playlist {
-  const p: Playlist = { id: newId(), name: freeName(tx("New smart playlist")), entries: [], smart: { text: "", field: "artist", ready: false, recent: null } };
+export function createSmart(name = tx("New smart playlist"), smart: Smart = { rules: [] }): Playlist {
+  const p: Playlist = { id: newId(), name: freeName(name), entries: [], smart };
   put(p);
   return p;
 }
@@ -131,7 +83,7 @@ export function createSmart(): Playlist {
 export const setPlaylistCover = (p: Playlist, cover: string | null) => put({ ...p, cover });
 
 export const renamePlaylist = (p: Playlist, name: string) => name.trim() && name.trim() !== p.name && put({ ...p, name: name.trim() });
-export const setRule = (p: Playlist, smart: SmartRule) => put({ ...p, smart });
+export const setSmart = (p: Playlist, smart: Smart, name = p.name) => put({ ...p, name, smart });
 export const deletePlaylist = (p: Playlist) => api.playlistDelete(p.id);
 
 export function addToPlaylist(p: Playlist, tracks: Track[]) {

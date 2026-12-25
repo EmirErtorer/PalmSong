@@ -501,11 +501,13 @@ msgid_plural "Take out {n} copies"
 msgstr[0] "사본 {n}개 빼기"
 
 #: src/components/EditDetails.tsx
+#: src/components/SmartEditor.tsx
 #: src/components/SongTable.tsx
 msgid "Title"
 msgstr "제목"
 
 #: src/components/EditDetails.tsx
+#: src/components/SmartEditor.tsx
 #: src/components/SongTable.tsx
 #: src/lib/commands.tsx
 #: src/views/LibraryView.tsx
@@ -513,6 +515,7 @@ msgid "Artist"
 msgstr "아티스트"
 
 #: src/components/EditDetails.tsx
+#: src/components/SmartEditor.tsx
 #: src/components/SongTable.tsx
 #: src/views/LibraryView.tsx
 msgid "Album"
@@ -523,10 +526,12 @@ msgid "Album artist"
 msgstr "앨범 아티스트"
 
 #: src/components/EditDetails.tsx
+#: src/components/SmartEditor.tsx
 msgid "Genre"
 msgstr "장르"
 
 #: src/components/EditDetails.tsx
+#: src/components/SmartEditor.tsx
 #: src/components/SongTable.tsx
 msgid "Year"
 msgstr "연도"
@@ -563,6 +568,7 @@ msgstr[0] "{album}: {n}곡"
 #: src/components/Playlists.tsx
 #: src/components/QueuePanel.tsx
 #: src/components/SearchShowcase.tsx
+#: src/components/SmartEditor.tsx
 #: src/components/SongMenu.tsx
 #: src/lib/commands.tsx
 #: src/views/DataTab.tsx
@@ -857,7 +863,7 @@ msgstr "전체"
 
 #. On a small button: keep it short.
 #: src/components/Picks.tsx
-#: src/components/Playlists.tsx
+#: src/components/SmartEditor.tsx
 #: src/components/Visualizer.tsx
 #: src/components/Welcome.tsx
 #: src/components/music/GlowScene.tsx
@@ -877,6 +883,7 @@ msgstr "악기"
 
 #. Beside a lane of the Score, in small capitals. At most 8 letters; shorten it if it's longer.
 #: src/components/Picks.tsx
+#: src/components/SmartEditor.tsx
 #: src/components/Visualizer.tsx
 #: src/components/Welcome.tsx
 #: src/components/music/GlowScene.tsx
@@ -889,6 +896,7 @@ msgstr "베이스"
 
 #. On a small button: keep it short.
 #: src/components/Picks.tsx
+#: src/components/SmartEditor.tsx
 #: src/components/Visualizer.tsx
 #: src/components/music/GlowScene.tsx
 #: src/lib/game.ts
@@ -951,155 +959,6 @@ msgstr "모자이크로 되돌리기"
 #: src/components/PlaylistCover.tsx
 msgid "Use a song's cover"
 msgstr "곡의 커버 사용"
-
-#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
-#: src/components/Playlists.tsx
-msgid "Songs whose"
-msgstr "곡의"
-
-#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
-#: src/components/Playlists.tsx
-msgid "title, artist or album"
-msgstr "제목, 아티스트 또는 앨범"
-
-#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
-#: src/components/Playlists.tsx
-msgid "title"
-msgstr "제목"
-
-#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
-#: src/components/Playlists.tsx
-msgid "artist"
-msgstr "아티스트"
-
-#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
-#: src/components/Playlists.tsx
-msgid "album"
-msgstr "앨범"
-
-#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
-#: src/components/Playlists.tsx
-msgid "has"
-msgstr "포함:"
-
-#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
-#: src/components/Playlists.tsx
-msgid "any text"
-msgstr "아무 텍스트"
-
-#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
-#: src/components/Playlists.tsx
-msgid "ready for Song mode"
-msgstr "노래 모드 준비됨"
-
-#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in. <n></n> is a box with the number: keep it as it is.
-#: src/components/Playlists.tsx
-msgid "only the last <n></n> added"
-msgstr "최근 추가한 <n></n>곡만"
-
-#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
-#: src/components/Playlists.tsx
-msgid "only the last added"
-msgstr "최근 추가한 곡만"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "Music that feels"
-msgstr "음악의 느낌:"
-
-#. Whether music feels calm, steady or driving.
-#: src/components/Playlists.tsx
-msgctxt "mood of a song"
-msgid "Feel"
-msgstr "느낌"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "any way"
-msgstr "상관없음"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "calm"
-msgstr "잔잔함"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "steady"
-msgstr "일정함"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "driving"
-msgstr "에너지 넘침"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "at"
-msgstr "템포:"
-
-#: src/components/Playlists.tsx
-msgid "Tempo"
-msgstr "템포"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "any tempo"
-msgstr "모든 템포"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "slow tempo, under 90 BPM"
-msgstr "느림, 90 BPM 미만"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "medium tempo, 90–120"
-msgstr "보통, 90–120"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "fast tempo, over 120"
-msgstr "빠름, 120 초과"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "sung or not"
-msgstr "보컬 유무 무관"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "sung"
-msgstr "보컬 있음"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from. It goes with the word for music.
-#: src/components/Playlists.tsx
-msgctxt "music"
-msgid "instrumental"
-msgstr "연주곡"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "with words in"
-msgstr "가사 언어:"
-
-#: src/components/Playlists.tsx
-msgid "Language of the words"
-msgstr "가사 언어"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "any language"
-msgstr "모든 언어"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from. A box to tick: only songs that have a translation.
-#: src/components/Playlists.tsx
-msgid "translated"
-msgstr "번역 있음"
-
-#: src/components/Playlists.tsx
-msgid "Feel, tempo and voice are known for songs played or prepared in PalmSong: {known} of {all} so far. Each one played joins in."
-msgstr "느낌, 템포, 보컬 정보는 PalmSong에서 재생하거나 준비한 곡만 알 수 있어요. 지금까지 {all}곡 중 {known}곡이에요. 곡을 재생할 때마다 늘어나요."
 
 #: src/components/Playlists.tsx
 msgid "Automatic playlist"
@@ -1278,6 +1137,7 @@ msgid "Preparing for Song mode: {done}"
 msgstr "노래 모드 준비 중: {done}"
 
 #: src/components/Prepare.tsx
+#: src/components/SmartEditor.tsx
 #: src/components/SongMenu.tsx
 #: src/lib/playlists.ts
 msgid "Ready for Song mode"
@@ -1498,6 +1358,400 @@ msgstr "{seconds}초 비디오 저장…"
 msgid "The video has no sound: add the song in the app you post it with."
 msgstr "비디오에는 소리가 없어요. 게시할 앱에서 곡을 넣어 주세요."
 
+#: src/components/SmartEditor.tsx
+msgid "Song details"
+msgstr "곡 정보"
+
+#: src/components/SmartEditor.tsx
+msgid "Title, artist or album"
+msgstr "제목, 아티스트 또는 앨범"
+
+#: src/components/SmartEditor.tsx
+msgid "Length"
+msgstr "길이"
+
+#: src/components/SmartEditor.tsx
+msgid "Sound quality"
+msgstr "음질"
+
+#: src/components/SmartEditor.tsx
+msgid "Music and lyrics"
+msgstr "음악과 가사"
+
+#: src/components/SmartEditor.tsx
+msgid "Feels like a song"
+msgstr "어떤 곡과 비슷한 느낌"
+
+#: src/components/SmartEditor.tsx
+msgid "Tempo"
+msgstr "템포"
+
+#: src/components/SmartEditor.tsx
+#: src/views/SettingsView.tsx
+msgid "Language"
+msgstr "언어"
+
+#: src/components/SmartEditor.tsx
+msgid "Lyrics with a word"
+msgstr "가사에 있는 단어"
+
+#: src/components/SmartEditor.tsx
+msgid "Has lyrics"
+msgstr "가사 있음"
+
+#: src/components/SmartEditor.tsx
+msgid "Has a translation"
+msgstr "번역 있음"
+
+#: src/components/SmartEditor.tsx
+msgid "You and your library"
+msgstr "나와 보관함"
+
+#: src/components/SmartEditor.tsx
+#: src/components/SongTable.tsx
+msgid "Favourite"
+msgstr "즐겨찾기"
+
+#: src/components/SmartEditor.tsx
+msgid "Times played"
+msgstr "재생 횟수"
+
+#: src/components/SmartEditor.tsx
+msgid "Last played"
+msgstr "마지막 재생"
+
+#: src/components/SmartEditor.tsx
+msgid "Last added"
+msgstr "최근 추가"
+
+#: src/components/SmartEditor.tsx
+msgid "As in the library"
+msgstr "보관함 순서"
+
+#: src/components/SmartEditor.tsx
+msgid "Added last first"
+msgstr "최근 추가순"
+
+#: src/components/SmartEditor.tsx
+msgid "Mixed, different each day"
+msgstr "섞기, 매일 다르게"
+
+#: src/components/SmartEditor.tsx
+msgid "Closest to the song"
+msgstr "곡과 가장 비슷한 순"
+
+#: src/components/SmartEditor.tsx
+msgid "Calm to driving"
+msgstr "잔잔한 곡부터"
+
+#: src/components/SmartEditor.tsx
+msgid "Slow to fast"
+msgstr "느린 곡부터"
+
+#: src/components/SmartEditor.tsx
+msgid "Fast to slow"
+msgstr "빠른 곡부터"
+
+#: src/components/SmartEditor.tsx
+msgid "Most played first"
+msgstr "많이 들은 순"
+
+#: src/components/SmartEditor.tsx
+msgid "Least played first"
+msgstr "적게 들은 순"
+
+#: src/components/SmartEditor.tsx
+msgid "Not played for longest first"
+msgstr "오래 안 들은 순"
+
+#: src/components/SmartEditor.tsx
+msgid "Newest year first"
+msgstr "최신 연도순"
+
+#: src/components/SmartEditor.tsx
+msgid "Oldest year first"
+msgstr "오래된 연도순"
+
+#: src/components/SmartEditor.tsx
+msgid "Title, A to Z"
+msgstr "제목순"
+
+#: src/components/SmartEditor.tsx
+msgid "Artist, A to Z"
+msgstr "아티스트순"
+
+#: src/components/SmartEditor.tsx
+#: src/components/Welcome.tsx
+#: src/views/CheckTab.tsx
+#: src/views/FeelView.tsx
+msgid "Left hand"
+msgstr "왼손"
+
+#: src/components/SmartEditor.tsx
+#: src/components/Welcome.tsx
+#: src/views/CheckTab.tsx
+#: src/views/FeelView.tsx
+msgid "Right hand"
+msgstr "오른손"
+
+#: src/components/SmartEditor.tsx
+msgid "Both hands"
+msgstr "양손"
+
+#: src/components/SmartEditor.tsx
+msgid "The whole song"
+msgstr "곡 전체"
+
+#. How a whole song goes: even, changing or building up. A tile's title beside Bass, Voice and Drums.
+#: src/components/SmartEditor.tsx
+msgid "Shape"
+msgstr "흐름"
+
+#. Whether music feels calm, steady or driving.
+#: src/components/SmartEditor.tsx
+msgctxt "mood of a song"
+msgid "Feel"
+msgstr "느낌"
+
+#: src/components/SmartEditor.tsx
+msgid "Search"
+msgstr "검색"
+
+#: src/components/SmartEditor.tsx
+msgid "Nothing found"
+msgstr "결과 없음"
+
+#: src/components/SmartEditor.tsx
+msgid "highest"
+msgstr "최대"
+
+#: src/components/SmartEditor.tsx
+msgid "lowest"
+msgstr "최소"
+
+#: src/components/SmartEditor.tsx
+msgid "Lossless"
+msgstr "무손실"
+
+#. Sound quality: files with more detail than a CD (hi-res).
+#: src/components/SmartEditor.tsx
+msgid "Better than CD"
+msgstr "CD보다 좋음"
+
+#: src/components/SmartEditor.tsx
+msgid "Compressed, such as MP3"
+msgstr "압축, MP3 등"
+
+#. Last played: [in the last] [30] days.
+#: src/components/SmartEditor.tsx
+msgid "in the last"
+msgstr "최근"
+
+#. Last played: [not in the last] [30] days.
+#: src/components/SmartEditor.tsx
+msgid "not in the last"
+msgstr "재생 안 함: 최근"
+
+#: src/components/SmartEditor.tsx
+msgctxt "rule: a text"
+msgid "has"
+msgstr "포함"
+
+#: src/components/SmartEditor.tsx
+msgctxt "rule: a text"
+msgid "doesn't have"
+msgstr "포함 안 함"
+
+#: src/components/SmartEditor.tsx
+msgctxt "rule: a value"
+msgid "is"
+msgstr "다음 중 하나"
+
+#: src/components/SmartEditor.tsx
+msgctxt "rule: a value"
+msgid "isn't"
+msgstr "다음 제외"
+
+#: src/components/SmartEditor.tsx
+msgid "Yes"
+msgstr "예"
+
+#: src/components/SmartEditor.tsx
+msgid "No"
+msgstr "아니요"
+
+#. Tooltip of a button that switches between is and isn't.
+#: src/components/SmartEditor.tsx
+msgid "Click to change"
+msgstr "클릭하여 변경"
+
+#: src/components/SmartEditor.tsx
+#: src/components/SongMenu.tsx
+#: src/components/SongTable.tsx
+msgid "Remove"
+msgstr "제거"
+
+#: src/components/SmartEditor.tsx
+msgid "with “{text}”"
+msgstr "‘{text}’ 포함"
+
+#. On a button that adds another choice: Genre is [Pop] [+ or].
+#: src/components/SmartEditor.tsx
+msgid "or"
+msgstr "또는"
+
+#: src/components/SmartEditor.tsx
+#: src/components/Welcome.tsx
+msgid "Choose"
+msgstr "선택"
+
+#: src/components/SmartEditor.tsx
+msgid "Any name with “{text}”"
+msgstr "이름에 ‘{text}’ 포함"
+
+#: src/components/SmartEditor.tsx
+msgid "<n></n> days"
+msgstr "<n></n>일"
+
+#: src/components/SmartEditor.tsx
+msgid "Days"
+msgstr "일수"
+
+#: src/components/SmartEditor.tsx
+msgid "The last <n></n> songs"
+msgstr "최근 <n></n>곡"
+
+#: src/components/SmartEditor.tsx
+#: src/components/SongTable.tsx
+#: src/views/LibraryView.tsx
+msgid "Songs"
+msgstr "곡"
+
+#: src/components/SmartEditor.tsx
+msgid "That song is gone. Choose another"
+msgstr "그 곡이 없어요. 다른 곡을 고르세요"
+
+#: src/components/SmartEditor.tsx
+#: src/components/lyrics/LyricsPage.tsx
+#: src/panel.tsx
+#: src/views/SongControls.tsx
+msgid "Choose a song"
+msgstr "곡 선택"
+
+#: src/components/SmartEditor.tsx
+msgid "How close"
+msgstr "비슷한 정도"
+
+#: src/components/SmartEditor.tsx
+msgid "Very close"
+msgstr "아주 비슷하게"
+
+#. How similar the songs are: very close, close, roughly.
+#: src/components/SmartEditor.tsx
+msgctxt "how close"
+msgid "Close"
+msgstr "비슷하게"
+
+#: src/components/SmartEditor.tsx
+msgid "Roughly"
+msgstr "대략"
+
+#: src/components/SmartEditor.tsx
+msgid "Remove this rule"
+msgstr "이 규칙 제거"
+
+#. Placeholder in the box of a smart playlist's rule: Title has [any text].
+#: src/components/SmartEditor.tsx
+msgid "any text"
+msgstr "아무 텍스트"
+
+#: src/components/SmartEditor.tsx
+msgid "Add a rule"
+msgstr "규칙 추가"
+
+#: src/components/SmartEditor.tsx
+msgid "{n} days"
+msgstr "{n}일"
+
+#: src/components/SmartEditor.tsx
+msgid "Every song"
+msgstr "모든 곡"
+
+#: src/components/SmartEditor.tsx
+msgid "Change the rules"
+msgstr "규칙 변경"
+
+#. After a big number, in the editor of a smart playlist: 34 songs fit (its rules).
+#: src/components/SmartEditor.tsx
+msgid "song fits"
+msgid_plural "songs fit"
+msgstr[0] "곡이 맞아요"
+
+#: src/components/SmartEditor.tsx
+msgid "Which rules have to fit"
+msgstr "맞아야 하는 규칙"
+
+#: src/components/SmartEditor.tsx
+msgid "All rules"
+msgstr "모든 규칙"
+
+#: src/components/SmartEditor.tsx
+msgid "Any rule"
+msgstr "아무 규칙"
+
+#. Button: shows ready-made smart playlists to start from.
+#: src/components/SmartEditor.tsx
+msgid "Ideas"
+msgstr "아이디어"
+
+#. On a small button: keep it short.
+#: src/components/SmartEditor.tsx
+#: src/components/TranslationWindow.tsx
+msgid "Done"
+msgstr "완료"
+
+#: src/components/SmartEditor.tsx
+msgid "What your hands feel"
+msgstr "손으로 느끼는 것"
+
+#: src/components/SmartEditor.tsx
+msgid "{n} more song might fit. PalmSong knows once it's prepared."
+msgid_plural "{n} more songs might fit. PalmSong knows once they're prepared."
+msgstr[0] "{n}곡이 더 맞을 수 있어요. 준비가 끝나면 알 수 있어요."
+
+#: src/components/SmartEditor.tsx
+msgid "Song details, lyrics and plays"
+msgstr "곡 정보, 가사, 재생"
+
+#: src/components/SmartEditor.tsx
+msgid "Order"
+msgstr "순서"
+
+#: src/components/SmartEditor.tsx
+msgid "Every song that fits"
+msgstr "맞는 곡 모두"
+
+#: src/components/SmartEditor.tsx
+msgid "A number of songs"
+msgstr "곡 수 지정"
+
+#: src/components/SmartEditor.tsx
+msgid "Minutes of music"
+msgstr "분 단위 지정"
+
+#: src/components/SmartEditor.tsx
+msgid "Minutes"
+msgstr "분"
+
+#: src/components/SmartEditor.tsx
+msgid "Preparing songs. The list grows as they finish."
+msgstr "곡을 준비하는 중이에요. 끝나는 대로 목록이 늘어나요."
+
+#: src/components/SmartEditor.tsx
+msgid "Prepare it"
+msgid_plural "Prepare them"
+msgstr[0] "준비하기"
+
 #: src/components/SongFacts.tsx
 msgid "Beats per minute: how fast the song's beat is. Beat and Hybrid pulse on it."
 msgstr "분당 비트 수, 즉 곡의 빠르기예요. 비트와 하이브리드가 여기에 맞춰 진동해요."
@@ -1625,11 +1879,6 @@ msgstr "파일은 컴퓨터에 그대로 있어요. 플레이리스트에는 찾
 
 #: src/components/SongMenu.tsx
 #: src/components/SongTable.tsx
-msgid "Remove"
-msgstr "제거"
-
-#: src/components/SongMenu.tsx
-#: src/components/SongTable.tsx
 msgid "Removed {title} from the library"
 msgstr "보관함에서 제거됨: {title}"
 
@@ -1687,6 +1936,15 @@ msgstr "{other}에 가장 가까운 곡: {title}"
 #: src/components/SongMenu.tsx
 msgid "Play a similar song"
 msgstr "비슷한 곡 재생"
+
+#. Name of a playlist with songs similar to {title}, the name of a song.
+#: src/components/SongMenu.tsx
+msgid "Like {title}"
+msgstr "{title} 같은 곡"
+
+#: src/components/SongMenu.tsx
+msgid "Playlist that feels like this"
+msgstr "비슷한 느낌의 플레이리스트"
 
 #: src/components/SongMenu.tsx
 msgid "Add to a playlist"
@@ -1809,11 +2067,6 @@ msgid "Sort by {column}"
 msgstr "{column} 기준으로 정렬"
 
 #: src/components/SongTable.tsx
-#: src/views/LibraryView.tsx
-msgid "Songs"
-msgstr "곡"
-
-#: src/components/SongTable.tsx
 msgid "Format"
 msgstr "형식"
 
@@ -1857,10 +2110,6 @@ msgstr[0] "{n}곡 선택됨"
 #: src/components/SongTable.tsx
 msgid "Actions…"
 msgstr "동작…"
-
-#: src/components/SongTable.tsx
-msgid "Favourite"
-msgstr "즐겨찾기"
 
 #. On a small button: keep it short. Unselects the songs that are selected.
 #: src/components/SongTable.tsx
@@ -2083,11 +2332,6 @@ msgstr "아직 다운로드한 항목 없음"
 #: src/components/TranslationWindow.tsx
 msgid "Opus-MT models, University of Helsinki, CC BY 4.0. Kept when PalmSong updates."
 msgstr "Opus-MT 모델, 헬싱키 대학교, CC BY 4.0. PalmSong을 업데이트해도 유지돼요."
-
-#. On a small button: keep it short.
-#: src/components/TranslationWindow.tsx
-msgid "Done"
-msgstr "완료"
 
 #: src/components/TranslationWindow.tsx
 #: src/components/lyrics/LyricsSettings.tsx
@@ -2372,18 +2616,6 @@ msgid "Hold <b>Create</b> and the <b>PS button</b> until the light blinks fast. 
 msgstr "<b>만들기 버튼</b>과 <b>PS 버튼</b>을 불빛이 빠르게 깜빡일 때까지 길게 누르세요. 그런 다음 {place}에서 컨트롤러를 선택하세요."
 
 #: src/components/Welcome.tsx
-#: src/views/CheckTab.tsx
-#: src/views/FeelView.tsx
-msgid "Left hand"
-msgstr "왼손"
-
-#: src/components/Welcome.tsx
-#: src/views/CheckTab.tsx
-#: src/views/FeelView.tsx
-msgid "Right hand"
-msgstr "오른손"
-
-#: src/components/Welcome.tsx
 msgid "Try each one to learn how it feels."
 msgstr "하나씩 눌러 보며 어떤 느낌인지 익혀 보세요."
 
@@ -2433,10 +2665,6 @@ msgstr "이전 또는 다음 페이지"
 #: src/components/Welcome.tsx
 msgid "click"
 msgstr "클릭"
-
-#: src/components/Welcome.tsx
-msgid "Choose"
-msgstr "선택"
 
 #: src/components/Welcome.tsx
 msgid "2 fingers"
@@ -3483,12 +3711,6 @@ msgstr "곡을 재생하면 가사가 보여요"
 #: src/components/lyrics/LyricsPage.tsx
 msgid "Lyrics highlight as they're sung. Translation optional."
 msgstr "노래에 맞춰 가사가 강조돼요. 번역은 선택 사항이에요."
-
-#: src/components/lyrics/LyricsPage.tsx
-#: src/panel.tsx
-#: src/views/SongControls.tsx
-msgid "Choose a song"
-msgstr "곡 선택"
 
 #: src/components/lyrics/LyricsPage.tsx
 msgid "Getting the words…"
@@ -5071,6 +5293,151 @@ msgid "The music stops in {n} minute"
 msgid_plural "The music stops in {n} minutes"
 msgstr[0] "{n}분 후에 음악이 멈춰요"
 
+#. Name of a playlist. The left hand feels the bass.
+#: src/lib/smart.ts
+msgid "Strong left hand"
+msgstr "강한 왼손"
+
+#: src/lib/smart.ts
+msgid "The songs with the most bass."
+msgstr "베이스가 가장 강한 곡."
+
+#: src/lib/smart.ts
+msgid "Big build-ups"
+msgstr "크게 고조되는 곡"
+
+#: src/lib/smart.ts
+msgid "Quiet at first, then everything at once."
+msgstr "조용히 시작해 한꺼번에 터져요."
+
+#: src/lib/smart.ts
+msgid "Forgotten favourites"
+msgstr "잊고 있던 즐겨찾기"
+
+#: src/lib/smart.ts
+msgid "Songs with a heart, not played for a month."
+msgstr "하트를 눌렀지만 한 달 동안 안 들은 곡."
+
+#. Name of a playlist with gentle songs.
+#: src/lib/smart.ts
+msgid "Calm hands"
+msgstr "편안한 손"
+
+#: src/lib/smart.ts
+msgid "An hour of gentle songs with few drums."
+msgstr "드럼이 적은 부드러운 곡 한 시간."
+
+#: src/lib/smart.ts
+msgid "Drum workout"
+msgstr "드럼 운동"
+
+#: src/lib/smart.ts
+msgid "45 minutes of fast songs, full of drums."
+msgstr "드럼이 가득한 빠른 곡 45분."
+
+#: src/lib/smart.ts
+msgid "All about the voice"
+msgstr "보컬 중심"
+
+#: src/lib/smart.ts
+msgid "Lots of singing, hardly any drums."
+msgstr "노래가 많고 드럼은 거의 없어요."
+
+#: src/lib/smart.ts
+msgid "Songs to read along"
+msgstr "가사 따라 읽기"
+
+#: src/lib/smart.ts
+msgid "Lots of singing, with lyrics to follow."
+msgstr "노래가 많고 따라 읽을 가사도 있어요."
+
+#: src/lib/smart.ts
+msgid "Never played"
+msgstr "한 번도 안 들은 곡"
+
+#: src/lib/smart.ts
+msgid "25 songs you haven't tried, new ones each day."
+msgstr "아직 안 들어 본 25곡, 매일 바뀌어요."
+
+#: src/lib/smart.ts
+msgid "The years most of your songs are from."
+msgstr "내 곡이 가장 많은 연도."
+
+#: src/lib/smart.ts
+msgctxt "bass"
+msgid "light"
+msgstr "약함"
+
+#: src/lib/smart.ts
+msgctxt "bass"
+msgid "medium"
+msgstr "보통"
+
+#: src/lib/smart.ts
+msgctxt "bass"
+msgid "strong"
+msgstr "강함"
+
+#: src/lib/smart.ts
+msgctxt "singing in a song"
+msgid "none"
+msgstr "없음"
+
+#: src/lib/smart.ts
+msgctxt "singing in a song"
+msgid "some"
+msgstr "조금"
+
+#: src/lib/smart.ts
+msgctxt "singing in a song"
+msgid "lots"
+msgstr "많음"
+
+#: src/lib/smart.ts
+msgctxt "drums in a song"
+msgid "few"
+msgstr "적음"
+
+#: src/lib/smart.ts
+msgctxt "drums in a song"
+msgid "some"
+msgstr "보통"
+
+#: src/lib/smart.ts
+msgctxt "drums in a song"
+msgid "busy"
+msgstr "많음"
+
+#: src/lib/smart.ts
+msgctxt "a whole song"
+msgid "even"
+msgstr "일정함"
+
+#: src/lib/smart.ts
+msgctxt "a whole song"
+msgid "changes"
+msgstr "변화"
+
+#: src/lib/smart.ts
+msgctxt "a whole song"
+msgid "builds up"
+msgstr "고조됨"
+
+#. How a whole song feels, in the editor of a smart playlist: calm, steady or driving. On a small button.
+#: src/lib/smart.ts
+msgid "calm"
+msgstr "잔잔함"
+
+#. How a whole song feels, in the editor of a smart playlist: calm, steady or driving. On a small button.
+#: src/lib/smart.ts
+msgid "steady"
+msgstr "일정함"
+
+#. How a whole song feels, in the editor of a smart playlist: calm, steady or driving. On a small button.
+#: src/lib/smart.ts
+msgid "driving"
+msgstr "에너지 넘침"
+
 #. The name of a sticker.
 #: src/lib/stickerArt.ts
 msgid "Heart"
@@ -6513,6 +6880,10 @@ msgid "Nothing here yet. Use Add songs above, or right-click songs anywhere and 
 msgstr "아직 아무것도 없어요. 위의 ‘곡 추가’를 사용하거나, 어디서든 곡을 오른쪽 클릭하고 ‘플레이리스트에 추가’를 선택하세요."
 
 #: src/views/PlaylistsView.tsx
+msgid "No song fits these rules. Remove one, or choose Any rule."
+msgstr "이 규칙에 맞는 곡이 없어요. 규칙을 하나 빼거나 ‘아무 규칙’을 고르세요."
+
+#: src/views/PlaylistsView.tsx
 msgid "Nothing here yet."
 msgstr "아직 아무것도 없어요."
 
@@ -6581,10 +6952,6 @@ msgstr "소개를 다시 볼 수 있어요."
 #: src/views/SettingsView.tsx
 msgid "Show it again"
 msgstr "다시 보기"
-
-#: src/views/SettingsView.tsx
-msgid "Language"
-msgstr "언어"
 
 #. {language} is the name of a language in that language, such as Türkçe.
 #: src/views/SettingsView.tsx

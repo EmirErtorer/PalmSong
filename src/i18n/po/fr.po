@@ -508,11 +508,13 @@ msgstr[0] "Retirer {n} exemplaire"
 msgstr[1] "Retirer {n} exemplaires"
 
 #: src/components/EditDetails.tsx
+#: src/components/SmartEditor.tsx
 #: src/components/SongTable.tsx
 msgid "Title"
 msgstr "Titre"
 
 #: src/components/EditDetails.tsx
+#: src/components/SmartEditor.tsx
 #: src/components/SongTable.tsx
 #: src/lib/commands.tsx
 #: src/views/LibraryView.tsx
@@ -520,6 +522,7 @@ msgid "Artist"
 msgstr "Artiste"
 
 #: src/components/EditDetails.tsx
+#: src/components/SmartEditor.tsx
 #: src/components/SongTable.tsx
 #: src/views/LibraryView.tsx
 msgid "Album"
@@ -530,10 +533,12 @@ msgid "Album artist"
 msgstr "Artiste de l’album"
 
 #: src/components/EditDetails.tsx
+#: src/components/SmartEditor.tsx
 msgid "Genre"
 msgstr "Genre"
 
 #: src/components/EditDetails.tsx
+#: src/components/SmartEditor.tsx
 #: src/components/SongTable.tsx
 msgid "Year"
 msgstr "Année"
@@ -572,6 +577,7 @@ msgstr[1] "{album} : {n} morceaux"
 #: src/components/Playlists.tsx
 #: src/components/QueuePanel.tsx
 #: src/components/SearchShowcase.tsx
+#: src/components/SmartEditor.tsx
 #: src/components/SongMenu.tsx
 #: src/lib/commands.tsx
 #: src/views/DataTab.tsx
@@ -868,7 +874,7 @@ msgstr "Tout"
 
 #. On a small button: keep it short.
 #: src/components/Picks.tsx
-#: src/components/Playlists.tsx
+#: src/components/SmartEditor.tsx
 #: src/components/Visualizer.tsx
 #: src/components/Welcome.tsx
 #: src/components/music/GlowScene.tsx
@@ -888,6 +894,7 @@ msgstr "Instr."
 
 #. Beside a lane of the Score, in small capitals. At most 8 letters; shorten it if it's longer.
 #: src/components/Picks.tsx
+#: src/components/SmartEditor.tsx
 #: src/components/Visualizer.tsx
 #: src/components/Welcome.tsx
 #: src/components/music/GlowScene.tsx
@@ -900,6 +907,7 @@ msgstr "Basse"
 
 #. On a small button: keep it short.
 #: src/components/Picks.tsx
+#: src/components/SmartEditor.tsx
 #: src/components/Visualizer.tsx
 #: src/components/music/GlowScene.tsx
 #: src/lib/game.ts
@@ -962,155 +970,6 @@ msgstr "Revenir à la mosaïque"
 #: src/components/PlaylistCover.tsx
 msgid "Use a song's cover"
 msgstr "Utiliser la pochette d’un morceau"
-
-#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
-#: src/components/Playlists.tsx
-msgid "Songs whose"
-msgstr "Morceaux dont"
-
-#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
-#: src/components/Playlists.tsx
-msgid "title, artist or album"
-msgstr "le titre, l’artiste ou l’album"
-
-#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
-#: src/components/Playlists.tsx
-msgid "title"
-msgstr "le titre"
-
-#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
-#: src/components/Playlists.tsx
-msgid "artist"
-msgstr "l’artiste"
-
-#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
-#: src/components/Playlists.tsx
-msgid "album"
-msgstr "l’album"
-
-#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
-#: src/components/Playlists.tsx
-msgid "has"
-msgstr "contient"
-
-#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
-#: src/components/Playlists.tsx
-msgid "any text"
-msgstr "un texte"
-
-#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
-#: src/components/Playlists.tsx
-msgid "ready for Song mode"
-msgstr "prêts pour le mode Morceau"
-
-#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in. <n></n> is a box with the number: keep it as it is.
-#: src/components/Playlists.tsx
-msgid "only the last <n></n> added"
-msgstr "seulement les <n></n> derniers ajoutés"
-
-#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
-#: src/components/Playlists.tsx
-msgid "only the last added"
-msgstr "seulement les derniers ajoutés"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "Music that feels"
-msgstr "Musique"
-
-#. Whether music feels calm, steady or driving.
-#: src/components/Playlists.tsx
-msgctxt "mood of a song"
-msgid "Feel"
-msgstr "Ambiance"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "any way"
-msgstr "de tout style"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "calm"
-msgstr "calme"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "steady"
-msgstr "régulière"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "driving"
-msgstr "entraînante"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "at"
-msgstr "à"
-
-#: src/components/Playlists.tsx
-msgid "Tempo"
-msgstr "Tempo"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "any tempo"
-msgstr "tout tempo"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "slow tempo, under 90 BPM"
-msgstr "tempo lent, moins de 90 BPM"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "medium tempo, 90–120"
-msgstr "tempo moyen, 90–120"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "fast tempo, over 120"
-msgstr "tempo rapide, plus de 120"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "sung or not"
-msgstr "chantée ou non"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "sung"
-msgstr "chantée"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from. It goes with the word for music.
-#: src/components/Playlists.tsx
-msgctxt "music"
-msgid "instrumental"
-msgstr "instrumentale"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "with words in"
-msgstr "avec paroles en"
-
-#: src/components/Playlists.tsx
-msgid "Language of the words"
-msgstr "Langue des paroles"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "any language"
-msgstr "toute langue"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from. A box to tick: only songs that have a translation.
-#: src/components/Playlists.tsx
-msgid "translated"
-msgstr "traduites"
-
-#: src/components/Playlists.tsx
-msgid "Feel, tempo and voice are known for songs played or prepared in PalmSong: {known} of {all} so far. Each one played joins in."
-msgstr "L’ambiance, le tempo et la voix sont connus pour les morceaux joués ou préparés dans PalmSong : {known} sur {all} pour l’instant. Chaque morceau joué s’y ajoute."
 
 #: src/components/Playlists.tsx
 msgid "Automatic playlist"
@@ -1290,6 +1149,7 @@ msgid "Preparing for Song mode: {done}"
 msgstr "Préparation pour le mode Morceau : {done}"
 
 #: src/components/Prepare.tsx
+#: src/components/SmartEditor.tsx
 #: src/components/SongMenu.tsx
 #: src/lib/playlists.ts
 msgid "Ready for Song mode"
@@ -1512,6 +1372,403 @@ msgstr "Enregistrer une vidéo de {seconds} s…"
 msgid "The video has no sound: add the song in the app you post it with."
 msgstr "La vidéo n’a pas de son : ajoutez le morceau dans l’app où vous la publiez."
 
+#: src/components/SmartEditor.tsx
+msgid "Song details"
+msgstr "Infos du morceau"
+
+#: src/components/SmartEditor.tsx
+msgid "Title, artist or album"
+msgstr "Titre, artiste ou album"
+
+#: src/components/SmartEditor.tsx
+msgid "Length"
+msgstr "Durée"
+
+#: src/components/SmartEditor.tsx
+msgid "Sound quality"
+msgstr "Qualité audio"
+
+#: src/components/SmartEditor.tsx
+msgid "Music and lyrics"
+msgstr "Musique et paroles"
+
+#: src/components/SmartEditor.tsx
+msgid "Feels like a song"
+msgstr "Ressemble à un morceau"
+
+#: src/components/SmartEditor.tsx
+msgid "Tempo"
+msgstr "Tempo"
+
+#: src/components/SmartEditor.tsx
+#: src/views/SettingsView.tsx
+msgid "Language"
+msgstr "Langue"
+
+#: src/components/SmartEditor.tsx
+msgid "Lyrics with a word"
+msgstr "Mot dans les paroles"
+
+#: src/components/SmartEditor.tsx
+msgid "Has lyrics"
+msgstr "A des paroles"
+
+#: src/components/SmartEditor.tsx
+msgid "Has a translation"
+msgstr "A une traduction"
+
+#: src/components/SmartEditor.tsx
+msgid "You and your library"
+msgstr "Vous et votre bibliothèque"
+
+#: src/components/SmartEditor.tsx
+#: src/components/SongTable.tsx
+msgid "Favourite"
+msgstr "Favori"
+
+#: src/components/SmartEditor.tsx
+msgid "Times played"
+msgstr "Nombre d’écoutes"
+
+#: src/components/SmartEditor.tsx
+msgid "Last played"
+msgstr "Dernière écoute"
+
+#: src/components/SmartEditor.tsx
+msgid "Last added"
+msgstr "Derniers ajouts"
+
+#: src/components/SmartEditor.tsx
+msgid "As in the library"
+msgstr "Comme dans la bibliothèque"
+
+#: src/components/SmartEditor.tsx
+msgid "Added last first"
+msgstr "Derniers ajouts d’abord"
+
+#: src/components/SmartEditor.tsx
+msgid "Mixed, different each day"
+msgstr "Mélangé, différent chaque jour"
+
+#: src/components/SmartEditor.tsx
+msgid "Closest to the song"
+msgstr "Les plus proches du morceau"
+
+#: src/components/SmartEditor.tsx
+msgid "Calm to driving"
+msgstr "De calme à entraînante"
+
+#: src/components/SmartEditor.tsx
+msgid "Slow to fast"
+msgstr "Du plus lent au plus rapide"
+
+#: src/components/SmartEditor.tsx
+msgid "Fast to slow"
+msgstr "Du plus rapide au plus lent"
+
+#: src/components/SmartEditor.tsx
+msgid "Most played first"
+msgstr "Les plus écoutés d’abord"
+
+#: src/components/SmartEditor.tsx
+msgid "Least played first"
+msgstr "Les moins écoutés d’abord"
+
+#: src/components/SmartEditor.tsx
+msgid "Not played for longest first"
+msgstr "Les plus oubliés d’abord"
+
+#: src/components/SmartEditor.tsx
+msgid "Newest year first"
+msgstr "Année la plus récente d’abord"
+
+#: src/components/SmartEditor.tsx
+msgid "Oldest year first"
+msgstr "Année la plus ancienne d’abord"
+
+#: src/components/SmartEditor.tsx
+msgid "Title, A to Z"
+msgstr "Titre, de A à Z"
+
+#: src/components/SmartEditor.tsx
+msgid "Artist, A to Z"
+msgstr "Artiste, de A à Z"
+
+#: src/components/SmartEditor.tsx
+#: src/components/Welcome.tsx
+#: src/views/CheckTab.tsx
+#: src/views/FeelView.tsx
+msgid "Left hand"
+msgstr "Main gauche"
+
+#: src/components/SmartEditor.tsx
+#: src/components/Welcome.tsx
+#: src/views/CheckTab.tsx
+#: src/views/FeelView.tsx
+msgid "Right hand"
+msgstr "Main droite"
+
+#: src/components/SmartEditor.tsx
+msgid "Both hands"
+msgstr "Les deux mains"
+
+#: src/components/SmartEditor.tsx
+msgid "The whole song"
+msgstr "Tout le morceau"
+
+#. How a whole song goes: even, changing or building up. A tile's title beside Bass, Voice and Drums.
+#: src/components/SmartEditor.tsx
+msgid "Shape"
+msgstr "Évolution"
+
+#. Whether music feels calm, steady or driving.
+#: src/components/SmartEditor.tsx
+msgctxt "mood of a song"
+msgid "Feel"
+msgstr "Ambiance"
+
+#: src/components/SmartEditor.tsx
+msgid "Search"
+msgstr "Rechercher"
+
+#: src/components/SmartEditor.tsx
+msgid "Nothing found"
+msgstr "Aucun résultat"
+
+#: src/components/SmartEditor.tsx
+msgid "highest"
+msgstr "maximum"
+
+#: src/components/SmartEditor.tsx
+msgid "lowest"
+msgstr "minimum"
+
+#: src/components/SmartEditor.tsx
+msgid "Lossless"
+msgstr "Sans perte"
+
+#. Sound quality: files with more detail than a CD (hi-res).
+#: src/components/SmartEditor.tsx
+msgid "Better than CD"
+msgstr "Mieux qu’un CD"
+
+#: src/components/SmartEditor.tsx
+msgid "Compressed, such as MP3"
+msgstr "Compressé, comme le MP3"
+
+#. Last played: [in the last] [30] days.
+#: src/components/SmartEditor.tsx
+msgid "in the last"
+msgstr "dans les derniers"
+
+#. Last played: [not in the last] [30] days.
+#: src/components/SmartEditor.tsx
+msgid "not in the last"
+msgstr "pas dans les derniers"
+
+#: src/components/SmartEditor.tsx
+msgctxt "rule: a text"
+msgid "has"
+msgstr "contient"
+
+#: src/components/SmartEditor.tsx
+msgctxt "rule: a text"
+msgid "doesn't have"
+msgstr "ne contient pas"
+
+#: src/components/SmartEditor.tsx
+msgctxt "rule: a value"
+msgid "is"
+msgstr "est"
+
+#: src/components/SmartEditor.tsx
+msgctxt "rule: a value"
+msgid "isn't"
+msgstr "n’est pas"
+
+#: src/components/SmartEditor.tsx
+msgid "Yes"
+msgstr "Oui"
+
+#: src/components/SmartEditor.tsx
+msgid "No"
+msgstr "Non"
+
+#. Tooltip of a button that switches between is and isn't.
+#: src/components/SmartEditor.tsx
+msgid "Click to change"
+msgstr "Cliquez pour changer"
+
+#: src/components/SmartEditor.tsx
+#: src/components/SongMenu.tsx
+#: src/components/SongTable.tsx
+msgid "Remove"
+msgstr "Retirer"
+
+#: src/components/SmartEditor.tsx
+msgid "with “{text}”"
+msgstr "avec « {text} »"
+
+#. On a button that adds another choice: Genre is [Pop] [+ or].
+#: src/components/SmartEditor.tsx
+msgid "or"
+msgstr "ou"
+
+#: src/components/SmartEditor.tsx
+#: src/components/Welcome.tsx
+msgid "Choose"
+msgstr "Choisir"
+
+#: src/components/SmartEditor.tsx
+msgid "Any name with “{text}”"
+msgstr "Tout nom avec « {text} »"
+
+#: src/components/SmartEditor.tsx
+msgid "<n></n> days"
+msgstr "<n></n> jours"
+
+#: src/components/SmartEditor.tsx
+msgid "Days"
+msgstr "Jours"
+
+#: src/components/SmartEditor.tsx
+msgid "The last <n></n> songs"
+msgstr "Les <n></n> derniers morceaux"
+
+#: src/components/SmartEditor.tsx
+#: src/components/SongTable.tsx
+#: src/views/LibraryView.tsx
+msgid "Songs"
+msgstr "Morceaux"
+
+#: src/components/SmartEditor.tsx
+msgid "That song is gone. Choose another"
+msgstr "Ce morceau n’est plus là. Choisissez-en un autre"
+
+#: src/components/SmartEditor.tsx
+#: src/components/lyrics/LyricsPage.tsx
+#: src/panel.tsx
+#: src/views/SongControls.tsx
+msgid "Choose a song"
+msgstr "Choisir un morceau"
+
+#: src/components/SmartEditor.tsx
+msgid "How close"
+msgstr "À quel point"
+
+#: src/components/SmartEditor.tsx
+msgid "Very close"
+msgstr "Très proche"
+
+#. How similar the songs are: very close, close, roughly.
+#: src/components/SmartEditor.tsx
+msgctxt "how close"
+msgid "Close"
+msgstr "Proche"
+
+#: src/components/SmartEditor.tsx
+msgid "Roughly"
+msgstr "À peu près"
+
+#: src/components/SmartEditor.tsx
+msgid "Remove this rule"
+msgstr "Retirer cette règle"
+
+#. Placeholder in the box of a smart playlist's rule: Title has [any text].
+#: src/components/SmartEditor.tsx
+msgid "any text"
+msgstr "un texte"
+
+#: src/components/SmartEditor.tsx
+msgid "Add a rule"
+msgstr "Ajouter une règle"
+
+#: src/components/SmartEditor.tsx
+msgid "{n} days"
+msgstr "{n} jours"
+
+#: src/components/SmartEditor.tsx
+msgid "Every song"
+msgstr "Tous les morceaux"
+
+#: src/components/SmartEditor.tsx
+msgid "Change the rules"
+msgstr "Modifier les règles"
+
+#. After a big number, in the editor of a smart playlist: 34 songs fit (its rules).
+#: src/components/SmartEditor.tsx
+msgid "song fits"
+msgid_plural "songs fit"
+msgstr[0] "morceau correspond"
+msgstr[1] "morceaux correspondent"
+
+#: src/components/SmartEditor.tsx
+msgid "Which rules have to fit"
+msgstr "Règles à respecter"
+
+#: src/components/SmartEditor.tsx
+msgid "All rules"
+msgstr "Toutes les règles"
+
+#: src/components/SmartEditor.tsx
+msgid "Any rule"
+msgstr "Une seule règle"
+
+#. Button: shows ready-made smart playlists to start from.
+#: src/components/SmartEditor.tsx
+msgid "Ideas"
+msgstr "Idées"
+
+#. On a small button: keep it short.
+#: src/components/SmartEditor.tsx
+#: src/components/TranslationWindow.tsx
+msgid "Done"
+msgstr "Terminé"
+
+#: src/components/SmartEditor.tsx
+msgid "What your hands feel"
+msgstr "Ce que vos mains ressentent"
+
+#: src/components/SmartEditor.tsx
+msgid "{n} more song might fit. PalmSong knows once it's prepared."
+msgid_plural "{n} more songs might fit. PalmSong knows once they're prepared."
+msgstr[0] "{n} autre morceau pourrait correspondre. PalmSong le saura une fois qu’il sera prêt."
+msgstr[1] "{n} autres morceaux pourraient correspondre. PalmSong le saura une fois qu’ils seront prêts."
+
+#: src/components/SmartEditor.tsx
+msgid "Song details, lyrics and plays"
+msgstr "Infos, paroles et écoutes"
+
+#: src/components/SmartEditor.tsx
+msgid "Order"
+msgstr "Ordre"
+
+#: src/components/SmartEditor.tsx
+msgid "Every song that fits"
+msgstr "Tous ceux qui correspondent"
+
+#: src/components/SmartEditor.tsx
+msgid "A number of songs"
+msgstr "Un nombre de morceaux"
+
+#: src/components/SmartEditor.tsx
+msgid "Minutes of music"
+msgstr "Minutes de musique"
+
+#: src/components/SmartEditor.tsx
+msgid "Minutes"
+msgstr "Minutes"
+
+#: src/components/SmartEditor.tsx
+msgid "Preparing songs. The list grows as they finish."
+msgstr "Préparation des morceaux. La liste s’allonge au fur et à mesure."
+
+#: src/components/SmartEditor.tsx
+msgid "Prepare it"
+msgid_plural "Prepare them"
+msgstr[0] "Le préparer"
+msgstr[1] "Les préparer"
+
 #: src/components/SongFacts.tsx
 msgid "Beats per minute: how fast the song's beat is. Beat and Hybrid pulse on it."
 msgstr "Battements par minute : la vitesse du morceau. Les modes Rythme et Hybride pulsent dessus."
@@ -1643,11 +1900,6 @@ msgstr "Les fichiers restent sur votre ordinateur. Les playlists les gardent com
 
 #: src/components/SongMenu.tsx
 #: src/components/SongTable.tsx
-msgid "Remove"
-msgstr "Retirer"
-
-#: src/components/SongMenu.tsx
-#: src/components/SongTable.tsx
 msgid "Removed {title} from the library"
 msgstr "{title} : retiré de la bibliothèque"
 
@@ -1708,6 +1960,15 @@ msgstr "{title} est le plus proche de {other}"
 #: src/components/SongMenu.tsx
 msgid "Play a similar song"
 msgstr "Lire un morceau similaire"
+
+#. Name of a playlist with songs similar to {title}, the name of a song.
+#: src/components/SongMenu.tsx
+msgid "Like {title}"
+msgstr "Comme {title}"
+
+#: src/components/SongMenu.tsx
+msgid "Playlist that feels like this"
+msgstr "Playlist dans le même esprit"
 
 #: src/components/SongMenu.tsx
 msgid "Add to a playlist"
@@ -1831,11 +2092,6 @@ msgid "Sort by {column}"
 msgstr "Trier par : {column}"
 
 #: src/components/SongTable.tsx
-#: src/views/LibraryView.tsx
-msgid "Songs"
-msgstr "Morceaux"
-
-#: src/components/SongTable.tsx
 msgid "Format"
 msgstr "Format"
 
@@ -1880,10 +2136,6 @@ msgstr[1] "{n} morceaux sélectionnés"
 #: src/components/SongTable.tsx
 msgid "Actions…"
 msgstr "Actions…"
-
-#: src/components/SongTable.tsx
-msgid "Favourite"
-msgstr "Favori"
 
 #. On a small button: keep it short. Unselects the songs that are selected.
 #: src/components/SongTable.tsx
@@ -2106,11 +2358,6 @@ msgstr "Rien de téléchargé pour l’instant"
 #: src/components/TranslationWindow.tsx
 msgid "Opus-MT models, University of Helsinki, CC BY 4.0. Kept when PalmSong updates."
 msgstr "Modèles Opus-MT, Université d’Helsinki, CC BY 4.0. Conservés lors des mises à jour de PalmSong."
-
-#. On a small button: keep it short.
-#: src/components/TranslationWindow.tsx
-msgid "Done"
-msgstr "Terminé"
 
 #: src/components/TranslationWindow.tsx
 #: src/components/lyrics/LyricsSettings.tsx
@@ -2395,18 +2642,6 @@ msgid "Hold <b>Create</b> and the <b>PS button</b> until the light blinks fast. 
 msgstr "Maintenez <b>Créer</b> et la <b>touche PS</b> jusqu’à ce que la lumière clignote vite. Choisissez ensuite la manette ici : {place}."
 
 #: src/components/Welcome.tsx
-#: src/views/CheckTab.tsx
-#: src/views/FeelView.tsx
-msgid "Left hand"
-msgstr "Main gauche"
-
-#: src/components/Welcome.tsx
-#: src/views/CheckTab.tsx
-#: src/views/FeelView.tsx
-msgid "Right hand"
-msgstr "Main droite"
-
-#: src/components/Welcome.tsx
 msgid "Try each one to learn how it feels."
 msgstr "Essayez chaque élément pour apprendre à le reconnaître."
 
@@ -2456,10 +2691,6 @@ msgstr "Page précédente ou suivante"
 #: src/components/Welcome.tsx
 msgid "click"
 msgstr "clic"
-
-#: src/components/Welcome.tsx
-msgid "Choose"
-msgstr "Choisir"
 
 #: src/components/Welcome.tsx
 msgid "2 fingers"
@@ -3509,12 +3740,6 @@ msgstr "Lancez un morceau pour voir ses paroles"
 #: src/components/lyrics/LyricsPage.tsx
 msgid "Lyrics highlight as they're sung. Translation optional."
 msgstr "Les paroles s’illuminent au fil du chant. Traduction facultative."
-
-#: src/components/lyrics/LyricsPage.tsx
-#: src/panel.tsx
-#: src/views/SongControls.tsx
-msgid "Choose a song"
-msgstr "Choisir un morceau"
 
 #: src/components/lyrics/LyricsPage.tsx
 msgid "Getting the words…"
@@ -5102,6 +5327,151 @@ msgid_plural "The music stops in {n} minutes"
 msgstr[0] "La musique s’arrêtera dans {n} minute"
 msgstr[1] "La musique s’arrêtera dans {n} minutes"
 
+#. Name of a playlist. The left hand feels the bass.
+#: src/lib/smart.ts
+msgid "Strong left hand"
+msgstr "Main gauche puissante"
+
+#: src/lib/smart.ts
+msgid "The songs with the most bass."
+msgstr "Les morceaux avec le plus de basse."
+
+#: src/lib/smart.ts
+msgid "Big build-ups"
+msgstr "Grandes montées"
+
+#: src/lib/smart.ts
+msgid "Quiet at first, then everything at once."
+msgstr "Calme au début, puis tout à la fois."
+
+#: src/lib/smart.ts
+msgid "Forgotten favourites"
+msgstr "Favoris oubliés"
+
+#: src/lib/smart.ts
+msgid "Songs with a heart, not played for a month."
+msgstr "Morceaux avec un cœur, pas écoutés depuis un mois."
+
+#. Name of a playlist with gentle songs.
+#: src/lib/smart.ts
+msgid "Calm hands"
+msgstr "Mains au calme"
+
+#: src/lib/smart.ts
+msgid "An hour of gentle songs with few drums."
+msgstr "Une heure de morceaux doux, avec peu de batterie."
+
+#: src/lib/smart.ts
+msgid "Drum workout"
+msgstr "Séance de batterie"
+
+#: src/lib/smart.ts
+msgid "45 minutes of fast songs, full of drums."
+msgstr "45 minutes de morceaux rapides, pleins de batterie."
+
+#: src/lib/smart.ts
+msgid "All about the voice"
+msgstr "Tout pour la voix"
+
+#: src/lib/smart.ts
+msgid "Lots of singing, hardly any drums."
+msgstr "Beaucoup de chant, presque pas de batterie."
+
+#: src/lib/smart.ts
+msgid "Songs to read along"
+msgstr "Morceaux à suivre en lisant"
+
+#: src/lib/smart.ts
+msgid "Lots of singing, with lyrics to follow."
+msgstr "Beaucoup de chant, avec les paroles à suivre."
+
+#: src/lib/smart.ts
+msgid "Never played"
+msgstr "Jamais écoutés"
+
+#: src/lib/smart.ts
+msgid "25 songs you haven't tried, new ones each day."
+msgstr "25 morceaux à découvrir, différents chaque jour."
+
+#: src/lib/smart.ts
+msgid "The years most of your songs are from."
+msgstr "Les années de la plupart de vos morceaux."
+
+#: src/lib/smart.ts
+msgctxt "bass"
+msgid "light"
+msgstr "légère"
+
+#: src/lib/smart.ts
+msgctxt "bass"
+msgid "medium"
+msgstr "moyenne"
+
+#: src/lib/smart.ts
+msgctxt "bass"
+msgid "strong"
+msgstr "forte"
+
+#: src/lib/smart.ts
+msgctxt "singing in a song"
+msgid "none"
+msgstr "aucune"
+
+#: src/lib/smart.ts
+msgctxt "singing in a song"
+msgid "some"
+msgstr "un peu"
+
+#: src/lib/smart.ts
+msgctxt "singing in a song"
+msgid "lots"
+msgstr "beaucoup"
+
+#: src/lib/smart.ts
+msgctxt "drums in a song"
+msgid "few"
+msgstr "peu"
+
+#: src/lib/smart.ts
+msgctxt "drums in a song"
+msgid "some"
+msgstr "un peu"
+
+#: src/lib/smart.ts
+msgctxt "drums in a song"
+msgid "busy"
+msgstr "beaucoup"
+
+#: src/lib/smart.ts
+msgctxt "a whole song"
+msgid "even"
+msgstr "stable"
+
+#: src/lib/smart.ts
+msgctxt "a whole song"
+msgid "changes"
+msgstr "varie"
+
+#: src/lib/smart.ts
+msgctxt "a whole song"
+msgid "builds up"
+msgstr "monte"
+
+#. How a whole song feels, in the editor of a smart playlist: calm, steady or driving. On a small button.
+#: src/lib/smart.ts
+msgid "calm"
+msgstr "calme"
+
+#. How a whole song feels, in the editor of a smart playlist: calm, steady or driving. On a small button.
+#: src/lib/smart.ts
+msgid "steady"
+msgstr "régulière"
+
+#. How a whole song feels, in the editor of a smart playlist: calm, steady or driving. On a small button.
+#: src/lib/smart.ts
+msgid "driving"
+msgstr "entraînante"
+
 #. The name of a sticker.
 #: src/lib/stickerArt.ts
 msgid "Heart"
@@ -6553,6 +6923,10 @@ msgid "Nothing here yet. Use Add songs above, or right-click songs anywhere and 
 msgstr "Rien ici pour l’instant. Utilisez Ajouter des morceaux ci-dessus, ou faites un clic droit sur des morceaux n’importe où et choisissez Ajouter à une playlist."
 
 #: src/views/PlaylistsView.tsx
+msgid "No song fits these rules. Remove one, or choose Any rule."
+msgstr "Aucun morceau ne correspond. Retirez une règle ou choisissez « Une seule règle »."
+
+#: src/views/PlaylistsView.tsx
 msgid "Nothing here yet."
 msgstr "Rien ici pour l’instant."
 
@@ -6622,10 +6996,6 @@ msgstr "Revoir l’introduction."
 #: src/views/SettingsView.tsx
 msgid "Show it again"
 msgstr "Revoir"
-
-#: src/views/SettingsView.tsx
-msgid "Language"
-msgstr "Langue"
 
 #. {language} is the name of a language in that language, such as Türkçe.
 #: src/views/SettingsView.tsx

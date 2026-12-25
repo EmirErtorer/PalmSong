@@ -26,28 +26,107 @@ impl Entry {
     }
 }
 
-/// Which songs a smart list holds.
+/// Which songs a smart list holds, in what order, and how many. The window knows what each rule
+/// means (src/lib/smart.ts).
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[serde(rename_all = "camelCase", from = "SavedSmart")]
+pub struct Smart {
+    /// One rule is enough, rather than all of them.
+    pub either: bool,
+    pub rules: Vec<Rule>,
+    /// How the songs are ordered; empty: as in the library.
+    pub order: String,
+    pub limit: Option<Limit>,
+}
+
+/// One rule. Which of its values count depends on what it's about.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Rule {
-    /// Text the song must contain; empty matches every song.
+    /// What it's about: genre, tempo, bass and so on.
+    pub on: String,
+    /// The songs it's not true for.
+    pub not: bool,
+    /// Any of these.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub any: Vec<String>,
+    /// Has this text.
+    #[serde(skip_serializing_if = "String::is_empty")]
     pub text: String,
-    /// Where to look for it: any, title, artist or album.
-    pub field: String,
-    /// Only songs ready for Song mode.
-    pub ready: bool,
-    /// Only the songs added last, this many.
-    pub recent: Option<usize>,
-    /// How the music feels: calm, steady or driving (see `energyOf`).
-    pub feel: Option<String>,
-    /// Slow, medium or fast.
-    pub tempo: Option<String>,
-    /// Sung or instrumental.
-    pub voice: Option<String>,
-    /// The language of the words, as a code.
-    pub lang: Option<String>,
-    /// Only songs whose words have a translation.
-    pub translated: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub min: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max: Option<f64>,
+}
+
+/// How long a smart list gets.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Limit {
+    pub n: u32,
+    /// Minutes of music rather than songs.
+    #[serde(default)]
+    pub minutes: bool,
+}
+
+/// A smart list as it's in a file: also one from when it had one fixed choice of each kind.
+#[derive(Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+struct SavedSmart {
+    either: bool,
+    rules: Vec<Rule>,
+    order: String,
+    limit: Option<Limit>,
+    text: String,
+    field: String,
+    ready: bool,
+    recent: Option<usize>,
+    feel: Option<String>,
+    tempo: Option<String>,
+    voice: Option<String>,
+    lang: Option<String>,
+    translated: bool,
+}
+
+impl From<SavedSmart> for Smart {
+    fn from(s: SavedSmart) -> Smart {
+        let mut rules = s.rules;
+        let rule = |on: &str| Rule { on: on.into(), ..Rule::default() };
+        let any = |on: &str, of: &[&str]| Rule { any: of.iter().map(|s| s.to_string()).collect(), ..rule(on) };
+        if let Some(n) = s.recent {
+            rules.push(Rule { max: Some(n as f64), ..rule("added") });
+        }
+        if !s.text.trim().is_empty() {
+            let field = if matches!(s.field.as_str(), "title" | "artist" | "album") { s.field.as_str() } else { "text" };
+            rules.push(Rule { text: s.text, ..rule(field) });
+        }
+        if s.ready {
+            rules.push(rule("ready"));
+        }
+        if let Some(f) = &s.feel {
+            rules.push(any("feel", &[f]));
+        }
+        match s.tempo.as_deref() {
+            Some("slow") => rules.push(Rule { max: Some(89.0), ..rule("tempo") }),
+            Some("medium") => rules.push(Rule { min: Some(90.0), max: Some(120.0), ..rule("tempo") }),
+            Some("fast") => rules.push(Rule { min: Some(121.0), ..rule("tempo") }),
+            _ => {}
+        }
+        match s.voice.as_deref() {
+            Some("sung") => rules.push(any("voice", &["some", "lots"])),
+            Some("instrumental") => rules.push(any("voice", &["none"])),
+            _ => {}
+        }
+        if let Some(l) = &s.lang {
+            rules.push(any("lang", &[l]));
+        }
+        if s.translated {
+            rules.push(rule("translated"));
+        }
+        // The songs added last came with the last one first.
+        let order = if s.recent.is_some() && s.order.is_empty() { "newest".into() } else { s.order };
+        Smart { either: s.either, rules, order, limit: s.limit }
+    }
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -58,7 +137,7 @@ pub struct Playlist {
     #[serde(default)]
     pub entries: Vec<Entry>,
     #[serde(default)]
-    pub smart: Option<Rule>,
+    pub smart: Option<Smart>,
     /// A cover chosen for the list (a copy in the app's cache); none: the
     /// mosaic of its songs' covers.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -363,7 +442,11 @@ mod tests {
             id: "b".into(),
             name: "Ready".into(),
             entries: vec![],
-            smart: Some(Rule { ready: true, ..Rule::default() }),
+            smart: Some(Smart {
+                rules: vec![Rule { on: "tempo".into(), min: Some(90.0), ..Rule::default() }],
+                limit: Some(Limit { n: 25, minutes: false }),
+                ..Smart::default()
+            }),
             cover: None,
         });
         p.save();
@@ -376,6 +459,23 @@ mod tests {
         assert!(Playlists::load(&dir).lists.is_empty());
         assert!(dir.join("playlists.unreadable.json").exists());
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn older_smart_lists_keep_their_songs() {
+        let read = |v: serde_json::Value| serde_json::from_value::<Smart>(v).unwrap();
+        let s = read(serde_json::json!({"text": "josh", "field": "artist", "ready": true, "recent": 25, "feel": "calm",
+            "tempo": "medium", "voice": "sung", "lang": "en", "translated": true}));
+        let on: Vec<&str> = s.rules.iter().map(|r| r.on.as_str()).collect();
+        assert_eq!(on, ["added", "artist", "ready", "feel", "tempo", "voice", "lang", "translated"]);
+        assert_eq!((s.rules[0].max, s.rules[1].text.as_str(), s.order.as_str()), (Some(25.0), "josh", "newest"));
+        assert_eq!((s.rules[4].min, s.rules[4].max), (Some(90.0), Some(120.0)));
+        assert_eq!(s.rules[5].any, ["some", "lots"]);
+        // As the app had them, with nothing picked: every song.
+        let none = read(serde_json::json!({"text": "", "field": "any", "ready": false, "recent": null, "feel": null}));
+        assert_eq!(none, Smart::default());
+        // Saved and read again, it stays the same.
+        assert_eq!(read(serde_json::to_value(&s).unwrap()), s);
     }
 
     #[test]

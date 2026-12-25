@@ -501,11 +501,13 @@ msgid_plural "Take out {n} copies"
 msgstr[0] "移出 {n} 份副本"
 
 #: src/components/EditDetails.tsx
+#: src/components/SmartEditor.tsx
 #: src/components/SongTable.tsx
 msgid "Title"
 msgstr "标题"
 
 #: src/components/EditDetails.tsx
+#: src/components/SmartEditor.tsx
 #: src/components/SongTable.tsx
 #: src/lib/commands.tsx
 #: src/views/LibraryView.tsx
@@ -513,6 +515,7 @@ msgid "Artist"
 msgstr "艺人"
 
 #: src/components/EditDetails.tsx
+#: src/components/SmartEditor.tsx
 #: src/components/SongTable.tsx
 #: src/views/LibraryView.tsx
 msgid "Album"
@@ -523,10 +526,12 @@ msgid "Album artist"
 msgstr "专辑艺人"
 
 #: src/components/EditDetails.tsx
+#: src/components/SmartEditor.tsx
 msgid "Genre"
 msgstr "流派"
 
 #: src/components/EditDetails.tsx
+#: src/components/SmartEditor.tsx
 #: src/components/SongTable.tsx
 msgid "Year"
 msgstr "年份"
@@ -563,6 +568,7 @@ msgstr[0] "{album}：{n} 首歌曲"
 #: src/components/Playlists.tsx
 #: src/components/QueuePanel.tsx
 #: src/components/SearchShowcase.tsx
+#: src/components/SmartEditor.tsx
 #: src/components/SongMenu.tsx
 #: src/lib/commands.tsx
 #: src/views/DataTab.tsx
@@ -857,7 +863,7 @@ msgstr "全部"
 
 #. On a small button: keep it short.
 #: src/components/Picks.tsx
-#: src/components/Playlists.tsx
+#: src/components/SmartEditor.tsx
 #: src/components/Visualizer.tsx
 #: src/components/Welcome.tsx
 #: src/components/music/GlowScene.tsx
@@ -877,6 +883,7 @@ msgstr "乐器"
 
 #. Beside a lane of the Score, in small capitals. At most 8 letters; shorten it if it's longer.
 #: src/components/Picks.tsx
+#: src/components/SmartEditor.tsx
 #: src/components/Visualizer.tsx
 #: src/components/Welcome.tsx
 #: src/components/music/GlowScene.tsx
@@ -889,6 +896,7 @@ msgstr "贝斯"
 
 #. On a small button: keep it short.
 #: src/components/Picks.tsx
+#: src/components/SmartEditor.tsx
 #: src/components/Visualizer.tsx
 #: src/components/music/GlowScene.tsx
 #: src/lib/game.ts
@@ -951,155 +959,6 @@ msgstr "恢复拼图封面"
 #: src/components/PlaylistCover.tsx
 msgid "Use a song's cover"
 msgstr "使用歌曲的封面"
-
-#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
-#: src/components/Playlists.tsx
-msgid "Songs whose"
-msgstr "歌曲的"
-
-#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
-#: src/components/Playlists.tsx
-msgid "title, artist or album"
-msgstr "标题、艺人或专辑"
-
-#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
-#: src/components/Playlists.tsx
-msgid "title"
-msgstr "标题"
-
-#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
-#: src/components/Playlists.tsx
-msgid "artist"
-msgstr "艺人"
-
-#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
-#: src/components/Playlists.tsx
-msgid "album"
-msgstr "专辑"
-
-#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
-#: src/components/Playlists.tsx
-msgid "has"
-msgstr "包含"
-
-#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
-#: src/components/Playlists.tsx
-msgid "any text"
-msgstr "任意文字"
-
-#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
-#: src/components/Playlists.tsx
-msgid "ready for Song mode"
-msgstr "已准备好歌曲模式"
-
-#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in. <n></n> is a box with the number: keep it as it is.
-#: src/components/Playlists.tsx
-msgid "only the last <n></n> added"
-msgstr "仅最近添加的 <n></n> 首"
-
-#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
-#: src/components/Playlists.tsx
-msgid "only the last added"
-msgstr "仅最近添加的"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "Music that feels"
-msgstr "音乐的感觉"
-
-#. Whether music feels calm, steady or driving.
-#: src/components/Playlists.tsx
-msgctxt "mood of a song"
-msgid "Feel"
-msgstr "感觉"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "any way"
-msgstr "不限"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "calm"
-msgstr "平静"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "steady"
-msgstr "平稳"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "driving"
-msgstr "强劲"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "at"
-msgstr "速度"
-
-#: src/components/Playlists.tsx
-msgid "Tempo"
-msgstr "速度"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "any tempo"
-msgstr "不限速度"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "slow tempo, under 90 BPM"
-msgstr "慢速，低于 90 BPM"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "medium tempo, 90–120"
-msgstr "中速，90–120"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "fast tempo, over 120"
-msgstr "快速，高于 120"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "sung or not"
-msgstr "有无人声均可"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "sung"
-msgstr "有人声"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from. It goes with the word for music.
-#: src/components/Playlists.tsx
-msgctxt "music"
-msgid "instrumental"
-msgstr "纯音乐"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "with words in"
-msgstr "歌词语言"
-
-#: src/components/Playlists.tsx
-msgid "Language of the words"
-msgstr "歌词语言"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "any language"
-msgstr "任意语言"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from. A box to tick: only songs that have a translation.
-#: src/components/Playlists.tsx
-msgid "translated"
-msgstr "有翻译"
-
-#: src/components/Playlists.tsx
-msgid "Feel, tempo and voice are known for songs played or prepared in PalmSong: {known} of {all} so far. Each one played joins in."
-msgstr "只有在 PalmSong 中播放或准备过的歌曲，才有感觉、速度和人声信息：目前 {all} 首中有 {known} 首。每播放一首，就会多一首。"
 
 #: src/components/Playlists.tsx
 msgid "Automatic playlist"
@@ -1278,6 +1137,7 @@ msgid "Preparing for Song mode: {done}"
 msgstr "正在准备歌曲模式：{done}"
 
 #: src/components/Prepare.tsx
+#: src/components/SmartEditor.tsx
 #: src/components/SongMenu.tsx
 #: src/lib/playlists.ts
 msgid "Ready for Song mode"
@@ -1498,6 +1358,400 @@ msgstr "保存 {seconds} 秒视频…"
 msgid "The video has no sound: add the song in the app you post it with."
 msgstr "视频没有声音：请在发布视频的应用中添加歌曲。"
 
+#: src/components/SmartEditor.tsx
+msgid "Song details"
+msgstr "歌曲信息"
+
+#: src/components/SmartEditor.tsx
+msgid "Title, artist or album"
+msgstr "歌名、歌手或专辑"
+
+#: src/components/SmartEditor.tsx
+msgid "Length"
+msgstr "时长"
+
+#: src/components/SmartEditor.tsx
+msgid "Sound quality"
+msgstr "音质"
+
+#: src/components/SmartEditor.tsx
+msgid "Music and lyrics"
+msgstr "音乐和歌词"
+
+#: src/components/SmartEditor.tsx
+msgid "Feels like a song"
+msgstr "感觉像某首歌"
+
+#: src/components/SmartEditor.tsx
+msgid "Tempo"
+msgstr "速度"
+
+#: src/components/SmartEditor.tsx
+#: src/views/SettingsView.tsx
+msgid "Language"
+msgstr "语言"
+
+#: src/components/SmartEditor.tsx
+msgid "Lyrics with a word"
+msgstr "歌词包含"
+
+#: src/components/SmartEditor.tsx
+msgid "Has lyrics"
+msgstr "有歌词"
+
+#: src/components/SmartEditor.tsx
+msgid "Has a translation"
+msgstr "有翻译"
+
+#: src/components/SmartEditor.tsx
+msgid "You and your library"
+msgstr "你和你的音乐库"
+
+#: src/components/SmartEditor.tsx
+#: src/components/SongTable.tsx
+msgid "Favourite"
+msgstr "收藏"
+
+#: src/components/SmartEditor.tsx
+msgid "Times played"
+msgstr "播放次数"
+
+#: src/components/SmartEditor.tsx
+msgid "Last played"
+msgstr "上次播放"
+
+#: src/components/SmartEditor.tsx
+msgid "Last added"
+msgstr "最近添加"
+
+#: src/components/SmartEditor.tsx
+msgid "As in the library"
+msgstr "按音乐库顺序"
+
+#: src/components/SmartEditor.tsx
+msgid "Added last first"
+msgstr "最新添加在前"
+
+#: src/components/SmartEditor.tsx
+msgid "Mixed, different each day"
+msgstr "随机，每天不同"
+
+#: src/components/SmartEditor.tsx
+msgid "Closest to the song"
+msgstr "最接近这首歌"
+
+#: src/components/SmartEditor.tsx
+msgid "Calm to driving"
+msgstr "从平静到强劲"
+
+#: src/components/SmartEditor.tsx
+msgid "Slow to fast"
+msgstr "从慢到快"
+
+#: src/components/SmartEditor.tsx
+msgid "Fast to slow"
+msgstr "从快到慢"
+
+#: src/components/SmartEditor.tsx
+msgid "Most played first"
+msgstr "播放最多在前"
+
+#: src/components/SmartEditor.tsx
+msgid "Least played first"
+msgstr "播放最少在前"
+
+#: src/components/SmartEditor.tsx
+msgid "Not played for longest first"
+msgstr "最久未播放在前"
+
+#: src/components/SmartEditor.tsx
+msgid "Newest year first"
+msgstr "年份从新到旧"
+
+#: src/components/SmartEditor.tsx
+msgid "Oldest year first"
+msgstr "年份从旧到新"
+
+#: src/components/SmartEditor.tsx
+msgid "Title, A to Z"
+msgstr "歌名顺序"
+
+#: src/components/SmartEditor.tsx
+msgid "Artist, A to Z"
+msgstr "歌手顺序"
+
+#: src/components/SmartEditor.tsx
+#: src/components/Welcome.tsx
+#: src/views/CheckTab.tsx
+#: src/views/FeelView.tsx
+msgid "Left hand"
+msgstr "左手"
+
+#: src/components/SmartEditor.tsx
+#: src/components/Welcome.tsx
+#: src/views/CheckTab.tsx
+#: src/views/FeelView.tsx
+msgid "Right hand"
+msgstr "右手"
+
+#: src/components/SmartEditor.tsx
+msgid "Both hands"
+msgstr "双手"
+
+#: src/components/SmartEditor.tsx
+msgid "The whole song"
+msgstr "整首歌"
+
+#. How a whole song goes: even, changing or building up. A tile's title beside Bass, Voice and Drums.
+#: src/components/SmartEditor.tsx
+msgid "Shape"
+msgstr "起伏"
+
+#. Whether music feels calm, steady or driving.
+#: src/components/SmartEditor.tsx
+msgctxt "mood of a song"
+msgid "Feel"
+msgstr "感觉"
+
+#: src/components/SmartEditor.tsx
+msgid "Search"
+msgstr "搜索"
+
+#: src/components/SmartEditor.tsx
+msgid "Nothing found"
+msgstr "没有结果"
+
+#: src/components/SmartEditor.tsx
+msgid "highest"
+msgstr "最高"
+
+#: src/components/SmartEditor.tsx
+msgid "lowest"
+msgstr "最低"
+
+#: src/components/SmartEditor.tsx
+msgid "Lossless"
+msgstr "无损"
+
+#. Sound quality: files with more detail than a CD (hi-res).
+#: src/components/SmartEditor.tsx
+msgid "Better than CD"
+msgstr "高于 CD"
+
+#: src/components/SmartEditor.tsx
+msgid "Compressed, such as MP3"
+msgstr "有损压缩，如 MP3"
+
+#. Last played: [in the last] [30] days.
+#: src/components/SmartEditor.tsx
+msgid "in the last"
+msgstr "最近"
+
+#. Last played: [not in the last] [30] days.
+#: src/components/SmartEditor.tsx
+msgid "not in the last"
+msgstr "未播放：最近"
+
+#: src/components/SmartEditor.tsx
+msgctxt "rule: a text"
+msgid "has"
+msgstr "包含"
+
+#: src/components/SmartEditor.tsx
+msgctxt "rule: a text"
+msgid "doesn't have"
+msgstr "不包含"
+
+#: src/components/SmartEditor.tsx
+msgctxt "rule: a value"
+msgid "is"
+msgstr "是"
+
+#: src/components/SmartEditor.tsx
+msgctxt "rule: a value"
+msgid "isn't"
+msgstr "不是"
+
+#: src/components/SmartEditor.tsx
+msgid "Yes"
+msgstr "是"
+
+#: src/components/SmartEditor.tsx
+msgid "No"
+msgstr "否"
+
+#. Tooltip of a button that switches between is and isn't.
+#: src/components/SmartEditor.tsx
+msgid "Click to change"
+msgstr "点击切换"
+
+#: src/components/SmartEditor.tsx
+#: src/components/SongMenu.tsx
+#: src/components/SongTable.tsx
+msgid "Remove"
+msgstr "移除"
+
+#: src/components/SmartEditor.tsx
+msgid "with “{text}”"
+msgstr "含“{text}”"
+
+#. On a button that adds another choice: Genre is [Pop] [+ or].
+#: src/components/SmartEditor.tsx
+msgid "or"
+msgstr "或"
+
+#: src/components/SmartEditor.tsx
+#: src/components/Welcome.tsx
+msgid "Choose"
+msgstr "选择"
+
+#: src/components/SmartEditor.tsx
+msgid "Any name with “{text}”"
+msgstr "名称含“{text}”的歌手"
+
+#: src/components/SmartEditor.tsx
+msgid "<n></n> days"
+msgstr "<n></n> 天"
+
+#: src/components/SmartEditor.tsx
+msgid "Days"
+msgstr "天数"
+
+#: src/components/SmartEditor.tsx
+msgid "The last <n></n> songs"
+msgstr "最近 <n></n> 首"
+
+#: src/components/SmartEditor.tsx
+#: src/components/SongTable.tsx
+#: src/views/LibraryView.tsx
+msgid "Songs"
+msgstr "歌曲"
+
+#: src/components/SmartEditor.tsx
+msgid "That song is gone. Choose another"
+msgstr "这首歌已不在。请选另一首"
+
+#: src/components/SmartEditor.tsx
+#: src/components/lyrics/LyricsPage.tsx
+#: src/panel.tsx
+#: src/views/SongControls.tsx
+msgid "Choose a song"
+msgstr "选择歌曲"
+
+#: src/components/SmartEditor.tsx
+msgid "How close"
+msgstr "接近程度"
+
+#: src/components/SmartEditor.tsx
+msgid "Very close"
+msgstr "非常接近"
+
+#. How similar the songs are: very close, close, roughly.
+#: src/components/SmartEditor.tsx
+msgctxt "how close"
+msgid "Close"
+msgstr "接近"
+
+#: src/components/SmartEditor.tsx
+msgid "Roughly"
+msgstr "大致"
+
+#: src/components/SmartEditor.tsx
+msgid "Remove this rule"
+msgstr "移除这条规则"
+
+#. Placeholder in the box of a smart playlist's rule: Title has [any text].
+#: src/components/SmartEditor.tsx
+msgid "any text"
+msgstr "任意文字"
+
+#: src/components/SmartEditor.tsx
+msgid "Add a rule"
+msgstr "添加规则"
+
+#: src/components/SmartEditor.tsx
+msgid "{n} days"
+msgstr "{n} 天"
+
+#: src/components/SmartEditor.tsx
+msgid "Every song"
+msgstr "所有歌曲"
+
+#: src/components/SmartEditor.tsx
+msgid "Change the rules"
+msgstr "更改规则"
+
+#. After a big number, in the editor of a smart playlist: 34 songs fit (its rules).
+#: src/components/SmartEditor.tsx
+msgid "song fits"
+msgid_plural "songs fit"
+msgstr[0] "首符合"
+
+#: src/components/SmartEditor.tsx
+msgid "Which rules have to fit"
+msgstr "需要符合哪些规则"
+
+#: src/components/SmartEditor.tsx
+msgid "All rules"
+msgstr "所有规则"
+
+#: src/components/SmartEditor.tsx
+msgid "Any rule"
+msgstr "任一规则"
+
+#. Button: shows ready-made smart playlists to start from.
+#: src/components/SmartEditor.tsx
+msgid "Ideas"
+msgstr "灵感"
+
+#. On a small button: keep it short.
+#: src/components/SmartEditor.tsx
+#: src/components/TranslationWindow.tsx
+msgid "Done"
+msgstr "完成"
+
+#: src/components/SmartEditor.tsx
+msgid "What your hands feel"
+msgstr "双手的感受"
+
+#: src/components/SmartEditor.tsx
+msgid "{n} more song might fit. PalmSong knows once it's prepared."
+msgid_plural "{n} more songs might fit. PalmSong knows once they're prepared."
+msgstr[0] "还有 {n} 首可能符合，准备后才能知道。"
+
+#: src/components/SmartEditor.tsx
+msgid "Song details, lyrics and plays"
+msgstr "歌曲信息、歌词和播放"
+
+#: src/components/SmartEditor.tsx
+msgid "Order"
+msgstr "排序"
+
+#: src/components/SmartEditor.tsx
+msgid "Every song that fits"
+msgstr "所有符合的歌曲"
+
+#: src/components/SmartEditor.tsx
+msgid "A number of songs"
+msgstr "指定首数"
+
+#: src/components/SmartEditor.tsx
+msgid "Minutes of music"
+msgstr "指定分钟数"
+
+#: src/components/SmartEditor.tsx
+msgid "Minutes"
+msgstr "分钟"
+
+#: src/components/SmartEditor.tsx
+msgid "Preparing songs. The list grows as they finish."
+msgstr "正在准备歌曲，完成后会陆续加入列表。"
+
+#: src/components/SmartEditor.tsx
+msgid "Prepare it"
+msgid_plural "Prepare them"
+msgstr[0] "准备"
+
 #: src/components/SongFacts.tsx
 msgid "Beats per minute: how fast the song's beat is. Beat and Hybrid pulse on it."
 msgstr "每分钟节拍数，即歌曲的快慢。节拍和混合模式会随之振动。"
@@ -1625,11 +1879,6 @@ msgstr "文件仍在你的电脑上。歌单会将它们保留为缺失的歌曲
 
 #: src/components/SongMenu.tsx
 #: src/components/SongTable.tsx
-msgid "Remove"
-msgstr "移除"
-
-#: src/components/SongMenu.tsx
-#: src/components/SongTable.tsx
 msgid "Removed {title} from the library"
 msgstr "已从音乐库中移除 {title}"
 
@@ -1687,6 +1936,15 @@ msgstr "{title} 与 {other} 最接近"
 #: src/components/SongMenu.tsx
 msgid "Play a similar song"
 msgstr "播放相似歌曲"
+
+#. Name of a playlist with songs similar to {title}, the name of a song.
+#: src/components/SongMenu.tsx
+msgid "Like {title}"
+msgstr "类似 {title}"
+
+#: src/components/SongMenu.tsx
+msgid "Playlist that feels like this"
+msgstr "感觉相似的歌单"
 
 #: src/components/SongMenu.tsx
 msgid "Add to a playlist"
@@ -1809,11 +2067,6 @@ msgid "Sort by {column}"
 msgstr "按{column}排序"
 
 #: src/components/SongTable.tsx
-#: src/views/LibraryView.tsx
-msgid "Songs"
-msgstr "歌曲"
-
-#: src/components/SongTable.tsx
 msgid "Format"
 msgstr "格式"
 
@@ -1857,10 +2110,6 @@ msgstr[0] "已选择 {n} 首歌曲"
 #: src/components/SongTable.tsx
 msgid "Actions…"
 msgstr "操作…"
-
-#: src/components/SongTable.tsx
-msgid "Favourite"
-msgstr "收藏"
 
 #. On a small button: keep it short. Unselects the songs that are selected.
 #: src/components/SongTable.tsx
@@ -2083,11 +2332,6 @@ msgstr "尚未下载任何内容"
 #: src/components/TranslationWindow.tsx
 msgid "Opus-MT models, University of Helsinki, CC BY 4.0. Kept when PalmSong updates."
 msgstr "Opus-MT 模型，赫尔辛基大学，CC BY 4.0。PalmSong 更新时会保留。"
-
-#. On a small button: keep it short.
-#: src/components/TranslationWindow.tsx
-msgid "Done"
-msgstr "完成"
 
 #: src/components/TranslationWindow.tsx
 #: src/components/lyrics/LyricsSettings.tsx
@@ -2372,18 +2616,6 @@ msgid "Hold <b>Create</b> and the <b>PS button</b> until the light blinks fast. 
 msgstr "按住<b>创建键</b>和 <b>PS 键</b>，直到灯光快速闪烁。然后在{place}中选择手柄。"
 
 #: src/components/Welcome.tsx
-#: src/views/CheckTab.tsx
-#: src/views/FeelView.tsx
-msgid "Left hand"
-msgstr "左手"
-
-#: src/components/Welcome.tsx
-#: src/views/CheckTab.tsx
-#: src/views/FeelView.tsx
-msgid "Right hand"
-msgstr "右手"
-
-#: src/components/Welcome.tsx
 msgid "Try each one to learn how it feels."
 msgstr "逐个试试，了解它们的感觉。"
 
@@ -2433,10 +2665,6 @@ msgstr "上一页或下一页"
 #: src/components/Welcome.tsx
 msgid "click"
 msgstr "点击"
-
-#: src/components/Welcome.tsx
-msgid "Choose"
-msgstr "选择"
 
 #: src/components/Welcome.tsx
 msgid "2 fingers"
@@ -3483,12 +3711,6 @@ msgstr "播放歌曲即可查看歌词"
 #: src/components/lyrics/LyricsPage.tsx
 msgid "Lyrics highlight as they're sung. Translation optional."
 msgstr "歌词随演唱逐字高亮。可选择显示翻译。"
-
-#: src/components/lyrics/LyricsPage.tsx
-#: src/panel.tsx
-#: src/views/SongControls.tsx
-msgid "Choose a song"
-msgstr "选择歌曲"
 
 #: src/components/lyrics/LyricsPage.tsx
 msgid "Getting the words…"
@@ -5071,6 +5293,151 @@ msgid "The music stops in {n} minute"
 msgid_plural "The music stops in {n} minutes"
 msgstr[0] "音乐将在 {n} 分钟后停止"
 
+#. Name of a playlist. The left hand feels the bass.
+#: src/lib/smart.ts
+msgid "Strong left hand"
+msgstr "有力的左手"
+
+#: src/lib/smart.ts
+msgid "The songs with the most bass."
+msgstr "贝斯最强的歌曲。"
+
+#: src/lib/smart.ts
+msgid "Big build-ups"
+msgstr "层层推进"
+
+#: src/lib/smart.ts
+msgid "Quiet at first, then everything at once."
+msgstr "先安静，再全力爆发。"
+
+#: src/lib/smart.ts
+msgid "Forgotten favourites"
+msgstr "被遗忘的收藏"
+
+#: src/lib/smart.ts
+msgid "Songs with a heart, not played for a month."
+msgstr "标了爱心，但一个月没播放的歌曲。"
+
+#. Name of a playlist with gentle songs.
+#: src/lib/smart.ts
+msgid "Calm hands"
+msgstr "平静的双手"
+
+#: src/lib/smart.ts
+msgid "An hour of gentle songs with few drums."
+msgstr "一小时鼓点很少的轻柔歌曲。"
+
+#: src/lib/smart.ts
+msgid "Drum workout"
+msgstr "鼓点训练"
+
+#: src/lib/smart.ts
+msgid "45 minutes of fast songs, full of drums."
+msgstr "45 分钟鼓点密集的快歌。"
+
+#: src/lib/smart.ts
+msgid "All about the voice"
+msgstr "人声为主"
+
+#: src/lib/smart.ts
+msgid "Lots of singing, hardly any drums."
+msgstr "歌声很多，几乎没有鼓。"
+
+#: src/lib/smart.ts
+msgid "Songs to read along"
+msgstr "跟着歌词看"
+
+#: src/lib/smart.ts
+msgid "Lots of singing, with lyrics to follow."
+msgstr "歌声很多，还有歌词可跟。"
+
+#: src/lib/smart.ts
+msgid "Never played"
+msgstr "从未播放"
+
+#: src/lib/smart.ts
+msgid "25 songs you haven't tried, new ones each day."
+msgstr "25 首没听过的歌，每天不同。"
+
+#: src/lib/smart.ts
+msgid "The years most of your songs are from."
+msgstr "你大多数歌曲所属的年代。"
+
+#: src/lib/smart.ts
+msgctxt "bass"
+msgid "light"
+msgstr "弱"
+
+#: src/lib/smart.ts
+msgctxt "bass"
+msgid "medium"
+msgstr "中"
+
+#: src/lib/smart.ts
+msgctxt "bass"
+msgid "strong"
+msgstr "强"
+
+#: src/lib/smart.ts
+msgctxt "singing in a song"
+msgid "none"
+msgstr "无"
+
+#: src/lib/smart.ts
+msgctxt "singing in a song"
+msgid "some"
+msgstr "一些"
+
+#: src/lib/smart.ts
+msgctxt "singing in a song"
+msgid "lots"
+msgstr "很多"
+
+#: src/lib/smart.ts
+msgctxt "drums in a song"
+msgid "few"
+msgstr "少"
+
+#: src/lib/smart.ts
+msgctxt "drums in a song"
+msgid "some"
+msgstr "一些"
+
+#: src/lib/smart.ts
+msgctxt "drums in a song"
+msgid "busy"
+msgstr "密集"
+
+#: src/lib/smart.ts
+msgctxt "a whole song"
+msgid "even"
+msgstr "平稳"
+
+#: src/lib/smart.ts
+msgctxt "a whole song"
+msgid "changes"
+msgstr "有变化"
+
+#: src/lib/smart.ts
+msgctxt "a whole song"
+msgid "builds up"
+msgstr "渐强"
+
+#. How a whole song feels, in the editor of a smart playlist: calm, steady or driving. On a small button.
+#: src/lib/smart.ts
+msgid "calm"
+msgstr "平静"
+
+#. How a whole song feels, in the editor of a smart playlist: calm, steady or driving. On a small button.
+#: src/lib/smart.ts
+msgid "steady"
+msgstr "平稳"
+
+#. How a whole song feels, in the editor of a smart playlist: calm, steady or driving. On a small button.
+#: src/lib/smart.ts
+msgid "driving"
+msgstr "强劲"
+
 #. The name of a sticker.
 #: src/lib/stickerArt.ts
 msgid "Heart"
@@ -6513,6 +6880,10 @@ msgid "Nothing here yet. Use Add songs above, or right-click songs anywhere and 
 msgstr "这里还没有内容。使用上方的“添加歌曲”，或在任意位置右键点击歌曲并选择“添加到歌单”。"
 
 #: src/views/PlaylistsView.tsx
+msgid "No song fits these rules. Remove one, or choose Any rule."
+msgstr "没有符合这些规则的歌曲。移除一条，或选择“任一规则”。"
+
+#: src/views/PlaylistsView.tsx
 msgid "Nothing here yet."
 msgstr "这里还没有内容。"
 
@@ -6581,10 +6952,6 @@ msgstr "重新播放介绍。"
 #: src/views/SettingsView.tsx
 msgid "Show it again"
 msgstr "再次显示"
-
-#: src/views/SettingsView.tsx
-msgid "Language"
-msgstr "语言"
 
 #. {language} is the name of a language in that language, such as Türkçe.
 #: src/views/SettingsView.tsx

@@ -23,57 +23,6 @@
   background: var(--surface);
 }
 
-.pl-rule {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-}
-
-.pl-rule select {
-  font: inherit;
-  color: var(--text);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  padding: 3px 6px;
-}
-
-.pl-rule-music {
-  flex-basis: 100%;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding-top: 8px;
-  border-top: 1px solid var(--line);
-}
-
-.pl-rule-note {
-  flex-basis: 100%;
-  font-size: 12px;
-}
-
-.pl-rule .search {
-  width: 180px;
-  height: var(--control-h-sm);
-}
-
-.pl-check {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--text-2);
-}
-
-.pl-check input[type="checkbox"] {
-  accent-color: var(--accent);
-}
-
 .pl-num {
   width: 52px;
   font: inherit;

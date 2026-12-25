@@ -5,12 +5,13 @@ import { useDismiss } from "./Controls";
 import { createPortal } from "react-dom";
 import { api } from "../lib/api";
 import { albumKey, isFav, setFav, splitArtists } from "../lib/music";
-import { addToPlaylist, createPlaylist, removeIndexes } from "../lib/playlists";
+import { addToPlaylist, createPlaylist, createSmart, removeIndexes } from "../lib/playlists";
 import { askConfirm, getState, playTrack, prepareSongs, setState, toast, useStore } from "../lib/store";
 import type { Playlist, Track } from "../lib/types";
 import { shareLyric } from "./ShareCard";
 import { editDetails } from "./EditDetails";
 import { canFindAlike, closest } from "../lib/alike";
+import { CLOSE } from "../lib/smart";
 import {
   IconAlbum,
   IconBolt,
@@ -30,6 +31,7 @@ import {
   IconSimilar,
   IconTrash,
   IconX,
+  IconSpark,
 } from "./Icons";
 import { fromRust, tx, txn } from "../i18n";
 import { isMac, os } from "../lib/os";
@@ -192,6 +194,15 @@ export function SongMenuHost() {
               })}
             >
               <IconSimilar />{tx("Play a similar song")}</button>
+          )}
+          {one && !one.error && canFindAlike(one) && (
+            <button
+              onClick={act(() => {
+                const like = createSmart(tx("Like {title}", { title: one.title }), { rules: [{ on: "like", any: [one.id], max: CLOSE.around }], order: "closest", limit: { n: 25 } });
+                setState({ view: "playlists", playlistOpen: like.id });
+              })}
+            >
+              <IconSpark />{tx("Playlist that feels like this")}</button>
           )}
           <i className="menu-sep" />
           <PrepareItem songs={ok} act={act} />

@@ -631,28 +631,32 @@ export interface PlaylistEntry {
   title: string;
   artist?: string | null;
 }
-/** Which songs a smart playlist holds. */
+/** One rule of a smart playlist. Which of its values count depends on what it's about (smart.ts). */
 export interface SmartRule {
-  text: string;
-  field: "any" | "title" | "artist" | "album";
-  ready: boolean;
-  recent?: number | null;
-  /** How the music feels. */
-  feel?: Feel | null;
-  tempo?: TempoBand | null;
-  voice?: "sung" | "instrumental" | null;
-  /** The language of the words, as a code. */
-  lang?: string | null;
-  /** Only songs whose words have a translation. */
-  translated?: boolean;
+  on: string;
+  /** The songs it's not true for. */
+  not?: boolean;
+  /** Any of these. */
+  any?: string[];
+  text?: string;
+  min?: number | null;
+  max?: number | null;
 }
-export type Feel = "calm" | "steady" | "driving";
-export type TempoBand = "slow" | "medium" | "fast";
+/** Which songs a smart playlist holds, in what order, and how many. */
+export interface Smart {
+  /** One rule is enough, rather than all of them. */
+  either?: boolean;
+  rules: SmartRule[];
+  /** Empty: as in the library. */
+  order?: string;
+  /** This many songs, or minutes of music. */
+  limit?: { n: number; minutes?: boolean } | null;
+}
 export interface Playlist {
   id: string;
   name: string;
   entries: PlaylistEntry[];
-  smart?: SmartRule | null;
+  smart?: Smart | null;
   /** A cover chosen for it (a copy in the app's cache); none: the mosaic. */
   cover?: string | null;
 }

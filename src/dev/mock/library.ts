@@ -19,7 +19,7 @@ const track = (i: number, title: string, artist: string, album: string, dur: num
   cover: null,
   error: null,
   year: album === "Ashes" ? 2011 : album === "Dirty Wings" ? 2008 : 2014,
-  genre: "Indie",
+  genre: ["Indie", "Pop", "Musical, Soundtrack", "Rock", "Folk"][i % 5],
   album_artist: null,
   disc_number: 1,
 });

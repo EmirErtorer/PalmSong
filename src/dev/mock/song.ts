@@ -63,6 +63,8 @@ export function songFacts() {
       drums: i % 3 === 0 ? 0 : 2 + (i % 4),
       loudness: 0.15 + (i % 5) * 0.08,
       singing: i % 4 === 0 ? 0.05 : 0.5,
+      bass: i % 7 === 6 ? null : 0.05 + (i % 6) * 0.06,
+      swing: i % 7 === 6 ? null : 2 + (i % 5) * 2,
       ready: i % 2 === 0,
       lang: i < 3 ? ["en", "en", "es"][i] : null,
       words: i < 3 ? words[i] : null,

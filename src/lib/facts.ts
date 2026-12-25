@@ -12,6 +12,10 @@ export interface Facts {
   loudness: number | null;
   /** Share of the song with a voice (prepared songs). */
   singing: number | null;
+  /** The bass part's share of the sound, 0 to 1 (prepared songs). */
+  bass: number | null;
+  /** How far the quiet stretches are below the loud ones, in dB (prepared songs). */
+  swing: number | null;
   ready: boolean;
   lang: string | null;
   words: string | null;
@@ -107,6 +111,23 @@ export function energyOf(path: string): number | null {
     );
   }
   return energyCache.get(path) ?? null;
+}
+
+const part = (v: number, from: number, to: number) => Math.min(1, Math.max(0, (v - from) / (to - from)));
+
+/** How driven a song is by itself, 0 (calm) to 1, whatever else is in the library. */
+export function driveOf(f: Facts | undefined): number | null {
+  if (!f || (f.tempo == null && f.drums == null)) return null;
+  const loud = f.loudness == null ? 0.5 : part(f.loudness, 0.05, 0.35);
+  const tempo = f.tempo == null ? 0.5 : part(f.tempo, 70, 160);
+  return f.drums != null ? 0.6 * part(f.drums, 0, 4.6) + 0.25 * loud + 0.15 * tempo : 0.7 * loud + 0.3 * tempo;
+}
+
+/** Sung or not: from the voice in the song when it's been prepared, else from having words. Unknown
+ *  when neither tells. */
+export function voiceOf(f: Facts | undefined): "sung" | "instrumental" | null {
+  if (f?.singing != null) return f.singing >= 0.12 || f.words ? "sung" : "instrumental";
+  return f?.words ? "sung" : null;
 }
 
 /** Language names for the codes facts use. */

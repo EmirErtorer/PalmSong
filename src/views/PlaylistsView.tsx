@@ -11,6 +11,7 @@ import { ListReady, PrepareStrip } from "../components/Prepare";
 import { IconList, IconPlay, IconPlus, IconSpark } from "../components/Icons";
 import { PlaylistHead } from "../components/Playlists";
 import { PlaylistArt } from "../components/PlaylistCover";
+import { SmartEditor } from "../components/SmartEditor";
 import { SongTable } from "../components/SongTable";
 import { tx, txn, txc } from "../i18n";
 
@@ -57,6 +58,7 @@ export function PlaylistsView() {
       <div className="col" style={{ gap: 16 }}>
         <BackButton to={tx("Playlists")} onClick={() => setState({ playlistOpen: null })} />
         <PlaylistHead p={open} songs={songs} onGone={() => setState({ playlistOpen: null })} about={BUILT_IN_ABOUT[open.id]} />
+        {open.smart && !isBuiltIn(open) && <SmartEditor key={open.id} p={open} />}
         <PrepareStrip />
         {songs.length > 8 && <input className="search" placeholder={tx("Search {name}", { name: open.name })} value={q} onChange={(e) => setQ(e.target.value)} />}
         <SongTable
@@ -64,7 +66,7 @@ export function PlaylistsView() {
           query={q}
           where={own ? "playlist" : "other"}
           list={own}
-          emptyText={own ? tx("Nothing here yet. Use Add songs above, or right-click songs anywhere and pick Add to a playlist.") : tx("Nothing here yet.")}
+          emptyText={own ? tx("Nothing here yet. Use Add songs above, or right-click songs anywhere and pick Add to a playlist.") : open.smart?.rules.length && !isBuiltIn(open) ? tx("No song fits these rules. Remove one, or choose Any rule.") : tx("Nothing here yet.")}
         />
       </div>
     );

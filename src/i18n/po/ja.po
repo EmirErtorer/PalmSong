@@ -501,11 +501,13 @@ msgid_plural "Take out {n} copies"
 msgstr[0] "{n}個のコピーを外す"
 
 #: src/components/EditDetails.tsx
+#: src/components/SmartEditor.tsx
 #: src/components/SongTable.tsx
 msgid "Title"
 msgstr "タイトル"
 
 #: src/components/EditDetails.tsx
+#: src/components/SmartEditor.tsx
 #: src/components/SongTable.tsx
 #: src/lib/commands.tsx
 #: src/views/LibraryView.tsx
@@ -513,6 +515,7 @@ msgid "Artist"
 msgstr "アーティスト"
 
 #: src/components/EditDetails.tsx
+#: src/components/SmartEditor.tsx
 #: src/components/SongTable.tsx
 #: src/views/LibraryView.tsx
 msgid "Album"
@@ -523,10 +526,12 @@ msgid "Album artist"
 msgstr "アルバムアーティスト"
 
 #: src/components/EditDetails.tsx
+#: src/components/SmartEditor.tsx
 msgid "Genre"
 msgstr "ジャンル"
 
 #: src/components/EditDetails.tsx
+#: src/components/SmartEditor.tsx
 #: src/components/SongTable.tsx
 msgid "Year"
 msgstr "年"
@@ -563,6 +568,7 @@ msgstr[0] "{album}：{n}曲"
 #: src/components/Playlists.tsx
 #: src/components/QueuePanel.tsx
 #: src/components/SearchShowcase.tsx
+#: src/components/SmartEditor.tsx
 #: src/components/SongMenu.tsx
 #: src/lib/commands.tsx
 #: src/views/DataTab.tsx
@@ -857,7 +863,7 @@ msgstr "すべて"
 
 #. On a small button: keep it short.
 #: src/components/Picks.tsx
-#: src/components/Playlists.tsx
+#: src/components/SmartEditor.tsx
 #: src/components/Visualizer.tsx
 #: src/components/Welcome.tsx
 #: src/components/music/GlowScene.tsx
@@ -877,6 +883,7 @@ msgstr "楽器"
 
 #. Beside a lane of the Score, in small capitals. At most 8 letters; shorten it if it's longer.
 #: src/components/Picks.tsx
+#: src/components/SmartEditor.tsx
 #: src/components/Visualizer.tsx
 #: src/components/Welcome.tsx
 #: src/components/music/GlowScene.tsx
@@ -889,6 +896,7 @@ msgstr "ベース"
 
 #. On a small button: keep it short.
 #: src/components/Picks.tsx
+#: src/components/SmartEditor.tsx
 #: src/components/Visualizer.tsx
 #: src/components/music/GlowScene.tsx
 #: src/lib/game.ts
@@ -951,155 +959,6 @@ msgstr "モザイクに戻す"
 #: src/components/PlaylistCover.tsx
 msgid "Use a song's cover"
 msgstr "曲のカバーを使う"
-
-#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
-#: src/components/Playlists.tsx
-msgid "Songs whose"
-msgstr "曲の"
-
-#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
-#: src/components/Playlists.tsx
-msgid "title, artist or album"
-msgstr "タイトル、アーティスト、アルバム"
-
-#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
-#: src/components/Playlists.tsx
-msgid "title"
-msgstr "タイトル"
-
-#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
-#: src/components/Playlists.tsx
-msgid "artist"
-msgstr "アーティスト"
-
-#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
-#: src/components/Playlists.tsx
-msgid "album"
-msgstr "アルバム"
-
-#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
-#: src/components/Playlists.tsx
-msgid "has"
-msgstr "が次を含む"
-
-#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
-#: src/components/Playlists.tsx
-msgid "any text"
-msgstr "任意の文字"
-
-#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
-#: src/components/Playlists.tsx
-msgid "ready for Song mode"
-msgstr "ソングモードの準備済み"
-
-#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in. <n></n> is a box with the number: keep it as it is.
-#: src/components/Playlists.tsx
-msgid "only the last <n></n> added"
-msgstr "最近追加した<n></n>曲だけ"
-
-#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
-#: src/components/Playlists.tsx
-msgid "only the last added"
-msgstr "最近追加した曲だけ"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "Music that feels"
-msgstr "曲の感じ："
-
-#. Whether music feels calm, steady or driving.
-#: src/components/Playlists.tsx
-msgctxt "mood of a song"
-msgid "Feel"
-msgstr "曲の感じ"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "any way"
-msgstr "指定なし"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "calm"
-msgstr "穏やか"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "steady"
-msgstr "安定"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "driving"
-msgstr "勢いがある"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "at"
-msgstr "テンポ："
-
-#: src/components/Playlists.tsx
-msgid "Tempo"
-msgstr "テンポ"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "any tempo"
-msgstr "指定なし"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "slow tempo, under 90 BPM"
-msgstr "遅め（90 BPM未満）"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "medium tempo, 90–120"
-msgstr "ふつう（90〜120）"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "fast tempo, over 120"
-msgstr "速め（120超）"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "sung or not"
-msgstr "歌あり・なし"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "sung"
-msgstr "歌あり"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from. It goes with the word for music.
-#: src/components/Playlists.tsx
-msgctxt "music"
-msgid "instrumental"
-msgstr "インスト"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "with words in"
-msgstr "歌詞の言語："
-
-#: src/components/Playlists.tsx
-msgid "Language of the words"
-msgstr "歌詞の言語"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
-#: src/components/Playlists.tsx
-msgid "any language"
-msgstr "すべての言語"
-
-#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from. A box to tick: only songs that have a translation.
-#: src/components/Playlists.tsx
-msgid "translated"
-msgstr "翻訳あり"
-
-#: src/components/Playlists.tsx
-msgid "Feel, tempo and voice are known for songs played or prepared in PalmSong: {known} of {all} so far. Each one played joins in."
-msgstr "曲の感じ、テンポ、ボーカルは、PalmSongで再生または準備した曲だけわかります（現在{all}曲中{known}曲）。再生した曲から順に加わります。"
 
 #: src/components/Playlists.tsx
 msgid "Automatic playlist"
@@ -1278,6 +1137,7 @@ msgid "Preparing for Song mode: {done}"
 msgstr "ソングモードの準備中：{done}"
 
 #: src/components/Prepare.tsx
+#: src/components/SmartEditor.tsx
 #: src/components/SongMenu.tsx
 #: src/lib/playlists.ts
 msgid "Ready for Song mode"
@@ -1498,6 +1358,400 @@ msgstr "{seconds}秒のビデオを保存…"
 msgid "The video has no sound: add the song in the app you post it with."
 msgstr "ビデオに音は入りません。投稿するアプリで曲を付けてください。"
 
+#: src/components/SmartEditor.tsx
+msgid "Song details"
+msgstr "曲の情報"
+
+#: src/components/SmartEditor.tsx
+msgid "Title, artist or album"
+msgstr "曲名、アーティスト、アルバム"
+
+#: src/components/SmartEditor.tsx
+msgid "Length"
+msgstr "長さ"
+
+#: src/components/SmartEditor.tsx
+msgid "Sound quality"
+msgstr "音質"
+
+#: src/components/SmartEditor.tsx
+msgid "Music and lyrics"
+msgstr "音楽と歌詞"
+
+#: src/components/SmartEditor.tsx
+msgid "Feels like a song"
+msgstr "ある曲に近い感触"
+
+#: src/components/SmartEditor.tsx
+msgid "Tempo"
+msgstr "テンポ"
+
+#: src/components/SmartEditor.tsx
+#: src/views/SettingsView.tsx
+msgid "Language"
+msgstr "言語"
+
+#: src/components/SmartEditor.tsx
+msgid "Lyrics with a word"
+msgstr "歌詞に含む言葉"
+
+#: src/components/SmartEditor.tsx
+msgid "Has lyrics"
+msgstr "歌詞あり"
+
+#: src/components/SmartEditor.tsx
+msgid "Has a translation"
+msgstr "翻訳あり"
+
+#: src/components/SmartEditor.tsx
+msgid "You and your library"
+msgstr "あなたとライブラリ"
+
+#: src/components/SmartEditor.tsx
+#: src/components/SongTable.tsx
+msgid "Favourite"
+msgstr "お気に入り"
+
+#: src/components/SmartEditor.tsx
+msgid "Times played"
+msgstr "再生回数"
+
+#: src/components/SmartEditor.tsx
+msgid "Last played"
+msgstr "最後に再生"
+
+#: src/components/SmartEditor.tsx
+msgid "Last added"
+msgstr "最近追加した曲"
+
+#: src/components/SmartEditor.tsx
+msgid "As in the library"
+msgstr "ライブラリの順"
+
+#: src/components/SmartEditor.tsx
+msgid "Added last first"
+msgstr "追加が新しい順"
+
+#: src/components/SmartEditor.tsx
+msgid "Mixed, different each day"
+msgstr "シャッフル（毎日変わる）"
+
+#: src/components/SmartEditor.tsx
+msgid "Closest to the song"
+msgstr "その曲に近い順"
+
+#: src/components/SmartEditor.tsx
+msgid "Calm to driving"
+msgstr "穏やかから勢いのある順"
+
+#: src/components/SmartEditor.tsx
+msgid "Slow to fast"
+msgstr "遅い順"
+
+#: src/components/SmartEditor.tsx
+msgid "Fast to slow"
+msgstr "速い順"
+
+#: src/components/SmartEditor.tsx
+msgid "Most played first"
+msgstr "再生回数が多い順"
+
+#: src/components/SmartEditor.tsx
+msgid "Least played first"
+msgstr "再生回数が少ない順"
+
+#: src/components/SmartEditor.tsx
+msgid "Not played for longest first"
+msgstr "長く再生していない順"
+
+#: src/components/SmartEditor.tsx
+msgid "Newest year first"
+msgstr "年が新しい順"
+
+#: src/components/SmartEditor.tsx
+msgid "Oldest year first"
+msgstr "年が古い順"
+
+#: src/components/SmartEditor.tsx
+msgid "Title, A to Z"
+msgstr "曲名順"
+
+#: src/components/SmartEditor.tsx
+msgid "Artist, A to Z"
+msgstr "アーティスト名順"
+
+#: src/components/SmartEditor.tsx
+#: src/components/Welcome.tsx
+#: src/views/CheckTab.tsx
+#: src/views/FeelView.tsx
+msgid "Left hand"
+msgstr "左手"
+
+#: src/components/SmartEditor.tsx
+#: src/components/Welcome.tsx
+#: src/views/CheckTab.tsx
+#: src/views/FeelView.tsx
+msgid "Right hand"
+msgstr "右手"
+
+#: src/components/SmartEditor.tsx
+msgid "Both hands"
+msgstr "両手"
+
+#: src/components/SmartEditor.tsx
+msgid "The whole song"
+msgstr "曲全体"
+
+#. How a whole song goes: even, changing or building up. A tile's title beside Bass, Voice and Drums.
+#: src/components/SmartEditor.tsx
+msgid "Shape"
+msgstr "展開"
+
+#. Whether music feels calm, steady or driving.
+#: src/components/SmartEditor.tsx
+msgctxt "mood of a song"
+msgid "Feel"
+msgstr "曲の感じ"
+
+#: src/components/SmartEditor.tsx
+msgid "Search"
+msgstr "検索"
+
+#: src/components/SmartEditor.tsx
+msgid "Nothing found"
+msgstr "見つかりません"
+
+#: src/components/SmartEditor.tsx
+msgid "highest"
+msgstr "最大"
+
+#: src/components/SmartEditor.tsx
+msgid "lowest"
+msgstr "最小"
+
+#: src/components/SmartEditor.tsx
+msgid "Lossless"
+msgstr "ロスレス"
+
+#. Sound quality: files with more detail than a CD (hi-res).
+#: src/components/SmartEditor.tsx
+msgid "Better than CD"
+msgstr "CDより高音質"
+
+#: src/components/SmartEditor.tsx
+msgid "Compressed, such as MP3"
+msgstr "圧縮（MP3など）"
+
+#. Last played: [in the last] [30] days.
+#: src/components/SmartEditor.tsx
+msgid "in the last"
+msgstr "過去"
+
+#. Last played: [not in the last] [30] days.
+#: src/components/SmartEditor.tsx
+msgid "not in the last"
+msgstr "再生なし：過去"
+
+#: src/components/SmartEditor.tsx
+msgctxt "rule: a text"
+msgid "has"
+msgstr "含む"
+
+#: src/components/SmartEditor.tsx
+msgctxt "rule: a text"
+msgid "doesn't have"
+msgstr "含まない"
+
+#: src/components/SmartEditor.tsx
+msgctxt "rule: a value"
+msgid "is"
+msgstr "次のどれか"
+
+#: src/components/SmartEditor.tsx
+msgctxt "rule: a value"
+msgid "isn't"
+msgstr "次を除く"
+
+#: src/components/SmartEditor.tsx
+msgid "Yes"
+msgstr "はい"
+
+#: src/components/SmartEditor.tsx
+msgid "No"
+msgstr "いいえ"
+
+#. Tooltip of a button that switches between is and isn't.
+#: src/components/SmartEditor.tsx
+msgid "Click to change"
+msgstr "クリックで切り替え"
+
+#: src/components/SmartEditor.tsx
+#: src/components/SongMenu.tsx
+#: src/components/SongTable.tsx
+msgid "Remove"
+msgstr "削除"
+
+#: src/components/SmartEditor.tsx
+msgid "with “{text}”"
+msgstr "「{text}」を含む"
+
+#. On a button that adds another choice: Genre is [Pop] [+ or].
+#: src/components/SmartEditor.tsx
+msgid "or"
+msgstr "または"
+
+#: src/components/SmartEditor.tsx
+#: src/components/Welcome.tsx
+msgid "Choose"
+msgstr "選択"
+
+#: src/components/SmartEditor.tsx
+msgid "Any name with “{text}”"
+msgstr "「{text}」を含む名前すべて"
+
+#: src/components/SmartEditor.tsx
+msgid "<n></n> days"
+msgstr "<n></n>日間"
+
+#: src/components/SmartEditor.tsx
+msgid "Days"
+msgstr "日数"
+
+#: src/components/SmartEditor.tsx
+msgid "The last <n></n> songs"
+msgstr "最近の<n></n>曲"
+
+#: src/components/SmartEditor.tsx
+#: src/components/SongTable.tsx
+#: src/views/LibraryView.tsx
+msgid "Songs"
+msgstr "曲"
+
+#: src/components/SmartEditor.tsx
+msgid "That song is gone. Choose another"
+msgstr "その曲はもうありません。別の曲を選択"
+
+#: src/components/SmartEditor.tsx
+#: src/components/lyrics/LyricsPage.tsx
+#: src/panel.tsx
+#: src/views/SongControls.tsx
+msgid "Choose a song"
+msgstr "曲を選ぶ"
+
+#: src/components/SmartEditor.tsx
+msgid "How close"
+msgstr "近さ"
+
+#: src/components/SmartEditor.tsx
+msgid "Very close"
+msgstr "とても近い"
+
+#. How similar the songs are: very close, close, roughly.
+#: src/components/SmartEditor.tsx
+msgctxt "how close"
+msgid "Close"
+msgstr "近い"
+
+#: src/components/SmartEditor.tsx
+msgid "Roughly"
+msgstr "だいたい"
+
+#: src/components/SmartEditor.tsx
+msgid "Remove this rule"
+msgstr "このルールを削除"
+
+#. Placeholder in the box of a smart playlist's rule: Title has [any text].
+#: src/components/SmartEditor.tsx
+msgid "any text"
+msgstr "任意の文字"
+
+#: src/components/SmartEditor.tsx
+msgid "Add a rule"
+msgstr "ルールを追加"
+
+#: src/components/SmartEditor.tsx
+msgid "{n} days"
+msgstr "{n}日間"
+
+#: src/components/SmartEditor.tsx
+msgid "Every song"
+msgstr "すべての曲"
+
+#: src/components/SmartEditor.tsx
+msgid "Change the rules"
+msgstr "ルールを変更"
+
+#. After a big number, in the editor of a smart playlist: 34 songs fit (its rules).
+#: src/components/SmartEditor.tsx
+msgid "song fits"
+msgid_plural "songs fit"
+msgstr[0] "曲が該当"
+
+#: src/components/SmartEditor.tsx
+msgid "Which rules have to fit"
+msgstr "満たすルール"
+
+#: src/components/SmartEditor.tsx
+msgid "All rules"
+msgstr "すべてのルール"
+
+#: src/components/SmartEditor.tsx
+msgid "Any rule"
+msgstr "どれかのルール"
+
+#. Button: shows ready-made smart playlists to start from.
+#: src/components/SmartEditor.tsx
+msgid "Ideas"
+msgstr "アイデア"
+
+#. On a small button: keep it short.
+#: src/components/SmartEditor.tsx
+#: src/components/TranslationWindow.tsx
+msgid "Done"
+msgstr "完了"
+
+#: src/components/SmartEditor.tsx
+msgid "What your hands feel"
+msgstr "手で感じるもの"
+
+#: src/components/SmartEditor.tsx
+msgid "{n} more song might fit. PalmSong knows once it's prepared."
+msgid_plural "{n} more songs might fit. PalmSong knows once they're prepared."
+msgstr[0] "あと{n}曲が該当するかもしれません。準備すると分かります。"
+
+#: src/components/SmartEditor.tsx
+msgid "Song details, lyrics and plays"
+msgstr "曲の情報、歌詞、再生"
+
+#: src/components/SmartEditor.tsx
+msgid "Order"
+msgstr "並び順"
+
+#: src/components/SmartEditor.tsx
+msgid "Every song that fits"
+msgstr "該当する曲すべて"
+
+#: src/components/SmartEditor.tsx
+msgid "A number of songs"
+msgstr "曲数を指定"
+
+#: src/components/SmartEditor.tsx
+msgid "Minutes of music"
+msgstr "分数を指定"
+
+#: src/components/SmartEditor.tsx
+msgid "Minutes"
+msgstr "分"
+
+#: src/components/SmartEditor.tsx
+msgid "Preparing songs. The list grows as they finish."
+msgstr "曲を準備中。終わるたびにリストが増えます。"
+
+#: src/components/SmartEditor.tsx
+msgid "Prepare it"
+msgid_plural "Prepare them"
+msgstr[0] "準備する"
+
 #: src/components/SongFacts.tsx
 msgid "Beats per minute: how fast the song's beat is. Beat and Hybrid pulse on it."
 msgstr "1分あたりの拍数（曲の速さ）です。ビートとハイブリッドはこれに合わせて振動します。"
@@ -1625,11 +1879,6 @@ msgstr "ファイルはコンピューターに残ります。プレイリスト
 
 #: src/components/SongMenu.tsx
 #: src/components/SongTable.tsx
-msgid "Remove"
-msgstr "削除"
-
-#: src/components/SongMenu.tsx
-#: src/components/SongTable.tsx
 msgid "Removed {title} from the library"
 msgstr "{title}をライブラリから削除しました"
 
@@ -1687,6 +1936,15 @@ msgstr "{other}にいちばん近い曲は{title}です"
 #: src/components/SongMenu.tsx
 msgid "Play a similar song"
 msgstr "似た曲を再生"
+
+#. Name of a playlist with songs similar to {title}, the name of a song.
+#: src/components/SongMenu.tsx
+msgid "Like {title}"
+msgstr "{title}のような曲"
+
+#: src/components/SongMenu.tsx
+msgid "Playlist that feels like this"
+msgstr "似た感触のプレイリスト"
 
 #: src/components/SongMenu.tsx
 msgid "Add to a playlist"
@@ -1809,11 +2067,6 @@ msgid "Sort by {column}"
 msgstr "{column}で並べ替え"
 
 #: src/components/SongTable.tsx
-#: src/views/LibraryView.tsx
-msgid "Songs"
-msgstr "曲"
-
-#: src/components/SongTable.tsx
 msgid "Format"
 msgstr "形式"
 
@@ -1857,10 +2110,6 @@ msgstr[0] "{n}曲を選択中"
 #: src/components/SongTable.tsx
 msgid "Actions…"
 msgstr "操作…"
-
-#: src/components/SongTable.tsx
-msgid "Favourite"
-msgstr "お気に入り"
 
 #. On a small button: keep it short. Unselects the songs that are selected.
 #: src/components/SongTable.tsx
@@ -2083,11 +2332,6 @@ msgstr "まだ何もダウンロードしていません"
 #: src/components/TranslationWindow.tsx
 msgid "Opus-MT models, University of Helsinki, CC BY 4.0. Kept when PalmSong updates."
 msgstr "Opus-MTモデル、ヘルシンキ大学、CC BY 4.0。PalmSongをアップデートしても残ります。"
-
-#. On a small button: keep it short.
-#: src/components/TranslationWindow.tsx
-msgid "Done"
-msgstr "完了"
 
 #: src/components/TranslationWindow.tsx
 #: src/components/lyrics/LyricsSettings.tsx
@@ -2372,18 +2616,6 @@ msgid "Hold <b>Create</b> and the <b>PS button</b> until the light blinks fast. 
 msgstr "<b>クリエイトボタン</b>と<b>PSボタン</b>を、ライトが速く点滅するまで長押しします。次に{place}でコントローラーを選びます。"
 
 #: src/components/Welcome.tsx
-#: src/views/CheckTab.tsx
-#: src/views/FeelView.tsx
-msgid "Left hand"
-msgstr "左手"
-
-#: src/components/Welcome.tsx
-#: src/views/CheckTab.tsx
-#: src/views/FeelView.tsx
-msgid "Right hand"
-msgstr "右手"
-
-#: src/components/Welcome.tsx
 msgid "Try each one to learn how it feels."
 msgstr "それぞれ試して、どう感じるか確かめましょう。"
 
@@ -2433,10 +2665,6 @@ msgstr "前または次のページ"
 #: src/components/Welcome.tsx
 msgid "click"
 msgstr "クリック"
-
-#: src/components/Welcome.tsx
-msgid "Choose"
-msgstr "選択"
 
 #: src/components/Welcome.tsx
 msgid "2 fingers"
@@ -3483,12 +3711,6 @@ msgstr "曲を再生すると歌詞が表示されます"
 #: src/components/lyrics/LyricsPage.tsx
 msgid "Lyrics highlight as they're sung. Translation optional."
 msgstr "歌に合わせて歌詞がハイライトされます。翻訳も表示できます。"
-
-#: src/components/lyrics/LyricsPage.tsx
-#: src/panel.tsx
-#: src/views/SongControls.tsx
-msgid "Choose a song"
-msgstr "曲を選ぶ"
 
 #: src/components/lyrics/LyricsPage.tsx
 msgid "Getting the words…"
@@ -5071,6 +5293,151 @@ msgid "The music stops in {n} minute"
 msgid_plural "The music stops in {n} minutes"
 msgstr[0] "{n}分後に音楽が停止します"
 
+#. Name of a playlist. The left hand feels the bass.
+#: src/lib/smart.ts
+msgid "Strong left hand"
+msgstr "左手にずっしり"
+
+#: src/lib/smart.ts
+msgid "The songs with the most bass."
+msgstr "ベースがいちばん強い曲。"
+
+#: src/lib/smart.ts
+msgid "Big build-ups"
+msgstr "大きな盛り上がり"
+
+#: src/lib/smart.ts
+msgid "Quiet at first, then everything at once."
+msgstr "静かに始まり、一気に広がります。"
+
+#: src/lib/smart.ts
+msgid "Forgotten favourites"
+msgstr "忘れていたお気に入り"
+
+#: src/lib/smart.ts
+msgid "Songs with a heart, not played for a month."
+msgstr "ハートを付けたのに、1か月聴いていない曲。"
+
+#. Name of a playlist with gentle songs.
+#: src/lib/smart.ts
+msgid "Calm hands"
+msgstr "穏やかな手"
+
+#: src/lib/smart.ts
+msgid "An hour of gentle songs with few drums."
+msgstr "ドラムの少ないやさしい曲を1時間。"
+
+#: src/lib/smart.ts
+msgid "Drum workout"
+msgstr "ドラムでワークアウト"
+
+#: src/lib/smart.ts
+msgid "45 minutes of fast songs, full of drums."
+msgstr "ドラムたっぷりの速い曲を45分。"
+
+#: src/lib/smart.ts
+msgid "All about the voice"
+msgstr "主役はボーカル"
+
+#: src/lib/smart.ts
+msgid "Lots of singing, hardly any drums."
+msgstr "歌がたっぷり、ドラムはほとんどなし。"
+
+#: src/lib/smart.ts
+msgid "Songs to read along"
+msgstr "歌詞を追える曲"
+
+#: src/lib/smart.ts
+msgid "Lots of singing, with lyrics to follow."
+msgstr "歌がたっぷりで、歌詞も追えます。"
+
+#: src/lib/smart.ts
+msgid "Never played"
+msgstr "未再生の曲"
+
+#: src/lib/smart.ts
+msgid "25 songs you haven't tried, new ones each day."
+msgstr "まだ聴いていない25曲。毎日変わります。"
+
+#: src/lib/smart.ts
+msgid "The years most of your songs are from."
+msgstr "いちばん多い年代の曲。"
+
+#: src/lib/smart.ts
+msgctxt "bass"
+msgid "light"
+msgstr "弱め"
+
+#: src/lib/smart.ts
+msgctxt "bass"
+msgid "medium"
+msgstr "普通"
+
+#: src/lib/smart.ts
+msgctxt "bass"
+msgid "strong"
+msgstr "強め"
+
+#: src/lib/smart.ts
+msgctxt "singing in a song"
+msgid "none"
+msgstr "なし"
+
+#: src/lib/smart.ts
+msgctxt "singing in a song"
+msgid "some"
+msgstr "少し"
+
+#: src/lib/smart.ts
+msgctxt "singing in a song"
+msgid "lots"
+msgstr "たっぷり"
+
+#: src/lib/smart.ts
+msgctxt "drums in a song"
+msgid "few"
+msgstr "少なめ"
+
+#: src/lib/smart.ts
+msgctxt "drums in a song"
+msgid "some"
+msgstr "普通"
+
+#: src/lib/smart.ts
+msgctxt "drums in a song"
+msgid "busy"
+msgstr "多め"
+
+#: src/lib/smart.ts
+msgctxt "a whole song"
+msgid "even"
+msgstr "一定"
+
+#: src/lib/smart.ts
+msgctxt "a whole song"
+msgid "changes"
+msgstr "変化"
+
+#: src/lib/smart.ts
+msgctxt "a whole song"
+msgid "builds up"
+msgstr "盛り上がる"
+
+#. How a whole song feels, in the editor of a smart playlist: calm, steady or driving. On a small button.
+#: src/lib/smart.ts
+msgid "calm"
+msgstr "穏やか"
+
+#. How a whole song feels, in the editor of a smart playlist: calm, steady or driving. On a small button.
+#: src/lib/smart.ts
+msgid "steady"
+msgstr "安定"
+
+#. How a whole song feels, in the editor of a smart playlist: calm, steady or driving. On a small button.
+#: src/lib/smart.ts
+msgid "driving"
+msgstr "勢いがある"
+
 #. The name of a sticker.
 #: src/lib/stickerArt.ts
 msgid "Heart"
@@ -6513,6 +6880,10 @@ msgid "Nothing here yet. Use Add songs above, or right-click songs anywhere and 
 msgstr "まだ何もありません。上の「曲を追加」を使うか、曲を右クリックして「プレイリストに追加」を選んでください。"
 
 #: src/views/PlaylistsView.tsx
+msgid "No song fits these rules. Remove one, or choose Any rule."
+msgstr "該当する曲がありません。ルールを減らすか、「どれかのルール」を選んでください。"
+
+#: src/views/PlaylistsView.tsx
 msgid "Nothing here yet."
 msgstr "まだ何もありません。"
 
@@ -6581,10 +6952,6 @@ msgstr "最初の説明をもう一度見られます。"
 #: src/views/SettingsView.tsx
 msgid "Show it again"
 msgstr "もう一度表示"
-
-#: src/views/SettingsView.tsx
-msgid "Language"
-msgstr "言語"
 
 #. {language} is the name of a language in that language, such as Türkçe.
 #: src/views/SettingsView.tsx

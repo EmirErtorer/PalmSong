@@ -110,6 +110,19 @@ mod tests {
     }
 
     #[test]
+    fn settings_without_a_choice_of_part_play_the_drums() {
+        let f = file("parts");
+        let mut v = serde_json::to_value(Settings { volume: 0.4, ..Default::default() }).unwrap();
+        v["game"]["scrollSpeed"] = 1.5.into();
+        v["game"].as_object_mut().unwrap().remove("parts").unwrap();
+        std::fs::write(&f, v.to_string()).unwrap();
+        let s: Settings = read(&f);
+        assert_eq!((s.volume, s.game.scroll_speed, s.game.parts), (0.4, 1.5, engine::chart::Parts::Drums));
+        // Nothing was unreadable.
+        assert_eq!(std::fs::read_dir(f.parent().unwrap()).unwrap().count(), 1);
+    }
+
+    #[test]
     fn settings_of_another_version_lose_only_what_cant_be_read() {
         let f = file("other");
         let mine = Settings { volume: 0.4, welcomed: true, offset_ms: 80.0, ..Default::default() };

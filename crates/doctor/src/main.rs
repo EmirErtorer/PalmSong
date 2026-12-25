@@ -79,12 +79,37 @@ enum Cmd {
         from: f64,
         #[arg(long, default_value_t = 14.0)]
         secs: f64,
+        /// Only this part: drums, band, instruments or voice.
+        #[arg(long, value_parser = chart_cmds::parts)]
+        part: Option<engine::chart::Parts>,
+    },
+    /// Write a stretch of a prepared song as a WAV with a click on every Play along note, to hear
+    /// whether the notes are in the song. Each button has its own click: L2 low, → and □ in the
+    /// middle, R2 a burst of noise.
+    Clicks {
+        path: std::path::PathBuf,
+        #[arg(long)]
+        out: std::path::PathBuf,
+        /// drums, band, instruments or voice
+        #[arg(long, default_value = "drums", value_parser = chart_cmds::parts)]
+        part: engine::chart::Parts,
+        /// easy, medium, hard or expert
+        #[arg(long, default_value = "hard", value_parser = chart_cmds::difficulty)]
+        difficulty: engine::chart::Difficulty,
+        #[arg(long, default_value_t = 60.0)]
+        from: f64,
+        /// Seconds to write (0 = to the end).
+        #[arg(long, default_value_t = 40.0)]
+        secs: f64,
     },
     /// Run a game session headless for a few seconds and print its events.
     Game {
         path: std::path::PathBuf,
-        #[arg(long, default_value = "medium")]
-        difficulty: String,
+        #[arg(long, default_value = "medium", value_parser = chart_cmds::difficulty)]
+        difficulty: engine::chart::Difficulty,
+        /// drums, band, instruments or voice
+        #[arg(long, default_value = "drums", value_parser = chart_cmds::parts)]
+        part: engine::chart::Parts,
         #[arg(long, default_value_t = 12.0)]
         secs: f32,
     },
@@ -268,8 +293,11 @@ fn main() -> Result<()> {
         }
         Cmd::File { path } => file_info(&path),
         Cmd::Play(args) => play(&args),
-        Cmd::Chart { paths, svg, from, secs } => chart_cmds::chart(&paths, svg.as_deref(), from, secs),
-        Cmd::Game { path, difficulty, secs } => chart_cmds::game(&path, &difficulty, secs),
+        Cmd::Chart { paths, svg, from, secs, part } => chart_cmds::chart(&paths, svg.as_deref(), from, secs, part),
+        Cmd::Clicks { path, out, part, difficulty, from, secs } => {
+            chart_cmds::clicks(&path, &out, part, difficulty, from, secs)
+        },
+        Cmd::Game { path, difficulty, part, secs } => chart_cmds::game(&path, difficulty, part, secs),
         Cmd::Analyze { paths } => {
             for p in paths {
                 analyze(&p)?;

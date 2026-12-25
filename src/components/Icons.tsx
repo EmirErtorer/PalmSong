@@ -178,6 +178,32 @@ export const IconQueue = (p: P) => (
     <path d="M15 14v6l5-3z" />
   </svg>
 );
+/** At the top of the queue. */
+export const IconPlayNext = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M4 4v6l5-3z" fill="currentColor" />
+    <path d="M13 7h7M4 13.500h16M4 19h11" />
+  </svg>
+);
+export const IconListMinus = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M4 6h16M4 11h16M4 16h7M15 17h6" />
+  </svg>
+);
+/** A note, and a spark for the ones it brings along. */
+export const IconSimilar = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M10 17.500V5c.6 2.6 4 2.8 4 6.2" />
+    <circle cx="7.3" cy="17.5" r="2.7" />
+    <path d="M18.5 13.200l1 2.3 2.3 1-2.3 1-1 2.3-1-2.3-2.3-1 2.3-1Z" fill="currentColor" strokeWidth={0.8} />
+  </svg>
+);
+export const IconPerson = (p: P) => (
+  <svg {...base(p)}>
+    <circle cx="12" cy="8" r="4" />
+    <path d="M4.5 20c.6-4 3.5-6 7.5-6s6.9 2 7.5 6" />
+  </svg>
+);
 export const IconMoon = (p: P) => (
   <svg {...base(p)}>
     <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />

@@ -337,7 +337,26 @@
   z-index: 90;
   max-height: none;
   overflow: visible;
-  min-width: 210px;
+  min-width: 226px;
+  max-width: 300px;
+}
+
+.song-menu button {
+  gap: 10px;
+}
+
+.song-menu button svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* A little softer than the words, unless the whole line has a colour of its own. */
+.song-menu button:not(.danger, :disabled) svg {
+  color: var(--text-2);
+}
+
+.song-menu button:hover:not(.danger, :disabled) > svg {
+  color: var(--accent);
 }
 
 .menu-sep {

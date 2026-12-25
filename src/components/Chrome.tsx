@@ -9,8 +9,9 @@ import { listenLine, listenTitle, startListening } from "../lib/listen";
 import { livePosition, openPicker, setState, songPlaying, toast, updateSettings, useStore } from "../lib/store";
 import { Cover, clickable, useDismiss } from "./Controls";
 import { useFrame } from "../lib/frames";
-import { IconHeart, IconLibrary, IconListen, IconMoon, IconNext, IconPause, IconPlay, IconPrev, IconQueue, IconRepeat, IconShuffle, IconSpeaker, IconStop } from "./Icons";
+import { IconHeart, IconLibrary, IconListen, IconMoon, IconMore, IconNext, IconPause, IconPlay, IconPrev, IconQueue, IconRepeat, IconShuffle, IconSpeaker, IconStop } from "./Icons";
 import { isFav, setFav, useMusic } from "../lib/music";
+import { openSongMenu } from "./SongMenu";
 import { setSleep, useSleep } from "../lib/sleep";
 import { LRMeter } from "./Visualizer";
 import { NowLyricLine } from "./lyrics/NowLyricLine";
@@ -234,7 +235,12 @@ export function NowPlayingBar({ inert }: { inert?: boolean }) {
   const queueOpen = useStore((s) => s.queueOpen);
   return (
     <div className="npbar" inert={inert}>
-      <div className="np-track clickable" {...clickable(() => openPicker(true))} title={tx("Choose a song ({shortcut})", { shortcut: shortcut("K") })}>
+      <div
+        className="np-track clickable"
+        {...clickable(() => openPicker(true))}
+        onContextMenu={(e) => t && !live && openSongMenu(e, [t], { kind: "playing" })}
+        title={tx("Choose a song ({shortcut})", { shortcut: shortcut("K") })}
+      >
         <NowCover />
         <div style={{ minWidth: 0 }}>
           <div className="np-title-row">
@@ -264,6 +270,19 @@ export function NowPlayingBar({ inert }: { inert?: boolean }) {
       </div>
       <div className="np-right">
         {t && !live && <NowHeart id={t.id} />}
+        {t && !live && (
+          <button
+            className="icon-btn"
+            title={tx("More")}
+            aria-haspopup="menu"
+            onClick={(e) => {
+              const r = e.currentTarget.getBoundingClientRect();
+              openSongMenu({ clientX: rtl ? r.right : r.left, clientY: r.top - 4 }, [t], { kind: "playing" });
+            }}
+          >
+            <IconMore />
+          </button>
+        )}
         <SleepButton />
         <button className={`icon-btn queue-toggle ${queueOpen ? "on-soft" : ""}`} aria-pressed={queueOpen} onClick={() => setState({ queueOpen: !queueOpen })} title={tx("Queue: what's next, and what played")}>
           <IconQueue />

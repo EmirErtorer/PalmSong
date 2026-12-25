@@ -42,6 +42,8 @@ export type SongPlace =
   | { kind: "playlist"; list: Playlist; indexes: number[] }
   | { kind: "smart"; list: Playlist; ids: string[] }
   | { kind: "queue"; index: number }
+  /** The song that's playing, in the player bar. */
+  | { kind: "playing" }
   | { kind: "other" };
 
 type Open = { x: number; y: number; songs: Track[]; place: SongPlace };
@@ -100,6 +102,7 @@ export function SongMenuHost() {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   const [sub, setSub] = useState(false);
+  const subRef = useRef<HTMLDivElement>(null);
   const lists = useStore((s) => s.playlists);
   const library = useStore((s) => s.library);
 
@@ -117,6 +120,16 @@ export function SongMenuHost() {
     const top = open.y + r.height > window.innerHeight - 8 ? Math.max(8, open.y - r.height) : open.y;
     setPos({ left, top });
   }, [open]);
+
+  // The list of playlists goes to the other side when there's no room, and up when it's long.
+  useLayoutEffect(() => {
+    const el = subRef.current;
+    if (!sub || !el) return;
+    const r = el.getBoundingClientRect();
+    if (rtl ? r.left < 8 : r.right > window.innerWidth - 8) el.classList.add("other-side");
+    const over = r.bottom - (window.innerHeight - 8);
+    if (over > 0) el.style.marginTop = `${-Math.min(over, r.top - 8)}px`;
+  }, [sub]);
 
   if (!open) return null;
   const { songs, place } = open;
@@ -178,8 +191,10 @@ export function SongMenuHost() {
       <div dir="auto" className="menu-label ellipsis">{name}</div>
       {ok.length > 0 && (
         <>
-          <button onClick={act(() => playTrack(ok[0], ok))}>
-            <IconPlay />{tx("Play")}</button>
+          {place.kind !== "playing" && (
+            <button onClick={act(() => playTrack(ok[0], ok))}>
+              <IconPlay />{tx("Play")}</button>
+          )}
           <button onClick={act(() => (api.queueAdd(ids), toast(one ? tx("{title} plays next", { title: one.title }) : txn(ok.length, "{n} song plays next", "{n} songs play next"))))}>
             <IconPlayNext />{tx("Play next")}</button>
           <button onClick={act(() => (api.queueAddEnd(ids), toast(one ? tx("Added {title} to the queue", { title: one.title }) : txn(ok.length, "Added {n} song to the queue", "Added {n} songs to the queue"))))}>
@@ -211,7 +226,7 @@ export function SongMenuHost() {
               <IconList />{tx("Add to a playlist")}{" "}<span className="menu-more">›</span>
             </button>
             {sub && (
-              <div className="menu song-menu-list">
+              <div ref={subRef} className="menu song-menu-list">
                 {lists.map((p) => (
                   <button key={p.id} onClick={act(() => addToPlaylist(p, ok))}>
                     {p.smart ? <IconSpark /> : <IconNote />}
@@ -259,7 +274,7 @@ export function SongMenuHost() {
         <button onClick={act(() => editDetails(ok))}>
           <IconPencil />{tx("Edit details…")}</button>
       )}
-      {place.kind !== "other" && <i className="menu-sep" />}
+      {place.kind !== "other" && place.kind !== "playing" && <i className="menu-sep" />}
       {removeItem()}
     </div>,
     document.body,

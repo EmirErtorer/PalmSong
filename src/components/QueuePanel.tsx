@@ -126,7 +126,7 @@ export function QueuePanel() {
               {now && (
                 <>
                   <div className="q-label">{tx("Now playing")}</div>
-                  <Row t={now} current playing={playing} onPlay={() => api.transport("toggle")} onMenu={(e) => openSongMenu(e, [now], { kind: "other" })} />
+                  <Row t={now} current playing={playing} onPlay={() => api.transport("toggle")} onMenu={(e) => openSongMenu(e, [now], { kind: "playing" })} />
                 </>
               )}
               <div className="row q-label" style={{ gap: 8 }}>

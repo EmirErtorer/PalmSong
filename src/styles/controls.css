@@ -452,6 +452,10 @@
   overflow-y: auto;
 }
 
+.menu.song-menu-list.other-side {
+  inset-inline: auto calc(100% + 2px);
+}
+
 /* Opens above its button (the player bar is at the bottom). */
 .menu.up {
   top: auto;

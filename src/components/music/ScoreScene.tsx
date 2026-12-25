@@ -6,11 +6,12 @@ import { livePosition } from "../../lib/store";
 import { MUSIC } from "../../lib/colours";
 import type { Picture } from "../../lib/types";
 import { useFrame } from "../../lib/frames";
-import { AHEAD, BEAT, drawBead, drawNotes, fit, HAT, KICK, lowerBound, rgba, SNARE } from "./draw";
+import { AHEAD, BEAT, drawBass, drawBead, drawNotes, fit, HAT, KICK, lowerBound, rgba, SNARE, smoothed } from "./draw";
 
 /** `mini`: the small one in the player bar, without lane names or words. */
 export function ScoreScene({ picture, mini = false }: { picture: Picture | null; mini?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const smooth = useRef<{ from: number[]; bass: number[] } | null>(null);
 
   useFrame(() => {
     const c = canvas.current;
@@ -110,27 +111,8 @@ export function ScoreScene({ picture, mini = false }: { picture: Picture | null;
       }
     }
 
-    // Bass: a river whose width is how much bass is playing.
-    if (p.bass.length) {
-      const mid = (band.bass[0] + band.bass[1]) / 2;
-      const half = (band.bass[1] - band.bass[0]) / 2;
-      const step = 4;
-      const at = (x: number) => {
-        const time = t + (x - nowX) / pps;
-        const v = p.bass[Math.floor(time * 20)] ?? 0;
-        return (v / 255) * half;
-      };
-      g.beginPath();
-      for (let x = gutter; x <= W; x += step) g.lineTo(x, mid - at(x));
-      for (let x = W; x >= gutter; x -= step) g.lineTo(x, mid + at(x));
-      g.closePath();
-      const grad = g.createLinearGradient(gutter, 0, W, 0);
-      grad.addColorStop(0, rgba(col.bass, 0.25));
-      grad.addColorStop((nowX - gutter) / (W - gutter), rgba(col.bass, 0.95));
-      grad.addColorStop(1, rgba(col.bass, 0.5));
-      g.fillStyle = grad;
-      g.fill();
-    }
+    if (smooth.current?.from !== p.bass) smooth.current = { from: p.bass, bass: smoothed(p.bass) };
+    drawBass({ g, X, t, t0, t1, k }, smooth.current.bass, band.bass, col.bass);
 
     g.restore();
     // Now.

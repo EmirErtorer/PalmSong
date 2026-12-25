@@ -101,3 +101,67 @@ export function drawBead({ g, X, t, k }: View, p: Picture, b: readonly [number, 
   g.fill();
   g.shadowBlur = 0;
 }
+
+/** Values a second in `Picture.bass`. */
+const BASS_RATE = 20;
+
+/** The bass as 0..1 with round shoulders: loud bass is at its highest for whole stretches. */
+export function smoothed(bass: number[]) {
+  const weights = [0.06, 0.12, 0.2, 0.24, 0.2, 0.12, 0.06];
+  return bass.map((_, i) => weights.reduce((sum, w, j) => sum + (w * (bass[i + j - 3] ?? 0)) / 255, 0));
+}
+
+/** The bass as a river, as wide as it's loud and a thread when it's silent. Its points sit at fixed
+ *  times of the song, so it scrolls without changing shape. */
+export function drawBass({ g, X, t, t0, t1, k }: View, bass: number[], b: readonly [number, number], hex: string) {
+  const first = Math.max(0, Math.floor(t0 * BASS_RATE) - 1);
+  const last = Math.min(bass.length - 1, Math.ceil(t1 * BASS_RATE) + 1);
+  if (last <= first) return;
+  const mid = (b[0] + b[1]) / 2;
+  const half = (b[1] - b[0]) / 2;
+  const x = (i: number) => X((i + 0.5) / BASS_RATE);
+  const river = (width: number) => {
+    const y = (i: number, side: number) => mid + side * Math.max(0.6 * k, bass[i] * half * width);
+    g.beginPath();
+    g.moveTo(x(first), y(first, -1));
+    for (let i = first; i < last; i++) g.quadraticCurveTo(x(i), y(i, -1), (x(i) + x(i + 1)) / 2, (y(i, -1) + y(i + 1, -1)) / 2);
+    g.lineTo(x(last), y(last, -1));
+    g.lineTo(x(last), y(last, 1));
+    for (let i = last; i > first; i--) g.quadraticCurveTo(x(i), y(i, 1), (x(i) + x(i - 1)) / 2, (y(i, 1) + y(i - 1, 1)) / 2);
+    g.lineTo(x(first), y(first, 1));
+    g.closePath();
+  };
+  const now = X(t);
+  const from = X(t0);
+  const to = X(t1);
+  // Dim once played, brightest at the now line, then fading into the distance.
+  const shade = (color: string, most: number) => {
+    const at = (now - from) / (to - from);
+    const grad = g.createLinearGradient(from, 0, to, 0);
+    grad.addColorStop(0, rgba(color, 0.12 * most));
+    grad.addColorStop(Math.max(0, at - 0.03), rgba(color, 0.34 * most));
+    grad.addColorStop(at, rgba(color, most));
+    grad.addColorStop(Math.min(1, at + 0.12), rgba(color, 0.72 * most));
+    grad.addColorStop(1, rgba(color, 0.4 * most));
+    return grad;
+  };
+  river(1);
+  g.fillStyle = shade(hex, 1);
+  g.fill();
+  river(0.42);
+  g.fillStyle = shade(MUSIC.drums, 0.26);
+  g.fill();
+
+  // A glow where it's playing.
+  const i = Math.max(0, Math.min(last - 1, t * BASS_RATE - 0.5));
+  const n = Math.floor(i);
+  const loud = bass[n] + (bass[n + 1] - bass[n]) * (i - n);
+  if (loud > 0.05) {
+    const r = half * (0.8 + loud * 1.2);
+    const glow = g.createRadialGradient(now, mid, 0, now, mid, r);
+    glow.addColorStop(0, rgba(hex, 0.6 * loud));
+    glow.addColorStop(1, rgba(hex, 0));
+    g.fillStyle = glow;
+    g.fillRect(now - r, mid - r, r * 2, r * 2);
+  }
+}

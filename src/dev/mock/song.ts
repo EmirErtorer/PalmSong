@@ -30,7 +30,13 @@ export function picture() {
     drums,
     beats,
     downbeats: beats.filter((_, i) => i % 4 === 0),
-    bass: Array.from({ length: 235 * 20 }, (_, i) => Math.round(255 * (0.4 + 0.35 * Math.sin(i / 37) ** 2))),
+    // Plucked and held notes, some as loud as it goes, and a rest now and then.
+    bass: Array.from({ length: 235 * 20 }, (_, i) => {
+      const note = Math.floor(i / 30);
+      const into = (i % 30) / 20;
+      const held = [0.9, 0.25, 0.5, 0, 0.35][note % 5];
+      return held ? Math.round(255 * Math.min(1, 1.5 * [1, 0.6, 0.8, 0, 0.5][note % 5] * Math.exp(-Math.max(0, into - held * 0.6) * 4))) : 0;
+    }),
     sections: [[0, 60, 0.4], [60, 120, 0.9], [120, 235, 0.6]],
     has_notes: true,
     // Every kind of caption once, a few seconds apart (?captions=0 for none).

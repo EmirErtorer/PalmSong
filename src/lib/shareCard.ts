@@ -1,7 +1,8 @@
 // Draws a lyric on the song's cover: a still picture, or a moment of a clip where the words light
 // up, the cover moves with the kicks and the voice's notes run past.
-import { os } from "./os";
 import type { Lyrics, LyricsWord, Picture, Track } from "./types";
+import { tx } from "../i18n";
+import { os } from "./os";
 
 export type Shape = "story" | "square";
 export const SIZES: Record<Shape, [number, number]> = { story: [1080, 1920], square: [1080, 1080] };
@@ -333,7 +334,7 @@ export async function film(canvas: HTMLCanvasElement, type: string, seconds: num
   rec.ondataavailable = (e) => e.data.size && parts.push(e.data);
   const ended = new Promise<void>((done, fail) => {
     rec.onstop = () => done();
-    rec.onerror = () => fail(new Error("The video couldn't be made."));
+    rec.onerror = () => fail(new Error(tx("The video couldn't be made.")));
   });
   rec.start();
   const t0 = performance.now();
@@ -353,6 +354,6 @@ export async function film(canvas: HTMLCanvasElement, type: string, seconds: num
   });
   rec.stop();
   await ended;
-  if (hid) throw new Error("Keep PalmSong's window open while the video is made.");
+  if (hid) throw new Error(tx("Keep PalmSong's window open while the video is made."));
   return stopped() || !parts.length ? null : new Blob(parts, { type });
 }

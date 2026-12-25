@@ -61,6 +61,6 @@
     "category": "MusicGame",
     "shortDescription": "Feel your music through your controller's haptics",
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
-    "macOS": { "minimumSystemVersion": "13.4", "signingIdentity": "-", "entitlements": "Entitlements.plist", "frameworks": ["../target/native/libpalmsong_nowplaying.dylib"] }
+    "macOS": { "minimumSystemVersion": "13.4", "signingIdentity": "-", "entitlements": "Entitlements.plist", "frameworks": ["../target/native/libpalmsong_nowplaying.dylib"], "files": { "Resources/en.lproj": "../target/native/languages/en.lproj", "Resources/tr.lproj": "../target/native/languages/tr.lproj", "Resources/de.lproj": "../target/native/languages/de.lproj", "Resources/fr.lproj": "../target/native/languages/fr.lproj", "Resources/es.lproj": "../target/native/languages/es.lproj", "Resources/pt-BR.lproj": "../target/native/languages/pt-BR.lproj", "Resources/ja.lproj": "../target/native/languages/ja.lproj", "Resources/zh-Hans.lproj": "../target/native/languages/zh-Hans.lproj", "Resources/ko.lproj": "../target/native/languages/ko.lproj", "Resources/it.lproj": "../target/native/languages/it.lproj", "Resources/pl.lproj": "../target/native/languages/pl.lproj", "Resources/ru.lproj": "../target/native/languages/ru.lproj" } }
   }
 }

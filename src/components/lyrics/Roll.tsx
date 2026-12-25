@@ -6,6 +6,7 @@ import type { Lyrics } from "../../lib/types";
 import { useText } from "../../lib/text";
 import { IconChevron } from "../Icons";
 import { singerClass } from "./SingersEdit";
+import { tx } from "../../i18n";
 
 /** Text goes down to this much of its full size to keep lines on one row;
  *  longer ones take two. Larger lyrics (the Text settings) never shrink. */
@@ -187,7 +188,7 @@ export function Roll({
                   api.seek(Math.max(0, l.start + delay - 0.2)).catch(() => {});
                   back.current();
                 }}
-                title="Go to this line"
+                title={tx("Go to this line")}
               >
                 <div className="ly-main">{main}</div>
                 {/* Hidden when it says the same as the big line (a line left untranslated). */}
@@ -198,9 +199,9 @@ export function Roll({
         </div>
       </div>
       {looking && (
-        <button className={`lyrics-back ${big ? "big" : ""} ${above ? "up" : ""}`} onClick={() => back.current()} title="Back to the song: follow the words again" aria-label="Back to the song">
+        <button className={`lyrics-back ${big ? "big" : ""} ${above ? "up" : ""}`} onClick={() => back.current()} title={tx("Back to the song: follow the words again")} aria-label={tx("Back to the song")}>
           <IconChevron />
-          <span>Back to the song</span>
+          <span>{tx("Back to the song")}</span>
         </button>
       )}
     </>

@@ -9,6 +9,7 @@ import { MUSIC } from "../../lib/colours";
 import type { Picture } from "../../lib/types";
 import { useFrame } from "../../lib/frames";
 import { fit, HAT, KICK, lowerBound, noteAt, pitchY, rgba, SNARE } from "./draw";
+import { tx } from "../../i18n";
 
 const TRAIL = 180; // samples at 60 a second: three seconds each way
 const MOTES = 70;
@@ -233,10 +234,10 @@ export function GlowScene({ picture }: { picture: Picture | null }) {
 /** What each part of the Glow picture is, in its colours. */
 export function MusicLegend({ song }: { song: boolean }) {
   const parts = [
-    ...(song ? [[MUSIC.voice, "Voice", "the ribbon, higher for high notes"]] : []),
-    [MUSIC.inst, song ? "Instruments" : "Music", "the drifting light"],
-    [MUSIC.bass, "Bass", "the glow, on each beat"],
-    [MUSIC.drums, "Drums", "bursts from the middle: a soft flash for kicks, sparks for snares, a twinkle for hi-hats"],
+    ...(song ? [[MUSIC.voice, tx("Voice"), tx("the ribbon, higher for high notes")]] : []),
+    [MUSIC.inst, song ? tx("Instruments") : tx("Music"), tx("the drifting light")],
+    [MUSIC.bass, tx("Bass"), tx("the glow, on each beat")],
+    [MUSIC.drums, tx("Drums"), tx("bursts from the middle: a soft flash for kicks, sparks for snares, a twinkle for hi-hats")],
   ];
   return (
     <div className="music-legend">

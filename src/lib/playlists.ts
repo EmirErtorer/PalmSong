@@ -6,23 +6,24 @@ import { getState, toast } from "./store";
 import { favourites, mostPlayed, recentlyPlayed } from "./music";
 import { energyOf, factsNow, type Facts } from "./facts";
 import type { Feel, Playlist, PlaylistEntry, SmartRule, TempoBand, Track } from "./types";
+import { fromRust, tx, txn } from "../i18n";
 
 /** Lists that are always there and can't be changed. */
 export const BUILT_IN: Playlist[] = [
-  { id: "built:fav", name: "Favourites", entries: [], smart: { text: "", field: "any", ready: false } },
-  { id: "built:played", name: "Recently played", entries: [], smart: { text: "", field: "any", ready: false } },
-  { id: "built:most", name: "Most played", entries: [], smart: { text: "", field: "any", ready: false } },
-  { id: "built:recent", name: "Recently added", entries: [], smart: { text: "", field: "any", ready: false, recent: 25 } },
-  { id: "built:ready", name: "Ready for Song mode", entries: [], smart: { text: "", field: "any", ready: true } },
+  { id: "built:fav", name: tx("Favourites"), entries: [], smart: { text: "", field: "any", ready: false } },
+  { id: "built:played", name: tx("Recently played"), entries: [], smart: { text: "", field: "any", ready: false } },
+  { id: "built:most", name: tx("Most played"), entries: [], smart: { text: "", field: "any", ready: false } },
+  { id: "built:recent", name: tx("Recently added"), entries: [], smart: { text: "", field: "any", ready: false, recent: 25 } },
+  { id: "built:ready", name: tx("Ready for Song mode"), entries: [], smart: { text: "", field: "any", ready: true } },
 ];
 
 /** What a built-in list is, in a line. */
 export const BUILT_IN_ABOUT: Record<string, string> = {
-  "built:fav": "Songs you marked with a heart.",
-  "built:played": "Songs you played recently.",
-  "built:most": "The songs you play most.",
-  "built:recent": "The last 25 songs added to the library.",
-  "built:ready": "Songs prepared for Song mode, lyrics and the Score.",
+  "built:fav": tx("Songs you marked with a heart."),
+  "built:played": tx("Songs you played recently."),
+  "built:most": tx("The songs you play most."),
+  "built:recent": tx("The last 25 songs added to the library."),
+  "built:ready": tx("Songs prepared for Song mode, lyrics and the Score."),
 };
 export const isBuiltIn = (p: Playlist) => p.id.startsWith("built:");
 
@@ -103,7 +104,7 @@ export function songsOf(p: Playlist, library: Track[], prepared: Record<string, 
 
 // The app saves it and sends every list back.
 function put(p: Playlist) {
-  api.playlistPut(p).catch((e) => toast(String(e), "error"));
+  api.playlistPut(p).catch((e) => toast(fromRust(e), "error"));
 }
 
 const newId = () => `pl${Date.now().toString(16)}${Math.random().toString(16).slice(2, 6)}`;
@@ -114,14 +115,14 @@ function freeName(base: string) {
   for (let n = 2; ; n++) if (!names.has(`${base} ${n}`)) return `${base} ${n}`;
 }
 
-export function createPlaylist(tracks: Track[] = [], name = "New playlist"): Playlist {
+export function createPlaylist(tracks: Track[] = [], name = tx("New playlist")): Playlist {
   const p: Playlist = { id: newId(), name: freeName(name), entries: tracks.filter((t) => !t.error).map(entryOf), smart: null };
   put(p);
   return p;
 }
 
 export function createSmart(): Playlist {
-  const p: Playlist = { id: newId(), name: freeName("New smart playlist"), entries: [], smart: { text: "", field: "artist", ready: false, recent: null } };
+  const p: Playlist = { id: newId(), name: freeName(tx("New smart playlist")), entries: [], smart: { text: "", field: "artist", ready: false, recent: null } };
   put(p);
   return p;
 }
@@ -137,7 +138,7 @@ export function addToPlaylist(p: Playlist, tracks: Track[]) {
   const add = tracks.filter((t) => !t.error).map(entryOf);
   if (!add.length) return;
   put({ ...p, entries: [...p.entries, ...add] });
-  toast(add.length === 1 ? `Added ${add[0].title} to ${p.name}` : `Added ${add.length} songs to ${p.name}`);
+  toast(add.length === 1 ? tx("Added {title} to {name}", { title: add[0].title, name: p.name }) : txn(add.length, "Added {n} song to {name}", "Added {n} songs to {name}", { name: p.name }));
 }
 
 export function removeIndexes(p: Playlist, indexes: number[]) {
@@ -154,12 +155,12 @@ export function moveEntry(p: Playlist, from: number, to: number) {
 }
 
 export async function importM3u(): Promise<string | null> {
-  const res = await open({ multiple: false, filters: [{ name: "Playlist", extensions: ["m3u", "m3u8"] }] });
+  const res = await open({ multiple: false, filters: [{ name: tx("Playlist"), extensions: ["m3u", "m3u8"] }] });
   if (!res || Array.isArray(res)) return null;
   try {
     return await api.playlistImport(res);
   } catch (e) {
-    toast(String(e), "error");
+    toast(fromRust(e), "error");
     return null;
   }
 }
@@ -168,18 +169,18 @@ export async function importM3u(): Promise<string | null> {
  *  the words of its songs beside it. */
 export async function exportM3u(p: Playlist, songs: Track[], withWords = false) {
   const name = p.name.replace(/[/\\:*?"<>|]/g, "-");
-  const path = await save(withWords ? { defaultPath: name } : { defaultPath: `${name}.m3u8`, filters: [{ name: "Playlist", extensions: ["m3u8", "m3u"] }] });
+  const path = await save(withWords ? { defaultPath: name } : { defaultPath: `${name}.m3u8`, filters: [{ name: tx("Playlist"), extensions: ["m3u8", "m3u"] }] });
   if (!path) return;
   const entries = p.smart ? songs.map(entryOf) : p.entries;
   try {
     if (withWords) {
       const n = await api.playlistShare(path, entries);
-      toast(`Saved ${p.name} with the lyrics of ${n} ${n === 1 ? "song" : "songs"}`);
+      toast(txn(n, "Saved {name} with the lyrics of {n} song", "Saved {name} with the lyrics of {n} songs", { name: p.name }));
     } else {
       await api.playlistExport(path, entries);
-      toast(`Saved ${p.name}`);
+      toast(tx("Saved {name}", { name: p.name }));
     }
   } catch (e) {
-    toast(String(e), "error");
+    toast(fromRust(e), "error");
   }
 }

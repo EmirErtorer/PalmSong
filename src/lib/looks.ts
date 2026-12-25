@@ -3,6 +3,7 @@
 import { api, on } from "./api";
 import { getState, setState, subscribe, toast, updateSettings } from "./store";
 import type { Settings } from "./types";
+import { fromRust, tx } from "../i18n";
 
 export type Side = "front" | "back";
 /** A sticker's outline: its own, rounded corners, or a circle. */
@@ -61,7 +62,7 @@ export const TRAY = 100;
 export const SMALLEST = 8;
 export const BIGGEST = 70;
 
-const PLAIN: Look = { id: "first", name: "My controller", colour: "match", stickers: [] };
+const PLAIN: Look = { id: "first", name: tx("My controller"), colour: "match", stickers: [] };
 const START: Looks = { looks: [PLAIN], current: PLAIN.id, pictures: [], controllers: {} };
 
 export const newId = () => Math.random().toString(36).slice(2, 10);
@@ -92,7 +93,7 @@ export async function connectLooks() {
 
 function save(looks: Looks) {
   setState({ looks });
-  api.looksPut(looks).catch((e) => toast(String(e), "error"));
+  api.looksPut(looks).catch((e) => toast(fromRust(e), "error"));
 }
 
 /** What ⌘Z brings back: the looks as they were, while the Controller page is open. */
@@ -180,7 +181,7 @@ export function wearLook(id: string) {
 /** A name that isn't taken: "Night", "Night 2". */
 export function freeName(name: string, except?: string): string {
   const taken = new Set(looksOf().looks.filter((l) => l.id !== except).map((l) => l.name));
-  const stem = name.trim().replace(/ \d+$/, "") || "Look";
+  const stem = name.trim().replace(/ \d+$/, "") || tx("Look");
   if (name.trim() && !taken.has(name.trim())) return name.trim();
   for (let n = 2; ; n++) if (!taken.has(`${stem} ${n}`)) return `${stem} ${n}`;
 }
@@ -189,7 +190,7 @@ export function freeName(name: string, except?: string): string {
 export function addLook(copy: boolean) {
   settleLook();
   const all = looksOf();
-  const from = copy ? lookOn() : { ...PLAIN, name: "New look" };
+  const from = copy ? lookOn() : { ...PLAIN, name: tx("New look") };
   const look: Look = { ...from, id: newId(), light: null, name: freeName(from.name), stickers: from.stickers.map((s) => ({ ...s, id: newId() })) };
   save({ ...all, looks: [...all.looks, look] });
   wearLook(look.id);

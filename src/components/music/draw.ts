@@ -2,6 +2,7 @@
 // notes drawn at their pitch.
 import { MUSIC } from "../../lib/colours";
 import type { Picture } from "../../lib/types";
+import { tx } from "../../i18n";
 
 /** How far ahead Score and the voice lane show (s). */
 export const AHEAD = 6;
@@ -166,9 +167,9 @@ export function drawVoice(v: View, notes: Picture["voice"], range: [number, numb
 /** The drums, a row each. Every hit has the same shape: a stroke as tall as it's strong, and its
  *  sound dying away behind it. */
 export const DRUM_ROWS = [
-  { kind: HAT, name: "HI-HAT", ring: 7, wide: 2 },
-  { kind: SNARE, name: "SNARE", ring: 15, wide: 3 },
-  { kind: KICK, name: "KICK", ring: 26, wide: 4 },
+  { kind: HAT, name: tx("Hi-hat"), ring: 7, wide: 2 },
+  { kind: SNARE, name: tx("Snare"), ring: 15, wide: 3 },
+  { kind: KICK, name: tx("Kick"), ring: 26, wide: 4 },
 ];
 export function drawDrums({ g, X, t, t0, t1, k }: View, drums: Picture["drums"], b: Band, hex: string) {
   const row = (b[1] - b[0]) / DRUM_ROWS.length;

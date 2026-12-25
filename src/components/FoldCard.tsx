@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState, type ReactNode } from "react";
 import { useHidden } from "./Controls";
 import { IconChevron, IconRefresh, IconUndo } from "./Icons";
+import { tx } from "../i18n";
 
 type Values = Record<string, number | boolean | string>;
 
@@ -40,14 +41,14 @@ function ResetButton<T extends Values>({ card, resets }: { card: string; resets:
   return (
     <button
       className="fold-reset"
-      title={undo ? "Bring back what you had" : `Set ${card} back to the default`}
+      title={undo ? tx("Bring back what you had") : tx("Set {card} back to the default", { card })}
       onClick={() => {
         setBefore(undo ? null : resets.now);
         resets.set(undo ? undo : resets.usual);
       }}
     >
       {undo ? <IconUndo /> : <IconRefresh />}
-      {undo ? "Undo" : "Reset"}
+      {undo ? tx("Undo") : tx("Reset")}
     </button>
   );
 }
@@ -68,7 +69,7 @@ export function FoldCard<T extends Values>(props: {
   return (
     <section className={`card fold ${folded ? "folded" : ""}`}>
       <div className="fold-head">
-        <button className="fold-toggle" onClick={toggle} aria-expanded={!folded} title={folded ? "Open" : "Fold up"}>
+        <button className="fold-toggle" onClick={toggle} aria-expanded={!folded} title={folded ? tx("Open") : tx("Fold up")}>
           <h3>{title}</h3>
           <span className="fold-arrow">
             <IconChevron />

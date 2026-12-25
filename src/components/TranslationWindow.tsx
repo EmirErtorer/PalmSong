@@ -1,6 +1,7 @@
 // Lyrics in your language: pick the language lyrics show in, add models for
 // the languages songs are sung in, and manage what's downloaded.
 import { size } from "../lib/size";
+import { langName } from "../lib/facts";
 import { motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
@@ -8,6 +9,8 @@ import { askConfirm, setState, toast, updateSettings, useStore } from "../lib/st
 import type { TranslationCatalog, TranslationLanguage } from "../lib/types";
 import { IconCheck, IconX } from "./Icons";
 import { Overlay, rise } from "./Sheet";
+import { fromRust, percent, tx } from "../i18n";
+import { rich } from "../i18n/rich";
 
 export const openTranslation = () => setState({ translationOpen: true });
 
@@ -37,7 +40,7 @@ function Body({ close }: { close: () => void }) {
 
   const download = (l: TranslationLanguage) => {
     if (dl?.downloading) {
-      toast("Another download is running. Pick this again afterwards.");
+      toast(tx("Another download is running. Pick this again afterwards."));
       return;
     }
     api.translationDownload(l.kind, l.code);
@@ -51,12 +54,14 @@ function Body({ close }: { close: () => void }) {
   const remove = async (l: TranslationLanguage) => {
     const selected = l.kind === "to" && l.code === to;
     const ok = await askConfirm({
-      title: `Delete ${l.ownName}?`,
+      title: tx("Delete {ownName}?", { ownName: l.ownName }),
       text:
         l.kind === "to"
-          ? `This frees ${size(l.fullSize)}.${selected ? " Lyrics show as they're sung until you pick a language again." : ""} You can download it again any time.`
-          : `This frees ${size(l.fullSize)}. Translations from ${l.name} will be less accurate. You can download it again.`,
-      yes: "Delete",
+          ? selected
+            ? tx("This frees {size}. Lyrics show as they're sung until you pick a language again. You can download it again any time.", { size: size(l.fullSize) })
+            : tx("This frees {size}. You can download it again any time.", { size: size(l.fullSize) })
+          : tx("This frees {size}. Translations from {language} will be less accurate. You can download it again.", { size: size(l.fullSize), language: langName(l.code) }),
+      yes: tx("Delete"),
       danger: true,
     });
     if (!ok) return;
@@ -65,15 +70,15 @@ function Body({ close }: { close: () => void }) {
       if (selected) updateSettings((x) => ({ ...x, translateTo: null }));
       refresh();
     } catch (e) {
-      toast(String(e), "error");
+      toast(fromRust(e), "error");
     }
   };
   const removeAll = async () => {
     if (!cat) return;
     const ok = await askConfirm({
-      title: "Delete all translation models?",
-      text: `This frees ${size(cat.onDisk)}. Lyrics show as they're sung until you pick a language again. You can download them again any time.`,
-      yes: "Delete all",
+      title: tx("Delete all translation models?"),
+      text: tx("This frees {size}. Lyrics show as they're sung until you pick a language again. You can download them again any time.", { size: size(cat.onDisk) }),
+      yes: tx("Delete all"),
       danger: true,
     });
     if (!ok) return;
@@ -82,7 +87,7 @@ function Body({ close }: { close: () => void }) {
       updateSettings((x) => ({ ...x, translateTo: null }));
       refresh();
     } catch (e) {
-      toast(String(e), "error");
+      toast(fromRust(e), "error");
     }
   };
 
@@ -90,23 +95,20 @@ function Body({ close }: { close: () => void }) {
     <>
       <header className="tw-head">
         <div>
-          <div className="eyebrow">Lyrics</div>
-          <h2 id="tw-title">Lyrics in your language</h2>
+          <div className="eyebrow">{tx("Lyrics")}</div>
+          <h2 id="tw-title">{tx("Lyrics in your language")}</h2>
         </div>
-        <button className="icon-btn" onClick={close} aria-label="Close">
+        <button className="icon-btn" onClick={close} aria-label={tx("Close")}>
           <IconX />
         </button>
       </header>
-      <p className="tw-lede">
-        Translated on this computer. Nothing is sent anywhere.
-      </p>
+      <p className="tw-lede">{tx("Translated on this computer. Nothing is sent anywhere.")}</p>
       <div className="tw-warn" role="note">
         <span className="tw-warn-mark" aria-hidden>
           !
         </span>
         <span>
-          <b>Translations are literal.</b> Slang and wordplay may be wrong. Use Edit to fix them.
-        </span>
+          {rich("<b>Translations are literal.</b> Slang and wordplay may be wrong. Use Edit to fix them.", { b: (s) => <b>{s}</b> })}</span>
       </div>
 
       <div className="tw-scroll">
@@ -114,15 +116,15 @@ function Body({ close }: { close: () => void }) {
           <div className="tw-step">
             <span className="tw-num">1</span>
             <div>
-              <h3>Show lyrics in</h3>
-              <div className="tw-sub">The translation shows large, with the sung words under it.</div>
+              <h3>{tx("Show lyrics in")}</h3>
+              <div className="tw-sub">{tx("The translation shows large, with the sung words under it.")}</div>
             </div>
           </div>
           <div className="tw-grid">
             <Tile
-              title="Off"
-              sub="As they're sung"
-              meta="No download"
+              title={tx("Off")}
+              sub={tx("As they're sung")}
+              meta={tx("No download")}
               selected={!to}
               onClick={() => choose(null)}
             />
@@ -130,8 +132,8 @@ function Body({ close }: { close: () => void }) {
               <Tile
                 key={l.code}
                 title={l.ownName}
-                sub={l.ownName === l.name ? "" : l.name}
-                meta={l.installed ? "Downloaded" : size(l.size)}
+                sub={l.ownName.toLowerCase() === langName(l.code).toLowerCase() ? "" : langName(l.code)}
+                meta={l.installed ? tx("Downloaded") : size(l.size)}
                 ready={l.installed}
                 selected={to === l.code}
                 progress={busy(l) ? (dl?.progress ?? 0) : null}
@@ -147,12 +149,9 @@ function Body({ close }: { close: () => void }) {
           <div className="tw-step">
             <span className="tw-num">2</span>
             <div>
-              <h3>
-                Songs sung in <span className="tw-optional">optional</span>
+              <h3>{tx("Songs sung in")}{" "}<span className="tw-optional">{tx("optional")}</span>
               </h3>
-              <div className="tw-sub">
-                Add the languages you listen to for better translations.
-              </div>
+              <div className="tw-sub">{tx("Add the languages you listen to for better translations.")}</div>
             </div>
           </div>
           <div className="tw-grid">
@@ -162,8 +161,8 @@ function Body({ close }: { close: () => void }) {
                 <Tile
                   key={l.code}
                   title={l.ownName}
-                  sub={l.ownName === l.name ? "" : l.name}
-                  meta={l.installed ? "Downloaded" : `${size(l.size)}${l.fullSize > 3e8 ? " · larger, better" : ""}`}
+                  sub={l.ownName.toLowerCase() === langName(l.code).toLowerCase() ? "" : langName(l.code)}
+                  meta={l.installed ? tx("Downloaded") : `${size(l.size)}${l.fullSize > 3e8 ? " · " + tx("larger, better") : ""}`}
                   ready={l.installed}
                   progress={busy(l) ? (dl?.progress ?? 0) : null}
                   error={failed(l)}
@@ -180,19 +179,15 @@ function Body({ close }: { close: () => void }) {
         <div className="tw-disk">
           {cat && cat.onDisk > 0 ? (
             <>
-              <span className="tabular">{size(cat.onDisk)}</span> on this computer
-              <button className="link-btn danger" onClick={removeAll}>
-                Delete all
-              </button>
+              {rich("<size>{size}</size> on this computer", { size: (s) => <span className="tabular">{s}</span> }, { size: size(cat.onDisk) })}{" "}
+              <button className="link-btn danger" onClick={removeAll}>{tx("Delete all")}</button>
             </>
           ) : (
-            "Nothing downloaded yet"
+            tx("Nothing downloaded yet")
           )}
-          <div className="tw-credit">Opus-MT models, University of Helsinki, CC BY 4.0. Kept when PalmSong updates.</div>
+          <div className="tw-credit">{tx("Opus-MT models, University of Helsinki, CC BY 4.0. Kept when PalmSong updates.")}</div>
         </div>
-        <button className="btn primary" onClick={close}>
-          Done
-        </button>
+        <button className="btn primary" onClick={close}>{tx("Done")}</button>
       </footer>
     </>
   );
@@ -229,9 +224,9 @@ function Tile(props: {
       {props.sub && <span className="tw-name">{props.sub}</span>}
       <span className="tw-meta">
         {downloading ? (
-          <span className="tabular">Downloading {Math.round((props.progress ?? 0) * 100)}%</span>
+          <span className="tabular">{tx("Downloading {done}", { done: percent(props.progress ?? 0) })}</span>
         ) : props.error ? (
-          "Didn't work. Try again"
+          tx("Didn't work. Try again")
         ) : props.ready ? (
           <>
             <IconCheck /> {props.meta}
@@ -253,8 +248,8 @@ function Tile(props: {
       {props.onDelete && (
         <button
           className="tw-del"
-          aria-label={`Delete ${props.title}`}
-          title="Delete"
+          aria-label={tx("Delete {title}", { title: props.title })}
+          title={tx("Delete")}
           onClick={(e) => {
             e.stopPropagation();
             props.onDelete!();

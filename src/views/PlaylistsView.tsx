@@ -12,6 +12,7 @@ import { IconList, IconPlay, IconPlus, IconSpark } from "../components/Icons";
 import { PlaylistHead } from "../components/Playlists";
 import { PlaylistArt } from "../components/PlaylistCover";
 import { SongTable } from "../components/SongTable";
+import { tx, txn } from "../i18n";
 
 /** Up to four different covers from a list's songs. */
 function Card({ p, songs }: { p: Playlist; songs: Track[] }) {
@@ -21,7 +22,7 @@ function Card({ p, songs }: { p: Playlist; songs: Track[] }) {
         <PlaylistArt p={p} songs={songs} />
         {p.id !== "built:ready" && <ListReady songs={songs} />}
         {songs.some((t) => !t.error) && (
-          <RowButton className="pl-card-play" title={`Play ${p.name}`} onClick={() => playAll(songs)}>
+          <RowButton className="pl-card-play" title={tx("Play {name}", { name: p.name })} onClick={() => playAll(songs)}>
             <IconPlay />
           </RowButton>
         )}
@@ -31,7 +32,7 @@ function Card({ p, songs }: { p: Playlist; songs: Track[] }) {
         {p.name}
       </div>
       <div className="faint ellipsis">
-        {songs.length} {songs.length === 1 ? "song" : "songs"}
+        {txn(songs.length, "{n} song", "{n} songs")}
         {songs.length > 0 && ` · ${totalTime(songs)}`}
       </div>
     </div>
@@ -54,16 +55,16 @@ export function PlaylistsView() {
     const own = !open.smart ? open : null;
     return (
       <div className="col" style={{ gap: 16 }}>
-        <BackButton to="Playlists" onClick={() => setState({ playlistOpen: null })} />
+        <BackButton to={tx("Playlists")} onClick={() => setState({ playlistOpen: null })} />
         <PlaylistHead p={open} songs={songs} onGone={() => setState({ playlistOpen: null })} about={BUILT_IN_ABOUT[open.id]} />
         <PrepareStrip />
-        {songs.length > 8 && <input className="search" placeholder={`Search ${open.name}`} value={q} onChange={(e) => setQ(e.target.value)} />}
+        {songs.length > 8 && <input className="search" placeholder={tx("Search {name}", { name: open.name })} value={q} onChange={(e) => setQ(e.target.value)} />}
         <SongTable
           songs={songs}
           query={q}
           where={own ? "playlist" : "other"}
           list={own}
-          emptyText={own ? "Nothing here yet. Use Add songs above, or right-click songs anywhere and pick Add to a playlist." : "Nothing here yet."}
+          emptyText={own ? tx("Nothing here yet. Use Add songs above, or right-click songs anywhere and pick Add to a playlist.") : tx("Nothing here yet.")}
         />
       </div>
     );
@@ -73,25 +74,21 @@ export function PlaylistsView() {
     <div className="col" style={{ gap: 18 }}>
       <div className="row" style={{ gap: 8, alignItems: "flex-end" }}>
         <div style={{ marginRight: "auto" }}>
-          <h1>Playlists</h1>
+          <h1>{tx("Playlists")}</h1>
           <div className="muted" style={{ marginTop: 4 }}>
-            {lists.length ? `${lists.length} of yours` : "Make your own, or one that fills automatically"}
+            {lists.length ? txn(lists.length, "{n} of yours", "{n} of yours") : tx("Make your own, or one that fills automatically")}
           </div>
         </div>
-        <button className="btn" onClick={async () => setState({ playlistOpen: (await importM3u()) ?? null })}>
-          Import .m3u
-        </button>
+        <button className="btn" onClick={async () => setState({ playlistOpen: (await importM3u()) ?? null })}>{tx("Import .m3u")}</button>
         <button className="btn" onClick={() => setState({ playlistOpen: createSmart().id })}>
-          <IconSpark /> Smart playlist
-        </button>
+          <IconSpark />{" "}{tx("Smart playlist")}</button>
         <button className="btn primary" onClick={() => setState({ playlistOpen: createPlaylist().id })}>
-          <IconPlus /> New playlist
-        </button>
+          <IconPlus />{" "}{tx("New playlist")}</button>
       </div>
       <section className="pl-group auto">
         <div className="pl-group-head">
-          <h2>Automatic</h2>
-          <span className="faint">Updated automatically</span>
+          <h2>{tx("Automatic")}</h2>
+          <span className="faint">{tx("Updated automatically")}</span>
         </div>
         <div className="pl-grid">
           {BUILT_IN.map((p) => (
@@ -101,7 +98,7 @@ export function PlaylistsView() {
       </section>
       <section className="pl-group">
         <div className="pl-group-head">
-          <h2>Your playlists</h2>
+          <h2>{tx("Your playlists")}</h2>
           {lists.length > 0 && <span className="faint">{lists.length}</span>}
         </div>
         {lists.length ? (
@@ -113,7 +110,7 @@ export function PlaylistsView() {
         ) : (
           <button className="pl-new-card" onClick={() => setState({ playlistOpen: createPlaylist().id })}>
             <IconList />
-            <span>Make your first playlist</span>
+            <span>{tx("Make your first playlist")}</span>
           </button>
         )}
       </section>

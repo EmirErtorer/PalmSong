@@ -32,21 +32,22 @@ import { FeelView } from "./views/FeelView";
 import { GameView } from "./views/GameView";
 import { LibraryView } from "./views/LibraryView";
 import { SettingsView } from "./views/SettingsView";
+import { lower, tx, txc } from "./i18n";
 
 const VIEWS: { id: ViewId; label: string; icon: ComponentType; view: ComponentType }[] = [
-  { id: "feel", label: "Feel", icon: IconWave, view: FeelView },
-  { id: "lyrics", label: "Lyrics", icon: IconLyrics, view: LyricsView },
-  { id: "library", label: "Library", icon: IconLibrary, view: LibraryView },
-  { id: "playlists", label: "Playlists", icon: IconList, view: PlaylistsView },
-  { id: "game", label: "Play", icon: IconGame, view: GameView },
-  { id: "controller", label: "Controller", icon: IconController, view: ControllerView },
-  { id: "settings", label: "Settings", icon: IconSliders, view: SettingsView },
+  { id: "feel", label: tx("Feel"), icon: IconWave, view: FeelView },
+  { id: "lyrics", label: tx("Lyrics"), icon: IconLyrics, view: LyricsView },
+  { id: "library", label: tx("Library"), icon: IconLibrary, view: LibraryView },
+  { id: "playlists", label: tx("Playlists"), icon: IconList, view: PlaylistsView },
+  { id: "game", label: txc("page: play along with a song as a game", "Play"), icon: IconGame, view: GameView },
+  { id: "controller", label: tx("Controller"), icon: IconController, view: ControllerView },
+  { id: "settings", label: tx("Settings"), icon: IconSliders, view: SettingsView },
 ];
 
 function NavDevice() {
   const d = useStore((s) => s.device);
   return (
-    <div className="nav-device" title={d?.connected ? `${d.product ?? "Controller"} on ${linkName(d)}: ${linkText(d).toLowerCase()}` : "No controller"}>
+    <div className="nav-device" title={d?.connected ? tx("{controller} on {link}: {state}", { controller: d.product ?? tx("Controller"), link: linkName(d), state: lower(linkText(d)) }) : tx("No controller")}>
       <span className={linkDot(d)} />
       {d?.connected && d.battery != null ? (
         <span className="row" style={{ gap: 3 }}>
@@ -54,7 +55,7 @@ function NavDevice() {
           {d.battery}%
         </span>
       ) : (
-        <span>No controller</span>
+        <span>{tx("No controller")}</span>
       )}
     </div>
   );
@@ -155,14 +156,14 @@ export function App() {
         ))}
         <div className="nav-spacer" />
         {newer && (
-          <button className="nav-item nav-support nav-update" title={updateReady ? `PalmSong ${newer.version} is downloaded: restart to use it` : `PalmSong ${newer.version} is out: see what's in it`} onClick={() => setState({ updateOpen: true })} style={{ WebkitAppRegion: "no-drag" } as never}>
+          <button className="nav-item nav-support nav-update" title={updateReady ? tx("PalmSong {version} is downloaded: restart to use it", { version: newer.version }) : tx("PalmSong {version} is out: see what's in it", { version: newer.version })} onClick={() => setState({ updateOpen: true })} style={{ WebkitAppRegion: "no-drag" } as never}>
             <IconDownload />
-            <span className="tabular">{updateReady ? "Restart" : got ?? "Update"}</span>
+            <span className="tabular">{updateReady ? tx("Restart") : got ?? tx("Update")}</span>
           </button>
         )}
-        <button className="nav-item nav-support" title="Support PalmSong with a coffee or a star" aria-expanded={supporting} onClick={() => (supporting ? answerSupport(false) : setState({ support: "button" }))} style={{ WebkitAppRegion: "no-drag" } as never}>
+        <button className="nav-item nav-support" title={tx("Support PalmSong with a coffee or a star")} aria-expanded={supporting} onClick={() => (supporting ? answerSupport(false) : setState({ support: "button" }))} style={{ WebkitAppRegion: "no-drag" } as never}>
           <IconCup />
-          <span>Support</span>
+          <span>{tx("Support")}</span>
         </button>
         <NavDevice />
       </nav>

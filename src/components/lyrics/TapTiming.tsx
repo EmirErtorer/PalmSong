@@ -8,6 +8,7 @@ import { IconBack, IconCheck, IconPlay } from "../Icons";
 import { usePicture } from "../music/usePicture";
 import { VoiceLane } from "../music/VoiceLane";
 import { EditFoot, showLine, useStayOnSong, type EditorProps } from "./Editing";
+import { fromRust, num, tx, txn } from "../../i18n";
 
 /** How long after hearing a line people press, until Play has learned it (s). */
 const REACTION = 0.12;
@@ -144,10 +145,10 @@ export function TapTiming({ id, path, lyrics, delay, startAt, onDone, children }
       if (tr?.edited) await api.translationSave(id, tr.lang, tr.lines);
       drafts.delete(path);
       const changed = tapped.length + taken;
-      toast(`Saved the timing of ${changed === 1 ? "a line" : `${changed} lines`} next to the song`);
+      toast(txn(changed, "Saved the timing of {n} line next to the song", "Saved the timing of {n} lines next to the song"));
       onDone(true);
     } catch (e) {
-      toast(String(e), "error");
+      toast(fromRust(e), "error");
       setSaving(false);
     }
   };
@@ -184,8 +185,8 @@ export function TapTiming({ id, path, lyrics, delay, startAt, onDone, children }
     <>
       <div className="tap-how muted">
         {timed
-          ? "Click a line, then press Space as it starts. You can move the lines after it too."
-          : "Press Space as each line starts."}
+          ? tx("Click a line, then press Space as it starts. You can move the lines after it too.")
+          : tx("Press Space as each line starts.")}
       </div>
       <div className="tap-lane">
         <VoiceLane picture={picture} marks={marks} />
@@ -194,7 +195,7 @@ export function TapTiming({ id, path, lyrics, delay, startAt, onDone, children }
         {lyrics.lines.map((l, k) => {
           const t = timeOf(k);
           return (
-            <button key={k} className={`tap-line ${k === line ? "on" : ""} ${k in taps ? "tapped" : ""}`} onClick={() => goTo(k)} title="Tap from this line on">
+            <button key={k} className={`tap-line ${k === line ? "on" : ""} ${k in taps ? "tapped" : ""}`} onClick={() => goTo(k)} title={tx("Tap from this line on")}>
               <span className="tabular tap-time">{t == null ? "–:––" : clock(t)}</span>
               <span className="tap-text">{l.text}</span>
               {k in taps && <IconCheck />}
@@ -203,21 +204,19 @@ export function TapTiming({ id, path, lyrics, delay, startAt, onDone, children }
         })}
       </div>
       <div className="tap-keys">
-        <button className="btn" onClick={back} disabled={line === 0} title="Back one line, and a few seconds in the song">
-          <IconBack />
-          Back a line
-          <kbd>⌫</kbd>
+        <button className="btn" onClick={back} disabled={line === 0} title={tx("Back one line, and a few seconds in the song")}>
+          <IconBack />{tx("Back a line")}<kbd>⌫</kbd>
         </button>
         <button className="btn primary tap-btn" onPointerDown={(e) => tap(e.timeStamp)} disabled={done}>
           {!playing && !done && <IconPlay />}
-          {done ? "Every line is done" : playing ? "Tap when the line starts" : "Play up to this line"}
-          <kbd>Space</kbd>
+          {done ? tx("Every line is done") : playing ? tx("Tap when the line starts") : tx("Play up to this line")}
+          <kbd>{tx("Space")}</kbd>
         </button>
         <Segmented
           id="tap-speed"
           value={slow ? "slow" : "full"}
           options={[
-            { value: "full", label: "Full speed" },
+            { value: "full", label: tx("Full speed") },
             { value: "slow", label: "75%" },
           ]}
           onChange={(v) => setSlow(v === "slow")}
@@ -226,8 +225,9 @@ export function TapTiming({ id, path, lyrics, delay, startAt, onDone, children }
       <EditFoot
         hint={
           <>
-            {tapped.length ? `${tapped.length} of ${count} lines tapped${taken ? `, ${taken} moved along` : ""}. ` : ""}
-            {timed ? !moved && "The other lines keep their times." : "Skipped lines are timed automatically."}
+            {tapped.length > 0 &&
+              (taken ? tx("{n} of {total} lines tapped, {moved} moved along.", { n: tapped.length, total: count, moved: taken }) : tx("{n} of {total} lines tapped.", { n: tapped.length, total: count })) + " "}
+            {timed ? !moved && tx("The other lines keep their times.") : tx("Skipped lines are timed automatically.")}
           </>
         }
         canSave={tapped.length > 0 && !saving}
@@ -238,10 +238,8 @@ export function TapTiming({ id, path, lyrics, delay, startAt, onDone, children }
         onSave={save}
         more={
           moved && (
-            <button className={`btn small tap-along ${moved.line in along ? "on" : ""}`} aria-pressed={moved.line in along} onClick={moveAfter} title="They move by as much as the line you just tapped, up to the next one you've tapped">
-              {moved.line in along && <IconCheck />}
-              Move the lines after it too
-              <span className="tabular">{`${moved.by > 0 ? "+" : "−"}${Math.abs(moved.by).toFixed(1)} s`}</span>
+            <button className={`btn small tap-along ${moved.line in along ? "on" : ""}`} aria-pressed={moved.line in along} onClick={moveAfter} title={tx("They move by as much as the line you just tapped, up to the next one you've tapped")}>
+              {moved.line in along && <IconCheck />}{tx("Move the lines after it too")}<span className="tabular">{`${moved.by > 0 ? "+" : "−"}${num(Math.abs(moved.by), 1)} s`}</span>
               <kbd>M</kbd>
             </button>
           )

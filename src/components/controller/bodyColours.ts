@@ -2,6 +2,7 @@
 // crates/dualsense/src/colour.rs), and the colours to choose from. Printed special editions get a
 // close base colour, and no name or choice of their own.
 import type { Look, Paint } from "../../lib/looks";
+import { tx } from "../../i18n";
 
 const BLACK_CORE = "#17161b";
 
@@ -38,22 +39,22 @@ const PAINTS: Record<string, Paint> = {
 
 /** The colours to choose from, under PalmSong's own names. */
 export const READY_PAINTS: { id: string; name: string }[] = [
-  { id: WHITE, name: "Snow" },
-  { id: "12", name: "Shell" },
-  { id: "08", name: "Moonlight" },
-  { id: "30", name: "Pebble" },
-  { id: "06", name: "Smoke" },
-  { id: "01", name: "Ink" },
+  { id: WHITE, name: tx("Snow") },
+  { id: "12", name: tx("Shell") },
+  { id: "08", name: tx("Moonlight") },
+  { id: "30", name: tx("Pebble") },
+  { id: "06", name: tx("Smoke") },
+  { id: "01", name: tx("Ink") },
   { id: "palmsong", name: "PalmSong" },
-  { id: "02", name: "Cherry" },
-  { id: "07", name: "Ember" },
-  { id: "03", name: "Blossom" },
-  { id: "04", name: "Plum" },
-  { id: "11", name: "Dusk" },
-  { id: "09", name: "Deep sea" },
-  { id: "ZB", name: "Lagoon" },
-  { id: "05", name: "Sky" },
-  { id: "10", name: "Palm" },
+  { id: "02", name: tx("Cherry") },
+  { id: "07", name: tx("Ember") },
+  { id: "03", name: tx("Blossom") },
+  { id: "04", name: tx("Plum") },
+  { id: "11", name: tx("Dusk") },
+  { id: "09", name: tx("Deep sea") },
+  { id: "ZB", name: tx("Lagoon") },
+  { id: "05", name: tx("Sky") },
+  { id: "10", name: tx("Palm") },
 ];
 
 export const paintById = (id: string): Paint => PAINTS[id] ?? PAINTS[WHITE];

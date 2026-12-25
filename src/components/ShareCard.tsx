@@ -5,12 +5,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api, coverUrl } from "../lib/api";
 import { calm } from "../lib/motion";
 import { SIZES, film, loadImage, painter, pick, videoType, type Shape } from "../lib/shareCard";
-import { isMac, safeName } from "../lib/os";
 import { getState, livePosition, setState, toast, useStore } from "../lib/store";
 import type { Lyrics, Picture, Track } from "../lib/types";
 import { Segmented, Toggle } from "./Controls";
 import { delayOf, lineAt } from "../lib/lyrics";
 import { Sheet } from "./Sheet";
+import { fromRust, percent, tx, txc } from "../i18n";
+import { isMac, safeName } from "../lib/os";
 
 /** Lines on one card at most. */
 const MOST = 4;
@@ -103,18 +104,18 @@ function ShareCard({ t }: { t: Track }) {
     const c = document.createElement("canvas");
     [c.width, c.height] = SIZES[shape];
     paint(c.getContext("2d")!, null);
-    return new Promise<Blob>((done, fail) => c.toBlob((b) => (b ? done(b) : fail(new Error("The picture couldn't be made."))), "image/png"));
+    return new Promise<Blob>((done, fail) => c.toBlob((b) => (b ? done(b) : fail(new Error(tx("The picture couldn't be made.")))), "image/png"));
   };
-  const keep = async (kind: string, ext: string, make: () => Promise<Blob | null>) => {
+  const keep = async (kind: string, saved: string, ext: string, make: () => Promise<Blob | null>) => {
     try {
       const path = await save({ defaultPath: `${fileName(t)}.${ext}`, filters: [{ name: kind, extensions: [ext] }] });
       if (!path) return;
       const blob = await make();
       if (!blob) return;
       await api.saveShared(path, new Uint8Array(await blob.arrayBuffer()));
-      toast(`Saved the ${kind.toLowerCase()}`);
+      toast(saved);
     } catch (e) {
-      toast(e instanceof Error ? e.message : String(e), "error");
+      toast(fromRust(e), "error");
     } finally {
       setFilming(null);
     }
@@ -126,13 +127,13 @@ function ShareCard({ t }: { t: Track }) {
       // app does it there.
       if (isMac) await api.copyPicture(new Uint8Array(await (await still()).arrayBuffer()));
       else await navigator.clipboard.write([new ClipboardItem({ "image/png": still() })]);
-      toast("Copied the picture");
+      toast(tx("Copied the picture"));
     } catch {
-      toast("The picture couldn't be copied. Save it instead.", "error");
+      toast(tx("The picture couldn't be copied. Save it instead."), "error");
     }
   };
   const video = () =>
-    keep("Video", type!.slice(6), () => {
+    keep(tx("Video"), tx("Saved the video"), type!.slice(6), () => {
       setFilming(0);
       const c = canvas.current!;
       const g = c.getContext("2d")!;
@@ -140,15 +141,15 @@ function ShareCard({ t }: { t: Track }) {
     });
 
   return (
-    <Sheet title="Share a lyric" className="share" onClose={() => setState({ sharing: null })}>
+    <Sheet title={tx("Share a lyric")} className="share" onClose={() => setState({ sharing: null })}>
       <div className="share-body">
         <div className={`share-card ${shape}`}>
-          <canvas ref={canvas} width={SIZES[shape][0]} height={SIZES[shape][1]} aria-label={`The card: ${card.words.map((l) => l.map((w) => w.text).join(" ")).join(" / ") || t.title}`} />
+          <canvas ref={canvas} width={SIZES[shape][0]} height={SIZES[shape][1]} aria-label={tx("The card: {words}", { words: card.words.map((l) => l.map((w) => w.text).join(" ")).join(" / ") || t.title })} />
         </div>
         <div className="share-side">
           {lyrics?.lines.length ? (
             <>
-              <div className="muted">Pick up to {MOST} lines that follow each other.</div>
+              <div className="muted">{tx("Pick up to {n} lines that follow each other.", { n: MOST })}</div>
               <div className="share-lines" ref={list}>
                 {lyrics.lines.map((l, k) => (
                   <button key={k} className={k >= first && k <= last ? "on" : ""} aria-pressed={k >= first && k <= last} onClick={() => choose(k)}>
@@ -158,41 +159,34 @@ function ShareCard({ t }: { t: Track }) {
               </div>
             </>
           ) : (
-            <div className="share-lines empty muted">{lyrics === undefined ? "Finding the words…" : "This song has no lyrics, so the card shows the song itself."}</div>
+            <div className="share-lines empty muted">{lyrics === undefined ? tx("Finding the words…") : tx("This song has no lyrics, so the card shows the song itself.")}</div>
           )}
           <div className="row" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
             <Segmented
               id="share-shape"
               value={shape}
               options={[
-                { value: "story", label: "Tall" },
-                { value: "square", label: "Square" },
+                { value: "story", label: tx("Tall") },
+                { value: "square", label: txc("shape", "Square") },
               ]}
               onChange={(s) => !busy && setShape(s)}
             />
             {tr && (
-              <span className="row" style={{ gap: 10 }}>
-                Translation <Toggle label="Show the translation" on={translated} onChange={(v) => !busy && setTranslated(v)} />
+              <span className="row" style={{ gap: 10 }}>{tx("Translation")}{" "}<Toggle label={tx("Show the translation")} on={translated} onChange={(v) => !busy && setTranslated(v)} />
               </span>
             )}
           </div>
           <div className="share-go">
-            <button className="btn" disabled={busy} onClick={copy}>
-              Copy
-            </button>
-            <button className="btn" disabled={busy} onClick={() => keep("Picture", "png", still)}>
-              Save picture…
-            </button>
+            <button className="btn" disabled={busy} onClick={copy}>{tx("Copy")}</button>
+            <button className="btn" disabled={busy} onClick={() => keep(tx("Picture"), tx("Saved the picture"), "png", still)}>{tx("Save picture…")}</button>
             {type && (
               <button className="btn primary" disabled={busy} onClick={video}>
-                {busy ? `Filming ${Math.round(filming * 100)}%` : `Save ${Math.round(seconds)} s video…`}
+                {busy ? tx("Filming {done}", { done: percent(filming) }) : tx("Save {seconds} s video…", { seconds: Math.round(seconds) })}
               </button>
             )}
           </div>
           {type && (
-            <div className="faint" style={{ fontSize: 12 }}>
-              The video has no sound: add the song in the app you post it with.
-            </div>
+            <div className="faint" style={{ fontSize: 12 }}>{tx("The video has no sound: add the song in the app you post it with.")}</div>
           )}
         </div>
       </div>

@@ -8,6 +8,7 @@ import { MUSIC } from "../../lib/colours";
 import type { Picture } from "../../lib/types";
 import { useFrame } from "../../lib/frames";
 import { AHEAD, DRUM_ROWS, drawBass, drawDrums, drawNotes, drawVoice, fit, lowerBound, noteAt, noteName, rgba, yOf } from "./draw";
+import { tx, upper } from "../../i18n";
 
 type Lane = readonly [number, number];
 type Lanes = Record<"inst" | "voice" | "drums" | "bass", Lane>;
@@ -20,7 +21,7 @@ function sides(g: CanvasRenderingContext2D, p: Picture, t: number, band: Lanes, 
   const write = (text: string, y: number, color: string = col.text, size = 9) => {
     g.font = `600 ${size}px ui-monospace, monospace`;
     g.fillStyle = color;
-    g.fillText(text, 14, y);
+    g.fillText(upper(text), 14, y, 62);
   };
   const named = (name: string, up: string, b: Lane) => {
     const mid = (b[0] + b[1]) / 2;
@@ -28,7 +29,7 @@ function sides(g: CanvasRenderingContext2D, p: Picture, t: number, band: Lanes, 
     write(up, mid + 6, rgba(col.drums, 0.45), 8);
   };
   const pitched = (name: string, notes: Picture["voice"], range: [number, number], b: Lane, color: string) => {
-    named(name, "↑ higher", b);
+    named(name, tx("↑ higher"), b);
     const n = noteAt(notes, t);
     if (!n) return;
     // The note's name sits where the note is.
@@ -40,12 +41,12 @@ function sides(g: CanvasRenderingContext2D, p: Picture, t: number, band: Lanes, 
     g.textAlign = "start";
   };
   if (p.has_notes) {
-    pitched("INSTR.", p.instrument, p.instrument_range, band.inst, col.inst);
-    pitched("VOICE", p.voice, p.voice_range, band.voice, col.voice);
+    pitched(tx("Instr."), p.instrument, p.instrument_range, band.inst, col.inst);
+    pitched(tx("Voice"), p.voice, p.voice_range, band.voice, col.voice);
   }
   const row = (band.drums[1] - band.drums[0]) / DRUM_ROWS.length;
   DRUM_ROWS.forEach((d, i) => write(d.name, band.drums[0] + row * (i + 0.5)));
-  named("BASS", "↕ louder", band.bass);
+  named(tx("Bass"), tx("↕ louder"), band.bass);
 }
 
 /** `mini`: the small one in the player bar, without lane names or words. */
@@ -105,7 +106,7 @@ export function ScoreScene({ picture, mini = false }: { picture: Picture | null;
       g.fillStyle = col.text;
       g.font = "13px var(--font), system-ui";
       g.textAlign = "center";
-      g.fillText("Prepare this song to see its melody here", (nowX + W) / 2, (band.inst[0] + band.voice[1]) / 2);
+      g.fillText(tx("Prepare this song to see its melody here"), (nowX + W) / 2, (band.inst[0] + band.voice[1]) / 2);
       g.textAlign = "start";
     }
 
@@ -121,7 +122,7 @@ export function ScoreScene({ picture, mini = false }: { picture: Picture | null;
   return (
     <div className="music-scene">
       <canvas ref={canvas} />
-      {!picture && !mini && <div className="music-scene-msg muted">Play a song from your library to see its parts.</div>}
+      {!picture && !mini && <div className="music-scene-msg muted">{tx("Play a song from your library to see its parts.")}</div>}
     </div>
   );
 }

@@ -17,7 +17,8 @@ import { searchBy } from "../lib/search";
 import { useFacts } from "../lib/facts";
 import { useVisibleRows } from "../lib/useVisibleRows";
 import { openSongMenu, type SongPlace } from "./SongMenu";
-import { yourComputer } from "../lib/os";
+import { fromRust, lower, percent, tx, txn } from "../i18n";
+import { isMac } from "../lib/os";
 
 /** Height of a song row (fixed, so only the rows on screen are drawn). */
 const ROW_H = 48;
@@ -108,7 +109,7 @@ export function SongTable({
     setSel(next);
   };
 
-  const play = (t: Track) => (t.error ? toast(`Can't play ${t.title}: ${t.error}`, "error") : playTrack(t, playable));
+  const play = (t: Track) => (t.error ? toast(tx("Can't play {title}: {error}", { title: t.title, error: fromRust(t.error) }), "error") : playTrack(t, playable));
 
   const remove = async (ks: number[]) => {
     if (!ks.length) return;
@@ -117,10 +118,10 @@ export function SongTable({
     const ts = ks.map((k) => rows[k].t);
     const sure =
       ts.length === 1 ||
-      (await askConfirm({ title: `Remove ${ts.length} songs from the library?`, text: `The files stay on ${yourComputer}.`, yes: "Remove", danger: true }));
+      (await askConfirm({ title: txn(ts.length, "Remove {n} song from the library?", "Remove {n} songs from the library?"), text: isMac ? tx("The files stay on your Mac.") : tx("The files stay on your computer."), yes: tx("Remove"), danger: true }));
     if (!sure) return;
     await api.libraryRemove(ts.map((t) => t.id));
-    toast(ts.length === 1 ? `Removed ${ts[0].title} from the library` : `Removed ${ts.length} songs from the library`);
+    toast(ts.length === 1 ? tx("Removed {title} from the library", { title: ts[0].title }) : txn(ts.length, "Removed {n} song from the library", "Removed {n} songs from the library"));
   };
 
   // Keys while the list has focus.
@@ -162,7 +163,7 @@ export function SongTable({
       className={`lib-sort ${sort.key === key ? "on" : ""}`}
       style={right ? { justifyContent: "flex-end" } : undefined}
       onClick={() => setSort(sort.key !== key ? { key, desc: false } : !sort.desc ? { key, desc: true } : { key: "added", desc: false })}
-      title={`Sort by ${label.toLowerCase()}`}
+      title={tx("Sort by {column}", { column: lower(label) })}
     >
       {label}
       {sort.key === key && (sort.desc ? " ↑" : " ↓")}
@@ -172,17 +173,17 @@ export function SongTable({
   if (!songs.length) return emptyText ? <div className="faint lib-empty">{emptyText}</div> : null;
 
   return (
-    <div className={`lib-list ${albumView ? "album-list" : ""}`} style={columns} ref={box} tabIndex={0} onKeyDown={keys} aria-label="Songs" aria-multiselectable>
+    <div className={`lib-list ${albumView ? "album-list" : ""}`} style={columns} ref={box} tabIndex={0} onKeyDown={keys} aria-label={tx("Songs")} aria-multiselectable>
       <div className="lib-row lib-head">
         <span>{albumView ? "#" : ""}</span>
-        {head("title", "Title")}
-        {head("artist", "Artist")}
-        {albumView ? <span /> : head("album", "Album")}
-        {head("year", "Year")}
-        <span>Format</span>
-        <span>Lyrics</span>
-        <span className="lib-mid" title="Ready for Song mode without a wait">Song mode</span>
-        {head("time", "Time", true)}
+        {head("title", tx("Title"))}
+        {head("artist", tx("Artist"))}
+        {albumView ? <span /> : head("album", tx("Album"))}
+        {head("year", tx("Year"))}
+        <span>{tx("Format")}</span>
+        <span>{tx("Lyrics")}</span>
+        <span className="lib-mid" title={tx("Ready for Song mode without a wait")}>{tx("Song mode")}</span>
+        {head("time", tx("Time"), true)}
         <span />
       </div>
       <div ref={body} style={{ paddingTop: win[0] * ROW_H, paddingBottom: Math.max(0, rows.length - win[1]) * ROW_H }}>
@@ -232,7 +233,7 @@ export function SongTable({
                 }
                 openSongMenu(e, ks.map((x) => rows[x].t), place(ks));
               }}
-              title={t.error ? (t.error === "file not found" ? `${t.title}: the file isn't there any more (${t.path})` : `Can't play: ${t.error}`) : undefined}
+              title={t.error ? (t.error === "file not found" ? tx("{title}: the file isn't there any more ({path})", { title: t.title, path: t.path }) : tx("Can't play: {error}", { error: fromRust(t.error) })) : undefined}
               data-id={t.id}
               data-pad="row"
               aria-selected={sel.has(k)}
@@ -240,7 +241,7 @@ export function SongTable({
               <div className={`song-cover ${albumView ? "album-no tabular" : ""}`} style={{ width: 36, height: 36 }}>
                 {albumView ? <span className="album-no-n">{t.track_number ?? ""}</span> : <Cover path={t.cover} small={36} />}
                 {!t.error && (
-                  <RowButton className={`song-cover-play ${current ? "on" : ""}`} title={`Play ${t.title}`} onClick={() => play(t)}>
+                  <RowButton className={`song-cover-play ${current ? "on" : ""}`} title={tx("Play {title}", { title: t.title })} onClick={() => play(t)}>
                     {current && playing ? <span className="eq" /> : <IconPlay />}
                   </RowButton>
                 )}
@@ -251,11 +252,9 @@ export function SongTable({
                     {t.title}
                   </div>
                   {t.error ? (
-                    <div className="err-text ellipsis">{t.error}</div>
+                    <div className="err-text ellipsis">{fromRust(t.error)}</div>
                   ) : p != null ? (
-                    <div className="faint ellipsis" style={{ fontSize: 11 }}>
-                      Analysing {Math.round(p * 100)}%
-                    </div>
+                    <div className="faint ellipsis" style={{ fontSize: 11 }}>{tx("Analysing {done}", { done: percent(p) })}</div>
                   ) : query ? (
                     <LyricHit t={t} q={query} />
                   ) : null}
@@ -264,7 +263,7 @@ export function SongTable({
                   <button
                     className={`icon-btn heart ${fav ? "on" : ""}`}
                     aria-pressed={fav}
-                    title={fav ? "Remove from Favourites" : "Add to Favourites"}
+                    title={fav ? tx("Remove from Favourites") : tx("Add to Favourites")}
                     onClick={(e) => {
                       e.stopPropagation();
                       setFav([t.id], !fav);
@@ -284,7 +283,7 @@ export function SongTable({
               <div>
                 <button
                   className="icon-btn song-action"
-                  title="More"
+                  title={tx("More")}
                   onClick={(e) => {
                     const ks = sel.has(k) ? picked() : [k];
                     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
@@ -298,25 +297,20 @@ export function SongTable({
           );
         })}
       </div>
-      {query && rows.length === 0 && <div className="faint" style={{ padding: 16 }}>Nothing matches “{query}”.</div>}
+      {query && rows.length === 0 && <div className="faint" style={{ padding: 16 }}>{tx("Nothing matches “{query}”.", { query })}</div>}
       {sel.size > 1 && (
         <div className="sel-bar">
-          <span>{sel.size} songs selected</span>
+          <span>{txn(sel.size, "{n} song selected", "{n} songs selected")}</span>
           <button
             className="btn small"
             onClick={(e) => {
               const ks = picked();
               openSongMenu(e, ks.map((x) => rows[x].t), place(ks));
             }}
-          >
-            Actions…
-          </button>
+          >{tx("Actions…")}</button>
           <button className="btn small" onClick={() => setFav(picked().map((x) => rows[x].t.id), true)}>
-            <IconHeart /> Favourite
-          </button>
-          <button className="btn small ghost" onClick={() => setSel(new Set())}>
-            Clear
-          </button>
+            <IconHeart />{" "}{tx("Favourite")}</button>
+          <button className="btn small ghost" onClick={() => setSel(new Set())}>{tx("Clear")}</button>
         </div>
       )}
     </div>

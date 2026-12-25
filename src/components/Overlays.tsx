@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { setState, updateSettings, useStore } from "../lib/store";
 import { Overlay } from "./Sheet";
+import { percent, tx } from "../i18n";
 
 /** For a moment after a button on the controller changed something. */
 export function Hud() {
@@ -18,7 +19,7 @@ export function Hud() {
                 <div className="progress">
                   <div className="progress-fill" style={{ width: `${hud.value * 100}%` }} />
                 </div>
-                <span className="tabular">{Math.round(hud.value * 100)}%</span>
+                <span className="tabular">{percent(hud.value)}</span>
               </>
             )}
           </motion.div>
@@ -42,18 +43,11 @@ export function FlashWarning() {
   return (
     <Overlay open={open} onClose={() => close(false)}>
       <div className="sheet ask" role="alertdialog" aria-modal="true" aria-labelledby="flash-title" aria-describedby="flash-text">
-        <h2 id="flash-title">Flashing light can cause seizures</h2>
-        <div className="muted" id="flash-text">
-          The controller's lightbar will flash white on every beat, often more than twice a second, and on hits in the game. In people with
-          photosensitive epilepsy, flashing light can trigger a seizure. Keep it off if that could be you or someone who can see the controller.
-        </div>
+        <h2 id="flash-title">{tx("Flashing light can cause seizures")}</h2>
+        <div className="muted" id="flash-text">{tx("The controller's lightbar will flash white on every beat, often more than twice a second, and on hits in the game. In people with photosensitive epilepsy, flashing light can trigger a seizure. Keep it off if that could be you or someone who can see the controller.")}</div>
         <div className="row" style={{ justifyContent: "flex-end" }}>
-          <button className="btn" onClick={() => close(true)}>
-            Turn on flashes
-          </button>
-          <button className="btn primary" autoFocus onClick={() => close(false)}>
-            Keep it off
-          </button>
+          <button className="btn" onClick={() => close(true)}>{tx("Turn on flashes")}</button>
+          <button className="btn primary" autoFocus onClick={() => close(false)}>{tx("Keep it off")}</button>
         </div>
       </div>
     </Overlay>

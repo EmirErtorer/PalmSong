@@ -3,6 +3,7 @@
 import { api, on } from "./api";
 import { getState, setState, toast } from "./store";
 import type { Update } from "./types";
+import { fromRust, tx } from "../i18n";
 
 const EVERY = 3 * 3600 * 1000;
 
@@ -14,7 +15,7 @@ export function startLookingForUpdates() {
   const look = () => api.updateLook(false).then((update) => (setState({ update }), update));
   api
     .updateArrived()
-    .then((a) => a && (a.ok ? toast(`PalmSong is updated to ${a.version}`) : toast("Update failed. Nothing was changed.", "error")))
+    .then((a) => a && (a.ok ? toast(tx("PalmSong is updated to {version}", { version: a.version })) : toast(tx("Update failed. Nothing was changed."), "error")))
     .catch(() => {});
   look().then(pointOut).catch(() => {});
   const t = setInterval(() => look().catch(() => {}), EVERY);
@@ -42,13 +43,13 @@ export async function checkForUpdates() {
     const update = await api.updateLook(true);
     setState({ update, updateOpen: !!update.newer });
     if (update.newer) api.updateTold().catch(() => {});
-    else toast(`PalmSong ${update.version} is the newest version`);
+    else toast(tx("PalmSong {version} is the newest version", { version: update.version }));
   } catch (e) {
-    toast(String(e), "error");
+    toast(fromRust(e), "error");
   }
 }
 
-export const getUpdate = () => api.updateGet().catch((e) => toast(String(e), "error"));
+export const getUpdate = () => api.updateGet().catch((e) => toast(fromRust(e), "error"));
 
 /** Swaps the app and starts it again. Comes back only when that fails, with
  *  why. */

@@ -7,7 +7,6 @@ import { followCorners } from "./lib/corners";
 import { followFrost } from "./lib/frost";
 import { followText } from "./lib/text";
 import { followCover } from "./lib/coverColours";
-import "./styles/index.css";
 
 export async function start(page: ReactNode) {
   followTheme();

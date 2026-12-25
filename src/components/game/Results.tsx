@@ -5,22 +5,23 @@ import { difficultyName, partsName, type Chart, type Hit, type Judgment, type Ov
 import { useStore } from "../../lib/store";
 import type { Track } from "../../lib/types";
 import { Cover, Key } from "../Controls";
+import { num, percent, tx, txc } from "../../i18n";
 
 const KINDS: { id: Judgment; label: string }[] = [
-  { id: "perfect", label: "Perfect" },
-  { id: "great", label: "Great" },
-  { id: "good", label: "Good" },
-  { id: "miss", label: "Missed" },
+  { id: "perfect", label: tx("Perfect") },
+  { id: "great", label: tx("Great") },
+  { id: "good", label: tx("Good") },
+  { id: "miss", label: tx("Missed") },
 ];
 const WORTH: Record<Judgment, number> = { perfect: 1, great: 0.8, good: 0.5, miss: 0 };
 const BARS = 72;
 
 const SAY: Record<string, string> = {
-  S: "Nearly every note, right on time.",
-  A: "Brilliant!",
-  B: "Nice work.",
-  C: "Good start. Try again.",
-  D: "Try an easier or slower setting.",
+  S: tx("Nearly every note, right on time."),
+  A: tx("Brilliant!"),
+  B: tx("Nice work."),
+  C: tx("Good start. Try again."),
+  D: tx("Try an easier or slower setting."),
 };
 
 /** How well it went over the song, in equal parts of time. */
@@ -36,7 +37,7 @@ function Course({ chart, hits }: { chart: Chart; hits: Hit[] }) {
     return sum;
   }, [chart, hits]);
   return (
-    <div className="course" role="img" aria-label="How well it went over the song">
+    <div className="course" role="img" aria-label={tx("How well it went over the song")}>
       {bars.map((b, i) => (
         <span key={i} className={b.n ? (b.worth / b.n >= 0.75 ? "good" : "") : "none"} style={{ height: b.n ? `${12 + (88 * b.worth) / b.n}%` : undefined }} />
       ))}
@@ -69,13 +70,13 @@ export function ResultsPage(props: { over: Over; track: Track; chart: Chart; hit
         </div>
         <div className="results-numbers">
           {[
-            [s.score.toLocaleString("en-US"), newBest ? "Score, a new best" : best && best.score > s.score ? `Score, best ${best.score.toLocaleString("en-US")}` : "Score"],
-            [`${(s.accuracy * 100).toFixed(1)}%`, "Accuracy"],
-            [String(s.max_combo), "Longest streak"],
-          ].map(([v, label]) => (
+            [num(s.score), newBest ? tx("Score, a new best") : best && best.score > s.score ? tx("Score, best {best}", { best: num(best.score) }) : txc("points", "Score")],
+            [percent(s.accuracy, 1), tx("Accuracy")],
+            [String(s.max_combo), tx("Longest streak")],
+          ].map(([v, label], i) => (
             <div key={label}>
               <div className="stage-number tabular">{v}</div>
-              <div className={`stage-label ${label.endsWith("new best") ? "hot-text" : ""}`}>{label}</div>
+              <div className={`stage-label ${i === 0 && newBest ? "hot-text" : ""}`}>{label}</div>
             </div>
           ))}
         </div>
@@ -93,23 +94,21 @@ export function ResultsPage(props: { over: Over; track: Track; chart: Chart; hit
         <div>
           <Course chart={chart} hits={hits} />
           <div className="course-ends stage-label">
-            <span>Start</span>
-            <span>How it went over the song</span>
-            <span>End</span>
+            <span>{txc("beginning of the song", "Start")}</span>
+            <span>{tx("How it went over the song")}</span>
+            <span>{txc("end of the song", "End")}</span>
           </div>
         </div>
         {Math.abs(timing) >= 15 && (
-          <div className="faint">
-            Your presses usually come {Math.abs(timing)} ms {timing > 0 ? "late" : "early"} with this sound output. PalmSong already counts that in.
-          </div>
+          <div className="faint">{timing > 0
+            ? tx("Your presses usually come {ms} ms late with this sound output. PalmSong already counts that in.", { ms: timing })
+            : tx("Your presses usually come {ms} ms early with this sound output. PalmSong already counts that in.", { ms: -timing })}</div>
         )}
         <div className="row">
           <button className="btn primary" autoFocus onClick={onAgain}>
-            <Key>✕</Key> Play again
-          </button>
+            <Key>✕</Key>{" "}{tx("Play again")}</button>
           <button className="btn" onClick={onBack}>
-            <Key>○</Key> Another song
-          </button>
+            <Key>○</Key>{" "}{tx("Another song")}</button>
         </div>
       </div>
     </div>

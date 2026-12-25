@@ -4,6 +4,7 @@ import { api } from "../../lib/api";
 import { getState, livePosition, songPlaying } from "../../lib/store";
 import type { Lyrics } from "../../lib/types";
 import { useFrame } from "../../lib/frames";
+import { tx } from "../../i18n";
 
 export interface EditorProps {
   id: string;
@@ -51,12 +52,8 @@ export function EditFoot(props: {
         {hint}
       </span>
       {more}
-      <button className="btn small" onClick={onCancel}>
-        Cancel
-      </button>
-      <button className="btn small primary" onClick={onSave} disabled={!canSave} title={saveTitle}>
-        Save
-      </button>
+      <button className="btn small" onClick={onCancel}>{tx("Cancel")}</button>
+      <button className="btn small primary" onClick={onSave} disabled={!canSave} title={saveTitle}>{tx("Save")}</button>
     </div>
   );
 }

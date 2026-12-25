@@ -1,15 +1,16 @@
 // Settings card: let PalmSong write lyrics for songs that have none.
 import { useEffect, useState } from "react";
 import { api } from "../../lib/api";
-import { isMac } from "../../lib/os";
 import { askConfirm, setState, toast, updateSettings, useStore } from "../../lib/store";
 import type { LyricsModelName, LyricsOn, LyricsWrites } from "../../lib/types";
 import { openTranslation } from "../TranslationWindow";
 import { Segmented, Toggle } from "../Controls";
+import { fromRust, num, percent, tx } from "../../i18n";
+import { isMac } from "../../lib/os";
 
 export const LYRICS_MODELS: Record<LyricsModelName, { label: string; about: string; mb: number }> = {
-  turbo: { label: "Better", about: "Whisper Large v3 Turbo. Gets more words right.", mb: 574 },
-  small: { label: "Lighter", about: "Whisper Small. Faster and a smaller download, with more mistakes.", mb: 190 },
+  turbo: { label: tx("Better"), about: tx("Whisper Large v3 Turbo. Gets more words right."), mb: 574 },
+  small: { label: tx("Lighter"), about: tx("Whisper Small. Faster and a smaller download, with more mistakes."), mb: 190 },
 };
 
 export function LyricsSettings() {
@@ -28,9 +29,9 @@ export function LyricsSettings() {
 
   const deleteModel = async () => {
     const ok = await askConfirm({
-      title: `Delete the ${LYRICS_MODELS[model].label.toLowerCase()} lyrics model?`,
-      text: `This frees ${Math.round(mine?.sizeMb ?? 0)} MB. Lyrics PalmSong already wrote stay. New songs get none until you download it again.`,
-      yes: "Delete",
+      title: tx("Delete the “{name}” lyrics model?", { name: LYRICS_MODELS[model].label }),
+      text: tx("This frees {size} MB. Lyrics PalmSong already wrote stay. New songs get none until you download it again.", { size: Math.round(mine?.sizeMb ?? 0) }),
+      yes: tx("Delete"),
       danger: true,
     });
     if (!ok) return;
@@ -38,29 +39,27 @@ export function LyricsSettings() {
       await api.lyricsModelDelete(model);
       setState({ lyricsModel: await api.lyricsModelStatus(model) });
     } catch (e) {
-      toast(String(e), "error");
+      toast(fromRust(e), "error");
     }
   };
 
   return (
     <div className="card">
       <div className="card-head">
-        <h3>Lyrics</h3>
+        <h3>{tx("Lyrics")}</h3>
       </div>
       <div className="setting">
         <div className="setting-text">
-          <div className="setting-title">Listen to the singing for lyrics</div>
-          <div className="setting-sub">
-            Writes lyrics for songs that have none, and times the ones that aren't timed. Some words will be wrong. Everything stays on this computer.
-          </div>
+          <div className="setting-title">{tx("Listen to the singing for lyrics")}</div>
+          <div className="setting-sub">{tx("Writes lyrics for songs that have none, and times the ones that aren't timed. Some words will be wrong. Everything stays on this computer.")}</div>
         </div>
-        <Toggle label="Listen to the singing for lyrics" on={on} onChange={(v) => set({ writeLyrics: v })} />
+        <Toggle label={tx("Listen to the singing for lyrics")} on={on} onChange={(v) => set({ writeLyrics: v })} />
       </div>
       {on && (
         <>
           <div className="setting">
             <div className="setting-text">
-              <div className="setting-title">Model</div>
+              <div className="setting-title">{tx("Model")}</div>
               <div className="setting-sub">{LYRICS_MODELS[model].about}</div>
             </div>
             <Segmented<LyricsModelName>
@@ -75,18 +74,14 @@ export function LyricsSettings() {
             {mine?.installed ? (
               <>
                 <div className="setting-text">
-                  <div className="setting-title">Ready</div>
-                  <div className="setting-sub">
-                    Songs without lyrics get them after they're prepared, or the next time you play them. The model stays when PalmSong updates.
-                  </div>
+                  <div className="setting-title">{tx("Ready")}</div>
+                  <div className="setting-sub">{tx("Songs without lyrics get them after they're prepared, or the next time you play them. The model stays when PalmSong updates.")}</div>
                 </div>
-                <button className="btn small" onClick={deleteModel}>
-                  Delete model
-                </button>
+                <button className="btn small" onClick={deleteModel}>{tx("Delete model")}</button>
               </>
             ) : mine?.downloading ? (
               <div className="setting-text">
-                <div className="setting-title">Downloading {Math.round(mine.progress * 100)}%</div>
+                <div className="setting-title">{tx("Downloading {done}", { done: percent(mine.progress) })}</div>
                 <div className="progress" style={{ marginTop: 8 }}>
                   <div className="progress-fill" style={{ width: `${Math.round(mine.progress * 100)}%` }} />
                 </div>
@@ -94,13 +89,13 @@ export function LyricsSettings() {
             ) : (
               <>
                 <div className="setting-text">
-                  <div className="setting-title">One download first</div>
+                  <div className="setting-title">{tx("One download first")}</div>
                   <div className="setting-sub">
-                    {mine?.error ? `That didn't work: ${mine.error}` : `${LYRICS_MODELS[model].mb} MB, once. Checked before it's used.`}
+                    {mine?.error ? tx("That didn't work: {error}", { error: fromRust(mine.error) }) : tx("{size} MB, once. Checked before it's used.", { size: LYRICS_MODELS[model].mb })}
                   </div>
                 </div>
                 <button className="btn primary" onClick={() => api.lyricsModelDownload(model)}>
-                  {mine?.error ? "Try again" : "Download"}
+                  {mine?.error ? tx("Try again") : tx("Download")}
                 </button>
               </>
             )}
@@ -127,24 +122,24 @@ function RunsOn({ model, on, onChange }: { model: LyricsModelName; on: LyricsOn;
     };
   }, [model]);
   const about = () => {
-    if (on === "processor") return isMac ? "Slower, but keeps the graphics chip free. Song mode uses the processor too." : "Slower on most computers, but keeps the graphics card free.";
+    if (on === "processor") return isMac ? tx("Slower, but keeps the graphics chip free. Song mode uses the processor too.") : tx("Slower on most computers, but keeps the graphics card free.");
     if (!writes) return "";
-    if (on === "card" && writes.kind !== "chip" && writes.kind !== "noCard") return "Always uses the graphics card. If it fails, the processor takes over.";
+    if (on === "card" && writes.kind !== "chip" && writes.kind !== "noCard") return tx("Always uses the graphics card. If it fails, the processor takes over.");
     return whatWrites(writes);
   };
   return (
     <div className="setting" style={{ flexDirection: "column", alignItems: "flex-start", gap: 10 }}>
       <div className="setting-text">
-        <div className="setting-title">Write lyrics with</div>
+        <div className="setting-title">{tx("Write lyrics with")}</div>
         <div className="setting-sub">{about()}</div>
       </div>
       <Segmented<LyricsOn>
         id="lyrics-runs-on"
         value={on}
         options={[
-          { value: "auto", label: "Automatic" },
-          { value: "card", label: "Graphics card" },
-          { value: "processor", label: "Processor" },
+          { value: "auto", label: tx("Automatic") },
+          { value: "card", label: tx("Graphics card") },
+          { value: "processor", label: tx("Processor") },
         ]}
         onChange={onChange}
       />
@@ -155,17 +150,17 @@ function RunsOn({ model, on, onChange }: { model: LyricsModelName; on: LyricsOn;
 function whatWrites(w: LyricsWrites): string {
   switch (w.kind) {
     case "chip":
-      return "Using your Mac's graphics chip, much faster than the processor.";
+      return tx("Using your Mac's graphics chip, much faster than the processor.");
     case "noCard":
-      return "Using the processor. No graphics card found that can do it.";
+      return tx("Using the processor. No graphics card found that can do it.");
     case "untried":
-      return `Tries ${w.card} with your next song and keeps what's faster.`;
+      return tx("Tries {card} with your next song and keeps what's faster.", { card: w.card });
     case "card":
-      return `Using ${w.card}, ${w.speed < 10 ? w.speed.toFixed(1) : Math.round(w.speed)}× as fast as the processor.`;
+      return tx("Using {card}, {n}× as fast as the processor.", { card: w.card, n: w.speed < 10 ? num(w.speed, 1) : num(Math.round(w.speed)) });
     case "processor":
-      return `Using the processor. ${w.card} is slower or gets words wrong.`;
+      return tx("Using the processor. {card} is slower or gets words wrong.", { card: w.card });
     case "failed":
-      return `Using the processor, because ${w.card} kept failing.`;
+      return tx("Using the processor, because {card} kept failing.", { card: w.card });
   }
 }
 
@@ -186,19 +181,19 @@ function Translation({ to }: { to: string | null }) {
   return (
     <div className="setting">
       <div className="setting-text">
-        <div className="setting-title">Lyrics in your language</div>
+        <div className="setting-title">{tx("Lyrics in your language")}</div>
         <div className="setting-sub">
           {!to || !name
-            ? "Show each line translated, with the sung words under it. Translated on this computer."
+            ? tx("Show each line translated, with the sung words under it. Translated on this computer.")
             : downloading
-              ? `${name}: downloading ${Math.round((dl?.progress ?? 0) * 100)}%`
+              ? tx("{language}: downloading {done}", { language: name, done: percent(dl?.progress ?? 0) })
               : ready
-                ? `Showing lyrics in ${name}. Songs get translated as they're prepared.`
-                : `${name} still needs its download.`}
+                ? tx("Showing lyrics in {language}. Songs get translated as they're prepared.", { language: name })
+                : tx("{language} still needs its download.", { language: name })}
         </div>
       </div>
       <button className={to ? "btn" : "btn primary"} onClick={openTranslation}>
-        {to ? "Change" : "Set up"}
+        {to ? tx("Change") : tx("Set up")}
       </button>
     </div>
   );

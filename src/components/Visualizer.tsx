@@ -5,20 +5,21 @@ import { feltMode } from "../lib/listen";
 import { getState, meters } from "../lib/store";
 import { useFrame } from "../lib/frames";
 import { themeColour } from "../lib/theme";
+import { tx, upper } from "../i18n";
 
 type LaneKey = "sub" | "bass" | "kick" | "voice" | "instrument" | "drums";
 /** Each lane is drawn in one flat colour, a CSS variable. */
 const LANES: { key: LaneKey; label: string; color: string }[] = [
-  { key: "sub", label: "SUB", color: "--c-bass" },
-  { key: "bass", label: "BASS", color: "--c-inst" },
-  { key: "kick", label: "KICK", color: "--c-drums" },
+  { key: "sub", label: upper(tx("Sub")), color: "--c-bass" },
+  { key: "bass", label: upper(tx("Bass")), color: "--c-inst" },
+  { key: "kick", label: upper(tx("Kick")), color: "--c-drums" },
 ];
 /** Song mode shows its own layers. */
 const SONG_LANES: { key: LaneKey; label: string; color: string }[] = [
-  { key: "voice", label: "VOICE", color: "--c-voice" },
-  { key: "instrument", label: "INSTR.", color: "--c-inst" },
-  { key: "bass", label: "BASS", color: "--c-bass" },
-  { key: "drums", label: "DRUMS", color: "--c-drums" },
+  { key: "voice", label: upper(tx("Voice")), color: "--c-voice" },
+  { key: "instrument", label: upper(tx("Instr.")), color: "--c-inst" },
+  { key: "bass", label: upper(tx("Bass")), color: "--c-bass" },
+  { key: "drums", label: upper(tx("Drums")), color: "--c-drums" },
 ];
 
 const HISTORY = 600;

@@ -6,6 +6,7 @@ import { api } from "../lib/api";
 import { toast, useStore } from "../lib/store";
 import type { DeviceStatus } from "../lib/types";
 import { IconExpand } from "./Icons";
+import { fromRust, tx } from "../i18n";
 import { isMac } from "../lib/os";
 
 export const onBluetooth = (d: DeviceStatus | null | undefined) => !!d?.connected && d.link === "Bluetooth";
@@ -19,12 +20,12 @@ export const linkDot = (d: DeviceStatus | null | undefined) => `dot ${d?.haptic_
 
 /** What the hands get right now, in two words. */
 export function linkText(d: DeviceStatus | null | undefined): string {
-  if (d?.blocked && !d.connected) return "Not allowed yet";
-  if (!d?.connected) return "No controller";
-  if (d.haptic_stream) return "Haptics live";
-  if (d.path === "off") return "Haptics off";
-  if (d.path === "rumble") return "Rumble mode";
-  return onBluetooth(d) ? "Simple rumble" : "Connecting audio…";
+  if (d?.blocked && !d.connected) return tx("Not allowed yet");
+  if (!d?.connected) return tx("No controller");
+  if (d.haptic_stream) return tx("Haptics live");
+  if (d.path === "off") return tx("Haptics off");
+  if (d.path === "rumble") return tx("Rumble mode");
+  return onBluetooth(d) ? tx("Simple rumble") : tx("Connecting audio…");
 }
 
 function useFullScreen(): boolean {
@@ -49,16 +50,14 @@ function BlockedHint() {
     try {
       await api.controllerAllow();
     } catch (e) {
-      toast(String(e), "error");
+      toast(fromRust(e), "error");
     }
     setAsking(false);
   };
   return (
     <div className="bt-hint">
-      <span>Your controller is connected, but this system doesn't let apps use it yet. It asks for your password once.</span>
-      <button className="btn small primary" onClick={allow} disabled={asking}>
-        Allow
-      </button>
+      <span>{tx("Your controller is connected, but this system doesn't let apps use it yet. It asks for your password once.")}</span>
+      <button className="btn small primary" onClick={allow} disabled={asking}>{tx("Allow")}</button>
     </div>
   );
 }
@@ -83,24 +82,24 @@ function BluetoothHint() {
     return () => clearTimeout(t);
   }, [full, needs]);
   if (!onBluetooth(device) || (!needs && !full)) return null;
-  const go = (on: boolean) => api.fullScreen(on).catch((e) => toast(`Couldn't change full screen: ${e}`, "error"));
+  const go = (on: boolean) => api.fullScreen(on).catch((e) => toast(tx("Couldn't change full screen: {error}", { error: fromRust(e) }), "error"));
   return (
     <div className="bt-hint">
       {needs && (
         <span>
           {!full
-            ? "You're on Bluetooth: simple rumble in a window, full haptics in full screen."
+            ? tx("You're on Bluetooth: simple rumble in a window, full haptics in full screen.")
             : waited
               ? isMac
-                ? "Game Mode isn't on, so Bluetooth stays slow. Click the game controller icon in the menu bar, or plug in the cable."
-                : "Bluetooth stays slow here. Plug in the cable for full haptics."
+                ? tx("Game Mode isn't on, so Bluetooth stays slow. Click the game controller icon in the menu bar, or plug in the cable.")
+                : tx("Bluetooth stays slow here. Plug in the cable for full haptics.")
               : isMac
-                ? "Waiting for Game Mode…"
-                : "Waiting for the link to speed up…"}
+                ? tx("Waiting for Game Mode…")
+                : tx("Waiting for the link to speed up…")}
         </span>
       )}
       <button className={`btn small ${needs && !full ? "primary" : ""}`} onClick={() => go(!full)}>
-        <IconExpand /> {full ? "Leave full screen" : "Full screen"}
+        <IconExpand /> {full ? tx("Leave full screen") : tx("Full screen")}
       </button>
     </div>
   );

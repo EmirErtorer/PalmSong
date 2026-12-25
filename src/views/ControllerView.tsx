@@ -3,7 +3,6 @@ import { save } from "@tauri-apps/plugin-dialog";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { api } from "../lib/api";
 import { canRedo, canUndo, forgetSteps, lookOn, looksOf, redo, settleLook, undo, type Side, type Sticker } from "../lib/looks";
-import { safeName, shortcut } from "../lib/os";
 import { toast, useStore } from "../lib/store";
 import { No3D, useController, type Shown } from "../components/Controller3D";
 import { Segmented } from "../components/Controls";
@@ -16,6 +15,8 @@ import type { Editor } from "../components/controller/editor";
 import { IconLock, IconMinus, IconPlus, IconRedo, IconUndo } from "../components/Icons";
 import { stickerDrop } from "../components/PlaylistCover";
 import { useFrame } from "../lib/frames";
+import { fromRust, tx, txc } from "../i18n";
+import { safeName, shortcut } from "../lib/os";
 
 const LOCK_KEY = "palmsong.stickersLocked";
 
@@ -126,13 +127,13 @@ function Design() {
     if (!scene) return;
     setSaving(true);
     try {
-      const path = await save({ defaultPath: `${safeName(look.name)}.png`, filters: [{ name: "Picture", extensions: ["png"] }] });
+      const path = await save({ defaultPath: `${safeName(look.name)}.png`, filters: [{ name: tx("Picture"), extensions: ["png"] }] });
       if (!path) return;
       const { takePicture } = await import("../components/controller/picture");
       await api.saveShared(path, new Uint8Array(await (await takePicture(scene.s, look.name)).arrayBuffer()));
-      toast("Saved the picture");
+      toast(tx("Saved the picture"));
     } catch (e) {
-      toast(e instanceof Error ? e.message : String(e), "error");
+      toast(fromRust(e), "error");
     } finally {
       setSaving(false);
     }
@@ -141,60 +142,58 @@ function Design() {
   return (
     <div className="design">
       <div className="design-head">
-        <h1>Controller</h1>
+        <h1>{tx("Controller")}</h1>
         <div className="row">
-          <button className="icon-btn" title={`Undo (${shortcut("Z")})`} aria-label="Undo" disabled={!canUndo()} onClick={() => (editor?.settle(), undo())}>
+          <button className="icon-btn" title={tx("Undo ({shortcut})", { shortcut: shortcut("Z") })} aria-label={tx("Undo")} disabled={!canUndo()} onClick={() => (editor?.settle(), undo())}>
             <IconUndo />
           </button>
-          <button className="icon-btn" title={`Redo (${shortcut("⇧Z")})`} aria-label="Redo" disabled={!canRedo()} onClick={() => (editor?.settle(), redo())}>
+          <button className="icon-btn" title={tx("Redo ({shortcut})", { shortcut: shortcut("⇧Z") })} aria-label={tx("Redo")} disabled={!canRedo()} onClick={() => (editor?.settle(), redo())}>
             <IconRedo />
           </button>
-          <button className="btn" disabled={!scene || saving} onClick={picture}>
-            Save as picture…
-          </button>
+          <button className="btn" disabled={!scene || saving} onClick={picture}>{tx("Save as picture…")}</button>
           <LooksMenu key={looks.current} />
         </div>
       </div>
       <div className="card design-stage" data-stickers>
-        <div ref={host} className="design-canvas" role="img" aria-label="The controller. Drag it to turn it, scroll to come closer.">
+        <div ref={host} className="design-canvas" role="img" aria-label={tx("The controller. Drag it to turn it, scroll to come closer.")}>
           {shown === "failed" && <No3D />}
         </div>
         <svg className="design-outline" aria-hidden>
           <path ref={outline} />
         </svg>
-        <div ref={handle} className="design-handle" title="Drag to turn it and change its size" />
+        <div ref={handle} className="design-handle" title={tx("Drag to turn it and change its size")} />
         {scene && (
           <div className="design-tools">
             <Segmented
               id="design-side"
               value={side}
               options={[
-                { value: "front", label: "Front" },
-                { value: "back", label: "Back" },
+                { value: "front", label: txc("side of the controller", "Front") },
+                { value: "back", label: txc("side of the controller", "Back") },
               ]}
               onChange={(v) => editor?.face(v)}
             />
             <span className="row design-zoom">
-              <button className="icon-btn" title="Further away" onClick={() => editor?.nearer(1 / 1.4)}>
+              <button className="icon-btn" title={tx("Further away")} onClick={() => editor?.nearer(1 / 1.4)}>
                 <IconMinus />
               </button>
-              <button className="icon-btn" title="Closer" onClick={() => editor?.nearer(1.4)}>
+              <button className="icon-btn" title={tx("Closer")} onClick={() => editor?.nearer(1.4)}>
                 <IconPlus />
               </button>
             </span>
             <button
               className={`btn small ${locked ? "primary" : ""}`}
               aria-pressed={locked}
-              title={locked ? "Let stickers be moved on the controller again" : "Keep stickers still while you turn the controller"}
+              title={locked ? tx("Let stickers be moved on the controller again") : tx("Keep stickers still while you turn the controller")}
               onClick={lock}
             >
-              <IconLock open={!locked} /> {locked ? "Stickers locked" : "Lock stickers"}
+              <IconLock open={!locked} /> {locked ? tx("Stickers locked") : tx("Lock stickers")}
             </button>
             <FeelIt scene={scene} />
           </div>
         )}
         <div className="design-strip">
-          {editor && picked ? <StickerBar editor={editor} s={picked} /> : <div className="design-hint faint">Drag the controller to turn it, scroll to come closer. {locked ? "Pick a sticker from the list to move it." : "Stickers go anywhere but on the buttons and sticks."}</div>}
+          {editor && picked ? <StickerBar editor={editor} s={picked} /> : <div className="design-hint faint">{tx("Drag the controller to turn it, scroll to come closer.")} {locked ? tx("Pick a sticker from the list to move it.") : tx("Stickers go anywhere but on the buttons and sticks.")}</div>}
         </div>
       </div>
       <div className="col side design-side">
@@ -217,16 +216,14 @@ function FeelIt({ scene }: { scene: Shown }) {
   }, [on, playing, scene]);
   const pulses = () => {
     scene.demo(scene.s, device?.connected ? 8 : 4);
-    if (device?.connected) api.deviceTest("beat-120", device.haptic_stream ? "audio" : "rumble").catch((e) => toast(String(e), "error"));
+    if (device?.connected) api.deviceTest("beat-120", device.haptic_stream ? "audio" : "rumble").catch((e) => toast(fromRust(e), "error"));
   };
   return (
     <button
       className={`btn small ${playing && on ? "primary" : ""}`}
       aria-pressed={playing ? on : undefined}
-      title={playing ? "Show what your hands feel while the song plays" : "Test pulse"}
+      title={playing ? tx("Show what your hands feel while the song plays") : tx("Test pulse")}
       onClick={() => (playing ? setOn(!on) : pulses())}
-    >
-      Feel it
-    </button>
+    >{tx("Feel it")}</button>
   );
 }

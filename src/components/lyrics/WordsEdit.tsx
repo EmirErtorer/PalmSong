@@ -3,6 +3,7 @@ import { useState } from "react";
 import { api, fmtTime } from "../../lib/api";
 import { toast } from "../../lib/store";
 import { EditFoot, type EditorProps } from "./Editing";
+import { fromRust, tx } from "../../i18n";
 
 /** `translation`: edits that instead of the words. `startAt`: the line to
  *  open at. */
@@ -14,15 +15,15 @@ export function WordsEdit(props: Omit<EditorProps, "path" | "delay"> & { transla
     try {
       if (tr) {
         await api.translationSave(id, tr.lang, texts);
-        toast("Saved the translation next to the song");
+        toast(tx("Saved the translation next to the song"));
       } else {
         const lines = lyrics.lines.map((l, k) => ({ ...l, text: texts[k].trim() })).filter((l) => l.text);
         await api.lyricsSave(id, lines, lyrics.voices ?? [], !!lyrics.singersSet);
-        toast("Saved the lyrics next to the song");
+        toast(tx("Saved the lyrics next to the song"));
       }
       onDone(true);
     } catch (e) {
-      toast(String(e), "error");
+      toast(fromRust(e), "error");
     }
   };
   return (
@@ -46,8 +47,8 @@ export function WordsEdit(props: Omit<EditorProps, "path" | "delay"> & { transla
         ))}
       </div>
       <EditFoot
-        hint={tr ? "Kept next to the song." : "Empty a line to remove it."}
-        saveTitle="Saved as an .lrc file next to the song"
+        hint={tr ? tx("Kept next to the song.") : tx("Empty a line to remove it.")}
+        saveTitle={tx("Saved as an .lrc file next to the song")}
         onCancel={() => onDone(false)}
         onSave={save}
       >

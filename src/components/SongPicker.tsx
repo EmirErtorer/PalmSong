@@ -13,7 +13,9 @@ import { pickFiles } from "../views/FeelView";
 import { Cover, RowButton, clickable } from "./Controls";
 import { IconFolder, IconListen, IconPlay, IconPlus, IconX } from "./Icons";
 import { Overlay, rise } from "./Sheet";
-import { modKey, thisComputer, yourComputer } from "../lib/os";
+import { fromRust, num, tx, txn } from "../i18n";
+import { rich } from "../i18n/rich";
+import { anySound, isMac, modKey } from "../lib/os";
 
 /** One playable song row: click plays, + adds to Up Next. */
 function SongRow(props: {
@@ -32,10 +34,10 @@ function SongRow(props: {
   return (
     <div
       className={`song-row ${current ? "current" : ""} ${selected ? "selected" : ""} ${t.error ? "broken" : ""}`}
-      {...clickable(() => (t.error ? toast(`Can't play ${t.title}: ${t.error}`, "error") : onPlay()))}
+      {...clickable(() => (t.error ? toast(tx("Can't play {title}: {error}", { title: t.title, error: fromRust(t.error) }), "error") : onPlay()))}
       // In the picker's list the keys in the search field choose.
       tabIndex={selected == null ? 0 : -1}
-      title={t.error ? `Can't play: ${t.error}` : `Play ${t.title}`}
+      title={t.error ? tx("Can't play: {error}", { error: fromRust(t.error) }) : tx("Play {title}", { title: t.title })}
       data-id={t.id}
     >
       <div className="song-cover">
@@ -47,21 +49,21 @@ function SongRow(props: {
       <div style={{ minWidth: 0, flex: 1 }}>
         <div className="ellipsis song-title">{t.title}</div>
         <div className="ellipsis faint song-sub">
-          {t.error ? <span className="err-text">{t.error}</span> : progress ? progress : [t.artist, t.album].filter(Boolean).join(" · ") || "Unknown artist"}
+          {t.error ? <span className="err-text">{fromRust(t.error)}</span> : progress ? progress : [t.artist, t.album].filter(Boolean).join(" · ") || tx("Unknown artist")}
         </div>
         {query && <LyricHit t={t} q={query} />}
       </div>
       <span className="faint tabular song-time">{fmtTime(t.duration)}</span>
       {onQueue && !t.error && (
-        <RowButton className="icon-btn song-action" title="Play next" onClick={() => {
+        <RowButton className="icon-btn song-action" title={tx("Play next")} onClick={() => {
             onQueue();
-            toast(`${t.title} plays next`);
+            toast(tx("{title} plays next", { title: t.title }));
           }}>
           <IconPlus />
         </RowButton>
       )}
       {onRemove && (
-        <RowButton className="icon-btn song-action" title="Remove from Up Next" onClick={onRemove}>
+        <RowButton className="icon-btn song-action" title={tx("Remove from Up Next")} onClick={onRemove}>
           <IconX />
         </RowButton>
       )}
@@ -137,11 +139,11 @@ export function SongPicker() {
           <input
             ref={input}
             className="search picker-search"
-            placeholder="Search songs or actions"
+            placeholder={tx("Search songs or actions")}
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
-          <button className="icon-btn" title="Close (Esc)" onClick={() => openPicker(false)}>
+          <button className="icon-btn" title={tx("Close (Esc)")} onClick={() => openPicker(false)}>
             <IconX />
           </button>
         </div>
@@ -155,29 +157,27 @@ export function SongPicker() {
           >
             <IconListen />
             <span>
-              <b>Any sound on {thisComputer}</b>
-              <span className="faint">Feel Spotify, YouTube or any other sound</span>
+              <b>{anySound}</b>
+              <span className="faint">{tx("Feel Spotify, YouTube or any other sound")}</span>
             </span>
           </button>
         )}
         {library.length === 0 ? (
           <div className="picker-empty">
-            <h2>No songs yet</h2>
-            <div className="muted">Add music files or a folder. They stay where they are on {yourComputer}.</div>
+            <h2>{tx("No songs yet")}</h2>
+            <div className="muted">{isMac ? tx("Add music files or a folder. They stay where they are on your Mac.") : tx("Add music files or a folder. They stay where they are on your computer.")}</div>
             <div className="row" style={{ justifyContent: "center", marginTop: 14 }}>
               <button className="btn primary" onClick={() => pickFiles(false)}>
-                <IconPlus /> Add files
-              </button>
+                <IconPlus />{" "}{tx("Add files")}</button>
               <button className="btn" onClick={() => pickFiles(true)}>
-                <IconFolder /> Add folder
-              </button>
+                <IconFolder />{" "}{tx("Add folder")}</button>
             </div>
           </div>
         ) : (
           <div className="picker-list">
             {!q && upNext.length > 0 && (
               <>
-                <div className="picker-section">Up next</div>
+                <div className="picker-section">{tx("Up next")}</div>
                 {upNext.map((t, i) => (
                   <SongRow
                     key={`q-${t.id}-${i}`}
@@ -195,7 +195,7 @@ export function SongPicker() {
             )}
             {commands.length > 0 && (
               <>
-                <div className="picker-section">Do</div>
+                <div className="picker-section">{tx("Do")}</div>
                 {commands.map((c, i) => (
                   <button key={c.name + c.hint} className={`picker-do ${i === sel ? "selected" : ""}`} tabIndex={-1} onClick={() => run(c)}>
                     <c.icon />
@@ -206,7 +206,7 @@ export function SongPicker() {
               </>
             )}
             <div className="picker-section">
-              {q ? `${list.length} ${list.length === 1 ? "match" : "matches"}` : `All songs · ${library.length}`}
+              {q ? txn(list.length, "{n} match", "{n} matches") : tx("All songs · {n}", { n: num(library.length) })}
             </div>
             {shown.map((t, i) => (
               <SongRow
@@ -220,16 +220,14 @@ export function SongPicker() {
                 query={q}
               />
             ))}
-            {q && list.length === 0 && commands.length === 0 && <div className="faint" style={{ padding: 16 }}>Nothing matches “{q}”.</div>}
+            {q && list.length === 0 && commands.length === 0 && <div className="faint" style={{ padding: 16 }}>{tx("Nothing matches “{q}”.", { q })}</div>}
           </div>
         )}
         <div className="picker-foot faint">
           <span>
-            <kbd>↑</kbd> <kbd>↓</kbd> choose · <kbd>↩</kbd> go · <kbd>esc</kbd> close
-          </span>
+            <kbd>↑</kbd> {rich("<key>↓</key> choose · <key>↩</key> go · <key>esc</key> close", { key: (s) => <kbd>{s}</kbd> })}</span>
           <span>
-            <kbd>{modKey}</kbd> <kbd>K</kbd> opens this anywhere
-          </span>
+            {rich("<key>{mod}</key> <key>K</key> opens this anywhere", { key: (s) => <kbd>{s}</kbd> }, { mod: modKey })}</span>
         </div>
       </motion.div>
     </Overlay>

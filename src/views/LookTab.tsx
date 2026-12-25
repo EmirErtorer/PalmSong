@@ -10,35 +10,36 @@ import { chooseTheme, COVER, DEFAULT, deleteTheme, isOwn, lookOf, matchAll, newT
 import { CORNERS, useCorners } from "../lib/corners";
 import { api } from "../lib/api";
 import { setFrost, useFrost } from "../lib/frost";
-import { isMac, yourComputer } from "../lib/os";
 import { updateSettings, useStore } from "../lib/store";
+import { tx, txc } from "../i18n";
+import { isMac } from "../lib/os";
 
 const GROUPS: { name: string; parts: { key: Part; name: string; what: string }[] }[] = [
   {
-    name: "App",
+    name: tx("App"),
     parts: [
-      { key: "accent", name: "Highlight", what: "Buttons and active items" },
-      { key: "second", name: "Second", what: "Sliders, the song's position and the page you're on" },
-      { key: "background", name: "Background", what: "Background, cards and lines" },
-      { key: "text", name: "Text", what: "Words and icons" },
+      { key: "accent", name: tx("Highlight"), what: tx("Buttons and active items") },
+      { key: "second", name: tx("Second"), what: tx("Sliders, the song's position and the page you're on") },
+      { key: "background", name: tx("Background"), what: tx("Background, cards and lines") },
+      { key: "text", name: tx("Text"), what: tx("Words and icons") },
     ],
   },
   {
-    name: "Music",
+    name: tx("Music"),
     parts: [
-      { key: "voice", name: "Voice", what: "The voice on the controller, the Score and the Glow" },
-      { key: "inst", name: "Instruments", what: "The instruments on the controller, the Score and the Glow" },
-      { key: "bass", name: "Bass", what: "The bass on the controller, the Score and the Glow" },
-      { key: "drums", name: "Drums", what: "The drums on the controller, the Score and the Glow" },
+      { key: "voice", name: tx("Voice"), what: tx("The voice on the controller, the Score and the Glow") },
+      { key: "inst", name: tx("Instruments"), what: tx("The instruments on the controller, the Score and the Glow") },
+      { key: "bass", name: tx("Bass"), what: tx("The bass on the controller, the Score and the Glow") },
+      { key: "drums", name: tx("Drums"), what: tx("The drums on the controller, the Score and the Glow") },
     ],
   },
   {
-    name: "Lyrics",
+    name: tx("Lyrics"),
     parts: [
-      { key: "words", name: "Words", what: "The words of a song, up to the one being sung" },
-      { key: "singer1", name: "Singer 2", what: "The second singer's lines. The first singer has the highlight" },
-      { key: "singer2", name: "Singer 3", what: "The third singer's lines" },
-      { key: "singer3", name: "Singer 4", what: "The fourth singer's lines" },
+      { key: "words", name: tx("Words"), what: tx("The words of a song, up to the one being sung") },
+      { key: "singer1", name: tx("Singer 2"), what: tx("The second singer's lines. The first singer has the highlight") },
+      { key: "singer2", name: tx("Singer 3"), what: tx("The third singer's lines") },
+      { key: "singer3", name: tx("Singer 4"), what: tx("The fourth singer's lines") },
     ],
   },
 ];
@@ -51,21 +52,21 @@ export function LookTab() {
       <div className="col">
         <div className="card">
           <div className="card-head">
-            <h3>Look</h3>
+            <h3>{tx("Look")}</h3>
           </div>
-          <Row title="Appearance" sub={`System follows ${yourComputer}'s light or dark mode.`}>
+          <Row title={tx("Appearance")} sub={isMac ? tx("System follows your Mac's light or dark mode.") : tx("System follows your computer's light or dark mode.")}>
             <Segmented
               id="theme"
               value={theme}
               options={[
-                { value: "dark", label: "Dark" },
-                { value: "light", label: "Light" },
-                { value: "system", label: "System" },
+                { value: "dark", label: txc("appearance", "Dark") },
+                { value: "light", label: txc("appearance", "Light") },
+                { value: "system", label: tx("System") },
               ]}
               onChange={(v) => updateSettings((x) => ({ ...x, theme: v }))}
             />
           </Row>
-          <Row title="Corners" sub="Corner roundness.">
+          <Row title={tx("Corners")} sub={tx("Corner roundness.")}>
             <Segmented id="corners" value={corners} options={CORNERS} onChange={setCorners} />
           </Row>
           {isMac && <WindowLook />}
@@ -85,38 +86,34 @@ function WindowLook() {
   return (
     <>
       <Row
-        title="Window"
+        title={tx("Window")}
         sub={
           on && reduce ? (
-            <>
-              Your Mac turns see-through windows off. To use Frosted, turn off “Reduce transparency”.{" "}
-              <button className="link" onClick={() => void api.openTransparency()}>
-                Open System Settings
-              </button>
+            <>{tx("Your Mac turns see-through windows off. To use Frosted, turn off “Reduce transparency”.")}{" "}<button className="link" onClick={() => void api.openTransparency()}>{tx("Open System Settings")}</button>
             </>
           ) : on ? (
-            "What's behind the window shows through, blurred."
+            tx("What's behind the window shows through, blurred.")
           ) : (
-            "Frosted is see-through and blurred."
+            tx("Frosted is see-through and blurred.")
           )
         }
       >
         <Segmented
           id="window"
-          label="Window"
+          label={tx("Window")}
           value={on ? "frosted" : "solid"}
           options={[
-            { value: "solid", label: "Solid" },
-            { value: "frosted", label: "Frosted" },
+            { value: "solid", label: tx("Solid") },
+            { value: "frosted", label: tx("Frosted") },
           ]}
           onChange={(v) => setFrost({ on: v === "frosted" })}
         />
       </Row>
       {on && !reduce && (
         <div className="sliders frost-sliders">
-          <Slider label="Window transparency" value={see} min={0} max={1} onChange={(v) => setFrost({ see: v })} hint="Higher shows more of what's behind the window" />
-          <Slider label="Card transparency" value={cards} min={0} max={1} onChange={(v) => setFrost({ cards: v })} hint="Cards are the boxes the settings are in" />
-          <Slider label="Colour tint" value={tint} min={0} max={1} onChange={(v) => setFrost({ tint: v })} hint="How much of the highlight colour is in the window" />
+          <Slider label={tx("Window transparency")} value={see} min={0} max={1} onChange={(v) => setFrost({ see: v })} hint={tx("Higher shows more of what's behind the window")} />
+          <Slider label={tx("Card transparency")} value={cards} min={0} max={1} onChange={(v) => setFrost({ cards: v })} hint={tx("Cards are the boxes the settings are in")} />
+          <Slider label={tx("Colour tint")} value={tint} min={0} max={1} onChange={(v) => setFrost({ tint: v })} hint={tx("How much of the highlight colour is in the window")} />
         </div>
       )}
     </>
@@ -129,13 +126,13 @@ function Tile({ theme, mode, on }: { theme: Theme; mode: Mode; on: boolean }) {
   const own = theme.id === DEFAULT;
   const cover = theme.id === COVER;
   return (
-    <button className={`theme ${own ? "default" : ""} ${cover ? "from-cover" : ""} ${on ? "on" : ""}`} aria-pressed={on} onClick={() => chooseTheme(theme.id)} title={own ? `${theme.name}: PalmSong's own colours` : cover ? "The colours of the cover of what plays" : theme.name}>
+    <button className={`theme ${own ? "default" : ""} ${cover ? "from-cover" : ""} ${on ? "on" : ""}`} aria-pressed={on} onClick={() => chooseTheme(theme.id)} title={own ? tx("{name}: PalmSong's own colours", { name: theme.name }) : cover ? tx("The colours of the cover of what plays") : theme.name}>
       <span className="theme-picture" style={{ "--bg-solid": c.background, "--accent": c.accent, "--blood": c.second, "--text": c.text } as CSSProperties}>
         {own ? <Logo /> : cover ? <NowCover /> : <i />}
         <b />
       </span>
       <span className="theme-name ellipsis">{theme.name}</span>
-      {own && <span className="theme-default">Default</span>}
+      {own && <span className="theme-default">{tx("Default")}</span>}
     </button>
   );
 }
@@ -145,17 +142,17 @@ function Themes() {
   return (
     <div className="card">
       <div className="card-head">
-        <h3>Colours</h3>
+        <h3>{tx("Colours")}</h3>
       </div>
       <div className="themes">
         {[...ready, ...own].map((t) => (
           <Tile key={t.id} theme={t} mode={mode} on={t.id === theme.id} />
         ))}
-        <button className="theme" onClick={() => newTheme(theme)} title={`Make your own, starting from ${theme.name}`}>
+        <button className="theme" onClick={() => newTheme(theme)} title={tx("Make your own, starting from {name}", { name: theme.name })}>
           <span className="theme-picture new">
             <IconPlus />
           </span>
-          <span className="theme-name">New</span>
+          <span className="theme-name">{tx("New")}</span>
         </button>
       </div>
     </div>
@@ -164,8 +161,8 @@ function Themes() {
 
 /** What can't be read well in these colours, if anything. */
 function hardToRead(c: Palette): { part: Part; say: string } | null {
-  if (contrast(c.text, c.background) < 4.5) return { part: "text", say: "The text is hard to read on this background." };
-  if (contrast(c.accent, c.background) < 2.5) return { part: "accent", say: "The highlight hardly shows on this background." };
+  if (contrast(c.text, c.background) < 4.5) return { part: "text", say: tx("The text is hard to read on this background.") };
+  if (contrast(c.accent, c.background) < 2.5) return { part: "accent", say: tx("The highlight hardly shows on this background.") };
   return null;
 }
 
@@ -182,13 +179,13 @@ function OwnColours() {
   return (
     <div className="card own-colours">
       <div className="card-head">
-        {own ? <input className="search theme-title" aria-label="Name of these colours" value={theme.name} maxLength={24} onChange={(e) => renameTheme(theme.id, e.target.value)} /> : <h3>Your own colours</h3>}
+        {own ? <input className="search theme-title" aria-label={tx("Name of these colours")} value={theme.name} maxLength={24} onChange={(e) => renameTheme(theme.id, e.target.value)} /> : <h3>{tx("Your own colours")}</h3>}
         {own ? (
-          <button className="icon-btn" title={`Delete “${theme.name}”`} onClick={() => deleteTheme(theme.id)}>
+          <button className="icon-btn" title={tx("Delete “{name}”", { name: theme.name })} onClick={() => deleteTheme(theme.id)}>
             <IconTrash />
           </button>
         ) : (
-          <span className="faint">Starting from {theme.name}</span>
+          <span className="faint">{tx("Starting from {name}", { name: theme.name })}</span>
         )}
       </div>
       {GROUPS.map((g) => (
@@ -209,16 +206,11 @@ function OwnColours() {
         {warn ? warn.say : `${all.find((p) => p.key === part)!.what}.`}
       </div>
       <div className="row own-colours-acts">
-        <button className="btn small" onClick={() => matchAll(c.accent)} title="Set all colours from the highlight">
-          Match everything to the highlight
-        </button>
-        <button className="btn small" onClick={surprise} title="A look from a random colour">
-          <IconShuffle /> Surprise me
-        </button>
+        <button className="btn small" onClick={() => matchAll(c.accent)} title={tx("Set all colours from the highlight")}>{tx("Match everything to the highlight")}</button>
+        <button className="btn small" onClick={surprise} title={tx("A look from a random colour")}>
+          <IconShuffle />{" "}{tx("Surprise me")}</button>
         {part !== "accent" && own && part in chosen && (
-          <button className="btn small" onClick={() => setColour(part, null)} title="Reset to automatic">
-            Automatic
-          </button>
+          <button className="btn small" onClick={() => setColour(part, null)} title={tx("Reset to automatic")}>{tx("Automatic")}</button>
         )}
       </div>
     </div>

@@ -3,13 +3,14 @@
 import { getCurrentWindow, LogicalSize } from "@tauri-apps/api/window";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { useSyncExternalStore } from "react";
+import { tx } from "../i18n";
 
 /** Where a font is used, and the page's variable for it (tokens.css). */
 export const PLACES = [
-  { value: "app", label: "App", css: "--font", what: "Buttons, lists and settings" },
-  { value: "titles", label: "Titles", css: "--font-display", what: "The names of pages and big numbers" },
-  { value: "lyrics", label: "Lyrics", css: "--font-lyrics", what: "The words of a song" },
-  { value: "labels", label: "Labels", css: "--mono", what: "Small capitals, times and numbers" },
+  { value: "app", label: tx("App"), css: "--font", what: tx("Buttons, lists and settings") },
+  { value: "titles", label: tx("Titles"), css: "--font-display", what: tx("The names of pages and big numbers") },
+  { value: "lyrics", label: tx("Lyrics"), css: "--font-lyrics", what: tx("The words of a song") },
+  { value: "labels", label: tx("Labels"), css: "--mono", what: tx("Small capitals, times and numbers") },
 ] as const;
 export type Place = (typeof PLACES)[number]["value"];
 
@@ -37,10 +38,10 @@ function load() {
 
 /** The sizes this screen has room for. */
 export const SIZES = [
-  { value: 0.9, label: "Small" },
-  { value: 1, label: "Normal" },
-  { value: 1.1, label: "Large" },
-  { value: 1.2, label: "Extra large" },
+  { value: 0.9, label: tx("Small") },
+  { value: 1, label: tx("Normal") },
+  { value: 1.1, label: tx("Large") },
+  { value: 1.2, label: tx("Extra large") },
 ].filter((s) => s.value <= 1 || (LEAST.w * s.value <= window.screen.availWidth && LEAST.h * s.value <= window.screen.availHeight));
 
 let zoomed = 1;
@@ -125,7 +126,7 @@ export const FONTS = [
   { name: "OpenDyslexic" },
   { name: "Lexend" },
   { name: "Verdana" },
-  { name: "ui-rounded", label: "Rounded" },
+  { name: "ui-rounded", label: tx("Rounded") },
   { name: "ui-serif", label: "New York" },
   { name: "Avenir Next" },
   { name: "Helvetica Neue" },

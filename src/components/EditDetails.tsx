@@ -8,17 +8,18 @@ import type { Details, Track } from "../lib/types";
 import { Cover } from "./Controls";
 import { pickPicture } from "./PlaylistCover";
 import { Sheet } from "./Sheet";
+import { fromRust, tx, txn } from "../i18n";
 
 type Field = keyof Details;
 const FIELDS: { key: Field; label: string; number?: boolean; one?: boolean }[] = [
-  { key: "title", label: "Title", one: true },
-  { key: "artist", label: "Artist" },
-  { key: "album", label: "Album" },
-  { key: "album_artist", label: "Album artist" },
-  { key: "genre", label: "Genre" },
-  { key: "year", label: "Year", number: true },
-  { key: "track_number", label: "Track", number: true, one: true },
-  { key: "disc_number", label: "Disc", number: true },
+  { key: "title", label: tx("Title"), one: true },
+  { key: "artist", label: tx("Artist") },
+  { key: "album", label: tx("Album") },
+  { key: "album_artist", label: tx("Album artist") },
+  { key: "genre", label: tx("Genre") },
+  { key: "year", label: tx("Year"), number: true },
+  { key: "track_number", label: tx("Track"), number: true, one: true },
+  { key: "disc_number", label: tx("Disc"), number: true },
 ];
 
 /** Change the details of these songs. */
@@ -67,7 +68,7 @@ function EditDetails({ songs }: { songs: Track[] }) {
       toast(said);
       close();
     } catch (e) {
-      toast(String(e), "error");
+      toast(fromRust(e), "error");
       setBusy(false);
     }
   };
@@ -79,15 +80,15 @@ function EditDetails({ songs }: { songs: Track[] }) {
           Object.fromEntries(changed.map((f) => [f.key, f.number ? Number(now[f.key]!.trim()) || 0 : now[f.key]!.trim()])) as Details,
           cover,
         ),
-      one ? `Changed ${songs[0].title}` : `Changed ${songs.length} songs`,
+      one ? tx("Changed {title}", { title: songs[0].title }) : txn(songs.length, "Changed {n} song", "Changed {n} songs"),
     );
-  const reset = () => run(() => api.detailsReset(songs.map((t) => t.id)), "Back to the details in the files");
+  const reset = () => run(() => api.detailsReset(songs.map((t) => t.id)), tx("Back to the details in the files"));
 
   const ready = (changed.length > 0 || !!cover) && !noTitle && !busy;
   const list = (k: Field) => (k === "artist" || k === "album" || k === "album_artist" || k === "genre" ? k : null);
   const names = (k: "artist" | "album" | "album_artist" | "genre") => [...new Set(suggestions.map((t) => t[k]).filter((x): x is string => !!x))].sort((a, b) => a.localeCompare(b));
   return (
-    <Sheet title={one ? songs[0].title : was.album ? `${was.album}: ${songs.length} songs` : `${songs.length} songs`} className="edit-details" onClose={close}>
+    <Sheet title={one ? songs[0].title : was.album ? txn(songs.length, "{album}: {n} song", "{album}: {n} songs", { album: was.album }) : txn(songs.length, "{n} song", "{n} songs")} className="edit-details" onClose={close}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -96,9 +97,9 @@ function EditDetails({ songs }: { songs: Track[] }) {
       >
         <div className="edit-body">
           <div className="edit-cover">
-            {!cover && covers.size > 1 ? <div className="edit-covers-differ muted">Several covers</div> : <Cover path={songs[0].cover} size={168} />}
+            {!cover && covers.size > 1 ? <div className="edit-covers-differ muted">{tx("Several covers")}</div> : <Cover path={songs[0].cover} size={168} />}
             <button type="button" className="btn small" onClick={async () => setCover((await pickPicture()) ?? cover)}>
-              {cover ? "Another picture…" : "Choose a picture…"}
+              {cover ? tx("Another picture…") : tx("Choose a picture…")}
             </button>
             {cover && <span className="faint ellipsis">{cover.file.split(/[\\/]/).pop()}</span>}
           </div>
@@ -109,7 +110,7 @@ function EditDetails({ songs }: { songs: Track[] }) {
                 <input
                   className="search"
                   value={now[f.key] ?? was[f.key] ?? ""}
-                  placeholder={was[f.key] == null ? "Different in each" : ""}
+                  placeholder={was[f.key] == null ? tx("Different in each") : ""}
                   inputMode={f.number ? "numeric" : undefined}
                   list={list(f.key) ? `edit-${f.key}` : undefined}
                   autoFocus={f === fields[0]}
@@ -128,19 +129,13 @@ function EditDetails({ songs }: { songs: Track[] }) {
         </div>
         <div className="row" style={{ gap: 8, justifyContent: "flex-end" }}>
           <span className="muted" style={{ marginRight: "auto", fontSize: 12.5 }}>
-            {noTitle ? "A song needs a title." : "Kept in PalmSong. Your music files stay as they are."}
+            {noTitle ? tx("A song needs a title.") : tx("Kept in PalmSong. Your music files stay as they are.")}
           </span>
           {songs.some((t) => t.edited) && (
-            <button type="button" className="btn" disabled={busy} onClick={reset} title="Forget the changes made here">
-              Use the file's own
-            </button>
+            <button type="button" className="btn" disabled={busy} onClick={reset} title={tx("Forget the changes made here")}>{tx("Use the file's own")}</button>
           )}
-          <button type="button" className="btn" onClick={close}>
-            Cancel
-          </button>
-          <button className="btn primary" disabled={!ready}>
-            Save
-          </button>
+          <button type="button" className="btn" onClick={close}>{tx("Cancel")}</button>
+          <button className="btn primary" disabled={!ready}>{tx("Save")}</button>
         </div>
       </form>
     </Sheet>
@@ -153,8 +148,8 @@ export async function dropCover(key: string, file: string) {
   if (!a) return;
   try {
     await api.detailsEdit(a.songs.map((t) => t.id), {}, { file });
-    toast(`Changed the cover of ${a.title}`);
+    toast(tx("Changed the cover of {title}", { title: a.title }));
   } catch (e) {
-    toast(String(e), "error");
+    toast(fromRust(e), "error");
   }
 }

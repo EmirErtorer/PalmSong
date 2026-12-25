@@ -1,11 +1,12 @@
 // What can be done with the sticker that's picked, under the controller.
 import { BIGGEST, MOST, SMALLEST, changeLook, lookOn, newId, type Cut, type Sticker } from "../../lib/looks";
-import { shortcut } from "../../lib/os";
 import { artName } from "../../lib/stickerArt";
 import { useStore } from "../../lib/store";
 import type { Editor } from "../controller/editor";
 import { Segmented, Slider, Toggle } from "../Controls";
 import { IconCopy, IconLayerDown, IconLayerUp, IconSwap, IconTrash, IconX } from "../Icons";
+import { tx } from "../../i18n";
+import { shortcut } from "../../lib/os";
 
 /** Puts a sticker over or under all the others. */
 function layer(id: string, top: boolean) {
@@ -40,35 +41,34 @@ export function StickerBar({ editor, s }: { editor: Editor; s: Sticker }) {
     f();
   };
   return (
-    <div className="sticker-bar" role="group" aria-label={`${artName(s.art)} sticker`}>
+    <div className="sticker-bar" role="group" aria-label={tx("Sticker: {name}", { name: artName(s.art) })}>
       <div className="sticker-sliders">
-        <Slider label="Size" value={s.size} min={SMALLEST} max={BIGGEST} step={0.5} format={(v) => `${Math.round(v)} mm`} onChange={(size) => editor.change({ size })} />
-        <Slider label="Turn" value={s.turn} min={-180} max={180} step={1} format={(v) => `${Math.round(v)}°`} onChange={(turn) => editor.change({ turn })} />
+        <Slider label={tx("Size")} value={s.size} min={SMALLEST} max={BIGGEST} step={0.5} format={(v) => tx("{n} mm", { n: Math.round(v) })} onChange={(size) => editor.change({ size })} />
+        <Slider label={tx("Turn")} value={s.turn} min={-180} max={180} step={1} format={(v) => `${Math.round(v)}°`} onChange={(turn) => editor.change({ turn })} />
       </div>
       <div className="row sticker-shape">
         <Segmented<Cut>
           id="sticker-cut"
           value={s.cut}
           options={[
-            { value: "cut", label: "As is" },
-            { value: "rounded", label: "Rounded" },
-            { value: "circle", label: "Circle" },
+            { value: "cut", label: tx("As is") },
+            { value: "rounded", label: tx("Rounded") },
+            { value: "circle", label: tx("Circle") },
           ]}
           onChange={(cut) => editor.change({ cut })}
         />
-        <span className="row sticker-border">
-          Border <Toggle label="White border" on={s.border} onChange={(border) => editor.change({ border })} />
+        <span className="row sticker-border">{tx("Border")}{" "}<Toggle label={tx("White border")} on={s.border} onChange={(border) => editor.change({ border })} />
         </span>
         <span className="row sticker-acts">
-          <button className="icon-btn" title="Over the others" disabled={!others} onClick={act(() => layer(s.id, true))}>
+          <button className="icon-btn" title={tx("Over the others")} disabled={!others} onClick={act(() => layer(s.id, true))}>
             <IconLayerUp />
           </button>
-          <button className="icon-btn" title="Under the others" disabled={!others} onClick={act(() => layer(s.id, false))}>
+          <button className="icon-btn" title={tx("Under the others")} disabled={!others} onClick={act(() => layer(s.id, false))}>
             <IconLayerDown />
           </button>
           <button
             className="icon-btn"
-            title={`Move it to the ${side}`}
+            title={side === "front" ? tx("Move it to the front") : tx("Move it to the back")}
             onClick={act(() => {
               editor.change({ side });
               editor.settle();
@@ -77,13 +77,13 @@ export function StickerBar({ editor, s }: { editor: Editor; s: Sticker }) {
           >
             <IconSwap />
           </button>
-          <button className="icon-btn" title={`Copy it (${shortcut("D")})`} disabled={all.length >= MOST} onClick={act(() => copySticker(editor, s))}>
+          <button className="icon-btn" title={tx("Copy it ({shortcut})", { shortcut: shortcut("D") })} disabled={all.length >= MOST} onClick={act(() => copySticker(editor, s))}>
             <IconCopy />
           </button>
-          <button className="icon-btn" title="Take it off (Delete)" onClick={act(() => takeOff(editor, s.id))}>
+          <button className="icon-btn" title={tx("Take it off (Delete)")} onClick={act(() => takeOff(editor, s.id))}>
             <IconTrash />
           </button>
-          <button className="icon-btn" title="Done (Esc)" onClick={act(() => editor.pick(null))}>
+          <button className="icon-btn" title={tx("Done (Esc)")} onClick={act(() => editor.pick(null))}>
             <IconX />
           </button>
         </span>

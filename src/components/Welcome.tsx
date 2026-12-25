@@ -12,26 +12,28 @@ import { Key, Slider } from "./Controls";
 import { useFrame } from "../lib/frames";
 import { IconBluetooth, IconFolder, IconLibrary, IconListen, IconPlay, IconPlus, IconUsb } from "./Icons";
 import { LinkHint, linkDot, linkName } from "./LinkStatus";
-import { bluetoothSettings, isMac, modKey, thisComputer, yourComputer } from "../lib/os";
+import { percent, tx } from "../i18n";
+import { rich } from "../i18n/rich";
+import { anySound, bluetoothSettings, isMac, modKey } from "../lib/os";
 
-const STEPS = ["Connect", "How it feels", "Four ways to feel", "Start"];
+const STEPS = [tx("Connect"), tx("How it feels"), tx("Four ways to feel"), tx("Start")];
 
-const inHand = (hand: Hand, melody: boolean) => (hand === "both" ? "in both hands" : `in your ${(hand === "left") === melody ? "left" : "right"} hand`);
+const inHand = (hand: Hand, melody: boolean) => (hand === "both" ? tx("in both hands") : (hand === "left") === melody ? tx("in your left hand") : tx("in your right hand"));
 
 const INSTRUMENTS: { id: Instrument; name: string; what: string; feel: (hand: Hand) => string }[] = [
-  { id: "kick", name: "Kick", what: "The big drum that keeps the beat.", feel: () => "A deep thump in both hands" },
-  { id: "snare", name: "Snare", what: "The sharp drum that answers the kick.", feel: () => "A crisp knock in both hands" },
-  { id: "hat", name: "Hi-hat", what: "The small cymbals that keep the time.", feel: () => "Light, quick ticks in both hands" },
-  { id: "bass", name: "Bass", what: "The low notes.", feel: (h) => `A slow, heavy hum, strongest ${inHand(h, false)}` },
-  { id: "voice", name: "Voice", what: "The singing, with its tune.", feel: (h) => `A buzz that gets finer as the voice goes up, ${inHand(h, true)}` },
-  { id: "melody", name: "Instruments", what: "Guitar, piano, strings, synths.", feel: (h) => `Softer, shorter notes, ${inHand(h, true)}` },
+  { id: "kick", name: tx("Kick"), what: tx("The big drum that keeps the beat."), feel: () => tx("A deep thump in both hands") },
+  { id: "snare", name: tx("Snare"), what: tx("The sharp drum that answers the kick."), feel: () => tx("A crisp knock in both hands") },
+  { id: "hat", name: tx("Hi-hat"), what: tx("The small cymbals that keep the time."), feel: () => tx("Light, quick ticks in both hands") },
+  { id: "bass", name: tx("Bass"), what: tx("The low notes."), feel: (h) => tx("A slow, heavy hum, strongest {inhand}", { inhand: inHand(h, false) }) },
+  { id: "voice", name: tx("Voice"), what: tx("The singing, with its tune."), feel: (h) => tx("A buzz that gets finer as the voice goes up, {inhand}", { inhand: inHand(h, true) }) },
+  { id: "melody", name: tx("Instruments"), what: tx("Guitar, piano, strings, synths."), feel: (h) => tx("Softer, shorter notes, {inhand}", { inhand: inHand(h, true) }) },
 ];
 
 const MODES: { id: FeelMode; name: string; text: string }[] = [
-  { id: "song", name: "Song", text: "Voice, bass and drums. Library songs take 1–2 minutes first time." },
-  { id: "subwoofer", name: "Subwoofer", text: "Only the bass." },
-  { id: "beat", name: "Beat", text: "Only the drums: one hit for every kick, snare and hi-hat." },
-  { id: "hybrid", name: "Hybrid", text: "The drums, with a soft bass under them." },
+  { id: "song", name: tx("Song"), text: tx("Voice, bass and drums. Library songs take 1–2 minutes first time.") },
+  { id: "subwoofer", name: tx("Subwoofer"), text: tx("Only the bass.") },
+  { id: "beat", name: tx("Beat"), text: tx("Only the drums: one hit for every kick, snare and hi-hat.") },
+  { id: "hybrid", name: tx("Hybrid"), text: tx("The drums, with a soft bass under them.") },
 ];
 
 export function Welcome() {
@@ -68,11 +70,9 @@ function Steps() {
   useEffect(() => title.current?.focus(), [step]);
 
   return (
-    <div className="welcome" role="dialog" aria-modal="true" aria-label="Welcome to PalmSong">
+    <div className="welcome" role="dialog" aria-modal="true" aria-label={tx("Welcome to PalmSong")}>
       <div className="welcome-top drag" data-tauri-drag-region>
-        <button className="btn small" style={{ WebkitAppRegion: "no-drag" } as never} onClick={() => finish()}>
-          Skip
-        </button>
+        <button className="btn small" style={{ WebkitAppRegion: "no-drag" } as never} onClick={() => finish()}>{tx("Skip")}</button>
       </div>
       <div className="welcome-body">
         <motion.div key={step} className="welcome-step" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
@@ -86,16 +86,14 @@ function Steps() {
         </motion.div>
       </div>
       <div className="welcome-foot">
-        <button className="btn" onClick={() => go(-1)} style={{ visibility: step ? "visible" : "hidden" }}>
-          Back
-        </button>
-        <div className="welcome-dots" aria-label={`Step ${step + 1} of ${STEPS.length}`}>
+        <button className="btn" onClick={() => go(-1)} style={{ visibility: step ? "visible" : "hidden" }}>{tx("Back")}</button>
+        <div className="welcome-dots" aria-label={tx("Step {n} of {total}", { n: step + 1, total: STEPS.length })}>
           {STEPS.map((s, i) => (
             <span key={s} className={`dot ${i === step ? "on" : ""}`} />
           ))}
         </div>
         <button className={`btn ${step < last ? "primary" : ""}`} onClick={() => (step < last ? go(1) : finish())}>
-          {step === last ? "Look around" : step === 0 && !connected ? "Go on without it" : "Continue"}
+          {step === last ? tx("Look around") : step === 0 && !connected ? tx("Go on without it") : tx("Continue")}
         </button>
       </div>
     </div>
@@ -119,8 +117,7 @@ function Connect({ head }: Head) {
   const device = useStore((s) => s.device);
   return (
     <>
-      <Title head={head} sub="Hold a PS5 DualSense controller and feel each part of a song.">
-        Feel your <span className="hot-text">music</span>
+      <Title head={head} sub={tx("Hold a PS5 DualSense controller and feel each part of a song.")}>{rich("Feel your <hot>music</hot>", { hot: (s) => <span className="hot-text">{s}</span> })}
       </Title>
       <div className="welcome-stage">
         <Controller3D />
@@ -128,8 +125,8 @@ function Connect({ head }: Head) {
       {device?.connected ? (
         <>
           <div className="welcome-status">
-            <span className={linkDot(device)} /> Connected over {linkName(device)}
-            {device.battery != null && <span className="faint">{device.battery}% battery</span>}
+            <span className={linkDot(device)} />{" "}{tx("Connected over {link}", { link: linkName(device) })}{" "}
+            {device.battery != null && <span className="faint">{tx("Battery at {left}", { left: percent(device.battery / 100) })}</span>}
           </div>
           <LinkHint />
         </>
@@ -139,19 +136,13 @@ function Connect({ head }: Head) {
         <div className="welcome-ways">
           <div className="card">
             <h3>
-              <IconUsb /> Cable
-            </h3>
-            <div>
-              Use a USB-C data cable for the best feel. If {isMac ? "macOS" : "the system"} asks, click <b>Allow</b>.
-            </div>
+              <IconUsb />{" "}{tx("Cable")}</h3>
+            <div>{rich(isMac ? "Use a USB-C data cable for the best feel. If macOS asks, click <b>Allow</b>." : "Use a USB-C data cable for the best feel. If the system asks, click <b>Allow</b>.", { b: (s) => <b>{s}</b> })}</div>
           </div>
           <div className="card">
             <h3>
-              <IconBluetooth /> Bluetooth
-            </h3>
-            <div>
-              Hold <b>Create</b> and the <b>PS button</b> until the light blinks fast. Then pick the controller in {bluetoothSettings}.
-            </div>
+              <IconBluetooth />{" "}Bluetooth</h3>
+            <div>{rich("Hold <b>Create</b> and the <b>PS button</b> until the light blinks fast. Then pick the controller in {place}.", { b: (s) => <b>{s}</b> }, { place: bluetoothSettings })}</div>
           </div>
         </div>
       )}
@@ -194,8 +185,8 @@ function Shape({ shape, started }: { shape: [number[], number[]] | null; started
   }, true);
   return (
     <div className="shape">
-      <span>Left hand</span>
-      <span>Right hand</span>
+      <span>{tx("Left hand")}</span>
+      <span>{tx("Right hand")}</span>
       <canvas ref={canvas} />
     </div>
   );
@@ -235,11 +226,10 @@ function Feel({ head }: Head) {
         head={head}
         sub={
           connected
-            ? "Try each one to learn how it feels."
-            : "Without the controller you can still see what each hand would feel."
+            ? tx("Try each one to learn how it feels.")
+            : tx("Without the controller you can still see what each hand would feel.")
         }
-      >
-        Feel the <span className="hot-text">instruments</span>
+      >{rich("Feel the <hot>instruments</hot>", { hot: (s) => <span className="hot-text">{s}</span> })}
       </Title>
       <div className="instruments" ref={row}>
         {INSTRUMENTS.map((x, i) => (
@@ -254,11 +244,9 @@ function Feel({ head }: Head) {
       </div>
       <Shape shape={shape} started={started} />
       <div className="welcome-strength">
-        <Slider label="Strength" value={params.master} min={0} max={1} onChange={(v) => updateParams((p) => ({ ...p, master: v }))} />
+        <Slider label={tx("Strength")} value={params.master} min={0} max={1} onChange={(v) => updateParams((p) => ({ ...p, master: v }))} />
         {connected && (
-          <span className="faint">
-            On the controller: <Key>D-pad</Key> choose · <Key>✕</Key> feel it · <Key>R1</Key> continue
-          </span>
+          <span className="faint">{rich("On the controller: <key>D-pad</key> choose · <key>✕</key> feel it · <key>R1</key> continue", { key: (s) => <Key>{s}</Key> })}</span>
         )}
       </div>
     </>
@@ -270,10 +258,9 @@ function Modes({ head }: Head) {
   const mode = useStore((s) => s.settings!.params.mode);
   return (
     <>
-      <Title head={head} sub="Pick one to start with. You can change it at any time, at the top of the Feel page.">
-        Four ways to <span className="hot-text">feel</span>
+      <Title head={head} sub={tx("Pick one to start with. You can change it at any time, at the top of the Feel page.")}>{rich("Four ways to <hot>feel</hot>", { hot: (s) => <span className="hot-text">{s}</span> })}
       </Title>
-      <div className="modes" role="radiogroup" aria-label="Mode">
+      <div className="modes" role="radiogroup" aria-label={tx("Mode")}>
         {MODES.map((m) => (
           <button key={m.id} role="radio" aria-checked={m.id === mode} className={`mode-card ${m.id === mode ? "on" : ""}`} onClick={() => updateParams((p) => ({ ...p, mode: m.id }))}>
             <h2>{m.name}</h2>
@@ -290,29 +277,29 @@ export function TouchGuide() {
   return (
     <dl className="keys">
       <dt>
-        <Key>1 finger</Key> <Key>↕</Key>
+        <Key>{tx("1 finger")}</Key> <Key>↕</Key>
       </dt>
-      <dd>Scroll and move the highlight</dd>
+      <dd>{tx("Scroll and move the highlight")}</dd>
       <dt>
-        <Key>1 finger</Key> <Key>↔</Key>
+        <Key>{tx("1 finger")}</Key> <Key>↔</Key>
       </dt>
-      <dd>Previous or next page</dd>
+      <dd>{tx("Previous or next page")}</dd>
       <dt>
-        <Key>1 finger</Key> <Key>click</Key>
+        <Key>{tx("1 finger")}</Key> <Key>{tx("click")}</Key>
       </dt>
-      <dd>Choose</dd>
+      <dd>{tx("Choose")}</dd>
       <dt>
-        <Key>2 fingers</Key> <Key>↕</Key>
+        <Key>{tx("2 fingers")}</Key> <Key>↕</Key>
       </dt>
-      <dd>Stronger or weaker</dd>
+      <dd>{tx("Stronger or weaker")}</dd>
       <dt>
-        <Key>2 fingers</Key> <Key>↔</Key>
+        <Key>{tx("2 fingers")}</Key> <Key>↔</Key>
       </dt>
-      <dd>Previous or next song</dd>
+      <dd>{tx("Previous or next song")}</dd>
       <dt>
-        <Key>2 fingers</Key> <Key>click</Key>
+        <Key>{tx("2 fingers")}</Key> <Key>{tx("click")}</Key>
       </dt>
-      <dd>Play or pause</dd>
+      <dd>{tx("Play or pause")}</dd>
     </dl>
   );
 }
@@ -324,43 +311,43 @@ export function ButtonGuide() {
       <dt>
         <Key>▲</Key> <Key>▼</Key> <Key>◀</Key> <Key>▶</Key>
       </dt>
-      <dd>Move around (or the left stick)</dd>
+      <dd>{tx("Move around (or the left stick)")}</dd>
       <dt>
         <Key>✕</Key>
       </dt>
-      <dd>Choose</dd>
+      <dd>{tx("Choose")}</dd>
       <dt>
         <Key>◯</Key>
       </dt>
-      <dd>Back, or close</dd>
+      <dd>{tx("Back, or close")}</dd>
       <dt>
         <Key>△</Key>
       </dt>
-      <dd>More for a song</dd>
+      <dd>{tx("More for a song")}</dd>
       <dt>
         <Key>L2</Key> <Key>R2</Key>
       </dt>
-      <dd>Previous or next page</dd>
+      <dd>{tx("Previous or next page")}</dd>
       <dt>
         <Key>□</Key>
       </dt>
-      <dd>Play or pause</dd>
+      <dd>{tx("Play or pause")}</dd>
       <dt>
         <Key>L1</Key> <Key>R1</Key>
       </dt>
-      <dd>Previous or next song</dd>
+      <dd>{tx("Previous or next song")}</dd>
       <dt>
-        <Key>Create</Key> <Key>▲</Key> <Key>▼</Key>
+        <Key>{tx("Create")}</Key> <Key>▲</Key> <Key>▼</Key>
       </dt>
-      <dd>Stronger or weaker</dd>
+      <dd>{tx("Stronger or weaker")}</dd>
       <dt>
-        <Key>Create</Key> <Key>◀</Key> <Key>▶</Key>
+        <Key>{tx("Create")}</Key> <Key>◀</Key> <Key>▶</Key>
       </dt>
-      <dd>Change the mode</dd>
+      <dd>{tx("Change the mode")}</dd>
       <dt>
-        <Key>Options</Key>
+        <Key>{tx("Options")}</Key>
       </dt>
-      <dd>Open the queue</dd>
+      <dd>{tx("Open the queue")}</dd>
     </dl>
   );
 }
@@ -371,57 +358,52 @@ function Start({ head, finish }: Head & { finish: (then?: () => void) => void })
   const touchpad = useStore((s) => s.settings!.touchpad);
   return (
     <>
-      <Title head={head} sub="Use your own music files, or feel what another app plays.">
-        What do you want to <span className="hot-text">feel?</span>
+      <Title head={head} sub={tx("Use your own music files, or feel what another app plays.")}>{rich("What do you want to <hot>feel?</hot>", { hot: (s) => <span className="hot-text">{s}</span> })}
       </Title>
       <div className="welcome-start">
         {songs > 0 && (
           <button className="btn primary" onClick={() => finish(() => openPicker(true))}>
-            <IconLibrary /> Pick a song
-          </button>
+            <IconLibrary />{" "}{tx("Pick a song")}</button>
         )}
         <button className={`btn ${songs ? "" : "primary"}`} onClick={() => finish(() => pickFiles(false))}>
-          <IconPlus /> Add songs
-        </button>
+          <IconPlus />{" "}{tx("Add songs")}</button>
         <button className="btn" onClick={() => finish(() => pickFiles(true))}>
-          <IconFolder /> Add a folder
-        </button>
+          <IconFolder />{" "}{tx("Add a folder")}</button>
         {canListen && (
           <button className="btn" onClick={() => finish(() => startListening({ app: null }))}>
-            <IconListen /> Any sound on {thisComputer}
-          </button>
+            <IconListen />{" "}{anySound}</button>
         )}
       </div>
       <div className="welcome-ways">
         <div className="card">
-          <h3>On the controller</h3>
+          <h3>{tx("On the controller")}</h3>
           <ButtonGuide />
-          <div className="faint">Only while PalmSong is in front, so your games aren't affected.</div>
+          <div className="faint">{tx("Only while PalmSong is in front, so your games aren't affected.")}</div>
         </div>
         <div className="welcome-way">
           {touchpad && (
             <div className="card">
-              <h3>On the touchpad</h3>
+              <h3>{tx("On the touchpad")}</h3>
               <TouchGuide />
             </div>
           )}
           <div className="card">
-            <h3>On the keyboard</h3>
+            <h3>{tx("On the keyboard")}</h3>
             <dl className="keys">
               <dt>
-                <Key>space</Key>
+                <Key>{tx("space")}</Key>
               </dt>
-              <dd>Play or pause</dd>
+              <dd>{tx("Play or pause")}</dd>
               <dt>
                 <Key>{modKey}</Key> <Key>K</Key>
               </dt>
-              <dd>Find a song</dd>
+              <dd>{tx("Find a song")}</dd>
               <dt>
-                <Key>{modKey}</Key> <Key>1</Key> to <Key>6</Key>
+                <Key>{modKey}</Key> {rich("<key>1</key> to <key>6</key>", { key: (s) => <Key>{s}</Key> })}
               </dt>
-              <dd>Feel, Lyrics, Library, Playlists, Play, Settings</dd>
+              <dd>{tx("Feel, Lyrics, Library, Playlists, Play, Settings")}</dd>
             </dl>
-            <div className="faint">The play keys of {yourComputer} work too, also when PalmSong is in the back.</div>
+            <div className="faint">{isMac ? tx("The play keys of your Mac work too, also when PalmSong is in the back.") : tx("The play keys of your computer work too, also when PalmSong is in the back.")}</div>
           </div>
         </div>
       </div>

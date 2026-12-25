@@ -16,6 +16,8 @@ import type { Highway } from "../components/game/highway";
 import { ResultsPage } from "../components/game/Results";
 import { Stage, type Paused } from "../components/game/Stage";
 import { ModelSetup, ProgressBar, STAGE } from "./SongControls";
+import { fromRust, num, percent, tx } from "../i18n";
+import { rich } from "../i18n/rich";
 
 interface Choice {
   track: Track;
@@ -60,21 +62,18 @@ function Picker({ choice, setChoice, onStart }: { choice: Choice | null; setChoi
     <div className="play-pick">
       <div className="play-head">
         <div>
-          <h1>
-            Play <span className="hot-text">along</span>
+          <h1>{rich("Play <hot>along</hot>", { hot: (s) => <span className="hot-text">{s}</span> })}
           </h1>
-          <div className="muted" style={{ marginTop: 4 }}>
-            Press the buttons in time with what you feel.
-          </div>
+          <div className="muted" style={{ marginTop: 4 }}>{tx("Press the buttons in time with what you feel.")}</div>
         </div>
-        <input className="search" placeholder="Search songs" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input className="search" placeholder={tx("Search songs")} value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
-      {bluetooth && <div className="notice">Bluetooth delays your hits slightly. A cable is better.</div>}
+      {bluetooth && <div className="notice">{tx("Bluetooth delays your hits slightly. A cable is better.")}</div>}
       <div className="play-cols">
         <div className="card play-list" onKeyDown={listKeys}>
           {list.length === 0 && (
             <div className="faint" style={{ padding: 16 }}>
-              {library.length ? "No song with that name." : "Add songs in the Library first."}
+              {library.length ? tx("No song with that name.") : tx("Add songs in the Library first.")}
             </div>
           )}
           {list.map((t) => (
@@ -95,7 +94,7 @@ function Picker({ choice, setChoice, onStart }: { choice: Choice | null; setChoi
                   {t.artist ?? "–"}
                 </div>
               </div>
-              {prepared[t.path] && <IconCheck className="play-ready" aria-label="Ready to play" />}
+              {prepared[t.path] && <IconCheck className="play-ready" aria-label={tx("Ready to play")} />}
               <span className="faint tabular">{fmtTime(t.duration)}</span>
             </div>
           ))}
@@ -109,7 +108,7 @@ function Picker({ choice, setChoice, onStart }: { choice: Choice | null; setChoi
                 <div className="play-title">{track.title}</div>
                 <div className="muted ellipsis">{[track.artist, track.album].filter(Boolean).join(" · ") || "–"}</div>
                 <div className="stage-label">
-                  {prepared[track.path] ? "Ready to play" : "Needs preparing first"}
+                  {prepared[track.path] ? tx("Ready to play") : tx("Needs preparing first")}
                 </div>
               </div>
             </div>
@@ -117,17 +116,17 @@ function Picker({ choice, setChoice, onStart }: { choice: Choice | null; setChoi
           <div className="play-parts seg-full">
             <Segmented
               id="play-parts"
-              label="What to play"
+              label={tx("What to play")}
               value={parts}
               options={PARTS.map((p) => ({ value: p.id, label: p.label }))}
               onChange={(p) => updateSettings((s) => ({ ...s, game: { ...s.game, parts: p } }))}
             />
             <div className="faint">
               {PARTS.find((p) => p.id === parts)!.about}
-              {(parts === "drums" || parts === "band") && " Without drums, all instruments."}
+              {(parts === "drums" || parts === "band") && " " + tx("Without drums, all instruments.")}
             </div>
           </div>
-          <div className="play-levels" role="radiogroup" aria-label="Difficulty">
+          <div className="play-levels" role="radiogroup" aria-label={tx("Difficulty")}>
             {DIFFICULTIES.map((d) => (
               <button
                 key={d.id}
@@ -140,7 +139,7 @@ function Picker({ choice, setChoice, onStart }: { choice: Choice | null; setChoi
                 <span className="instrument-name">
                   {d.label}
                   {bests[d.id] && (
-                    <span className="play-best tabular" title={`Best: ${bests[d.id]!.score.toLocaleString("en-US")} points, ${Math.round(bests[d.id]!.accuracy * 100)}%`}>
+                    <span className="play-best tabular" title={tx("Best: {points} points, {right}", { points: num(bests[d.id]!.score), right: percent(bests[d.id]!.accuracy) })}>
                       {bests[d.id]!.grade}
                     </span>
                   )}
@@ -150,15 +149,14 @@ function Picker({ choice, setChoice, onStart }: { choice: Choice | null; setChoi
             ))}
           </div>
           {model && !model.installed ? (
-            <ModelSetup>To find the notes, Play along uses</ModelSetup>
+            <ModelSetup game />
           ) : (
             <div className="play-go">
               <button className="btn primary" disabled={!ready} onClick={onStart}>
-                <IconGame /> Start
-              </button>
+                <IconGame />{" "}{tx("Start")}</button>
               {!connected && (
-                <span className="faint">
-                  Played on the keyboard with {keys.map((k, i) => (
+                <span className="faint">{tx("Played on the keyboard with")}{" "}
+                  {keys.map((k, i) => (
                     <Key key={i}>{keyName(k)}</Key>
                   ))}
                 </span>
@@ -180,17 +178,15 @@ function Preparing({ track, onCancel }: { track: Track; onCancel: () => void }) 
       <Cover path={track.cover} size={160} />
       <h1>{track.title}</h1>
       {ready ? (
-        <div className="muted">Getting ready</div>
+        <div className="muted">{tx("Getting ready")}</div>
       ) : (
         <>
-          <div className="muted">{STAGE[at?.stage ?? "start"] ?? at?.stage}. This happens once per song.</div>
+          <div className="muted">{tx("{step}. This happens once per song.", { step: STAGE[at?.stage ?? "start"] ?? at?.stage })}</div>
           <ProgressBar value={at?.progress ?? 0} />
-          <div className="stage-label">{Math.round((at?.progress ?? 0) * 100)}%</div>
+          <div className="stage-label">{percent(at?.progress ?? 0)}</div>
         </>
       )}
-      <button className="btn" onClick={onCancel}>
-        Cancel
-      </button>
+      <button className="btn" onClick={onCancel}>{tx("Cancel")}</button>
     </div>
   );
 }
@@ -224,7 +220,7 @@ export function GameView() {
     hits.current = [];
     setPhase({ is: "preparing" });
     api.gameStart(choice.track.id, choice.difficulty, parts).catch((e) => {
-      setError(String(e));
+      setError(fromRust(e));
       setPhase({ is: "pick" });
     });
   }, [choice, parts, setPhase]);

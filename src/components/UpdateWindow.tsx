@@ -4,8 +4,9 @@ import { api } from "../lib/api";
 import { setState, useStore } from "../lib/store";
 import { getUpdate, installUpdate } from "../lib/updates";
 import { Sheet } from "./Sheet";
+import { fromRust, num, tx } from "../i18n";
 
-const mb = (bytes: number) => (bytes < 10e6 ? (bytes / 1e6).toFixed(1) : String(Math.round(bytes / 1e6)));
+const mb = (bytes: number) => (bytes < 10e6 ? num(bytes / 1e6, 1) : num(Math.round(bytes / 1e6)));
 
 /** Notes as they're written for a release: headings, "- " points and plain
  *  lines. Links and emphasis show as their words. */
@@ -34,14 +35,10 @@ export function UpdateWindow() {
   const { newer, step } = u;
   const close = () => setState({ updateOpen: false });
   const page = (primary: boolean) => (
-    <button className={primary ? "btn primary" : "btn"} onClick={() => api.openUpdate()} title="Opens your browser">
-      Download page
-    </button>
+    <button className={primary ? "btn primary" : "btn"} onClick={() => api.openUpdate()} title={tx("Opens your browser")}>{tx("Download page")}</button>
   );
   const later = (
-    <button className="btn" onClick={close}>
-      Later
-    </button>
+    <button className="btn" onClick={close}>{tx("Later")}</button>
   );
   const problem = step.at === "failed" ? step.why : why;
   const restart = async () => {
@@ -49,42 +46,34 @@ export function UpdateWindow() {
     setWhy(await installUpdate());
   };
   return (
-    <Sheet title={`PalmSong ${newer.version}`} className="ask update" onClose={close}>
-      <div className="muted">
-        {newer.early && "This is a test version. "}
-        You have {u.version}.{newer.size > 0 && ` The download is ${mb(newer.size)} MB.`}
-      </div>
+    <Sheet title={tx("PalmSong {version}", { version: newer.version })} className="ask update" onClose={close}>
+      <div className="muted">{[newer.early && tx("This is a test version."), tx("You have {version}.", { version: u.version }), newer.size > 0 && tx("The download is {size} MB.", { size: mb(newer.size) })].filter(Boolean).join(" ")}</div>
       {newer.notes.trim() && <Notes text={newer.notes} />}
       {newer.downloads && <div className="update-note">{newer.downloads}</div>}
       {newer.songsAgain && prepared && (
-        <div className="update-note">Songs have to be prepared again in this version: each when it's played, or all at once from the Library.</div>
+        <div className="update-note">{tx("Songs have to be prepared again in this version: each when it's played, or all at once from the Library.")}</div>
       )}
-      <div className="muted">Your library, playlists, settings{newer.songsAgain ? "" : ", prepared songs"} and downloaded models stay. A backup is made first.</div>
+      <div className="muted">{newer.songsAgain
+          ? tx("Your library, playlists, settings and downloaded models stay. A backup is made first.")
+          : tx("Your library, playlists, settings, prepared songs and downloaded models stay. A backup is made first.")}</div>
       {u.way === "move" && (
-        <div className="update-note">
-          To update from here, PalmSong has to be in your Applications folder. Close it, drag it there in Finder, and open it again.
-        </div>
+        <div className="update-note">{tx("To update from here, PalmSong has to be in your Applications folder. Close it, drag it there in Finder, and open it again.")}</div>
       )}
       {step.at === "getting" && (
         <>
           <div className="progress">
             <div className="progress-fill" style={{ width: `${step.total ? Math.min(100, (step.got / step.total) * 100) : 0}%` }} />
           </div>
-          <div className="muted tabular">
-            Downloading {mb(step.got)} of {mb(step.total)} MB. You can close this window and keep listening.
-          </div>
+          <div className="muted tabular">{tx("Downloading {got} of {total} MB. You can close this window and keep listening.", { got: mb(step.got), total: mb(step.total) })}</div>
         </>
       )}
       {step.at === "ready" && !problem && (
-        <div className="muted">
-          Ready. PalmSong will restart where you left off.
-          {preparing && " Preparing will stop. Finished songs are kept."}
-        </div>
+        <div className="muted">{[tx("Ready. PalmSong will restart where you left off."), preparing && tx("Preparing will stop. Finished songs are kept.")].filter(Boolean).join(" ")}</div>
       )}
-      {step.at === "installing" && <div className="muted">Putting it in place…</div>}
+      {step.at === "installing" && <div className="muted">{tx("Putting it in place…")}</div>}
       {problem && (
         <div className="update-note bad" role="alert">
-          {problem}
+          {fromRust(problem)}
         </div>
       )}
       <div className="row" style={{ justifyContent: "flex-end" }}>
@@ -94,20 +83,16 @@ export function UpdateWindow() {
             {page(u.way === "page")}
           </>
         ) : step.at === "getting" ? (
-          <button className="btn" onClick={() => api.updateCancel()}>
-            Cancel
-          </button>
+          <button className="btn" onClick={() => api.updateCancel()}>{tx("Cancel")}</button>
         ) : step.at === "installing" ? null : (
           <>
             {problem && page(false)}
             {later}
             {step.at === "ready" ? (
-              <button className="btn primary" onClick={restart}>
-                Restart PalmSong
-              </button>
+              <button className="btn primary" onClick={restart}>{tx("Restart PalmSong")}</button>
             ) : (
               <button className="btn primary" onClick={() => getUpdate()}>
-                {step.at === "failed" ? "Try again" : "Update"}
+                {step.at === "failed" ? tx("Try again") : tx("Update")}
               </button>
             )}
           </>

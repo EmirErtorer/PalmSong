@@ -3,6 +3,7 @@
 // local storage so they apply before the first paint; other windows follow live.
 import { useSyncExternalStore } from "react";
 import { atLight, contrast, fromHex, fromLab, toLab } from "./colour";
+import { tx } from "../i18n";
 
 export type Mode = "dark" | "light";
 export type Part = "accent" | "second" | "background" | "text" | "words" | "voice" | "inst" | "bass" | "drums" | "singer1" | "singer2" | "singer3";
@@ -26,13 +27,13 @@ const CHERRY: Record<Mode, Chosen> = {
 };
 
 export const THEMES: Theme[] = [
-  { id: DEFAULT, name: "Cherry", ...CHERRY },
-  { id: "sunset", name: "Sunset", dark: { accent: "#ff7a4d", second: "#a83279", background: "#150c12", inst: "#ffc9a3", bass: "#c03a8c" } },
-  { id: "amber", name: "Amber", dark: { accent: "#ffb133", second: "#cf5a12", background: "#120e08", inst: "#ffe3b0", bass: "#e0561f" } },
-  { id: "palm", name: "Palm", dark: { accent: "#4fdd8c", second: "#178a50", background: "#0a110d", inst: "#e3e68f", bass: "#1fa564" } },
-  { id: "ocean", name: "Ocean", dark: { accent: "#4db5ff", second: "#1f6fe0", background: "#0a0f14", inst: "#ffd08a", bass: "#3f6bff" } },
-  { id: "violet", name: "Violet", dark: { accent: "#b18cff", second: "#6f3fe0", background: "#0f0c16", inst: "#ffb3d9", bass: "#7a55ff" } },
-  { id: "graphite", name: "Graphite", dark: { accent: "#ececee", second: "#8b8b92", background: "#0e0e10", voice: "#ff4f8b", inst: "#ffb547", bass: "#7a63ff" } },
+  { id: DEFAULT, name: tx("Cherry"), ...CHERRY },
+  { id: "sunset", name: tx("Sunset"), dark: { accent: "#ff7a4d", second: "#a83279", background: "#150c12", inst: "#ffc9a3", bass: "#c03a8c" } },
+  { id: "amber", name: tx("Amber"), dark: { accent: "#ffb133", second: "#cf5a12", background: "#120e08", inst: "#ffe3b0", bass: "#e0561f" } },
+  { id: "palm", name: tx("Palm"), dark: { accent: "#4fdd8c", second: "#178a50", background: "#0a110d", inst: "#e3e68f", bass: "#1fa564" } },
+  { id: "ocean", name: tx("Ocean"), dark: { accent: "#4db5ff", second: "#1f6fe0", background: "#0a0f14", inst: "#ffd08a", bass: "#3f6bff" } },
+  { id: "violet", name: tx("Violet"), dark: { accent: "#b18cff", second: "#6f3fe0", background: "#0f0c16", inst: "#ffb3d9", bass: "#7a55ff" } },
+  { id: "graphite", name: tx("Graphite"), dark: { accent: "#ececee", second: "#8b8b92", background: "#0e0e10", voice: "#ff4f8b", inst: "#ffb547", bass: "#7a63ff" } },
 ];
 
 /** The theme that follows the cover of what plays. PalmSong's own until there is one (coverColours.ts). */
@@ -139,7 +140,7 @@ let kept: Kept = { on: DEFAULT, own: [] };
 let mode = "dark" as Mode;
 const listeners = new Set<() => void>();
 
-const coverTheme = (): Theme => ({ id: COVER, name: "Cover", dark: kept.cover ?? CHERRY.dark });
+const coverTheme = (): Theme => ({ id: COVER, name: tx("Cover"), dark: kept.cover ?? CHERRY.dark });
 const ready = (): Theme[] => [THEMES[0], coverTheme(), ...THEMES.slice(1)];
 const find = (id: string) => [...ready(), ...kept.own].find((t) => t.id === id) ?? THEMES[0];
 
@@ -244,8 +245,8 @@ export const chooseTheme = (id: string) => change({ on: id });
 export function newTheme(from: Theme): Theme {
   const names = kept.own.map((t) => t.name);
   let n = 1;
-  while (names.includes(n === 1 ? "My colours" : `My colours ${n}`)) n++;
-  const t: Theme = { ...from, id: `own-${Date.now()}`, name: n === 1 ? "My colours" : `My colours ${n}` };
+  while (names.includes(n === 1 ? tx("My colours") : `${tx("My colours")} ${n}`)) n++;
+  const t: Theme = { ...from, id: `own-${Date.now()}`, name: n === 1 ? tx("My colours") : `${tx("My colours")} ${n}` };
   change({ on: t.id, own: [...kept.own, t] });
   return t;
 }

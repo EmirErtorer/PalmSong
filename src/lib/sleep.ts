@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { api } from "./api";
 import { getState, subscribe, toast } from "./store";
+import { tx, txn } from "../i18n";
 
 type Sleep = { until: number } | { song: string } | null;
 
@@ -18,7 +19,7 @@ function stop() {
   timer = null;
   changed();
   api.transport("pause");
-  toast("Sleep timer: the music stopped");
+  toast(tx("Sleep timer: the music stopped"));
 }
 
 /** Minutes from now, "song" for the end of this song, or null to turn it off. */
@@ -27,7 +28,7 @@ export function setSleep(what: number | "song" | null) {
   if (typeof what === "number") timer = { until: Date.now() + what * 60_000 };
   else timer = what === "song" && id ? { song: id } : null;
   changed();
-  if (what != null) toast(what === "song" ? "The music stops when this song ends" : `The music stops in ${what} minutes`);
+  if (what != null) toast(what === "song" ? tx("The music stops when this song ends") : txn(what, "The music stops in {n} minute", "The music stops in {n} minutes"));
 }
 
 // Minutes: checked every few seconds. End of song: just before it ends,

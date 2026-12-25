@@ -1,12 +1,12 @@
 // Song mode's side panel: what state the current song is in (model download,
 // preparing, ready, problem) and the controls for each layer.
-import type { ReactNode } from "react";
 import { api } from "../lib/api";
 import { openPicker, setState, updateParams, updateSettings, useStore } from "../lib/store";
 import { SONG_DEFAULTS, type SeparationModel, type SongParams } from "../lib/types";
 import { Segmented, Slider, Toggle } from "../components/Controls";
 import { FoldCard, pick, type Resets } from "../components/FoldCard";
 import { FocusPicker } from "../components/Picks";
+import { fromRust, percent, tx } from "../i18n";
 
 const NOTE = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 export function noteName(m: number) {
@@ -23,44 +23,42 @@ export function ProgressBar({ value }: { value: number }) {
 }
 
 export const STAGE: Record<string, string> = {
-  start: "Getting ready",
-  decode: "Reading the file",
-  separate: "Separating voice, instruments, bass and drums",
-  melody: "Following the voice",
-  instrument: "Following the instruments",
-  lyrics: "Writing the lyrics",
-  translate: "Translating the lyrics",
-  singers: "Telling the singers apart",
+  start: tx("Getting ready"),
+  decode: tx("Reading the file"),
+  separate: tx("Separating voice, instruments, bass and drums"),
+  melody: tx("Following the voice"),
+  instrument: tx("Following the instruments"),
+  lyrics: tx("Writing the lyrics"),
+  translate: tx("Translating the lyrics"),
+  singers: tx("Telling the singers apart"),
 };
 
 /** Asks for the download that splits songs into their parts. */
-export function ModelSetup({ children }: { children: ReactNode }) {
+export function ModelSetup({ game = false }: { game?: boolean }) {
   const model = useStore((s) => s.model);
   const size = Math.round(model?.sizeMb ?? 166);
   return (
     <div className="card song-status">
       <div className="card-head">
-        <h3>One-time setup</h3>
+        <h3>{tx("One-time setup")}</h3>
       </div>
-      <div className="muted" style={{ fontSize: 13 }}>
-        {children} a {size} MB download to split songs into parts. Nothing is uploaded.
-      </div>
+      <div className="muted" style={{ fontSize: 13 }}>{game
+          ? tx("To find the notes, Play along uses a {size} MB download to split songs into parts. Nothing is uploaded.", { size })
+          : tx("Song mode uses a {size} MB download to split songs into parts. Nothing is uploaded.", { size })}</div>
       {model?.downloading ? (
         <div className="col" style={{ gap: 6, marginTop: 12 }}>
           <ProgressBar value={model.progress} />
-          <span className="faint tabular" style={{ fontSize: 12 }}>
-            Downloading {Math.round(model.progress * 100)}%
-          </span>
+          <span className="faint tabular" style={{ fontSize: 12 }}>{tx("Downloading {done}", { done: percent(model.progress) })}</span>
         </div>
       ) : (
         <>
           {model?.error && (
             <div className="err-text" style={{ marginTop: 10 }}>
-              {model.error}
+              {fromRust(model.error)}
             </div>
           )}
           <button className="btn primary" style={{ marginTop: 12 }} onClick={() => api.modelDownload()}>
-            {model?.error ? "Try again" : `Download (${size} MB)`}
+            {model?.error ? tx("Try again") : tx("Download ({size} MB)", { size })}
           </button>
         </>
       )}
@@ -82,19 +80,15 @@ function SongStatus() {
   const error = track ? songError[track.path] : undefined;
   const song = player?.song;
 
-  if (!model?.installed) return <ModelSetup>Song mode uses</ModelSetup>;
+  if (!model?.installed) return <ModelSetup />;
   if (!track) {
     return (
       <div className="card song-status">
         <div className="card-head">
-          <h3>Song mode</h3>
+          <h3>{tx("Song mode")}</h3>
         </div>
-        <div className="muted" style={{ fontSize: 13 }}>
-          Pick a song. Voice in one hand, bass in the other, drums in both.
-        </div>
-        <button className="btn primary" style={{ marginTop: 12 }} onClick={() => openPicker(true)}>
-          Choose a song
-        </button>
+        <div className="muted" style={{ fontSize: 13 }}>{tx("Pick a song. Voice in one hand, bass in the other, drums in both.")}</div>
+        <button className="btn primary" style={{ marginTop: 12 }} onClick={() => openPicker(true)}>{tx("Choose a song")}</button>
       </div>
     );
   }
@@ -103,14 +97,12 @@ function SongStatus() {
     return (
       <div className="card song-status">
         <div className="card-head">
-          <h3>Preparing this song</h3>
-          <span className="faint tabular">{Math.round(building.progress * 100)}%</span>
+          <h3>{tx("Preparing this song")}</h3>
+          <span className="faint tabular">{percent(building.progress)}</span>
         </div>
         <ProgressBar value={building.progress} />
-        <div className="faint" style={{ fontSize: 12, marginTop: 8 }}>
-          {STAGE[building.stage] ?? building.stage}. Takes about a third of the song's length, once per song.{" "}
-          {player?.waiting_for_song ? "The song starts by itself when it's ready." : "Until it's ready it feels like Hybrid."}
-        </div>
+        <div className="faint" style={{ fontSize: 12, marginTop: 8 }}>{tx("{step}. Takes about a third of the song's length, once per song.", { step: STAGE[building.stage] ?? building.stage })}{" "}
+          {player?.waiting_for_song ? tx("The song starts by itself when it's ready.") : tx("Until it's ready it feels like Hybrid.")}</div>
       </div>
     );
   }
@@ -118,12 +110,10 @@ function SongStatus() {
     return (
       <div className="card song-status">
         <div className="card-head">
-          <h3>Couldn't prepare this song</h3>
+          <h3>{tx("Couldn't prepare this song")}</h3>
         </div>
         <div className="err-text">{error}</div>
-        <button className="btn" style={{ marginTop: 12 }} onClick={() => api.songRetry()}>
-          Try again
-        </button>
+        <button className="btn" style={{ marginTop: 12 }} onClick={() => api.songRetry()}>{tx("Try again")}</button>
       </div>
     );
   }
@@ -132,14 +122,10 @@ function SongStatus() {
   return (
     <div className="card song-status">
       <div className="card-head">
-        <h3>Waiting to prepare</h3>
+        <h3>{tx("Waiting to prepare")}</h3>
       </div>
-      <div className="faint" style={{ fontSize: 12 }}>
-        This song hasn't been prepared for Song mode yet.
-      </div>
-      <button className="btn" style={{ marginTop: 12 }} onClick={() => api.songRetry()}>
-        Prepare now
-      </button>
+      <div className="faint" style={{ fontSize: 12 }}>{tx("This song hasn't been prepared for Song mode yet.")}</div>
+      <button className="btn" style={{ marginTop: 12 }} onClick={() => api.songRetry()}>{tx("Prepare now")}</button>
     </div>
   );
 }
@@ -154,7 +140,7 @@ function Separation() {
     setTimeout(() => api.modelStatus().then((m) => setState({ model: m })), 300);
   };
   return (
-    <FoldCard id="splitting" title="Splitting songs">
+    <FoldCard id="splitting" title={tx("Splitting songs")}>
       <div className="col" style={{ gap: 8 }}>
         <div className="seg-full">
           <Segmented<SeparationModel>
@@ -167,12 +153,8 @@ function Separation() {
             onChange={choose}
           />
         </div>
-        <div className="faint" style={{ fontSize: 12 }}>
-          {model === "spleeter"
-            ? "Fast and free to share. Separates a little less cleanly. 157 MB."
-            : "Cleaner, but slower, and only for testing: its licence doesn't allow sharing PalmSong with it. 166 MB."}{" "}
-          Songs prepared with one stay prepared when you switch back.
-        </div>
+        <div className="faint" style={{ fontSize: 12 }}>{model === "spleeter" ? tx("Fast and free to share. Separates a little less cleanly. 157 MB.") : tx("Cleaner, but slower, and only for testing: its licence doesn't allow sharing PalmSong with it. 166 MB.")}{" "}
+          {tx("Songs prepared with one stay prepared when you switch back.")}</div>
       </div>
     </FoldCard>
   );
@@ -188,27 +170,35 @@ export function WaitUntilReady() {
     <>
       <div className="setting wait-ready">
         <div className="setting-text">
-          <div className="setting-title">Wait until a song is ready</div>
+          <div className="setting-title">{tx("Wait until a song is ready")}</div>
           <div className="setting-sub">
-            {wait ? "A new song starts once Song mode has prepared it." : "A new song starts right away and feels like Hybrid until it's prepared."}
+            {wait ? tx("A new song starts once Song mode has prepared it.") : tx("A new song starts right away and feels like Hybrid until it's prepared.")}
           </div>
         </div>
-        <Toggle label="Wait until a song is ready" on={wait} onChange={(v) => set({ wait_until_ready: v })} />
+        <Toggle label={tx("Wait until a song is ready")} on={wait} onChange={(v) => set({ wait_until_ready: v })} />
       </div>
       {wait && lyrics && (
         <div className="setting wait-ready">
           <div className="setting-text">
-            <div className="setting-title">Wait for its lyrics too</div>
+            <div className="setting-title">{tx("Wait for its lyrics too")}</div>
             <div className="setting-sub">
-              {sp.wait_for_lyrics ? "It starts with its lyrics in time." : "It starts without them; they appear when they're done. Best on a slower computer."}
+              {sp.wait_for_lyrics ? tx("It starts with its lyrics in time.") : tx("It starts without them; they appear when they're done. Best on a slower computer.")}
             </div>
           </div>
-          <Toggle label="Wait for its lyrics too" on={sp.wait_for_lyrics} onChange={(v) => set({ wait_for_lyrics: v })} />
+          <Toggle label={tx("Wait for its lyrics too")} on={sp.wait_for_lyrics} onChange={(v) => set({ wait_for_lyrics: v })} />
         </div>
       )}
     </>
   );
 }
+
+const FOCUS_NAME = { voice: tx("Voice"), instrument: tx("Instruments"), bass: tx("Bass"), drums: tx("Drums") };
+const ONLY = {
+  voice: tx("Only the voice, in both hands."),
+  instrument: tx("Only the instruments, in both hands."),
+  bass: tx("Only the bass, in both hands."),
+  drums: tx("Only the drums, in both hands."),
+};
 
 export function SongControls() {
   const params = useStore((s) => s.settings!.params);
@@ -220,107 +210,107 @@ export function SongControls() {
       <SongStatus />
       <FoldCard
         id="focus"
-        title="What you feel"
-        summary={`${sp.focus === "all" ? "Everything" : sp.focus[0].toUpperCase() + sp.focus.slice(1)} · ${sp.rich ? "Rich" : "Simple"}`}
+        title={tx("What you feel")}
+        summary={`${sp.focus === "all" ? tx("Everything") : FOCUS_NAME[sp.focus]} · ${sp.rich ? tx("Rich") : tx("Simple")}`}
         resets={part("focus", "rich", "melody_hand")}
       >
         <div className="col" style={{ gap: 12 }}>
-          <span className="slider-label">Focus</span>
+          <span className="slider-label">{tx("Focus")}</span>
           <div className="seg-full" style={{ marginTop: -6 }}>
             <FocusPicker id="song-focus" value={sp.focus} />
           </div>
           <div className="faint" style={{ fontSize: 12, marginTop: -4 }}>
             {sp.focus === "all"
-              ? "Pick one part to feel it on its own."
-              : `Only the ${sp.focus === "instrument" ? "instruments" : sp.focus}, in both hands.`}
+              ? tx("Pick one part to feel it on its own.")
+              : ONLY[sp.focus]}
           </div>
           <div className="row" style={{ justifyContent: "space-between" }}>
-            <span className="slider-label">Style</span>
+            <span className="slider-label">{tx("Style")}</span>
             <Segmented
               id="song-style"
               value={sp.rich ? "rich" : "simple"}
               options={[
-                { value: "simple", label: "Simple" },
-                { value: "rich", label: "Rich" },
+                { value: "simple", label: tx("Simple") },
+                { value: "rich", label: tx("Rich") },
               ]}
               onChange={(v) => set({ rich: v === "rich" })}
             />
           </div>
           <div className="row" style={{ justifyContent: "space-between" }}>
-            <span className="slider-label">Melody hand</span>
+            <span className="slider-label">{tx("Melody hand")}</span>
             <Segmented
               id="song-hand"
               value={sp.melody_hand}
               options={[
-                { value: "left", label: "Left" },
-                { value: "right", label: "Right" },
-                { value: "both", label: "Both" },
+                { value: "left", label: tx("Left") },
+                { value: "right", label: tx("Right") },
+                { value: "both", label: tx("Both") },
               ]}
               onChange={(melody_hand) => set({ melody_hand })}
             />
           </div>
         </div>
       </FoldCard>
-      <FoldCard id="layers" title="Layers" resets={part("voice", "instrument", "bass", "drums")}>
+      <FoldCard id="layers" title={tx("Layers")} resets={part("voice", "instrument", "bass", "drums")}>
         <div className="sliders">
-          <Slider label="Voice" value={sp.voice} min={0} max={1} onChange={(v) => set({ voice: v })} hint="The singing melody, in the melody hand" />
-          <Slider label="Instruments" value={sp.instrument} min={0} max={1} onChange={(v) => set({ instrument: v })} hint="Brass, strings, guitar and synths, in the melody hand when nobody sings" />
-          <Slider label="Bass" value={sp.bass} min={0} max={1} onChange={(v) => set({ bass: v })} hint="The bass line, in the other hand" />
-          <Slider label="Drums" value={sp.drums} min={0} max={1} onChange={(v) => set({ drums: v })} hint="Drum hits as short taps, in both hands" />
+          <Slider label={tx("Voice")} value={sp.voice} min={0} max={1} onChange={(v) => set({ voice: v })} hint={tx("The singing melody, in the melody hand")} />
+          <Slider label={tx("Instruments")} value={sp.instrument} min={0} max={1} onChange={(v) => set({ instrument: v })} hint={tx("Brass, strings, guitar and synths, in the melody hand when nobody sings")} />
+          <Slider label={tx("Bass")} value={sp.bass} min={0} max={1} onChange={(v) => set({ bass: v })} hint={tx("The bass line, in the other hand")} />
+          <Slider label={tx("Drums")} value={sp.drums} min={0} max={1} onChange={(v) => set({ drums: v })} hint={tx("Drum hits as short taps, in both hands")} />
         </div>
       </FoldCard>
-      <FoldCard id="detail" title="Detail" resets={part("drum_room", "drum_sound", "syllables", "dynamics", "steps", "instrument_texture")}>
+      <FoldCard id="detail" title={tx("Detail")} resets={part("drum_room", "drum_sound", "syllables", "dynamics", "steps", "instrument_texture")}>
         <div className="sliders">
           <Slider
-            label="Room for the drums"
+            label={tx("Room for the drums")}
             value={sp.drum_room}
             min={0}
             max={1}
             onChange={(v) => set({ drum_room: v })}
-            hint="How much other parts quieten on drum hits"
+            hint={tx("How much other parts quieten on drum hits")}
           />
           <Slider
-            label="Drum sound"
+            label={tx("Drum sound")}
             value={sp.drum_sound}
             min={0}
             max={1}
-            format={(v) => (v < 0.05 ? "Taps" : v > 0.95 ? "The song's own" : `${Math.round(v * 100)}%`)}
+            format={(v) => (v < 0.05 ? tx("Taps") : v > 0.95 ? tx("The song's own") : percent(v))}
             onChange={(v) => set({ drum_sound: v })}
-            hint="Same tap for every drum, or match each one"
+            hint={tx("Same tap for every drum, or match each one")}
           />
           <Slider
-            label="Syllables"
+            label={tx("Syllables")}
             value={sp.syllables}
             min={0}
             max={1}
             onChange={(v) => set({ syllables: v })}
-            hint="How clearly each note starts"
+            hint={tx("How clearly each note starts")}
           />
           <Slider
-            label="Quiet and loud"
+            label={tx("Quiet and loud")}
             value={sp.dynamics}
             min={0}
             max={1}
             onChange={(v) => set({ dynamics: v })}
-            hint="Difference between quiet and loud parts"
+            hint={tx("Difference between quiet and loud parts")}
           />
           <Slider
-            label="Melody"
+            label={tx("Melody")}
             value={sp.steps}
             min={0}
             max={1}
-            format={(v) => (v < 0.34 ? "Exact pitch" : v > 0.66 ? "Note steps" : "Balanced")}
+            format={(v) => (v < 0.34 ? tx("Exact pitch") : v > 0.66 ? tx("Note steps") : tx("Balanced"))}
             onChange={(v) => set({ steps: v })}
-            hint="Follow the voice smoothly or note by note"
+            hint={tx("Follow the voice smoothly or note by note")}
           />
           <Slider
-            label="Instrument texture"
+            label={tx("Instrument texture")}
             value={sp.instrument_texture}
             min={0}
             max={1}
-            format={(v) => (v < 0.05 ? "Smooth" : v > 0.66 ? "Rough" : "Grainy")}
+            format={(v) => (v < 0.05 ? tx("Smooth") : v > 0.66 ? tx("Rough") : tx("Grainy"))}
             onChange={(v) => set({ instrument_texture: v })}
-            hint="Rough makes instruments easier to tell from the voice"
+            hint={tx("Rough makes instruments easier to tell from the voice")}
           />
         </div>
       </FoldCard>

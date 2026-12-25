@@ -6,6 +6,7 @@ import { meters } from "../../lib/store";
 import { coloursNow, themeColour } from "../../lib/theme";
 import type { Chart, Hit, Judgment } from "../../lib/game";
 import { DEFAULT_PAD, LANES, lookSize, outline, padLook, symbol, type Look } from "./buttons";
+import { tx, upper } from "../../i18n";
 
 /** How far ahead notes are seen (s). */
 const AHEAD = { easy: 2.3, medium: 2.1, hard: 1.8, expert: 1.6 };
@@ -16,7 +17,7 @@ const SCREEN = 0.012;
 const DOT = 24;
 /** No dots behind the words at the top: they come in from here down (px). */
 const CLEAR = 330;
-const WORDS: Record<Judgment, string> = { perfect: "Perfect", great: "Great", good: "Good", miss: "Missed" };
+const WORDS: Record<Judgment, string> = { perfect: tx("Perfect"), great: tx("Great"), good: tx("Good"), miss: tx("Missed") };
 
 const TOKENS = ["--bg", "--surface", "--surface-2", "--line", "--line-strong", "--text", "--text-2", "--text-3", "--accent", "--dot-off", "--font-display", "--mono", "--font", "--note-ink-light", "--note-ink-dark", "--on-accent", "--c-bass", "--c-inst", "--c-voice", "--c-drums"] as const;
 
@@ -112,7 +113,7 @@ export class Highway {
     this.comboAt = t;
     const miss = hit.judgment === "miss";
     const err = hit.error_ms ?? 0;
-    const note = hit.judgment === "great" || hit.judgment === "good" ? (err > 0 ? "late" : "early") : "";
+    const note = hit.judgment === "great" || hit.judgment === "good" ? (err > 0 ? tx("late") : tx("early")) : "";
     this.word = { text: WORDS[hit.judgment], note, at: t, miss };
     if (miss) return;
     this.flash[hit.lane] = 1;
@@ -390,7 +391,7 @@ export class Highway {
       ctx.globalAlpha = alpha;
       ctx.fillStyle = css["--text-3"];
       ctx.font = `600 11px ${css["--mono"]}`;
-      ctx.fillText(text.toUpperCase(), g.cx, at + dy);
+      ctx.fillText(upper(text), g.cx, at + dy);
     };
     const size = g.road * 0.17;
     const until = chart.start - now;
@@ -400,10 +401,10 @@ export class Highway {
       // 1 when the number is new, then down to 0.
       const fresh = until - left + 1;
       big(String(left), size * (1.35 + Math.max(0, fresh - 0.75)), css["--text"], clamp(fresh * 3, 0.15, 1));
-      small("get ready", 26);
+      small(tx("get ready"), 26);
     } else if (next - now > 3.2 && next < Infinity && (this.first === 0 || now - (chart.notes[this.ahead(now) - 1]?.time ?? 0) > 0.8)) {
       big(String(Math.ceil(next - now)), size, css["--text-2"], 0.9);
-      small("until the next note", 26);
+      small(tx("until the next note"), 26);
     } else if (this.combo >= 5) {
       const pop = 1 + 0.1 * Math.max(0, 1 - (t - this.comboAt) * 7);
       big(String(this.combo), size * pop, this.combo >= 30 ? css["--accent"] : css["--text-2"], 0.85);
@@ -414,7 +415,7 @@ export class Highway {
       const alpha = clamp(1.6 - age * 2.2, 0, 1);
       if (alpha > 0) {
         ctx.globalAlpha = alpha;
-        ctx.fillStyle = w.miss ? css["--text-3"] : w.text === "Perfect" ? css["--accent"] : css["--text"];
+        ctx.fillStyle = w.miss ? css["--text-3"] : w.text === WORDS.perfect ? css["--accent"] : css["--text"];
         ctx.font = `600 ${Math.round(g.road * 0.05)}px ${css["--font-display"]}`;
         ctx.fillText(w.text, g.cx, at + g.road * 0.07);
         if (w.note) small(w.note, g.road * 0.07 + 18, alpha);

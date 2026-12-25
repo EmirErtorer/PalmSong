@@ -5,12 +5,13 @@ import { changeLook, lookOn, tryLook, type Paint } from "../../lib/looks";
 import { getState, updateSettings, useStore } from "../../lib/store";
 import { READY_PAINTS, bodyColourCode, paintById, paintOf } from "../controller/bodyColours";
 import { ColourPicker } from "./ColourPicker";
+import { lower, tx, txc } from "../../i18n";
 
 const PARTS: { key: keyof Paint; name: string }[] = [
-  { key: "shell", name: "Shell" },
-  { key: "centre", name: "Centre" },
-  { key: "buttons", name: "Buttons" },
-  { key: "back", name: "Back" },
+  { key: "shell", name: tx("Shell") },
+  { key: "centre", name: tx("Centre") },
+  { key: "buttons", name: tx("Buttons") },
+  { key: "back", name: txc("side of the controller", "Back") },
 ];
 
 const dab = (p: Paint) => ({ "--shell": p.shell, "--centre": p.centre }) as CSSProperties;
@@ -39,19 +40,19 @@ export function ColourCard() {
     const with_ = key === "shell" && paint.back === paint.shell ? { back: hex } : {};
     tryLook((l) => ({ ...l, colour: { ...paint, ...with_, [key]: hex } }));
   };
-  const matched = !device?.connected ? (known ? "The last one that was connected." : "Connect it once, and its colour shows here.") : device.colour ? "The colour of the one that's connected." : known ? "Colour unknown. Showing the last one." : "This one doesn't say its colour. Pick one below.";
-  const name = look.colour === "match" ? "Your controller's own" : own ? "Your own" : READY_PAINTS.find((p) => p.id === look.colour)?.name;
+  const matched = !device?.connected ? (known ? tx("The last one that was connected.") : tx("Connect it once, and its colour shows here.")) : device.colour ? tx("The colour of the one that's connected.") : known ? tx("Colour unknown. Showing the last one.") : tx("This one doesn't say its colour. Pick one below.");
+  const name = look.colour === "match" ? tx("Your controller's own") : own ? tx("Your own") : READY_PAINTS.find((p) => p.id === look.colour)?.name;
 
   return (
     <div className="card">
       <div className="card-head">
-        <h3>Colour</h3>
+        <h3>{tx("Colour")}</h3>
         <span className="faint">{name}</span>
       </div>
       <button className={`paint-match ${look.colour === "match" ? "on" : ""}`} aria-pressed={look.colour === "match"} onClick={() => look.colour !== "match" && use("match")}>
         <i className="paint-dab" style={dab(paintOf("match", code).paint)} />
         <span>
-          <b>Match my controller</b>
+          <b>{tx("Match my controller")}</b>
           <span className="faint">{matched}</span>
         </span>
       </button>
@@ -64,7 +65,7 @@ export function ColourCard() {
       </div>
       <div className="paint-parts">
         {PARTS.map((p) => (
-          <button key={p.key} className={part === p.key ? "on" : ""} aria-expanded={part === p.key} title={`Change the ${p.name.toLowerCase()}'s colour`} onClick={() => setPart(part === p.key ? null : p.key)}>
+          <button key={p.key} className={part === p.key ? "on" : ""} aria-expanded={part === p.key} title={tx("Change the {part}'s colour", { part: lower(p.name) })} onClick={() => setPart(part === p.key ? null : p.key)}>
             <i style={{ background: paint[p.key] }} />
             {p.name}
           </button>

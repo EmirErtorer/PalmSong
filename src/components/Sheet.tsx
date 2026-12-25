@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { IconX } from "./Icons";
+import { tx } from "../i18n";
 
 /** Escape closes it while it's open. */
 function useEscape(open: boolean, onClose: () => void) {
@@ -57,7 +58,7 @@ export function Sheet({ title, className = "", onClose, children }: { title: str
           <h2 className="ellipsis" style={{ marginRight: "auto" }}>
             {title}
           </h2>
-          <button className="icon-btn" onClick={onClose} title="Close (Esc)">
+          <button className="icon-btn" onClick={onClose} title={tx("Close (Esc)")}>
             <IconX />
           </button>
         </div>

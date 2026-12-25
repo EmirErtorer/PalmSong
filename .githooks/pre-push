@@ -1,0 +1,21 @@
+#!/bin/sh
+# Stops a push when a text of the app isn't translated into every language. It looks at the commits
+# being pushed, not at the files as they are now. `pnpm install` turns it on.
+root=$(git rev-parse --show-toplevel)
+none=$(git hash-object --stdin </dev/null | tr '0-9a-f' '0')
+while read -r _ sha _ _; do
+  [ "$sha" = "$none" ] && continue
+  # A commit from before the translations.
+  git cat-file -e "$sha:tools/l10n/check.mjs" 2>/dev/null || continue
+  dir=$(mktemp -d)
+  git -C "$root" archive "$sha" src crates src-tauri/src src-tauri/Info.plist tools/l10n package.json | tar -x -C "$dir"
+  ln -s "$root/node_modules" "$dir/node_modules"
+  node "$dir/tools/l10n/check.mjs"
+  ok=$?
+  rm "$dir/node_modules"
+  rm -rf "$dir"
+  if [ $ok -ne 0 ]; then
+    echo "Not pushed: run pnpm texts, translate what it added in src/i18n/po, and commit it." >&2
+    exit 1
+  fi
+done

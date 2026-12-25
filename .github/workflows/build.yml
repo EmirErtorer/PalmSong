@@ -1,6 +1,5 @@
 # Builds PalmSong for Windows and Linux. Started by hand (Actions tab, "Run
-# workflow"), so it never uses minutes on its own. The Arm runners are free
-# for public repositories only.
+# workflow"), so it never uses minutes on its own.
 name: Build Windows and Linux
 
 on:
@@ -12,17 +11,19 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # Its newest Windows has Visual Studio 2026 with a clang too old for it.
           - name: windows-x64
-            os: windows-latest
+            os: windows-2022
             target: x86_64-pc-windows-msvc
           - name: windows-arm64
             os: windows-11-arm
             target: aarch64-pc-windows-msvc
+          # ONNX Runtime needs the C++ library of Ubuntu 24.04.
           - name: linux-x64
-            os: ubuntu-22.04
+            os: ubuntu-24.04
             target: x86_64-unknown-linux-gnu
           - name: linux-arm64
-            os: ubuntu-22.04-arm
+            os: ubuntu-24.04-arm
             target: aarch64-unknown-linux-gnu
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
@@ -51,12 +52,12 @@ jobs:
           Start-Process .\vulkan.exe -Wait -NoNewWindow -ArgumentList "--root", $at, "--accept-licenses", "--default-answer", "--confirm-command", "install"
           "VULKAN_SDK=$at" >> $env:GITHUB_ENV
 
-      # Ubuntu 22.04's own are too old, and LunarG has none for Arm.
+      # Ubuntu's own are older, and LunarG has none for Arm.
       - uses: mamba-org/setup-micromamba@v2
         if: runner.os == 'Linux'
         with:
           environment-name: vulkan
-          create-args: -c conda-forge shaderc=2026.2 spirv-tools=2026.1 libvulkan-headers=1.4.341 libvulkan-loader=1.4.341
+          create-args: -c conda-forge shaderc=2026.2 glslang=16.2.0 spirv-tools=2026.1 libvulkan-headers=1.4.341 libvulkan-loader=1.4.341
 
       - name: Vulkan (Linux)
         if: runner.os == 'Linux'

@@ -196,7 +196,7 @@ Linux needs these packages to build (Debian and Ubuntu names):
 sudo apt-get install libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libasound2-dev libudev-dev libxdo-dev libssl-dev libvulkan-dev glslc
 ```
 
-Both also need Vulkan's build tools, for writing lyrics on the graphics card: on Windows the [Vulkan SDK](https://vulkan.lunarg.com/sdk/home), on Linux the last two packages above (Ubuntu 22.04 has no `glslc` and too old headers; the workflow below shows what it uses instead). Without them, set `PALMSONG_NO_VULKAN=1` and lyrics are written on the processor.
+Both also need Vulkan's build tools, for writing lyrics on the graphics card: on Windows the [Vulkan SDK](https://vulkan.lunarg.com/sdk/home), on Linux the last two packages above (the workflow below uses newer ones; glslang 16.7 refuses some of whisper.cpp's shaders). Without them, set `PALMSONG_NO_VULKAN=1` and lyrics are written on the processor.
 
 The graphics card work is done by `palmsong-gpu` (`crates/gpu`), a program beside the app that `tools/gpu-helper.mjs` builds before the app. It's apart because an app built with Vulkan doesn't start without it, and because a bad driver can crash the program that uses it. The app tries each lyrics model once on the cards and on the processor with a stretch of a song, and keeps the faster one (`crates/engine/src/song/card.rs`; the result is in `graphics-card.json` in the models folder). Any crash or hang, and the processor goes on from the last finished stretch. On a Mac a debug build uses the helper when `PALMSONG_GPU` is its path, for trying this out.
 
@@ -214,7 +214,7 @@ Then unplug the controller and plug it in again.
 
 Sharing a lyric as a video needs `gstreamer1.0-plugins-bad`. The `.deb` brings it along; without it the video button isn't shown.
 
-A Linux build runs on systems as new as the one it's made on, or newer. The workflow below uses Ubuntu 22.04 for that reason.
+A Linux build runs on systems as new as the one it's made on, or newer. The workflow below uses Ubuntu 24.04, the oldest one with a C++ library new enough for ONNX Runtime.
 
 To build, on the system itself:
 
@@ -222,7 +222,7 @@ To build, on the system itself:
 pnpm tauri build
 ```
 
-The results are in `target/release/bundle/nsis/` (Windows installer), `target/release/bundle/appimage/` and `target/release/bundle/deb/`. The **Build Windows and Linux** workflow (`.github/workflows/build.yml`) builds all four on GitHub when started by hand from the Actions tab; its Arm runners are free for public repositories only.
+The results are in `target/release/bundle/nsis/` (Windows installer), `target/release/bundle/appimage/` and `target/release/bundle/deb/`. The **Build Windows and Linux** workflow (`.github/workflows/build.yml`) builds all four on GitHub when started by hand from the Actions tab.
 
 ## Intel Macs
 

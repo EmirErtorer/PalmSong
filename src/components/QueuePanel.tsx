@@ -33,7 +33,7 @@ function Row({
   return (
     <div {...drag} className={`q-row ${current ? "current" : ""} ${drop ? "drop-above" : ""}`} onDoubleClick={onPlay} onContextMenu={onMenu} data-pad="row" title={`Double-click to play ${t.title}`}>
       <div className="song-cover">
-        <Cover path={t.cover} size={36} radius={7} />
+        <Cover path={t.cover} size={36} />
         <RowButton className={`song-cover-play ${current ? "on" : ""}`} title={`Play ${t.title}`} onClick={onPlay}>
           {current && playing ? <span className="eq" /> : <IconPlay />}
         </RowButton>

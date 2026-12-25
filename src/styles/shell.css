@@ -157,7 +157,7 @@
 .toast {
   max-width: 380px;
   padding: 11px 14px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-lg);
   background: var(--bg-solid);
   border: 1px solid var(--line-strong);
   box-shadow: inset 3px 0 0 var(--blood);

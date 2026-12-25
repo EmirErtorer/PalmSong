@@ -39,7 +39,7 @@ function SongRow(props: {
       data-id={t.id}
     >
       <div className="song-cover">
-        <Cover path={t.cover} size={38} radius={8} />
+        <Cover path={t.cover} size={38} />
         {!t.error && (
           <div className={`song-cover-play ${current ? "on" : ""}`}>{current && playing ? <span className="eq" /> : <IconPlay />}</div>
         )}

@@ -44,14 +44,17 @@
   --warn: #f2b84e;
   --bad: #ff4a4a;
 
-  /* Every corner follows --corner (the Corners setting): containers (cards, sheets, panels,
-     tiles), controls (buttons, fields, menus, rows), small marks, pieces inside a 2px-padded
-     control, and the window. Pills and circles are their own. */
+  /* Every corner follows --corner (the Corners setting). lg: what stands on the page or floats
+     over it (cards, sheets, menus, the big switch on Feel). sm: what's in or beside those
+     (buttons, fields, rows, tiles in a card). xs: small marks. in, lg-in: pieces inside a control
+     with a 1px border and 2px padding, so both curves share a centre. xl: the window. Pills and
+     circles are their own. */
   --corner: 14px;
   --radius-lg: var(--corner);
   --radius-sm: calc(var(--corner) * 0.6);
   --radius-xs: calc(var(--corner) * 0.4);
-  --radius-in: max(0px, calc(var(--radius-sm) - 2px));
+  --radius-in: max(0px, calc(var(--radius-sm) - 3px));
+  --radius-lg-in: max(0px, calc(var(--radius-lg) - 3px));
   --radius-xl: calc(var(--corner) * 1.4);
   --radius-pill: 999px;
   --radius-pill-in: 999px;

@@ -31,7 +31,7 @@
 
 .test-btn {
   height: 64px;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-sm);
   border: 1px solid var(--line);
   background: var(--surface);
   display: flex;

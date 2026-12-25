@@ -35,6 +35,15 @@
   background: var(--text);
 }
 
+/* The big one stands on the page, beside the cards. */
+.seg.big {
+  border-radius: var(--radius-lg);
+}
+
+.seg.big :is(button, .pill) {
+  border-radius: var(--radius-lg-in);
+}
+
 .seg.big button {
   height: 36px;
   padding: 0 20px;

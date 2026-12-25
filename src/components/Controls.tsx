@@ -144,14 +144,14 @@ export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boo
 }
 
 /** A cover. Sized ones, and those marked `small`, load a small copy that's sharp at their size.
- *  `radius` is in pixels at 10 px Corners and scales with the setting. */
-export function Cover({ path, size, radius, small = size }: { path: string | null | undefined; size?: number; radius?: number; small?: number }) {
+ *  Big ones have a card's corners, small ones a button's; `round` is for people. */
+export function Cover({ path, size, round, small = size }: { path: string | null | undefined; size?: number; round?: boolean; small?: number }) {
   // The small copy, then the cover itself, then a note.
   const [step, setStep] = useState(0);
   useLayoutEffect(() => setStep(0), [path]);
   const urls = path ? [...(small ? [smallCoverUrl(path, small <= 60 ? 120 : 500)] : []), coverUrl(path)!] : [];
   const url = urls[step];
-  const style = size ? { width: size, height: size, borderRadius: radius === undefined ? undefined : `calc(var(--corner) * ${radius / 10})` } : undefined;
+  const style = size ? { width: size, height: size, borderRadius: round ? "50%" : size >= 100 ? "var(--radius-lg)" : undefined } : undefined;
   if (!url) {
     return (
       <div className="cover" style={style}>

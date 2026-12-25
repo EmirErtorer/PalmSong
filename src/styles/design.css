@@ -276,7 +276,7 @@
 .colour-picker-hue {
   position: relative;
   height: 14px;
-  border-radius: 7px;
+  border-radius: var(--radius-pill);
   background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
   cursor: pointer;
   touch-action: none;

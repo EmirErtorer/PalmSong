@@ -176,7 +176,7 @@
 
 .np-track.clickable {
   cursor: pointer;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-sm);
   padding: 4px 8px 4px 4px;
   margin-left: -4px;
   transition: background 0.15s;

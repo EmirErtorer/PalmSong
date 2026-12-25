@@ -86,7 +86,7 @@ function Picker({ choice, setChoice, onStart }: { choice: Choice | null; setChoi
               aria-current={track?.id === t.id}
               onDoubleClick={() => ready && onStart()}
             >
-              <Cover path={t.cover} size={36} radius={7} />
+              <Cover path={t.cover} size={36} />
               <div style={{ minWidth: 0, flex: 1 }}>
                 <div className="ellipsis" style={{ fontWeight: 560 }}>
                   {t.title}
@@ -104,7 +104,7 @@ function Picker({ choice, setChoice, onStart }: { choice: Choice | null; setChoi
         <div className="play-side">
           {track && (
             <div className="play-song">
-              <Cover path={track.cover} size={104} radius={8} />
+              <Cover path={track.cover} size={104} />
               <div style={{ minWidth: 0 }}>
                 <div className="play-title">{track.title}</div>
                 <div className="muted ellipsis">{[track.artist, track.album].filter(Boolean).join(" · ") || "–"}</div>
@@ -177,7 +177,7 @@ function Preparing({ track, onCancel }: { track: Track; onCancel: () => void }) 
   const ready = useStore((s) => !!s.prepared[track.path]);
   return (
     <div className="stage-wait">
-      <Cover path={track.cover} size={160} radius={10} />
+      <Cover path={track.cover} size={160} />
       <h1>{track.title}</h1>
       {ready ? (
         <div className="muted">Getting ready</div>

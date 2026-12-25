@@ -96,7 +96,7 @@ function EditDetails({ songs }: { songs: Track[] }) {
       >
         <div className="edit-body">
           <div className="edit-cover">
-            {!cover && covers.size > 1 ? <div className="edit-covers-differ muted">Several covers</div> : <Cover path={songs[0].cover} size={168} radius={10} />}
+            {!cover && covers.size > 1 ? <div className="edit-covers-differ muted">Several covers</div> : <Cover path={songs[0].cover} size={168} />}
             <button type="button" className="btn small" onClick={async () => setCover((await pickPicture()) ?? cover)}>
               {cover ? "Another picture…" : "Choose a picture…"}
             </button>

@@ -38,7 +38,7 @@ export const stickerDrop: { take: ((files: string[], at: { clientX: number; clie
 /** Up to four different covers of the songs, in a square. */
 function Mosaic({ songs, size = 168 }: { songs: Track[]; size?: number }) {
   const covers = songCovers(songs, 4);
-  if (covers.length < 4) return <Cover path={covers[0]} size={size} radius={10} />;
+  if (covers.length < 4) return <Cover path={covers[0]} size={size} />;
   return (
     <div className="mosaic" style={{ width: size, height: size }}>
       {covers.map((c) => (
@@ -121,7 +121,7 @@ export function CoverChooser({ p, songs }: { p: Playlist; songs: Track[] }) {
           <div className="cover-pick-grid">
             {covers.map(({ cover, t }) => (
               <button key={cover} onClick={() => make({ song: t.id })} title={`${t.title}${t.artist ? ` · ${t.artist}` : ""}`}>
-                <Cover path={cover} size={56} radius={6} />
+                <Cover path={cover} size={56} />
               </button>
             ))}
           </div>

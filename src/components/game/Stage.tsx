@@ -62,7 +62,7 @@ export function Stage(props: {
       </div>
 
       <div className="stage-side">
-        <Cover path={track.cover} size={120} radius={8} />
+        <Cover path={track.cover} size={120} />
         <div className="stage-title">{track.title}</div>
         <div className="muted">{track.artist ?? ""}</div>
         <div className="stage-label">

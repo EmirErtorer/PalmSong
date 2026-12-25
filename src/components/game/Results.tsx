@@ -59,7 +59,7 @@ export function ResultsPage(props: { over: Over; track: Track; chart: Chart; hit
       </div>
       <div className="results-body">
         <div className="row" style={{ gap: 16 }}>
-          <Cover path={track.cover} size={64} radius={8} />
+          <Cover path={track.cover} size={64} />
           <div style={{ minWidth: 0 }}>
             <h1 className="ellipsis">{track.title}</h1>
             <div className="muted">

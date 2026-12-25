@@ -46,7 +46,7 @@ export function AddSongs({ list, onClose }: { list: Playlist; onClose: () => voi
           const there = inList.has(t.id);
           return (
             <button key={t.id} className={`add-song ${on ? "on" : ""}`} onClick={() => toggle(t.id)} aria-pressed={on}>
-              <Cover path={t.cover} size={34} radius={6} />
+              <Cover path={t.cover} size={34} />
               <span className="add-song-text">
                 <span className="ellipsis" style={{ fontWeight: 560 }}>
                   {t.title}

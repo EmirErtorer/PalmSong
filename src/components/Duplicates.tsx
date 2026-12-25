@@ -70,7 +70,7 @@ function Duplicates() {
           >
             {groups.slice(0, shown).map((g) => (
               <div key={g.key} className="dupe">
-                <Cover path={g.songs[0].cover} size={44} radius={6} />
+                <Cover path={g.songs[0].cover} size={44} />
                 <div style={{ minWidth: 0 }}>
                   <div className="ellipsis">
                     <b>{g.songs[0].title}</b> <span className="muted">{g.songs[0].artist}</span>

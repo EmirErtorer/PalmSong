@@ -38,7 +38,7 @@ function AlbumCard({ a }: { a: Album }) {
   return (
     <div className="pl-card" data-album={a.key} role="button" tabIndex={0} onClick={() => go({ tab: "album", key: a.key })} onKeyDown={(e) => e.key === "Enter" && go({ tab: "album", key: a.key })}>
       <div className="pl-card-art">
-        <Cover path={a.cover} size={168} radius={10} />
+        <Cover path={a.cover} size={168} />
         <RowButton className="pl-card-play" title={`Play ${a.title}`} onClick={() => playAll(a.songs)}>
           <IconPlay />
         </RowButton>
@@ -55,7 +55,7 @@ function AlbumCard({ a }: { a: Album }) {
 function ArtistRow({ a }: { a: Artist }) {
   return (
     <button className="artist-row" onClick={() => go({ tab: "artist", name: a.name })}>
-      <Cover path={a.cover} size={44} radius={22} />
+      <Cover path={a.cover} size={44} round />
       <span className="ellipsis" style={{ fontWeight: 560 }}>
         {a.name}
       </span>
@@ -72,7 +72,7 @@ function AlbumPage({ a }: { a: Album }) {
     <div className="col" style={{ gap: 16 }}>
       <BackButton to="Albums" onClick={() => go({ tab: "albums" })} />
       <div className="pl-head" data-album={a.key}>
-        <Cover path={a.cover} size={150} radius={10} />
+        <Cover path={a.cover} size={150} />
         <div className="col" style={{ gap: 10, minWidth: 0, flex: 1 }}>
           <div className="kicker-sm">Album</div>
           <h1 className="ellipsis">{a.title}</h1>

@@ -122,11 +122,11 @@ To start a song before its lyrics are written, turn off **Wait for its lyrics to
 <details>
 <summary><b>Play along</b></summary>
 
-1. Open **Play**, pick a song and a difficulty. Start with **Easy**.
+1. Open **Play**, pick a song, what to play (**Drums**, **Drums + instruments**, **Instruments** or **Voice**) and a difficulty. Start with **Easy**.
 2. Click **Start** or press ✕.
 3. Press a button when its note reaches the bottom, and hold it for notes with a trail.
 
-The buttons are **L2** (kick), **D-pad right** (the tune goes down), **□** (the tune goes up) and **R2** (snare). Extra presses cost nothing, and the game learns within about ten notes how early or late you press. **Options** pauses.
+With drums, **L2** is the kick and **R2** the snare. **D-pad right** and **□** between them are the hi-hats and cymbals, or the instruments going down and up. **Instruments** and **Voice** use all four, from low to high. Extra presses cost nothing, and the game learns within about ten notes how early or late you press. **Options** pauses.
 </details>
 
 <details>

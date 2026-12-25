@@ -53,7 +53,10 @@ use state::{AppState, leave, status_payload};
 fn open_windows(app: &tauri::App, choice: settings::Theme) -> tauri::Result<()> {
     use tauri::{Theme, WebviewWindowBuilder};
     for w in &app.config().app.windows {
-        WebviewWindowBuilder::from_config(app.handle(), w)?.build()?;
+        let window = WebviewWindowBuilder::from_config(app.handle(), w)?;
+        // On a small screen the player would open under the taskbar.
+        let window = if w.label == "main" { window.prevent_overflow().center() } else { window };
+        window.build()?;
     }
     let Some(w) = app.get_webview_window("main") else { return Ok(()) };
     let theme = match choice {

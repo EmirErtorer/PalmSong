@@ -32,7 +32,7 @@ https://github.com/user-attachments/assets/7faa1ca3-9b30-4f92-86ad-35a589854b56
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="assets/readme/translate.gif" width="100%" alt="Choosing Spanish from a list of languages, then lyrics in Spanish with the English under them"><br><b>Translate lyrics</b><br>Into more than 20 languages, with the original words right below.</td>
-<td width="50%" valign="top"><img src="assets/readme/search.gif" width="100%" alt="Typing half a line of lyrics and finding the song"><br><b>Find a song by its lyrics</b><br>Half a line is enough, and spelling mistakes are fine.</td>
+<td width="50%" valign="top"><img src="assets/readme/search.gif" width="100%" alt="Typing a line from a song's lyrics, and the song it's from appearing with that line in pink"><br><b>Find a song by its lyrics</b><br>Type a line you remember. Spelling mistakes are fine.</td>
 </tr>
 </table>
 

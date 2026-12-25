@@ -43,6 +43,10 @@ https://github.com/user-attachments/assets/7faa1ca3-9b30-4f92-86ad-35a589854b56
 <td width="50%" valign="top"><img src="assets/readme/themes.gif" width="100%" alt="The whole app changing from pink to orange, green and blue, then taking its colors from the album cover of each song"></td>
 <td width="50%" valign="top"><b>Color themes</b><br>Pick one, or choose any color for every part of the app.<br><br><b>Colors from the album cover</b><br>The app takes on the colors of the song that's playing.<br><br><b>Lyrics you can read easily</b><br>Make the words bigger, and change their font and color.</td>
 </tr>
+<tr>
+<td width="50%" valign="top"><img src="assets/readme/smart-playlists.gif" width="100%" alt="Three rules, for genre, year and strong bass, going on one by one, and a library of album covers shrinking to the songs that fit"></td>
+<td width="50%" valign="top"><b>Smart playlists</b><br>Set rules like genre, year, tempo or how strong the bass feels. Songs that fit are added by themselves.<br><br><b>In 14 languages</b><br>English, Arabic, Chinese, French, German, Italian, Japanese, Korean, Persian, Polish, Portuguese, Russian, Spanish and Turkish.<br><br><b>See-through window</b><br>Let your wallpaper shine through, on Mac and Windows.</td>
+</tr>
 </table>
 
 ## Customize your PS5 controller
@@ -72,7 +76,7 @@ The light bar follows the music too, and the controller moves around the whole a
 ## Install
 
 1. Download PalmSong for your computer from [Releases](../../releases/latest):
-   - **Mac** (Apple silicon, macOS 13.4 or newer): unzip **PalmSong.zip** and move **PalmSong** to **Applications**.
+   - **Mac** (Apple silicon, macOS 13.4 or newer): unzip **PalmSong.zip** and move **PalmSong** to **Applications**. The first time, macOS blocks it: see [Opening it on a Mac](#opening-it-on-a-mac).
    - **Windows** (Windows 11, or Windows 10 build 20348): open the file ending in **-setup.exe**. If Windows warns about an unknown app, click **More info**, then **Run anyway**.
    - **Linux** (x64 or Arm): install the **.deb** on Ubuntu, Debian or Mint. On others use the **.AppImage**. When you plug in the controller, click **Allow** and type your password once.
 2. Open PalmSong and plug in the controller with a USB-C cable. If a Mac asks **Allow accessory to connect?**, click **Allow**. The app says **Haptics live**.
@@ -80,6 +84,17 @@ The light bar follows the music too, and the controller moves around the whole a
 4. Play a song. PalmSong asks once whether to download **Song mode** (157 MB), to feel each part of a song, and **Lyrics** (190 or 574 MB), to write the words of songs that have none. You can also do it later.
 
 The first time you play a song, PalmSong prepares it, which can take a few minutes on an older laptop. After that it's ready right away. To prepare songs in advance, select them in the library, right-click and choose **Prepare for Song mode**.
+
+### Opening it on a Mac
+
+Apple hasn't checked PalmSong yet, so macOS stops it the first time. You do this once:
+
+1. Open PalmSong. macOS says it can't check it. Click **Done** (**Cancel** on older versions of macOS), not **Move to Trash**.
+2. Open **System Settings > Privacy & Security** and scroll down to **Security**.
+3. Next to the message about PalmSong, click **Open Anyway**. The button is there for about an hour after step 1.
+4. Click **Open Anyway** again and type your Mac's password.
+
+PalmSong opens, and from then on it opens like any other app.
 
 <details>
 <summary><b>Bluetooth</b></summary>

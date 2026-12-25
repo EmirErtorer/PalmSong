@@ -22,10 +22,11 @@ const NORMAL: Kept = { on: false, see: 0.6, cards: 0.5, tint: 0.4 };
 /** Was "Reduce transparency" on in macOS the last time? */
 const REDUCE = "palmsong.lessTransparency";
 
-/** How much of the page's own colour covers the blur, from the slider's lowest to its highest. More
- *  see-through than this, and words are lost over a white picture. */
-const PAGE = { dark: [0.92, 0.56], light: [0.9, 0.46] } as const;
-const CARD = [0.85, 0.15] as const;
+/** How much of the page's own colour covers the blur, from the slider's lowest to its highest. */
+const PAGE = { dark: [0.92, 0.28], light: [0.9, 0.24] } as const;
+const CARD = [0.85, 0.12] as const;
+/** The more see-through the window, the stronger the shade right behind the words: this much at most. */
+const SHADE = 0.55;
 /** The brightest (dark look) or darkest (light look) macOS makes the blur, over a white or black picture. */
 const WORST = { dark: "#a9a9a9", light: "#767676" } as const;
 
@@ -58,6 +59,7 @@ function show() {
   const on = kept.on && !reduce && isMac;
   if (!on) {
     delete page.dataset.window;
+    delete page.dataset.frost;
     return;
   }
   const { look, mode } = lookNow();
@@ -66,20 +68,31 @@ function show() {
   const base = tinted(c.bg);
   const part = between(PAGE[mode], kept.see);
   // Words are as bright (or dark) as they need to be over the worst that can be behind them.
-  const behind = over(base, part, WORST[mode]);
+  const shade = SHADE * Math.min(1, Math.max(0, (0.75 - part) / 0.45));
+  // Counted for half: it's thin around small words.
+  const behind = over(base, shade / 2, over(base, part, WORST[mode]));
   const words = (hex: string, enough: number) => (contrast(hex, behind) < enough ? readable(hex, behind, enough) : hex);
   const set = (name: string, value: string) => page.style.setProperty(`--frost-${name}`, value);
   set("page", seeThrough(base, part));
   set("card", seeThrough(tinted(c.surface), between(CARD, kept.cards)));
   set("float", seeThrough(tinted(c.bg), 0.88));
+  set("shade", seeThrough(base, Math.min(1, shade * 1.5)));
   set("text", words(c.text, 7));
   set("text-2", words(c["text-2"], 4.5));
   set("text-3", words(c["text-3"], 3.8));
+  // A song's words, and the strips under them.
+  set("words", words(c.words, 7));
+  set("words-2", words(c["words-2"], 4.5));
+  set("words-3", words(c["words-3"], 3));
+  set("line", seeThrough(c.text, 0.14));
+  for (const k of ["voice", "inst", "bass", "drums"]) set(`c-${k}`, words(c[`c-${k}`], 2.2));
   // Words and small icons in a colour.
   set("accent", words(look.accent, 3.6));
   set("ok", words(c.ok, 3.6));
   set("bad", words("#ff4a4a", 3.6));
   page.dataset.window = "frosted";
+  // Canvases read the colours again when this changes (theme.ts).
+  page.dataset.frost = `${behind}${base}`;
 }
 
 let blurred: string | undefined;

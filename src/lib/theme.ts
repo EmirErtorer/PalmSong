@@ -68,7 +68,7 @@ export function followTheme() {
 }
 
 /** Changes whenever the page's colours or fonts do. */
-export const coloursNow = () => `${document.documentElement.dataset.theme} ${document.documentElement.dataset.colours} ${document.documentElement.dataset.fonts}`;
+export const coloursNow = () => `${document.documentElement.dataset.theme} ${document.documentElement.dataset.colours} ${document.documentElement.dataset.fonts} ${document.documentElement.dataset.frost}`;
 
 const colours = new Map<string, string>();
 let coloursOf: string | undefined;

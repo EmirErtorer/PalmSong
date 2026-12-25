@@ -11,6 +11,9 @@
   --solid-text: var(--text);
   --solid-text-2: var(--text-2);
   --solid-text-3: var(--text-3);
+  --solid-words: var(--words);
+  --solid-words-2: var(--words-2);
+  --solid-words-3: var(--words-3);
   --solid-ok: var(--ok);
   --solid-bad: var(--bad);
 }
@@ -23,12 +26,28 @@
   --ok: var(--frost-ok);
   --bad: var(--frost-bad);
   --accent-word: var(--frost-accent);
+  --singer-0: var(--frost-accent);
+  --words: var(--frost-words);
+  --words-2: var(--frost-words-2);
+  --words-3: var(--frost-words-3);
   --surface: var(--frost-card);
   --surface-2: color-mix(in srgb, var(--solid-text) 10%, transparent);
   --surface-hover: color-mix(in srgb, var(--solid-text) 15%, transparent);
   --line: color-mix(in srgb, var(--solid-text) 14%, transparent);
   --line-strong: color-mix(in srgb, var(--solid-text) 26%, transparent);
   --track: color-mix(in srgb, var(--solid-text) 22%, transparent);
+  text-shadow: 0 0 3px var(--frost-shade), 0 0 9px var(--frost-shade);
+}
+
+/* The same shade behind icons that stand on the window itself. */
+:root[data-window="frosted"] :is(.nav svg, .npbar .icon-btn svg) {
+  filter: drop-shadow(0 0 3px var(--frost-shade));
+}
+
+/* Words on a colour of their own don't need it. */
+:root[data-window="frosted"]
+  :is(.btn.primary, .btn.danger-solid, .badge.hot, .seg button.on, .stage-view-switch button.on, .controller-3d-tools button.on, .play-btn, .listen-pill.on, .test-btn.playing, .song-cover-play, .cover) {
+  text-shadow: none;
 }
 
 :root[data-window="frosted"]:not(.panel) body,
@@ -44,8 +63,18 @@
   background: color-mix(in srgb, var(--bg-solid) 40%, transparent);
 }
 
-/* Solid: the music and the controller, which move all the time, and whole pages of their own. */
-:root[data-window="frosted"] :is(.stage, .design-stage, .card:has(.controller-3d), .lyrics-page, .stage-cover, .welcome),
+/* One card with what's above it. Its canvas has colours for this too (Visualizer.tsx). */
+:root[data-window="frosted"] .visualizer {
+  background: transparent;
+}
+
+/* What stands on the controller's card. */
+:root[data-window="frosted"] :is(.controller-3d, .stage-controller:not(.stage-music), .card) :is(.stage-link, .stage-view-switch, .controller-3d-tools button:not(.on)) {
+  background: color-mix(in srgb, var(--bg-solid) 40%, transparent);
+}
+
+/* Solid: the Score, the Glow and whole pages of their own. */
+:root[data-window="frosted"] :is(.stage-music, .lyrics-page, .stage-cover, .welcome),
 /* Nearly solid: what floats over the page. */
 :root[data-window="frosted"] :is(.sheet, .menu, .search-showcase, .queue-panel, .toast, .support-card, .hud, .sel-bar, .prepare-strip) {
   --surface: var(--solid-surface);
@@ -60,7 +89,12 @@
   --ok: var(--solid-ok);
   --bad: var(--solid-bad);
   --accent-word: var(--accent);
+  --singer-0: var(--accent);
+  --words: var(--solid-words);
+  --words-2: var(--solid-words-2);
+  --words-3: var(--solid-words-3);
   color: var(--text);
+  text-shadow: none;
 }
 
 :root[data-window="frosted"] :is(.sheet, .menu, .search-showcase, .queue-panel, .toast, .support-card, .hud, .sel-bar, .prepare-strip) {
@@ -79,6 +113,7 @@
     .prepare-mark.ready svg,
     .song-facts .fact.on span,
     .lyric-hit mark,
+    .ly-line.on:not(.singer) .ly-main .singing,
     .lyrics-badge i,
     .bind-chip.waiting,
     .play-best,
@@ -89,4 +124,8 @@
     .nav-update
   ) {
   color: var(--accent-word);
+}
+
+:root[data-window="frosted"] .stage .ly-line:not(.singer) .ly-sub {
+  color: color-mix(in srgb, var(--accent-word) 80%, var(--text));
 }

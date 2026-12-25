@@ -68,8 +68,10 @@ export function Visualizer() {
     const lanes = feltMode(getState()) === "song" ? SONG_LANES : LANES;
     const left = 56;
     const laneH = (H - 16) / lanes.length;
-    const faint = themeColour("--text-3");
-    const line = themeColour("--line");
+    // Over a frosted window they need shades of their own (frost.ts).
+    const shade = (name: string) => (document.documentElement.dataset.window && themeColour(name.replace("--", "--frost-"))) || themeColour(name);
+    const faint = shade("--text-3");
+    const line = shade("--line");
     // Ticker-tape lanes: one thin vertical bar per history step, centred on
     // the lane's line, in the lane's flat colour.
     const gap = 3;
@@ -87,7 +89,7 @@ export function Visualizer() {
       g.font = "500 9.5px ui-monospace, SFMono-Regular, monospace";
       g.fillText(lane.label, 16, mid + 3.5);
       const data = h[lane.key];
-      g.fillStyle = themeColour(lane.color) || "#ccc";
+      g.fillStyle = shade(lane.color) || "#ccc";
       for (let i = 0; i < bars; i++) {
         const idx = (h.head - bars + i + HISTORY * 2) % HISTORY;
         const v = Math.max(0.5, data[idx] * (laneH * 0.44));

@@ -83,9 +83,9 @@ export function FoldCard<T extends Values>(props: {
         {!folded && (
           <motion.div
             className="fold-body"
-            initial={{ height: 0, opacity: 0, overflow: "hidden" }}
-            animate={{ height: "auto", opacity: 1, transitionEnd: { overflow: "visible" } }}
-            exit={{ height: 0, opacity: 0, overflow: "hidden" }}
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.2, ease: [0.3, 0, 0.2, 1] }}
           >
             <div className="fold-inside">{children}</div>

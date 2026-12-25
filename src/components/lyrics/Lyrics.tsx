@@ -8,9 +8,9 @@ import type { Lyrics as LyricsData, LyricsState } from "../../lib/types";
 import { useLoad } from "../../lib/useLoad";
 import { HideButton, Segmented, useHidden } from "../Controls";
 import { useFrame } from "../../lib/frames";
-import { IconTap } from "../Icons";
+import { IconLyrics, IconTap } from "../Icons";
 import { LyricsBar, TAP } from "./LyricsBar";
-import { LyricsPage, LyricsProgress, NoLyrics, TimesProgress, useSettingsPanel } from "./LyricsPage";
+import { BandSettings, BandTools, LyricsPage, LyricsProgress, NoLyrics, TimesProgress, useSettingsPanel } from "./LyricsPage";
 import { Roll } from "./Roll";
 import { SingersEdit } from "./SingersEdit";
 import { TapTiming } from "./TapTiming";
@@ -93,19 +93,22 @@ export function Lyrics({ page = false }: { page?: boolean }) {
         {content}
       </LyricsPage>
     ) : (
-      content
+      <>
+        {content}
+        <BandSettings settings={settings} />
+      </>
     );
 
   const writing = !lyrics && (state === "waiting" || state === "noneFound");
   if (hide && (lyrics || writing)) {
     return (
       <div className="lyrics hidden">
-        <HideButton hidden onToggle={toggle} name="Lyrics" title="Show the song's words" />
+        <HideButton hidden onToggle={toggle} name={<IconLyrics />} title="Show the lyrics" />
       </div>
     );
   }
   if (!lyrics) {
-    if (writing && !(page && !id)) return shell(<LyricsProgress page={page} state={state} path={path} onHide={toggle} />);
+    if (writing && !(page && !id)) return shell(<LyricsProgress page={page} state={state} path={path} settings={settings} onHide={toggle} />);
     return page ? shell(<NoLyrics song={!!id} state={state} onSettings={() => settings.setOpen(true)} />) : null;
   }
 
@@ -168,7 +171,7 @@ export function Lyrics({ page = false }: { page?: boolean }) {
             Tap the timing yourself
           </button>
         ) : (
-          <HideButton hidden={false} onToggle={toggle} name="Lyrics" title="Hide the words" />
+          <BandTools settings={settings} onHide={toggle} title="Hide the words" />
         )}
       </div>,
     );
@@ -185,14 +188,15 @@ export function Lyrics({ page = false }: { page?: boolean }) {
       onSwap={swap}
       onEdit={edit}
       onHide={toggle}
-      settings={page && settings.button}
+      page={page}
+      settings={settings.button}
     />
   );
   if (page) return shell(roll, bar);
-  return (
-    <div className={`lyrics ${tr ? "translated" : ""} ${delay !== 0 ? "nudged" : ""}`}>
+  return shell(
+    <div className={`lyrics ${tr ? "translated" : ""} ${delay !== 0 ? "nudged" : ""} ${settings.open ? "tools-on" : ""}`}>
       {roll}
       {bar}
-    </div>
+    </div>,
   );
 }

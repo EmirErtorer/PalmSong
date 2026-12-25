@@ -127,10 +127,12 @@ export function LyricsBar(props: {
   onSwap: () => void;
   onEdit: (what: Editor) => void;
   onHide: () => void;
-  /** On the Lyrics page: its settings button. */
-  settings?: ReactNode;
+  /** On the Lyrics page, which has room for every tool. */
+  page: boolean;
+  /** The button for the lyrics settings. */
+  settings: ReactNode;
 }) {
-  const { lyrics, path, delay, setDelay, original, onSwap, onEdit, onHide, settings } = props;
+  const { lyrics, path, delay, setDelay, original, onSwap, onEdit, onHide, page, settings } = props;
   const track = useStore((s) => s.player?.track);
   return (
     <div className="lyrics-bar">
@@ -152,20 +154,20 @@ export function LyricsBar(props: {
           <IconPencil />
           <span>Edit</span>
         </button>
-        {settings ? (
+        {page && (
+          <button className="lyrics-toggle" onClick={() => onEdit("timing")} title={TAP}>
+            <IconTap />
+            <span>Tap timing</span>
+          </button>
+        )}
+        <button className="lyrics-toggle" onClick={() => track && shareLyric(track)} title="Share a lyric: put a line on the cover, as a picture or a short video">
+          <IconShare />
+          <span>Share</span>
+        </button>
+        {settings}
+        {!page && (
           <>
-            <button className="lyrics-toggle" onClick={() => onEdit("timing")} title={TAP}>
-              <IconTap />
-              <span>Tap timing</span>
-            </button>
-            <button className="lyrics-toggle" onClick={() => track && shareLyric(track)} title="Put a line on the cover, as a picture or a short video">
-              <IconShare />
-              <span>Share</span>
-            </button>
-            {settings}
-          </>
-        ) : (
-          <>
+            <i className="lyrics-tools-sep" />
             <HideButton hidden={false} onToggle={onHide} name="Lyrics" title={lyrics.timing === "aligned" ? "Timed from the singing. Hide the words" : "Hide the words"} />
             <button className="lyrics-toggle" onClick={() => setState({ view: "lyrics" })} title="Open the Lyrics page">
               <IconExpand />

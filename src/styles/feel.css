@@ -239,12 +239,18 @@
   height: 13px;
 }
 
-.folded.fold {
+.fold {
   padding-bottom: 0;
 }
 
+/* As wide as the card, so that folding never cuts off a slider's knob or a focus ring. */
+.fold-body {
+  margin: 0 -20px;
+  overflow: hidden;
+}
+
 .fold-inside {
-  padding-top: 2px;
+  padding: 2px 20px 18px;
 }
 
 .song-status .btn.primary {

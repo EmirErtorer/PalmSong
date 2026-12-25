@@ -47,9 +47,11 @@ function Readouts() {
     <div className="stage-link" title={device?.connected ? undefined : "Connect it with a USB-C cable or Bluetooth"}>
       <span className={linkDot(device)} />
       <span className="stage-link-name">{linkText(device)}</span>
-      <span className="stage-link-sub">
-        {device?.connected ? `${linkName(device)} · ${device.battery ?? "–"}%` : !device?.blocked && "USB-C or Bluetooth"}
-      </span>
+      {device?.connected && (
+        <span className="stage-link-sub">
+          {linkName(device)} · {device.battery ?? "–"}%
+        </span>
+      )}
     </div>
   );
 }

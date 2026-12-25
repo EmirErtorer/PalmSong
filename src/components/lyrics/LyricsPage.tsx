@@ -14,12 +14,34 @@ export function useSettingsPanel() {
   const [open, setOpen] = useState(false);
   useDismiss(open, () => setOpen(false), [".lyrics-page-settings", ".lyrics-settings-toggle"]);
   const button = (
-    <button className={`lyrics-toggle lyrics-settings-toggle ${open ? "on" : ""}`} aria-pressed={open} onClick={() => setOpen(!open)} title="Writing, timing and translating lyrics">
+    <button className={`lyrics-toggle lyrics-settings-toggle ${open ? "on" : ""}`} aria-pressed={open} onClick={() => setOpen(!open)} title="Lyrics settings: writing, timing and translating">
       <IconSliders />
       <span>Settings</span>
     </button>
   );
   return { open, setOpen, button };
+}
+
+/** For the band on Feel: the settings open over the controller, above the band's buttons. */
+export function BandSettings({ settings }: { settings: ReturnType<typeof useSettingsPanel> }) {
+  if (!settings.open) return null;
+  return (
+    <div className="lyrics-over">
+      <div className="lyrics-page-settings">
+        <LyricsSettings />
+      </div>
+    </div>
+  );
+}
+
+/** On Feel, while there are no words to show tools for. */
+export function BandTools({ settings, onHide, title }: { settings: ReturnType<typeof useSettingsPanel>; onHide: () => void; title: string }) {
+  return (
+    <div className="lyrics-tools band">
+      {settings.button}
+      <HideButton hidden={false} onToggle={onHide} name="Lyrics" title={title} />
+    </div>
+  );
 }
 
 export function LyricsPage({ settings, bar, children }: { settings: ReturnType<typeof useSettingsPanel>; bar?: ReactNode; children: ReactNode }) {
@@ -169,7 +191,8 @@ export function TimesProgress({ path }: { path: string }) {
 }
 
 /** How far PalmSong is with writing them, or that it heard no words. */
-export function LyricsProgress({ page, state, path, onHide }: { page: boolean; state: LyricsState; path: string; onHide: () => void }) {
+export function LyricsProgress(props: { page: boolean; state: LyricsState; path: string; settings: ReturnType<typeof useSettingsPanel>; onHide: () => void }) {
+  const { page, state, path, settings, onHide } = props;
   const { ready, stage, other, pct, left } = useWordsWork(path);
   const text = () => {
     if (state === "noneFound") return "No words found in this song.";
@@ -183,7 +206,7 @@ export function LyricsProgress({ page, state, path, onHide }: { page: boolean; s
       <div className="lyrics-wait muted">{text()}</div>
       {stage && state === "waiting" && <Progress pct={pct} />}
       <Trying stage={stage} />
-      {!page && <HideButton hidden={false} onToggle={onHide} name="Lyrics" title="Hide this" />}
+      {!page && <BandTools settings={settings} onHide={onHide} title="Hide this" />}
     </div>
   );
 }

@@ -26,10 +26,32 @@
   gap: 6px;
 }
 
+/* Takes no room: its button floats in the corner of the stage above. */
 .lyrics.hidden {
   min-height: 0;
-  padding: 6px 18px;
-  align-items: flex-end;
+  height: 0;
+  padding: 0;
+  border: 0;
+  z-index: 3;
+}
+
+.lyrics.hidden .lyrics-toggle {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  justify-content: center;
+}
+
+.lyrics.hidden .lyrics-toggle svg {
+  width: 17px;
+  height: 17px;
+}
+
+/* In a narrow window the right hand's label reaches the corner. */
+@media (max-width: 1150px) {
+  .stage:not(:has(.stage-music)) .lyrics.hidden .lyrics-toggle {
+    bottom: 56px;
+  }
 }
 
 .lyrics-wait {
@@ -66,10 +88,6 @@
   opacity: 0.85;
 }
 
-.lyrics.hidden .lyrics-toggle {
-  position: static;
-}
-
 .lyrics-tools {
   display: flex;
   align-items: center;
@@ -85,6 +103,17 @@
   position: static;
   border-color: transparent;
   background: transparent;
+}
+
+/* On Feel with no words yet: only these, in the corner. */
+.lyrics-tools.band {
+  position: absolute;
+  right: 14px;
+  bottom: 10px;
+}
+
+.lyrics-tools.band .lyrics-toggle > span {
+  display: none;
 }
 
 .lyrics-tools-sep {
@@ -448,6 +477,7 @@ button.lyrics-delay-value:hover {
 
 .lyrics:hover .lyrics-bar,
 .lyrics:focus-within .lyrics-bar,
+.lyrics.tools-on .lyrics-bar,
 .lyrics-page .lyrics-bar {
   opacity: 1;
   transform: none;
@@ -461,10 +491,18 @@ button.lyrics-delay-value:hover {
   }
 }
 
+/* And with less still, only the tools. */
+@container lyrics-bar (max-width: 520px) {
+  .lyrics-by {
+    visibility: hidden;
+  }
+}
+
 /* While the bar shows, the words make room for it: a little higher, and
    ending above it instead of running under it. */
 .lyrics:hover .lyrics-roll,
-.lyrics:focus-within .lyrics-roll {
+.lyrics:focus-within .lyrics-roll,
+.lyrics.tools-on .lyrics-roll {
   --words-end: 34px;
   transform: translateY(-18px);
 }
@@ -563,6 +601,20 @@ button.lyrics-delay-value:hover {
   border: 1px solid var(--line);
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
   animation: lyrics-in 0.2s ease-out;
+}
+
+/* On Feel it reaches up from the band's buttons, over the words and the controller. */
+.lyrics-over {
+  position: relative;
+  z-index: 5;
+}
+
+.lyrics-over .lyrics-page-settings {
+  top: auto;
+  bottom: 58px;
+  width: min(420px, 100% - 28px);
+  max-height: clamp(320px, 100vh - 486px, 400px);
+  overflow-x: hidden;
 }
 
 .lyrics-page-settings > .card {

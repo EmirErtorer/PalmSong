@@ -174,7 +174,7 @@ export function useHidden(key: string): [boolean, () => void] {
 
 /** Hides a part of the page; while it's hidden, the same pill carries its
  *  `name` and brings it back. */
-export function HideButton({ hidden, onToggle, name, title }: { hidden: boolean; onToggle: () => void; name: string; title: string }) {
+export function HideButton({ hidden, onToggle, name, title }: { hidden: boolean; onToggle: () => void; name: ReactNode; title: string }) {
   return (
     <button className="lyrics-toggle hide-btn" onClick={onToggle} title={title} aria-expanded={!hidden}>
       {hidden ? (

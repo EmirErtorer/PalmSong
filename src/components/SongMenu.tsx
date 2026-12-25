@@ -5,7 +5,7 @@ import { useDismiss } from "./Controls";
 import { createPortal } from "react-dom";
 import { api } from "../lib/api";
 import { albumKey, isFav, setFav, splitArtists } from "../lib/music";
-import { addToPlaylist, createPlaylist, createSmart, removeIndexes } from "../lib/playlists";
+import { addToPlaylist, createPlaylist, draftSmart, removeIndexes, removeSongs } from "../lib/playlists";
 import { askConfirm, getState, playTrack, prepareSongs, setState, toast, useStore } from "../lib/store";
 import type { Playlist, Track } from "../lib/types";
 import { shareLyric } from "./ShareCard";
@@ -40,6 +40,7 @@ import { isMac, os } from "../lib/os";
 export type SongPlace =
   | { kind: "library" }
   | { kind: "playlist"; list: Playlist; indexes: number[] }
+  | { kind: "smart"; list: Playlist; ids: string[] }
   | { kind: "queue"; index: number }
   | { kind: "other" };
 
@@ -99,7 +100,7 @@ export function SongMenuHost() {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   const [sub, setSub] = useState(false);
-  const lists = useStore((s) => s.playlists).filter((p) => !p.smart);
+  const lists = useStore((s) => s.playlists);
   const library = useStore((s) => s.library);
 
   useEffect(() => {
@@ -130,9 +131,9 @@ export function SongMenuHost() {
   };
 
   const removeItem = () => {
-    if (place.kind === "playlist")
+    if (place.kind === "playlist" || place.kind === "smart")
       return (
-        <button onClick={act(() => removeIndexes(place.list, place.indexes))}>
+        <button onClick={act(() => (place.kind === "smart" ? removeSongs(place.list, place.ids) : removeIndexes(place.list, place.indexes)))}>
           <IconListMinus />
           <span className="ellipsis">{tx("Remove from {name}", { name: place.list.name })}</span>
         </button>
@@ -197,10 +198,7 @@ export function SongMenuHost() {
           )}
           {one && !one.error && canFindAlike(one) && (
             <button
-              onClick={act(() => {
-                const like = createSmart(tx("Like {title}", { title: one.title }), { rules: [{ on: "like", any: [one.id], max: CLOSE.around }], order: "closest", limit: { n: 25 } });
-                setState({ view: "playlists", playlistOpen: like.id });
-              })}
+              onClick={act(() => draftSmart(tx("Like {title}", { title: one.title }), { rules: [{ on: "like", any: [one.id], max: CLOSE.around }], order: "closest", limit: { n: 25 } }))}
             >
               <IconSpark />{tx("Playlist that feels like this")}</button>
           )}
@@ -215,7 +213,7 @@ export function SongMenuHost() {
               <div className="menu song-menu-list">
                 {lists.map((p) => (
                   <button key={p.id} onClick={act(() => addToPlaylist(p, ok))}>
-                    <IconNote />
+                    {p.smart ? <IconSpark /> : <IconNote />}
                     <span className="ellipsis">{p.name}</span>
                   </button>
                 ))}

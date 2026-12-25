@@ -141,6 +141,7 @@ msgstr "곡을 클릭해서 선택하세요"
 #: src/components/ConfirmBox.tsx
 #: src/components/Duplicates.tsx
 #: src/components/EditDetails.tsx
+#: src/components/Playlists.tsx
 #: src/components/UpdateWindow.tsx
 #: src/components/lyrics/Editing.tsx
 #: src/views/GameView.tsx
@@ -996,6 +997,14 @@ msgid "drag to reorder"
 msgstr "드래그해서 순서 변경"
 
 #: src/components/Playlists.tsx
+msgid "Add a rule or a song first"
+msgstr "먼저 규칙이나 곡을 추가하세요"
+
+#: src/components/Playlists.tsx
+msgid "Create playlist"
+msgstr "플레이리스트 만들기"
+
+#: src/components/Playlists.tsx
 #: src/components/SongMenu.tsx
 #: src/lib/commands.tsx
 #: src/views/LibraryView.tsx
@@ -1704,6 +1713,10 @@ msgid_plural "songs fit"
 msgstr[0] "곡이 맞아요"
 
 #: src/components/SmartEditor.tsx
+msgid "+ {n} added by hand"
+msgstr "+ 직접 추가 {n}곡"
+
+#: src/components/SmartEditor.tsx
 msgid "Order"
 msgstr "순서"
 
@@ -2107,6 +2120,10 @@ msgstr "시간"
 #: src/components/SongTable.tsx
 msgid "{title}: the file isn't there any more ({path})"
 msgstr "{title}: 파일이 더 이상 없어요({path})"
+
+#: src/components/SongTable.tsx
+msgid "Added by hand"
+msgstr "직접 추가함"
 
 #: src/components/SongTable.tsx
 msgid "Analysing {done}"
@@ -5256,6 +5273,22 @@ msgstr "새 플레이리스트"
 #: src/lib/playlists.ts
 msgid "New smart playlist"
 msgstr "새 스마트 플레이리스트"
+
+#: src/lib/playlists.ts
+msgid "Discard this playlist?"
+msgstr "이 플레이리스트를 버릴까요?"
+
+#: src/lib/playlists.ts
+msgid "It hasn't been created yet."
+msgstr "아직 만들지 않았어요."
+
+#: src/lib/playlists.ts
+msgid "Discard"
+msgstr "버리기"
+
+#: src/lib/playlists.ts
+msgid "Already in {name}"
+msgstr "이미 {name}에 있음"
 
 #: src/lib/playlists.ts
 msgid "Added {title} to {name}"

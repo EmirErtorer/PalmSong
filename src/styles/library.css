@@ -701,3 +701,15 @@
   font-style: normal;
   color: var(--text-3);
 }
+
+/* A song someone added to a smart playlist themselves. */
+.by-hand {
+  margin-left: 6px;
+  color: var(--accent);
+  vertical-align: -1px;
+}
+
+.by-hand svg {
+  width: 11px;
+  height: 11px;
+}

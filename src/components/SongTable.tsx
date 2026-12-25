@@ -4,12 +4,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fmtTime, formatBadge } from "../lib/api";
 import { isFav, setFav, sortSongs, useMusic, type Sort, type SortKey } from "../lib/music";
-import { moveEntry, removeIndexes } from "../lib/playlists";
+import { moveEntry, removeIndexes, removeSongs } from "../lib/playlists";
 import { askConfirm, playTrack, songPlaying, toast, useStore } from "../lib/store";
 import { api } from "../lib/api";
 import type { Playlist, Track } from "../lib/types";
 import { Cover, RowButton } from "./Controls";
-import { IconHeart, IconMore, IconPlay } from "./Icons";
+import { IconHeart, IconMore, IconPlay, IconPlus } from "./Icons";
 import { PrepareMark } from "./Prepare";
 import { LyricsBadge } from "./LyricsBadge";
 import { LyricHit } from "./LyricHit";
@@ -42,6 +42,7 @@ export function SongTable({
   query = "",
   where,
   list,
+  added,
   albumView = false,
   emptyText,
 }: {
@@ -51,6 +52,8 @@ export function SongTable({
   where: "library" | "playlist" | "other";
   /** The playlist shown, when it's one of yours (reorder, remove). */
   list?: Playlist | null;
+  /** A smart playlist, and its songs that were added by hand: those can be removed. */
+  added?: { list: Playlist; ids: Set<string> } | null;
   /** An album: track numbers instead of covers, no album column. */
   albumView?: boolean;
   emptyText?: string;
@@ -89,8 +92,11 @@ export function SongTable({
     anchor.current = null;
   }, [songs, query]);
 
+  const handAdded = (ks: number[]) => (added ? ks.map((k) => rows[k].t.id).filter((id) => added.ids.has(id)) : []);
   const place = (picked: number[]): SongPlace => {
     if (where === "playlist" && list) return { kind: "playlist", list, indexes: picked.map((k) => rows[k].i) };
+    const ids = handAdded(picked);
+    if (added && ids.length) return { kind: "smart", list: added.list, ids };
     return { kind: where === "library" ? "library" : "other" };
   };
   const picked = () => [...sel].sort((a, b) => a - b);
@@ -114,6 +120,8 @@ export function SongTable({
   const remove = async (ks: number[]) => {
     if (!ks.length) return;
     if (where === "playlist" && list) return removeIndexes(list, ks.map((k) => rows[k].i));
+    const ids = handAdded(ks);
+    if (added && ids.length) return removeSongs(added.list, ids);
     if (where !== "library") return;
     const ts = ks.map((k) => rows[k].t);
     const sure =
@@ -250,6 +258,11 @@ export function SongTable({
                 <div style={{ minWidth: 0 }}>
                   <div className="ellipsis" style={{ fontWeight: 560 }}>
                     {t.title}
+                    {added?.ids.has(t.id) && (
+                      <span className="by-hand" title={tx("Added by hand")}>
+                        <IconPlus />
+                      </span>
+                    )}
                   </div>
                   {t.error ? (
                     <div className="err-text ellipsis">{fromRust(t.error)}</div>

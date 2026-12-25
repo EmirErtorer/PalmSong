@@ -2,17 +2,17 @@
 import { useEffect, useRef, useState } from "react";
 import type { Playlist, Track } from "../lib/types";
 import { playAll, playShuffled } from "../lib/store";
-import { deletePlaylist, exportM3u, isBuiltIn, renamePlaylist } from "../lib/playlists";
+import { deletePlaylist, dropDraft, exportM3u, hasContent, isBuiltIn, renamePlaylist, saveDraft } from "../lib/playlists";
 import { totalTime } from "../lib/music";
 import { useDismiss } from "./Controls";
-import { IconPlay, IconPlus, IconShuffle } from "./Icons";
+import { IconCheck, IconPlay, IconPlus, IconShuffle } from "./Icons";
 import { AddSongs } from "./AddSongs";
 import { ListReady, PrepareButton } from "./Prepare";
 import { CoverChooser, PlaylistArt } from "./PlaylistCover";
 import { tx, txn } from "../i18n";
 
 /** Cover, name and actions of the open list. */
-export function PlaylistHead({ p, songs, onGone, about }: { p: Playlist; songs: Track[]; onGone: () => void; about?: string }) {
+export function PlaylistHead({ p, songs, making = false, onGone, about }: { p: Playlist; songs: Track[]; making?: boolean; onGone: () => void; about?: string }) {
   const fixed = isBuiltIn(p);
   const [name, setName] = useState(p.name);
   useEffect(() => setName(p.name), [p.name]);
@@ -51,17 +51,25 @@ export function PlaylistHead({ p, songs, onGone, about }: { p: Playlist; songs: 
           {p.smart && !fixed ? " · " + tx("updates automatically") : !p.smart && songs.length > 1 ? " · " + tx("drag to reorder") : ""}
         </span>
         <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
-          <button className="btn primary" disabled={!playable.length} onClick={() => playAll(playable)}>
+          {making && (
+            <>
+              <button className="btn primary" disabled={!hasContent(p)} title={hasContent(p) ? undefined : tx("Add a rule or a song first")} onClick={saveDraft}>
+                <IconCheck />{" "}{tx("Create playlist")}</button>
+              <button className="btn" onClick={dropDraft}>{tx("Cancel")}</button>
+            </>
+          )}
+          <button className={`btn ${making ? "" : "primary"}`} disabled={!playable.length} onClick={() => playAll(playable)}>
             <IconPlay />{" "}{tx("Play")}</button>
           <button className="btn" disabled={playable.length < 2} onClick={() => playShuffled(playable)}>
             <IconShuffle />{" "}{tx("Shuffle")}</button>
-          {!p.smart && (
+          {!fixed && (
             <button className="btn" onClick={() => setAdding(true)}>
               <IconPlus />{" "}{tx("Add songs")}</button>
           )}
-          <PrepareButton list={playable} filtered={false} />
-          <ExportButton p={p} songs={songs} />
+          {!making && <PrepareButton list={playable} filtered={false} />}
+          {!making && <ExportButton p={p} songs={songs} />}
           {!fixed &&
+            !making &&
             (sure ? (
               <button className="btn danger" onClick={() => (deletePlaylist(p), onGone())}>{tx("Delete {name}?", { name: p.name })}</button>
             ) : (
@@ -69,7 +77,7 @@ export function PlaylistHead({ p, songs, onGone, about }: { p: Playlist; songs: 
             ))}
         </div>
       </div>
-      {adding && <AddSongs list={p} onClose={() => setAdding(false)} />}
+      {adding && <AddSongs list={p} songs={songs} onClose={() => setAdding(false)} />}
     </div>
   );
 }

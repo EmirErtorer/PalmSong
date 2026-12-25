@@ -2,7 +2,7 @@
 // yours), and one list open with its songs.
 import { useMemo, useState } from "react";
 import { useMusic, totalTime } from "../lib/music";
-import { BUILT_IN, BUILT_IN_ABOUT, createPlaylist, createSmart, importM3u, isBuiltIn, songsOf } from "../lib/playlists";
+import { BUILT_IN, BUILT_IN_ABOUT, byHand, createPlaylist, draftSmart, dropDraft, importM3u, isBuiltIn, songsOf } from "../lib/playlists";
 import { playAll, setState, useStore } from "../lib/store";
 import type { Playlist, Track } from "../lib/types";
 import { BackButton, RowButton } from "../components/Controls";
@@ -46,18 +46,21 @@ export function PlaylistsView() {
   const prepared = useStore((s) => s.prepared);
   const lists = useStore((s) => s.playlists);
   const openId = useStore((s) => s.playlistOpen);
-  const open = openId ? (BUILT_IN.find((p) => p.id === openId) ?? lists.find((p) => p.id === openId) ?? null) : null;
+  const draft = useStore((s) => s.draft);
+  const open = openId ? (BUILT_IN.find((p) => p.id === openId) ?? lists.find((p) => p.id === openId) ?? (draft?.id === openId ? draft : null)) : null;
+  const making = !!open && open === draft;
   // Smart rules about the music read the song facts.
   const facts = useFacts();
   const songs = useMemo(() => (open ? songsOf(open, library, prepared) : []), [open, library, prepared, facts]);
+  const added = useMemo(() => (open?.smart && open.entries.length ? { list: open, ids: byHand(open, library, prepared) } : null), [open, library, prepared, facts]);
   const [q, setQ] = useState("");
 
   if (open) {
     const own = !open.smart ? open : null;
     return (
       <div className="col" style={{ gap: 16 }}>
-        <BackButton to={tx("Playlists")} onClick={() => setState({ playlistOpen: null })} />
-        <PlaylistHead p={open} songs={songs} onGone={() => setState({ playlistOpen: null })} about={BUILT_IN_ABOUT[open.id]} />
+        <BackButton to={tx("Playlists")} onClick={() => (making ? dropDraft() : setState({ playlistOpen: null }))} />
+        <PlaylistHead p={open} songs={songs} making={making} onGone={() => setState({ playlistOpen: null })} about={BUILT_IN_ABOUT[open.id]} />
         {open.smart && !isBuiltIn(open) && <SmartEditor key={open.id} p={open} />}
         <PrepareStrip />
         {songs.length > 8 && <input className="search" placeholder={tx("Search {name}", { name: open.name })} value={q} onChange={(e) => setQ(e.target.value)} />}
@@ -66,6 +69,7 @@ export function PlaylistsView() {
           query={q}
           where={own ? "playlist" : "other"}
           list={own}
+          added={added}
           emptyText={own ? tx("Nothing here yet. Use Add songs above, or right-click songs anywhere and pick Add to a playlist.") : open.smart?.rules.length && !isBuiltIn(open) ? tx("No song fits these rules. Change one or remove it.") : tx("Nothing here yet.")}
         />
       </div>
@@ -82,7 +86,7 @@ export function PlaylistsView() {
           </div>
         </div>
         <button className="btn" onClick={async () => setState({ playlistOpen: (await importM3u()) ?? null })}>{tx("Import .m3u")}</button>
-        <button className="btn" onClick={() => setState({ playlistOpen: createSmart().id })}>
+        <button className="btn" onClick={() => draftSmart()}>
           <IconSpark />{" "}{tx("Smart playlist")}</button>
         <button className="btn primary" onClick={() => setState({ playlistOpen: createPlaylist().id })}>
           <IconPlus />{" "}{tx("New playlist")}</button>

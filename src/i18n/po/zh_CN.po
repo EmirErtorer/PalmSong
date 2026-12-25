@@ -141,6 +141,7 @@ msgstr "点击歌曲即可选择"
 #: src/components/ConfirmBox.tsx
 #: src/components/Duplicates.tsx
 #: src/components/EditDetails.tsx
+#: src/components/Playlists.tsx
 #: src/components/UpdateWindow.tsx
 #: src/components/lyrics/Editing.tsx
 #: src/views/GameView.tsx
@@ -996,6 +997,14 @@ msgid "drag to reorder"
 msgstr "拖动即可重新排序"
 
 #: src/components/Playlists.tsx
+msgid "Add a rule or a song first"
+msgstr "请先添加规则或歌曲"
+
+#: src/components/Playlists.tsx
+msgid "Create playlist"
+msgstr "创建歌单"
+
+#: src/components/Playlists.tsx
 #: src/components/SongMenu.tsx
 #: src/lib/commands.tsx
 #: src/views/LibraryView.tsx
@@ -1704,6 +1713,10 @@ msgid_plural "songs fit"
 msgstr[0] "首符合"
 
 #: src/components/SmartEditor.tsx
+msgid "+ {n} added by hand"
+msgstr "+ 手动添加 {n} 首"
+
+#: src/components/SmartEditor.tsx
 msgid "Order"
 msgstr "排序"
 
@@ -2107,6 +2120,10 @@ msgstr "时长"
 #: src/components/SongTable.tsx
 msgid "{title}: the file isn't there any more ({path})"
 msgstr "{title}：文件已不在原处（{path}）"
+
+#: src/components/SongTable.tsx
+msgid "Added by hand"
+msgstr "手动添加"
 
 #: src/components/SongTable.tsx
 msgid "Analysing {done}"
@@ -5256,6 +5273,22 @@ msgstr "新歌单"
 #: src/lib/playlists.ts
 msgid "New smart playlist"
 msgstr "新智能歌单"
+
+#: src/lib/playlists.ts
+msgid "Discard this playlist?"
+msgstr "放弃这个歌单？"
+
+#: src/lib/playlists.ts
+msgid "It hasn't been created yet."
+msgstr "它还没有创建。"
+
+#: src/lib/playlists.ts
+msgid "Discard"
+msgstr "放弃"
+
+#: src/lib/playlists.ts
+msgid "Already in {name}"
+msgstr "已在 {name} 中"
 
 #: src/lib/playlists.ts
 msgid "Added {title} to {name}"

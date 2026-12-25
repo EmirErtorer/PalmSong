@@ -2,9 +2,9 @@
 // keeps them on disk; this file turns them into songs and changes them.
 import { save, open } from "@tauri-apps/plugin-dialog";
 import { api } from "./api";
-import { getState, toast } from "./store";
+import { askConfirm, getState, setState, toast } from "./store";
 import { favourites, mostPlayed, recentlyPlayed } from "./music";
-import { smartSongs } from "./smart";
+import { smartSongs, smartSongsWith } from "./smart";
 import type { Playlist, PlaylistEntry, Smart, Track } from "./types";
 import { fromRust, tx, txn } from "../i18n";
 
@@ -35,27 +35,41 @@ export function songsOf(p: Playlist, library: Track[], prepared: Record<string, 
   if (p.id === "built:fav") return favourites(library);
   if (p.id === "built:played") return recentlyPlayed(library);
   if (p.id === "built:most") return mostPlayed(library);
-  if (p.smart) return smartSongs(p.smart, library, prepared);
+  if (p.smart && !p.entries.length) return smartSongs(p.smart, library, prepared);
   const byId = new Map(library.map((t) => [t.id, t]));
-  return p.entries.map((e) => {
-    const t = byId.get(e.id);
-    if (t) return t;
-    return {
-      id: e.id,
-      path: e.path,
-      title: e.title,
-      artist: e.artist ?? null,
-      album: null,
-      start: 0,
-      duration: null,
-      cover: null,
-      error: "file not found",
-    } as unknown as Track;
-  });
+  if (p.smart) return [...smartSongsWith(new Set(p.entries.map((e) => e.id)), p.smart, library, prepared), ...p.entries.filter((e) => !byId.has(e.id)).map(gone)];
+  return p.entries.map((e) => byId.get(e.id) ?? gone(e));
 }
 
-// The app saves it and sends every list back.
+/** The songs of a smart list that are only there because someone added them. */
+export function byHand(p: Playlist, library: Track[], prepared: Record<string, true>): Set<string> {
+  const ids = new Set(p.entries.map((e) => e.id));
+  if (p.smart && ids.size) for (const t of smartSongs(p.smart, library, prepared)) ids.delete(t.id);
+  return ids;
+}
+
+// Stands in for a song that isn't in the library any more.
+function gone(e: PlaylistEntry): Track {
+  return {
+    id: e.id,
+    path: e.path,
+    title: e.title,
+    artist: e.artist ?? null,
+    album: null,
+    start: 0,
+    duration: null,
+    cover: null,
+    error: "file not found",
+  } as unknown as Track;
+}
+
+// Drafts that were thrown away: a change still on its way must not save them.
+const dropped = new Set<string>();
+
+// The app saves it and sends every list back. A draft only changes here.
 function put(p: Playlist) {
+  if (dropped.has(p.id)) return;
+  if (getState().draft?.id === p.id) return setState({ draft: p });
   api.playlistPut(p).catch((e) => toast(fromRust(e), "error"));
 }
 
@@ -73,10 +87,31 @@ export function createPlaylist(tracks: Track[] = [], name = tx("New playlist")):
   return p;
 }
 
-export function createSmart(name = tx("New smart playlist"), smart: Smart = { rules: [] }): Playlist {
-  const p: Playlist = { id: newId(), name: freeName(name), entries: [], smart };
+/** Whether anything was chosen in a draft. */
+export const hasContent = (p: Playlist) => !!p.smart?.rules.length || !!p.smart?.limit || p.entries.length > 0;
+
+/** Open a smart playlist to set up. It's saved by saveDraft. Without a start, one left half done opens again. */
+export function draftSmart(name?: string, smart?: Smart) {
+  const left = getState().draft;
+  const p = !smart && left && hasContent(left) ? left : { id: newId(), name: freeName(name ?? tx("New smart playlist")), entries: [], smart: smart ?? { rules: [] } };
+  setState({ draft: p, view: "playlists", playlistOpen: p.id });
+}
+
+export function saveDraft() {
+  const p = getState().draft;
+  if (!p) return;
+  // In the lists at once, so the page stays on it.
+  setState({ draft: null, playlists: [...getState().playlists, p] });
   put(p);
-  return p;
+}
+
+/** Leave a draft without saving it, asking first when something was chosen. */
+export async function dropDraft() {
+  const p = getState().draft;
+  if (!p) return;
+  if (hasContent(p) && !(await askConfirm({ title: tx("Discard this playlist?"), text: tx("It hasn't been created yet."), yes: tx("Discard"), danger: true }))) return;
+  dropped.add(p.id);
+  setState({ draft: null, playlistOpen: null });
 }
 
 /** A list's own cover (a copy in the app's cache), or null for the mosaic. */
@@ -87,8 +122,11 @@ export const setSmart = (p: Playlist, smart: Smart, name = p.name) => put({ ...p
 export const deletePlaylist = (p: Playlist) => api.playlistDelete(p.id);
 
 export function addToPlaylist(p: Playlist, tracks: Track[]) {
-  const add = tracks.filter((t) => !t.error).map(entryOf);
-  if (!add.length) return;
+  // A smart playlist holds a song once.
+  const there = new Set(p.smart ? p.entries.map((e) => e.id) : []);
+  const ok = tracks.filter((t) => !t.error);
+  const add = ok.filter((t) => !there.has(t.id)).map(entryOf);
+  if (!add.length) return ok.length && toast(tx("Already in {name}", { name: p.name }));
   put({ ...p, entries: [...p.entries, ...add] });
   toast(add.length === 1 ? tx("Added {title} to {name}", { title: add[0].title, name: p.name }) : txn(add.length, "Added {n} song to {name}", "Added {n} songs to {name}", { name: p.name }));
 }
@@ -97,6 +135,8 @@ export function removeIndexes(p: Playlist, indexes: number[]) {
   const drop = new Set(indexes);
   put({ ...p, entries: p.entries.filter((_, i) => !drop.has(i)) });
 }
+
+export const removeSongs = (p: Playlist, ids: string[]) => put({ ...p, entries: p.entries.filter((e) => !ids.includes(e.id)) });
 
 export function moveEntry(p: Playlist, from: number, to: number) {
   if (from === to) return;

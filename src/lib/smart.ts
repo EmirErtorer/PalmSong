@@ -245,6 +245,12 @@ export function smartSongs(s: Smart, library: Track[], prepared: Record<string, 
   return cut(ordered(fitting(s, library, prepared).yes, s, library), s);
 }
 
+/** The same with these songs in it as well, wherever its order puts them. They don't count for its length. */
+export function smartSongsWith(ids: Set<string>, s: Smart, library: Track[], prepared: Record<string, true>): Track[] {
+  const fit = new Set(smartSongs(s, library, prepared));
+  return ordered(library.filter((t) => fit.has(t) || ids.has(t.id)), s, library);
+}
+
 function cut(songs: Track[], s: Smart): Track[] {
   if (!s.limit) return songs;
   if (!s.limit.minutes) return songs.slice(0, s.limit.n);

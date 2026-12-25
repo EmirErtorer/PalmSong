@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { langName, useFacts, type FactsMap } from "../lib/facts";
 import { splitArtists, useMusic } from "../lib/music";
-import { setSmart, songsOf } from "../lib/playlists";
+import { byHand, setSmart } from "../lib/playlists";
 import { canFindAlike } from "../lib/alike";
 import { CLOSE, fitting, formatsOf, genresOf, HANDS, ideas, isWhole, LEVELS, levelName, levelsOf, numberOf, smartSongs, type Hand } from "../lib/smart";
 import { prepareSongs, useStore } from "../lib/store";
@@ -636,7 +636,8 @@ export function SmartEditor({ p }: { p: Playlist }) {
   };
   const lines = s.rules.map((r, i) => ({ r, i })).filter(({ r }) => !(HANDS as readonly string[]).includes(r.on));
   const like = s.rules.some((r) => r.on === "like");
-  const found = songsOf({ ...p, smart: s }, library, prepared).length;
+  const found = smartSongs(s, library, prepared).length;
+  const more = byHand({ ...p, smart: s }, library, prepared).size;
 
   if (!open)
     return (
@@ -654,6 +655,7 @@ export function SmartEditor({ p }: { p: Playlist }) {
             {num(found)}
           </motion.b>
           <span>{txn(found, "song fits", "songs fit")}</span>
+          {more > 0 && <span className="muted">{tx("+ {n} added by hand", { n: num(more) })}</span>}
         </div>
         <div className="smart-end">
           <label>

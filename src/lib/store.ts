@@ -78,6 +78,8 @@ export interface AppState {
   libraryAt: LibraryAt;
   /** The playlist open on the Playlists page (null: all of them). */
   playlistOpen: string | null;
+  /** A smart playlist that's being made and isn't saved yet. */
+  draft: Playlist | null;
   /** The queue panel is open. */
   queueOpen: boolean;
 }
@@ -132,6 +134,7 @@ let state: AppState = {
   settingsTab: "general",
   libraryAt: { tab: "songs" },
   playlistOpen: null,
+  draft: null,
   queueOpen: false,
   ...cameBackTo<AppState>(),
 };

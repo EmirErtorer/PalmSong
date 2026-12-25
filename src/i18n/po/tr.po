@@ -143,6 +143,7 @@ msgstr "Seçmek için şarkılara tıkla"
 #: src/components/ConfirmBox.tsx
 #: src/components/Duplicates.tsx
 #: src/components/EditDetails.tsx
+#: src/components/Playlists.tsx
 #: src/components/UpdateWindow.tsx
 #: src/components/lyrics/Editing.tsx
 #: src/views/GameView.tsx
@@ -1007,6 +1008,14 @@ msgid "drag to reorder"
 msgstr "sıralamak için sürükle"
 
 #: src/components/Playlists.tsx
+msgid "Add a rule or a song first"
+msgstr "Önce bir kural veya şarkı ekle"
+
+#: src/components/Playlists.tsx
+msgid "Create playlist"
+msgstr "Çalma listesini oluştur"
+
+#: src/components/Playlists.tsx
 #: src/components/SongMenu.tsx
 #: src/lib/commands.tsx
 #: src/views/LibraryView.tsx
@@ -1719,6 +1728,10 @@ msgstr[0] "şarkı uyuyor"
 msgstr[1] "şarkı uyuyor"
 
 #: src/components/SmartEditor.tsx
+msgid "+ {n} added by hand"
+msgstr "+ {n} elle eklendi"
+
+#: src/components/SmartEditor.tsx
 msgid "Order"
 msgstr "Sıra"
 
@@ -2132,6 +2145,10 @@ msgstr "Süre"
 #: src/components/SongTable.tsx
 msgid "{title}: the file isn't there any more ({path})"
 msgstr "{title}: dosya artık orada değil ({path})"
+
+#: src/components/SongTable.tsx
+msgid "Added by hand"
+msgstr "Elle eklendi"
 
 #: src/components/SongTable.tsx
 msgid "Analysing {done}"
@@ -5287,6 +5304,22 @@ msgstr "Yeni çalma listesi"
 #: src/lib/playlists.ts
 msgid "New smart playlist"
 msgstr "Yeni akıllı çalma listesi"
+
+#: src/lib/playlists.ts
+msgid "Discard this playlist?"
+msgstr "Bu çalma listesi silinsin mi?"
+
+#: src/lib/playlists.ts
+msgid "It hasn't been created yet."
+msgstr "Henüz oluşturulmadı."
+
+#: src/lib/playlists.ts
+msgid "Discard"
+msgstr "Sil"
+
+#: src/lib/playlists.ts
+msgid "Already in {name}"
+msgstr "Zaten listede: {name}"
 
 #: src/lib/playlists.ts
 msgid "Added {title} to {name}"

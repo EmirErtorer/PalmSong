@@ -145,6 +145,7 @@ msgstr "Klikaj utwory, żeby je wybrać"
 #: src/components/ConfirmBox.tsx
 #: src/components/Duplicates.tsx
 #: src/components/EditDetails.tsx
+#: src/components/Playlists.tsx
 #: src/components/UpdateWindow.tsx
 #: src/components/lyrics/Editing.tsx
 #: src/views/GameView.tsx
@@ -1018,6 +1019,14 @@ msgid "drag to reorder"
 msgstr "przeciągnij, żeby zmienić kolejność"
 
 #: src/components/Playlists.tsx
+msgid "Add a rule or a song first"
+msgstr "Najpierw dodaj regułę lub utwór"
+
+#: src/components/Playlists.tsx
+msgid "Create playlist"
+msgstr "Utwórz playlistę"
+
+#: src/components/Playlists.tsx
 #: src/components/SongMenu.tsx
 #: src/lib/commands.tsx
 #: src/views/LibraryView.tsx
@@ -1734,6 +1743,10 @@ msgstr[1] "utwory pasują"
 msgstr[2] "utworów pasuje"
 
 #: src/components/SmartEditor.tsx
+msgid "+ {n} added by hand"
+msgstr "+ {n} ręcznie"
+
+#: src/components/SmartEditor.tsx
 msgid "Order"
 msgstr "Kolejność"
 
@@ -2157,6 +2170,10 @@ msgstr "Czas"
 #: src/components/SongTable.tsx
 msgid "{title}: the file isn't there any more ({path})"
 msgstr "{title}: pliku już tam nie ma ({path})"
+
+#: src/components/SongTable.tsx
+msgid "Added by hand"
+msgstr "Dodano ręcznie"
 
 #: src/components/SongTable.tsx
 msgid "Analysing {done}"
@@ -5318,6 +5335,22 @@ msgstr "Nowa playlista"
 #: src/lib/playlists.ts
 msgid "New smart playlist"
 msgstr "Nowa inteligentna playlista"
+
+#: src/lib/playlists.ts
+msgid "Discard this playlist?"
+msgstr "Odrzucić tę playlistę?"
+
+#: src/lib/playlists.ts
+msgid "It hasn't been created yet."
+msgstr "Nie została jeszcze utworzona."
+
+#: src/lib/playlists.ts
+msgid "Discard"
+msgstr "Odrzuć"
+
+#: src/lib/playlists.ts
+msgid "Already in {name}"
+msgstr "Już jest w: {name}"
 
 #: src/lib/playlists.ts
 msgid "Added {title} to {name}"

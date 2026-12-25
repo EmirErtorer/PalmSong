@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { fmtTime } from "../lib/api";
 import { addToPlaylist } from "../lib/playlists";
 import { useStore } from "../lib/store";
-import type { Playlist } from "../lib/types";
+import type { Playlist, Track } from "../lib/types";
 import { Cover } from "./Controls";
 import { IconCheck } from "./Icons";
 import { Sheet } from "./Sheet";
@@ -12,12 +12,12 @@ import { useSongSearch } from "../lib/search";
 import { LyricHit } from "./LyricHit";
 import { tx, txn } from "../i18n";
 
-export function AddSongs({ list, onClose }: { list: Playlist; onClose: () => void }) {
+export function AddSongs({ list, songs, onClose }: { list: Playlist; songs: Track[]; onClose: () => void }) {
   const library = useStore((s) => s.library);
   const [q, setQ] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
   const input = useRef<HTMLInputElement>(null);
-  const inList = useMemo(() => new Set(list.entries.map((e) => e.id)), [list]);
+  const inList = useMemo(() => new Set(songs.map((t) => t.id)), [songs]);
   const playable = useMemo(() => library.filter((t) => !t.error), [library]);
   const found = useSongSearch(playable, q, true);
   const shown = found.slice(0, 300);

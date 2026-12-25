@@ -70,6 +70,22 @@ fn open_windows(app: &tauri::App, choice: settings::Theme) -> tauri::Result<()> 
     w.show()
 }
 
+/// Ends PalmSong before the libraries' own cleaning up. Whisper's aborts while lyrics are being
+/// written, and macOS then says that PalmSong crashed. What was asked for last runs first.
+#[cfg(target_os = "macos")]
+fn skip_cleanup() {
+    unsafe extern "C" {
+        fn atexit(f: extern "C" fn()) -> i32;
+        fn _exit(code: i32) -> !;
+    }
+    extern "C" fn end() {
+        // SAFETY: only ends the process. Everything is saved by now.
+        unsafe { _exit(0) }
+    }
+    // SAFETY: `end` lives as long as the program.
+    unsafe { atexit(end) };
+}
+
 pub fn run() {
     report::start_logging();
     let builder = tauri::Builder::default();
@@ -310,6 +326,8 @@ pub fn run() {
             tauri::RunEvent::Reopen { .. } => tray::show_main(app),
             tauri::RunEvent::Exit => {
                 leave(app);
+                #[cfg(target_os = "macos")]
+                skip_cleanup();
             }
             _ => {}
         });

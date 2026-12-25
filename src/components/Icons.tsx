@@ -31,12 +31,13 @@ export const IconLibrary = (p: P) => (
     <path d="m15.5 5.2 3.8-1 3.2 15.6-3.8 1z" />
   </svg>
 );
+/** Play along: the controller's shapes coming down to the line where they're hit. */
 export const IconGame = (p: P) => (
   <svg {...base(p)}>
-    <path d="M7 6h10a5 5 0 0 1 4.8 6.3l-1.3 4.6a2.5 2.5 0 0 1-4.3 1L14 15.5h-4L7.8 18a2.5 2.5 0 0 1-4.3-1l-1.3-4.7A5 5 0 0 1 7 6Z" />
-    <path d="M8 9.5v4M6 11.5h4" />
-    <circle cx="16" cy="10.5" r=".6" fill="currentColor" />
-    <circle cx="17.8" cy="12.6" r=".6" fill="currentColor" />
+    <path d="M3 21h18" />
+    <path d="m12 2.8 3.4 5.8H8.6Z" />
+    <rect x="2.9" y="11" width="5.6" height="5.6" rx=".8" />
+    <circle cx="18.2" cy="13" r="2.9" />
   </svg>
 );
 export const IconCup = (p: P) => (
@@ -163,7 +164,7 @@ export const IconUsb = (p: P) => (
 );
 export const IconHeart = ({ filled, ...p }: P & { filled?: boolean }) => (
   <svg {...base(p)} fill={filled ? "currentColor" : "none"}>
-    <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />
+    <path d="M12 20S3.7 15 3.7 9.2A4.6 4.6 0 0 1 12 6.5a4.6 4.6 0 0 1 8.3 2.7C20.3 15 12 20 12 20Z" />
   </svg>
 );
 export const IconMore = (p: P) => (
@@ -175,7 +176,7 @@ export const IconMore = (p: P) => (
 );
 export const IconQueue = (p: P) => (
   <svg {...base(p)}>
-    <path d="M4 6h12M4 11h12M4 16h7" />
+    <path d="M4 4.8h15M4 10.3h15M4 15.8h7" />
     <path d="M15 14v6l5-3z" />
   </svg>
 );
@@ -306,11 +307,13 @@ export const IconSpark = (p: P) => (
     <path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6" />
   </svg>
 );
-/** A controller seen from the front, with a spark of paint on it. */
+/** A DualSense from the front: its long grips, touchpad and two sticks. */
 export const IconController = (p: P) => (
   <svg {...base(p)}>
-    <path d="M7 6h10c2 0 3.2 1.2 3.7 3l1.2 5.4c.6 3-2.6 4.6-4.3 2.2L16 14.4H8l-1.6 2.2c-1.7 2.4-4.9.8-4.3-2.2L3.3 9C3.8 7.2 5 6 7 6Z" />
-    <path d="M12 8.2 12.8 10l1.7.8-1.7.8-.8 1.7-.8-1.7-1.7-.8 1.7-.8Z" fill="currentColor" strokeWidth={0.6} />
+    <path d="M7 4.2h10c1.9 0 3.1 1 3.6 2.8l1.8 7.7c.6 3-.4 5.2-2.1 5.2-1.2 0-2-.9-2.5-2.2l-1.1-2.5H7.3l-1.1 2.5c-.5 1.3-1.3 2.2-2.5 2.2-1.7 0-2.7-2.2-2.1-5.2L3.4 7C3.9 5.2 5.1 4.2 7 4.2Z" />
+    <path d="m8 4.4.8 3.4h6.4l.8-3.4" strokeWidth={1.4} />
+    <circle cx="8.4" cy="11.6" r="1.1" fill="currentColor" stroke="none" />
+    <circle cx="15.6" cy="11.6" r="1.1" fill="currentColor" stroke="none" />
   </svg>
 );
 export const IconUndo = (p: P) => (

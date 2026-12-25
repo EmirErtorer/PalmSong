@@ -429,6 +429,11 @@ table.devices th,
   opacity: 1;
 }
 
+/* In the player bar, as bright as the buttons beside it. */
+.np-right .icon-btn.heart:not(.on) {
+  color: var(--text-2);
+}
+
 .icon-btn.heart.on {
   color: var(--accent);
 }

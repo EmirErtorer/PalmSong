@@ -14,6 +14,10 @@ export const PO = path.join(ROOT, "src/i18n/po");
 const vite = createRequire(createRequire(import.meta.url).resolve("vite"));
 const { parseAst } = await import(pathToFileURL(vite.resolve("rolldown/parseAst")));
 
+/** A file's text and its place in the app, the same on Windows. */
+const read = (file) => fs.readFileSync(file, "utf8").replaceAll("\r\n", "\n");
+const placeOf = (file) => path.relative(ROOT, file).replaceAll(path.sep, "/");
+
 const files = (dir) =>
   fs
     .readdirSync(dir, { withFileTypes: true })
@@ -43,8 +47,8 @@ export function readTexts() {
     if (!!e.plural !== !!old.plural) problems.push(`${ref}: “${e.id}” is used with and without a number`);
   };
   for (const file of files(path.join(ROOT, "src"))) {
-    const ref = path.relative(ROOT, file);
-    const code = fs.readFileSync(file, "utf8");
+    const ref = placeOf(file);
+    const code = read(file);
     const at = (n) => `${ref}:${code.slice(0, n.start).split("\n").length}`;
     if (ref.startsWith("src/i18n/") && !/native|rust/.test(ref)) continue;
     // A text, or the texts it can be: a ? "one" : "other".
@@ -117,7 +121,7 @@ function rustProblems(known) {
   const out = [];
   for (const file of rust) {
     // Not what only the tests say.
-    const code = fs.readFileSync(file, "utf8").split(/^#\[cfg\(test\)\]\s*mod /m)[0];
+    const code = read(file).split(/^#\[cfg\(test\)\]\s*mod /m)[0];
     for (const m of code.matchAll(/"((?:[^"\\\n]|\\.)*)"/g)) {
       const s = shape(m[1].replace(/\\"/g, '"'));
       said.add(s);
@@ -125,7 +129,7 @@ function rustProblems(known) {
       const line = code.slice(code.lastIndexOf("\n", m.index) + 1, m.index).trimStart();
       // Whole sentences given back as an error reach the page.
       if (/^\p{Lu}.* .*\.$/u.test(s) && /(Err\(|ok_or\(|ok_or_else\(\|\| |map_err\(\|\w+\| |format!\(|bail!\(\s*)$/.test(before) && !line.startsWith("//") && !/log::\w+!\($/.test(before) && !have.has(s) && !NOT_SHOWN.has(s))
-        out.push(`${path.relative(ROOT, file)}: “${m[1]}” isn't in src/i18n/rust.ts`);
+        out.push(`${placeOf(file)}: “${m[1]}” isn't in src/i18n/rust.ts`);
     }
   }
   for (const k of have) if (!said.has(k)) out.push(`src/i18n/rust.ts: “${k}” isn't said in the Rust code any more`);

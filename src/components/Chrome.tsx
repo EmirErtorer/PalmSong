@@ -200,7 +200,7 @@ export function TransportButtons() {
         <IconPrev />
       </button>
       <button className="play-btn" onClick={() => api.transport("toggle")} title={`${playing ? "Pause" : "Play"}${where} (Space)`}>
-        {playing ? <IconPause /> : <IconPlay style={{ marginLeft: 2 }} />}
+        {playing ? <IconPause /> : <IconPlay />}
       </button>
       <button className="icon-btn" onClick={() => api.transport("next")} disabled={other?.canNext === false} title={`Next${where}`}>
         <IconNext />

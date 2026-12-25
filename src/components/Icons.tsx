@@ -58,9 +58,10 @@ export const IconSliders = (p: P) => (
     <circle cx="10" cy="17" r="2" />
   </svg>
 );
+/** Placed so that it looks centred: a little right of its box's middle. */
 export const IconPlay = (p: P) => (
   <svg {...base(p)} fill="currentColor" stroke="none">
-    <path d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.4-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6Z" />
+    <path d="M6.8 5.6v12.8a1 1 0 0 0 1.5.86l10.4-6.4a1 1 0 0 0 0-1.72L8.3 4.74A1 1 0 0 0 6.8 5.6Z" />
   </svg>
 );
 export const IconPause = (p: P) => (

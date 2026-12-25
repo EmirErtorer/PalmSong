@@ -106,7 +106,7 @@ let playing = true;
 let clicks = false;
 let position = 42;
 let speed = 1;
-let mockUpdate: Update = { version: "0.1.0", newer: null, checkedAt: null, way: "here", step: { at: "none" } };
+let mockUpdate: Update = { version: "1.0.0", newer: null, checkedAt: null, way: "here", step: { at: "none" } };
 /** What lyrics_save was last given, shown as the song's lyrics from then on. */
 let savedLyrics: Parameters<typeof lyrics>[0] = null;
 const start = performance.now();
@@ -392,7 +392,7 @@ export function installMock() {
           if (a.kind) space[a.kind as string] = 0;
           return Object.entries(space).map(([kind, bytes]) => ({ kind, bytes, files: 3 }));
         case "bug_report":
-          return { text: `PalmSong 0.1.0\nmacos 26.5, Mac16,1 (aarch64)\n\nLog\n${"[INFO palmsong] something happened in ~/Music/a.flac\n".repeat(40)}`, folder: "/x" };
+          return { text: `PalmSong 1.0.0\nmacos 26.5, Mac16,1 (aarch64)\n\nLog\n${"[INFO palmsong] something happened in ~/Music/a.flac\n".repeat(40)}`, folder: "/x" };
         case "playlist_share":
           return 3;
         case "backup_look":

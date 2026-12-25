@@ -1581,7 +1581,7 @@ dependencies = [
 
 [[package]]
 name = "doctor"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -1633,7 +1633,7 @@ dependencies = [
 
 [[package]]
 name = "dualsense"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "hidapi",
  "serde",
@@ -1698,7 +1698,7 @@ checksum = "66b7e2430c6dff6a955451e2cfc438f09cea1965a9d6f87f7e3b90decc014099"
 
 [[package]]
 name = "engine"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "arc-swap",
@@ -3936,7 +3936,7 @@ dependencies = [
 
 [[package]]
 name = "palmsong"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -3969,7 +3969,7 @@ dependencies = [
 
 [[package]]
 name = "palmsong-gpu"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "engine",
 ]

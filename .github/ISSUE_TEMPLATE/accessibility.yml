@@ -21,4 +21,4 @@ body:
     id: version
     attributes:
       label: PalmSong version and system
-      placeholder: "0.1.0 on Windows 11"
+      placeholder: "1.0.0 on Windows 11"

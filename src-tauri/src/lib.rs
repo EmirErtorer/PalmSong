@@ -62,7 +62,10 @@ fn open_windows(app: &tauri::App, choice: settings::Theme) -> tauri::Result<()> 
     };
     w.set_theme(theme)?;
     let dark = theme.unwrap_or(w.theme()?) == Theme::Dark;
-    w.set_background_color(Some(commands::window::ground(dark)))?;
+    // Under a page that's frosted already, a colour would hide what's behind the window.
+    if !commands::window::FROSTED.load(Ordering::Relaxed) {
+        w.set_background_color(Some(commands::window::ground(dark)))?;
+    }
     w.show()
 }
 

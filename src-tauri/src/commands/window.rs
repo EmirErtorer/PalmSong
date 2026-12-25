@@ -137,6 +137,10 @@ pub fn ground(dark: bool) -> tauri::window::Color {
     if dark { Color(0x12, 0x0c, 0x0d, 255) } else { Color(0xf6, 0xec, 0xea, 255) }
 }
 
+/// Is the main window frosted? Its page can ask for that while the app still starts.
+#[cfg(windows)]
+pub static FROSTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 /// Makes the window see-through with Windows' blur behind it, or solid again. Windows are made solid,
 /// so one that was never frosted has nothing of this. True if it's the plain blur of an older Windows.
 #[cfg(windows)]
@@ -170,8 +174,12 @@ pub fn frost_window(window: tauri::WebviewWindow, on: bool, dark: bool) -> CmdRe
     if on {
         seen.map_err(|e| e.to_string())?;
     }
+    let main = window.label() == "main";
+    if main {
+        FROSTED.store(on, Ordering::Relaxed);
+    }
     // The panel starts without a colour of its own.
-    let solid = (window.label() == "main").then(|| ground(dark));
+    let solid = main.then(|| ground(dark));
     window.set_background_color(if on { Some(Color(0, 0, 0, 0)) } else { solid }).map_err(|e| e.to_string())?;
     // Acrylic makes a window slow to move before Windows 11 22H2, the plain blur after it.
     let build = crate::updates::system_version().and_then(|v| v.rsplit('.').next()?.parse::<u32>().ok());

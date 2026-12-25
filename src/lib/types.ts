@@ -1,5 +1,6 @@
 // Mirrors of the Rust types sent over Tauri. Field names follow serde:
 // engine structs are snake_case, app-level payloads camelCase.
+import type { Parts } from "./game";
 
 export type FeelMode = "subwoofer" | "beat" | "hybrid" | "song";
 /** The melody hand in Song mode; "both" puts everything in both hands. */
@@ -97,6 +98,8 @@ interface GameSettings {
   /** How late presses usually are with this sound output; learned. */
   timingMs: number;
   scrollSpeed: number;
+  /** What to play along with. */
+  parts: Parts;
   /** The controller button of each lane, left to right. */
   buttons: string[];
   /** The key of each lane (KeyboardEvent.code). */

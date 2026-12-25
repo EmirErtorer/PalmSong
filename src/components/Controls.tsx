@@ -109,10 +109,12 @@ export function Segmented<T extends string>(props: {
   big?: boolean;
   hot?: boolean;
   id: string;
+  /** What's chosen here, for screen readers. */
+  label?: string;
 }) {
-  const { value, options, onChange, big, hot, id } = props;
+  const { value, options, onChange, big, hot, id, label } = props;
   return (
-    <div className={`seg ${big ? "big" : ""}`} role="radiogroup">
+    <div className={`seg ${big ? "big" : ""}`} role="radiogroup" aria-label={label}>
       {options.map((o) => (
         <button key={o.value} role="radio" aria-checked={o.value === value} className={o.value === value ? "on" : ""} onClick={() => onChange(o.value)}>
           {o.value === value && (

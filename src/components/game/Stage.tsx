@@ -3,7 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, type RefObject } from "react";
 import { fmtTime } from "../../lib/api";
-import { difficultyName, type Chart, type Score } from "../../lib/game";
+import { difficultyName, partsName, type Chart, type Score } from "../../lib/game";
 import { useStore } from "../../lib/store";
 import type { Track } from "../../lib/types";
 import { Cover, Key } from "../Controls";
@@ -66,7 +66,7 @@ export function Stage(props: {
         <div className="stage-title">{track.title}</div>
         <div className="muted">{track.artist ?? ""}</div>
         <div className="stage-label">
-          {difficultyName(chart.difficulty)} · <span ref={clock} /> left
+          {partsName(chart.parts)} · {difficultyName(chart.difficulty)} · <span ref={clock} /> left
         </div>
       </div>
 

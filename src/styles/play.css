@@ -78,6 +78,17 @@
   overflow: hidden;
 }
 
+.play-parts {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+/* As wide as their names need, so that none is cut short. */
+.play-parts .seg button {
+  flex: 1 1 auto;
+}
+
 .play-levels {
   flex: 2 0 auto;
   max-height: 320px;

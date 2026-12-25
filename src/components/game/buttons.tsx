@@ -1,25 +1,33 @@
 // The four lanes of the game and the button and key that play them. A lane keeps its colour and
-// its part of the song; its notes take the shape of whatever plays it, so the screen shows the
+// its place; its notes take the shape of whatever plays it, so the screen shows the
 // button to press.
 import { useStore } from "../../lib/store";
+import type { Parts } from "../../lib/game";
 import { os } from "../../lib/os";
 
 const metaName = os === "mac" ? "⌘" : os === "windows" ? "Win" : "Super";
 
 export interface Lane {
-  /** What it is while drums play. */
-  part: string;
   /** A colour of the theme, and the one on top of it. */
   color: string;
   ink: string;
 }
 
 export const LANES: Lane[] = [
-  { part: "Kick", color: "--c-bass", ink: "--note-ink-light" },
-  { part: "Tune goes down", color: "--c-inst", ink: "--note-ink-dark" },
-  { part: "Tune goes up", color: "--c-voice", ink: "--on-accent" },
-  { part: "Snare", color: "--c-drums", ink: "--bg" },
+  { color: "--c-bass", ink: "--note-ink-light" },
+  { color: "--c-inst", ink: "--note-ink-dark" },
+  { color: "--c-voice", ink: "--on-accent" },
+  { color: "--c-drums", ink: "--bg" },
 ];
+
+const TUNE = ["Low", "Lower middle", "Upper middle", "High"];
+/** What each lane is in the song, by what's played. */
+export const LANE_PARTS: Record<Parts, string[]> = {
+  drums: ["Kick", "Hi-hat after kick", "Hi-hat after snare", "Snare"],
+  band: ["Kick", "Tune goes down", "Tune goes up", "Snare"],
+  instruments: TUNE,
+  voice: TUNE,
+};
 
 export type PadButton = "l2" | "r2" | "l1" | "r1" | "square" | "cross" | "circle" | "triangle" | "up" | "right" | "down" | "left" | "l3" | "r3";
 

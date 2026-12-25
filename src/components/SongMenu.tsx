@@ -46,16 +46,16 @@ function PrepareItem({ songs, act }: { songs: Track[]; act: (f: () => void) => (
   if (todo.length)
     return (
       <button
-        title={`Finds its voice, bass and drums on ${yourComputer}, in the background. You can keep playing music.`}
+        title={"Prepares in the background. You can keep listening."}
         onClick={act(() => {
           prepareSongs(todo.map((t) => t.id));
           if (getState().model?.installed) toast(todo.length === 1 ? `Preparing ${todo[0].title} in the background` : `Preparing ${todo.length} songs in the background`);
         })}
       >
-        {todo.length === songs.length ? "Prepare for Song mode" : `Prepare ${todo.length} more for Song mode`}
+        {songs.length === 1 ? "Prepare for Song mode" : todo.length === songs.length ? `Prepare ${todo.length} songs for Song mode` : `Prepare ${todo.length} more for Song mode`}
       </button>
     );
-  if (listed.length) return <button onClick={act(() => api.prepareSkip(listed.map((t) => t.id)))}>Don't prepare for Song mode</button>;
+  if (listed.length) return <button onClick={act(() => api.prepareSkip(listed.map((t) => t.id)))}>Stop preparing for Song mode</button>;
   return <button disabled>{missing.length ? "Preparing for Song mode" : "Ready for Song mode"}</button>;
 }
 
@@ -147,17 +147,19 @@ export function SongMenuHost() {
           {one && !one.error && (
             <button
               disabled={!canFindAlike(one)}
-              title={canFindAlike(one) ? undefined : "Known once the song has played in PalmSong"}
+              title={canFindAlike(one) ? undefined : "Play this song once first"}
               onClick={act(() => {
                 const more = alike(one, library);
-                if (more.length < 3) return toast("Too few songs are known well enough yet to find ones like it. Each song played adds to them.");
+                if (more.length < 3) return toast("Play more songs first to find similar ones.");
                 playTrack(one, [one, ...more]);
-                toast(`${one.title}, then ${more.length} songs that feel like it`);
+                toast(`${one.title}, then ${more.length} similar songs`);
               })}
             >
-              Play songs that feel like this
+              Play similar songs
             </button>
           )}
+          <i className="menu-sep" />
+          <PrepareItem songs={ok} act={act} />
           <i className="menu-sep" />
           <div className="song-menu-sub" onMouseEnter={() => setSub(true)} onMouseLeave={() => setSub(false)}>
             <button onClick={() => setSub(!sub)} aria-expanded={sub}>
@@ -182,7 +184,6 @@ export function SongMenuHost() {
               </div>
             )}
           </div>
-          <PrepareItem songs={ok} act={act} />
           <button onClick={act(() => setFav(ids, !allFav))}>{allFav ? "Remove from Favourites" : "Add to Favourites"}</button>
         </>
       )}

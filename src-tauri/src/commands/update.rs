@@ -53,7 +53,7 @@ pub fn update_cancel(app: AppHandle) {
 #[tauri::command(async)]
 pub fn update_install(app: AppHandle, page: Page) -> CmdResult<()> {
     if crate::commands::models::any_running() {
-        return Err("Something else is still downloading, and would have to start over. Restart when it's done.".into());
+        return Err("Wait for the other download to finish, then restart.".into());
     }
     updates::install(&app, page)
 }

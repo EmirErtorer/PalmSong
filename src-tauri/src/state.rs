@@ -32,6 +32,7 @@ pub struct AppState {
     pub queue_sent: AtomicU64,
     pub now: NowPlaying,
     pub resume: Resume,
+    pub unfinished: Mutex<crate::unfinished::Unfinished>,
     /// Which windows are in front: 1 the main one, 2 the panel.
     pub front: AtomicU8,
     /// Windows whose page can't be seen: behind others, or minimised.
@@ -64,6 +65,16 @@ pub struct Hud {
 }
 
 impl AppState {
+    /// Goes on with the songs that were still to be prepared when PalmSong closed.
+    pub fn prepare_unfinished(&self) {
+        let playable = self.library.lock().tracks.iter().filter(|t| t.error.is_none()).map(|t| t.path.clone()).collect();
+        let songs = self.unfinished.lock().take(&playable);
+        if !songs.is_empty() && self.engine.separation().installed(&self.engine.models_dir) {
+            log::info!("{} songs were still to be prepared", songs.len());
+            self.engine.prepare_all(songs);
+        }
+    }
+
     /// Change the settings, use and save them, and tell the windows.
     pub fn change(&self, app: &AppHandle, f: impl FnOnce(&mut Settings)) {
         let (old, new) = {
@@ -275,6 +286,7 @@ pub fn leave(app: &AppHandle) {
     st.store.flush();
     st.engine.flush();
     st.resume.save(&st.engine);
+    st.unfinished.lock().close();
     st.now.stop();
     // A rumble level stays until the next one comes.
     let (tx, rx) = crossbeam_channel::bounded(1);

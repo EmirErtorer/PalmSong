@@ -6,7 +6,7 @@
 #   tools/dev.sh show                              show and focus the main window
 #   tools/dev.sh close                             close it, like the red button
 set -euo pipefail
-PORT=47811
+PORT=${PALMSONG_BRIDGE:-47811}
 cmd="${1:-}"; shift || true
 win=main
 if [[ "${1:-}" == "-w" ]]; then win="$2"; shift 2; fi

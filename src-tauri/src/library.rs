@@ -65,7 +65,7 @@ impl Library {
 }
 
 /// Never leaves half a file.
-fn write_json(file: &Path, what: &impl serde::Serialize) {
+pub fn write_json(file: &Path, what: &impl serde::Serialize) {
     if let Ok(b) = serde_json::to_vec(what) {
         let tmp = file.with_extension("json.tmp");
         if std::fs::write(&tmp, b).is_ok() {

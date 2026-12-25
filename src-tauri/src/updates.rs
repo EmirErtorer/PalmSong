@@ -480,12 +480,12 @@ fn words(e: &tauri_plugin_updater::Error) -> String {
     use tauri_plugin_updater::Error as E;
     match e {
         E::Minisign(_) | E::Base64(_) | E::SignatureUtf8(_) | E::MissingSignedVersion | E::SignedVersionMismatch { .. } => {
-            "What was downloaded isn't signed by PalmSong, so it wasn't used. Try again later, or use the download page.".into()
+            "Download couldn't be verified. Try the download page.".into()
         }
         E::Reqwest(_) | E::Network(_) | E::ReleaseNotFound => "The download stopped. Check your internet connection and try again.".into(),
         E::Io(e) if e.kind() == std::io::ErrorKind::StorageFull => "There isn't enough free space for the update.".into(),
         E::Io(e) if e.kind() == std::io::ErrorKind::PermissionDenied => "PalmSong wasn't allowed to replace itself. Try again, or use the download page.".into(),
-        e => format!("The update couldn't be put in place ({e}). You can use the download page instead."),
+        e => format!("Update failed ({e}). Use the download page."),
     }
 }
 

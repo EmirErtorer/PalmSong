@@ -24,6 +24,7 @@ mod state;
 mod storage;
 mod thumbs;
 mod touchpad;
+mod unfinished;
 mod tray;
 mod updates;
 
@@ -107,6 +108,7 @@ pub fn run() {
                     }
                 }),
                 resume: Resume::load(&data),
+                unfinished: Mutex::new(unfinished::Unfinished::load(&data)),
                 front: AtomicU8::new(0),
                 covered: AtomicU8::new(0),
                 touring: AtomicBool::new(false),
@@ -134,6 +136,7 @@ pub fn run() {
             spawn_caretaker(app.handle().clone());
             facts::start(app.handle().clone());
             spawn_emitter(app.handle().clone(), todo);
+            app.state::<AppState>().prepare_unfinished();
             spawn_library_watch(app.handle().clone());
             #[cfg(debug_assertions)]
             devbridge::start(app.handle().clone());

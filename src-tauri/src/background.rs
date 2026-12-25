@@ -93,6 +93,9 @@ pub fn spawn_emitter(app: AppHandle, todo: Sender<Do>) {
                     ) {
                         facts::refresh();
                     }
+                    if let engine::EngineEvent::Prepare { status } = &ev {
+                        st.unfinished.lock().follow(status);
+                    }
                     let _ = app.emit("engine-event", ev);
                     if queue_changed {
                         emit_queue(&app, &st);

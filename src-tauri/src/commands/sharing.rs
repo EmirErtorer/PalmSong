@@ -52,7 +52,7 @@ pub fn to_clipboard(kind: &std::ffi::CStr, bytes: &[u8]) -> CmdResult<()> {
         let _: isize = msg_send![&*board, clearContents];
         msg_send![&*board, setData: &*data, forType: &*kind]
     };
-    if done { Ok(()) } else { Err("The clipboard didn't take it. Try again.".into()) }
+    if done { Ok(()) } else { Err("Couldn't copy. Try again.".into()) }
 }
 
 #[cfg(not(target_os = "macos"))]

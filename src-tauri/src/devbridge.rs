@@ -17,6 +17,11 @@ use tauri::{AppHandle, Manager};
 
 pub const PORT: u16 = 47811;
 
+/// PALMSONG_BRIDGE is another port, for a second app beside the one in use.
+fn port() -> u16 {
+    std::env::var("PALMSONG_BRIDGE").ok().and_then(|p| p.parse().ok()).unwrap_or(PORT)
+}
+
 /// Started with PALMSONG_BACKGROUND: stay behind the windows in use.
 pub fn background() -> bool {
     std::env::var_os("PALMSONG_BACKGROUND").is_some()
@@ -114,14 +119,14 @@ pub fn dev_hold(st: tauri::State<'_, crate::state::AppState>, buttons: u32) {
 }
 
 pub fn start(app: AppHandle) {
-    let listener = match TcpListener::bind(("127.0.0.1", PORT)) {
+    let listener = match TcpListener::bind(("127.0.0.1", port())) {
         Ok(l) => l,
         Err(e) => {
             log::warn!("dev bridge not started: {e}");
             return;
         }
     };
-    log::info!("dev bridge on http://127.0.0.1:{PORT}");
+    log::info!("dev bridge on http://127.0.0.1:{}", port());
     std::thread::Builder::new()
         .name("dev-bridge".into())
         .spawn(move || {

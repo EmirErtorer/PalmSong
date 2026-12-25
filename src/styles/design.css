@@ -310,6 +310,42 @@
   gap: 6px;
 }
 
+/* All of them: about six rows, and the rest by scrolling. The room at the edges is for the ✕. */
+.tiles.open {
+  max-height: 324px;
+  margin: -8px -8px 0;
+  padding: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.tiles-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  margin-top: 8px;
+  padding: 7px;
+  border-radius: var(--radius-sm);
+  color: var(--text-2);
+  font-size: 12px;
+}
+
+.tiles-more:hover {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: var(--text);
+}
+
+.tiles-more svg {
+  width: 14px;
+  height: 14px;
+}
+
+.tiles-more svg.up {
+  transform: rotate(180deg);
+}
+
 .tiles.off {
   opacity: 0.4;
 }

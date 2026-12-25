@@ -1,12 +1,12 @@
 // The sticker tray: ready-made ones, one's own pictures, and what's on the controller.
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useRef, useState, useSyncExternalStore, type PointerEvent } from "react";
 import { api } from "../../lib/api";
-import { MOST, dropPicture, keepPicture, lookOn, looksOf, newId, type Sticker } from "../../lib/looks";
+import { MOST, TRAY, dropPicture, keepPicture, lookOn, looksOf, newId, type Sticker } from "../../lib/looks";
 import { READY_MADE, artName, artUrl, trimPicture } from "../../lib/stickerArt";
 import { toast, useStore } from "../../lib/store";
 import type { Editor } from "../controller/editor";
 import { RowButton, clickable } from "../Controls";
-import { IconPlus, IconX } from "../Icons";
+import { IconChevron, IconPlus, IconX } from "../Icons";
 import { pickStickers } from "../PlaylistCover";
 
 /** How big a sticker starts (mm). */
@@ -17,21 +17,63 @@ const fresh = (art: string): Omit<Sticker, "side" | "x" | "z"> => ({ id: newId()
 const full = () => lookOn().stickers.length >= MOST;
 const sayFull = () => toast(`${MOST} stickers fit on one look. Take one off to add another.`);
 
-/** Makes stickers of pictures and puts them on, the first at `at`. */
-export async function addPictures(editor: Editor | null, pictures: (() => Promise<Blob>)[], at?: { clientX: number; clientY: number }) {
+/** How far adding pictures is, and the batches waiting for their turn. */
+let adding: { done: number; of: number } | null = null;
+let line: Promise<void> = Promise.resolve();
+const watching = new Set<() => void>();
+const setAdding = (now: typeof adding) => {
+  adding = now;
+  watching.forEach((f) => f());
+};
+const useAdding = () =>
+  useSyncExternalStore(
+    (f) => {
+      watching.add(f);
+      return () => void watching.delete(f);
+    },
+    () => adding,
+  );
+
+/** Makes stickers of pictures. One goes on the controller too, at `at`; several only join the tray. */
+export function addPictures(editor: Editor | null, pictures: (() => Promise<Blob>)[], at?: { clientX: number; clientY: number }) {
+  if (!pictures.length) return;
+  setAdding({ done: adding?.done ?? 0, of: (adding?.of ?? 0) + pictures.length });
+  line = line.then(() => addBatch(editor, pictures, at)).finally(() => {
+    if (adding && adding.done >= adding.of) setAdding(null);
+  });
+}
+
+async function addBatch(editor: Editor | null, pictures: (() => Promise<Blob>)[], at?: { clientX: number; clientY: number }) {
+  const one = pictures.length === 1;
+  const step = (n = 1) => adding && setAdding({ ...adding, done: adding.done + n });
+  let added = 0;
+  let failed = 0;
+  let left = 0;
   for (const [i, read] of pictures.entries()) {
+    if (looksOf().pictures.length >= TRAY) {
+      left = pictures.length - i;
+      step(left);
+      break;
+    }
     try {
       const name = await api.stickerSave(await trimPicture(await read()));
       keepPicture(name);
-      if (full()) {
-        sayFull();
-        return;
-      }
-      editor?.add(fresh(name), i ? undefined : at);
+      added++;
+      if (one && full()) toast(`It's in the tray. ${MOST} stickers fit on one look, so take one off to put it on.`);
+      else if (one) editor?.add(fresh(name), at);
     } catch (e) {
-      toast(e instanceof Error ? e.message : String(e), "error");
+      failed++;
+      if (one) toast(e instanceof Error ? e.message : String(e), "error");
     }
+    step();
   }
+  if (one && !left) return;
+  const said = [
+    added && `Added ${added} ${added === 1 ? "picture" : "pictures"} to the tray.`,
+    failed && `${failed} couldn't be read.`,
+    left && `The tray holds ${TRAY} of your pictures. Take some out to add more.`,
+  ];
+  toast(said.filter(Boolean).join(" "), added ? undefined : "error");
 }
 
 export const readFile = (path: string) => async () => new Blob([await api.pictureRead(path)]);
@@ -74,7 +116,7 @@ function Tile({ art, editor }: { art: string; editor: Editor | null }) {
       onPointerLeave={move}
       onPointerUp={() => (from.current = null)}
     >
-      {gone ? <span className="faint">?</span> : <img src={artUrl(art)} alt="" draggable={false} decoding="async" onError={() => setGone(true)} />}
+      {gone ? <span className="faint">?</span> : <img src={artUrl(art)} alt="" draggable={false} loading="lazy" decoding="async" onError={() => setGone(true)} />}
       {!READY_MADE.includes(art) && (
         <RowButton className="tile-x" title="Take it out of the tray" onClick={() => dropPicture(art)}>
           <IconX />
@@ -84,22 +126,17 @@ function Tile({ art, editor }: { art: string; editor: Editor | null }) {
   );
 }
 
+/** One's own pictures the folded tray shows: with the + they fill its third row. */
+const SHOWN = 5;
+
 export function StickersCard({ editor, picked }: { editor: Editor | null; picked: string | null }) {
   const look = useStore(lookOn);
   const pictures = useStore((s) => looksOf(s).pictures);
-  const [busy, setBusy] = useState(false);
-  const alive = useRef(true);
-  useEffect(() => {
-    alive.current = true;
-    return () => void (alive.current = false);
-  }, []);
-  const choose = async () => {
-    const files = await pickStickers();
-    if (!files.length || !alive.current) return;
-    setBusy(true);
-    await addPictures(editor, files.map(readFile));
-    if (alive.current) setBusy(false);
-  };
+  const busy = useAdding();
+  const [all, setAll] = useState(false);
+  const more = pictures.length > SHOWN;
+  const open = all && more;
+  const choose = async () => addPictures(editor, (await pickStickers()).map(readFile));
   const on = look.stickers;
   return (
     <div className="card">
@@ -111,17 +148,28 @@ export function StickersCard({ editor, picked }: { editor: Editor | null; picked
           </span>
         )}
       </div>
-      <div className={`tiles ${editor ? "" : "off"}`} inert={!editor}>
+      <div className={`tiles ${editor ? "" : "off"} ${open ? "open" : ""}`} inert={!editor}>
         {READY_MADE.map((art) => (
           <Tile key={art} art={art} editor={editor} />
         ))}
-        {pictures.map((art) => (
-          <Tile key={art} art={art} editor={editor} />
-        ))}
-        <button className="tile add" onClick={choose} disabled={busy} title="Make a sticker of a picture: PNG, JPEG or WebP">
+        <button className="tile add" onClick={choose} disabled={!!busy} title="Make stickers of your pictures: PNG, JPEG or WebP" aria-label="Add your pictures">
           <IconPlus />
         </button>
+        {(open ? pictures : pictures.slice(0, SHOWN)).map((art) => (
+          <Tile key={art} art={art} editor={editor} />
+        ))}
       </div>
+      {busy && busy.of > 1 && (
+        <div className="faint tabular stickers-about" role="status">
+          Adding {Math.min(busy.done + 1, busy.of)} of {busy.of}
+        </div>
+      )}
+      {more && (
+        <button className="tiles-more" aria-expanded={open} onClick={() => setAll(!open)}>
+          {open ? "Show fewer" : `Show all ${READY_MADE.length + pictures.length}`}
+          <IconChevron className={open ? "up" : ""} />
+        </button>
+      )}
       <div className="faint stickers-about">
         {on.length ? "On the controller, the top one first. Click one to change it." : "Click one or drag it onto the controller. Your own pictures work too: choose, drop or paste them."}
       </div>

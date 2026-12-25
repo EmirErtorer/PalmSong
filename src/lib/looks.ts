@@ -56,6 +56,8 @@ export interface Looks {
 
 /** Stickers one look can have. */
 export const MOST = 20;
+/** One's own pictures the tray holds. */
+export const TRAY = 100;
 export const SMALLEST = 8;
 export const BIGGEST = 70;
 

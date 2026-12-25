@@ -163,9 +163,9 @@ export function Cover({ path, size, round, small = size }: { path: string | null
   return <img className="cover" style={style} src={url} onError={() => setStep(step + 1)} draggable={false} decoding="async" />;
 }
 
-/** Whether a part of the page is hidden, remembered under `key`. */
-export function useHidden(key: string): [boolean, () => void] {
-  const [hidden, setHidden] = useState(() => localStorage.getItem(key) === "1");
+/** Whether a part of the page is hidden, remembered under `key`. `first` is how it is until then. */
+export function useHidden(key: string, first = false): [boolean, () => void] {
+  const [hidden, setHidden] = useState(() => (localStorage.getItem(key) ?? (first ? "1" : "0")) === "1");
   const toggle = () => {
     localStorage.setItem(key, hidden ? "0" : "1");
     setHidden(!hidden);

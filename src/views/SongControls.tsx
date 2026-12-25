@@ -251,7 +251,7 @@ export function SongControls() {
           </div>
         </div>
       </FoldCard>
-      <FoldCard id="layers" title={tx("Layers")} resets={part("voice", "instrument", "bass", "drums")}>
+      <FoldCard id="layers" startsFolded title={tx("Layers")} resets={part("voice", "instrument", "bass", "drums")}>
         <div className="sliders">
           <Slider label={tx("Voice")} value={sp.voice} min={0} max={1} onChange={(v) => set({ voice: v })} hint={tx("The singing melody, in the melody hand")} />
           <Slider label={tx("Instruments")} value={sp.instrument} min={0} max={1} onChange={(v) => set({ instrument: v })} hint={tx("Brass, strings, guitar and synths, in the melody hand when nobody sings")} />
@@ -259,7 +259,7 @@ export function SongControls() {
           <Slider label={tx("Drums")} value={sp.drums} min={0} max={1} onChange={(v) => set({ drums: v })} hint={tx("Drum hits as short taps, in both hands")} />
         </div>
       </FoldCard>
-      <FoldCard id="detail" title={tx("Detail")} resets={part("drum_room", "drum_sound", "syllables", "dynamics", "steps", "instrument_texture")}>
+      <FoldCard id="detail" startsFolded title={tx("Detail")} resets={part("drum_room", "drum_sound", "syllables", "dynamics", "steps", "instrument_texture")}>
         <div className="sliders">
           <Slider
             label={tx("Room for the drums")}

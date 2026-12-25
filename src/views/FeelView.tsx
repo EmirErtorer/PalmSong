@@ -79,7 +79,7 @@ function SubwooferControls() {
           ))}
         </div>
       </FoldCard>
-      <FoldCard id="tuning" title={tx("Tuning")} resets={{ now: { ...sub }, usual: { ...PRESETS.punchy }, set }}>
+      <FoldCard id="tuning" startsFolded title={tx("Tuning")} resets={{ now: { ...sub }, usual: { ...PRESETS.punchy }, set }}>
         <div className="sliders">
           <Slider label={tx("Intensity")} value={sub.intensity} min={0} max={1} onChange={(v) => set({ intensity: v })} />
           <Slider label={tx("Punch")} value={sub.punch} min={0} max={1} onChange={(v) => set({ punch: v })} hint={tx("How hard drum hits feel over the bass")} />
@@ -147,6 +147,7 @@ function QuickFx() {
   return (
     <FoldCard
       id="quickFx"
+      startsFolded
       title={tx("Triggers & light")}
       resets={{
         now: { triggers: s.triggers.mode, light: s.lights.mode, flash: s.lights.flash_on_beats },
@@ -358,6 +359,7 @@ export function FeelView() {
         {live && <ListenCard />}
         <FoldCard
           id="strength"
+          startsFolded
           title={tx("Strength")}
           summary={percent(settings.params.master)}
           resets={{

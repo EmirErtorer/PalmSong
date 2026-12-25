@@ -62,10 +62,12 @@ export function FoldCard<T extends Values>(props: {
   /** Beside the title while it's open. */
   badge?: ReactNode;
   resets?: Resets<T>;
+  /** Folded until someone opens it. */
+  startsFolded?: boolean;
   children: ReactNode;
 }) {
-  const { id, title, summary, badge, resets, children } = props;
-  const [folded, toggle] = useHidden(`palmsong.${id}Hidden`);
+  const { id, title, summary, badge, resets, startsFolded, children } = props;
+  const [folded, toggle] = useHidden(`palmsong.${id}Hidden`, startsFolded);
   return (
     <section className={`card fold ${folded ? "folded" : ""}`}>
       <div className="fold-head">

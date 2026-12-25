@@ -10,7 +10,7 @@ import { CLOSE, fitting, formatsOf, genresOf, HANDS, ideas, isWhole, LEVELS, lev
 import { prepareSongs, useStore } from "../lib/store";
 import type { Playlist, Smart, SmartRule, Track } from "../lib/types";
 import { Cover, Segmented, useDismiss } from "./Controls";
-import { IconBolt, IconCheck, IconPlus, IconSearch, IconSpark, IconX } from "./Icons";
+import { IconBolt, IconCheck, IconChevron, IconPlus, IconSearch, IconSpark, IconX } from "./Icons";
 import { num, tx, txc, txn } from "../i18n";
 import { rich } from "../i18n/rich";
 
@@ -116,7 +116,7 @@ function Drawing({ what, level }: { what: Hand; level: number }) {
     });
   }, [what, level]);
   return (
-    <svg className="hand-drawing" viewBox="0 0 240 44" preserveAspectRatio="none" aria-hidden>
+    <svg className="hand-drawing" viewBox="0 0 150 44" preserveAspectRatio="none" aria-hidden>
       <path className={`of-${what}`} d={d} vectorEffect="non-scaling-stroke" strokeDasharray={what === "voice" && level < 2 ? ["8 72", "44 36"][level] : undefined} />
     </svg>
   );
@@ -167,8 +167,8 @@ interface Option {
 }
 
 /** A button that opens a list to pick from, with a search box once it's long. */
-function Picker({ label, options, chosen, single, onPick, free }: { label: ReactNode; options: Option[]; chosen: string[]; single?: boolean; onPick: (value: string) => void; free?: { say: (q: string) => string; pick: (q: string) => void } }) {
-  const [open, setOpen] = useState(false);
+function Picker({ label, start, options, chosen, single, onPick, free }: { label: ReactNode; start?: boolean; options: Option[]; chosen: string[]; single?: boolean; onPick: (value: string) => void; free?: { say: (q: string) => string; pick: (q: string) => void } }) {
+  const [open, setOpen] = useState(!!start);
   const [q, setQ] = useState("");
   const ref = useRef<HTMLDivElement>(null);
   const close = () => (setOpen(false), setQ(""));
@@ -351,7 +351,7 @@ function optionsOf(on: string, songs: Track[], facts: FactsMap): Option[] {
 }
 
 /** One line: what it's about, whether it is or isn't, and its values. */
-function Line({ rule, songs, facts, onChange, onRemove }: { rule: SmartRule; songs: Track[]; facts: FactsMap; onChange: (r: Partial<SmartRule>) => void; onRemove: () => void }) {
+function Line({ rule, fresh, songs, facts, onChange, onRemove }: { rule: SmartRule; fresh: boolean; songs: Track[]; facts: FactsMap; onChange: (r: Partial<SmartRule>) => void; onRemove: () => void }) {
   const { on } = rule;
   const chosen = rule.any ?? [];
   const texty = ["title", "album", "text", "words"].includes(on);
@@ -394,6 +394,7 @@ function Line({ rule, songs, facts, onChange, onRemove }: { rule: SmartRule; son
                 </>
               }
               options={options}
+              start={fresh}
               chosen={chosen}
               onPick={flip}
               free={on === "artist" ? { say: (q) => tx("Any name with “{text}”", { text: q }), pick: (text) => onChange({ text }) } : undefined}
@@ -418,6 +419,7 @@ function Line({ rule, songs, facts, onChange, onRemove }: { rule: SmartRule; son
                 )
               }
               options={options}
+              start={fresh}
               chosen={chosen}
               single
               onPick={(id) => onChange({ any: [id] })}
@@ -462,37 +464,50 @@ function TextBox({ value, onChange, label }: { value: string; onChange: (s: stri
   );
 }
 
+/** The rules shown as buttons; the others are behind More. */
+const FIRST = ["genre", "artist", "year", "tempo", "lang", "like", "played", "fav"];
+/** The ones that narrow a text down can be there more than once. */
+const OFTEN = ["title", "album", "text", "words", "genre", "artist"];
+
 function AddLine({ rules, onAdd }: { rules: SmartRule[]; onAdd: (r: SmartRule) => void }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useDismiss(open, () => setOpen(false), [ref]);
+  // Opens towards the middle of the window.
+  const toLeft = (ref.current?.getBoundingClientRect().left ?? 0) > window.innerWidth / 2;
+  const free = (on: string) => OFTEN.includes(on) || !rules.some((r) => r.on === on);
+  const add = (on: string) => {
+    onAdd({ on, ...KINDS.get(on)!.start });
+    setOpen(false);
+  };
   return (
-    <div className="menu-wrap" ref={ref}>
-      <button className="btn" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <IconPlus /> {tx("Add a rule")}
-      </button>
-      {open && (
-        <div className="menu left smart-kinds" ref={intoSight}>
-          {GROUPS.map((g) => (
-            <div key={g.name}>
-              <div className="kicker-sm">{g.name}</div>
-              {g.kinds.map((k) => (
-                <button
-                  key={k.on}
-                  // One of each, but the ones that narrow a text down can be there more than once.
-                  disabled={!["title", "album", "text", "words", "genre", "artist"].includes(k.on) && rules.some((r) => r.on === k.on)}
-                  onClick={() => {
-                    onAdd({ on: k.on, ...k.start });
-                    setOpen(false);
-                  }}
-                >
-                  {k.name}
-                </button>
-              ))}
-            </div>
-          ))}
-        </div>
-      )}
+    <div className="smart-add" role="group" aria-label={tx("Add a rule")}>
+      {FIRST.filter(free).map((on) => (
+        <button key={on} className="smart-chip" onClick={() => add(on)}>
+          <IconPlus /> {KINDS.get(on)!.name}
+        </button>
+      ))}
+      <div className="menu-wrap" ref={ref}>
+        <button className="smart-chip more" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {txc("more rules", "More…")}
+        </button>
+        {open && (
+          <div className={`menu smart-kinds ${toLeft ? "right" : "left"}`} ref={intoSight}>
+            {GROUPS.map((g) => (
+              <div key={g.name}>
+                <div className="kicker-sm">{g.name}</div>
+                {g.kinds
+                  .filter((k) => !FIRST.includes(k.on))
+                  .map((k) => (
+                    <button key={k.on} disabled={!free(k.on)} onClick={() => add(k.on)}>
+                      {k.name}
+                    </button>
+                  ))}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -508,21 +523,42 @@ function Ideas({ onPick }: { onPick: (name: string, s: Smart) => void }) {
         .filter((i) => i.songs.length),
     [library, prepared, facts],
   );
+  // Buttons at the ends move the row where there's more of it.
+  const row = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState({ before: false, after: false });
+  const look = () => {
+    const r = row.current;
+    if (r) setMore({ before: r.scrollLeft > 4, after: r.scrollLeft + r.clientWidth < r.scrollWidth - 4 });
+  };
+  useEffect(() => {
+    look();
+    const watch = new ResizeObserver(look);
+    if (row.current) watch.observe(row.current);
+    return () => watch.disconnect();
+  }, [found]);
+  const move = (by: number) => row.current?.scrollBy({ left: by * row.current.clientWidth * 0.7, behavior: "smooth" });
   if (!found.length) return null;
   return (
-    <div className="smart-ideas">
-      {found.map((i, k) => (
-        <motion.button key={i.id} className={`smart-idea of-${i.id}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: k * 0.03, duration: 0.2 }} onClick={() => onPick(i.name, i.smart)}>
-          <span className="smart-idea-covers" aria-hidden>
-            {[...new Set(i.songs.map((t) => t.cover).filter(Boolean))].slice(0, 3).map((c) => (
-              <Cover key={c} path={c} size={38} />
-            ))}
-          </span>
-          <b>{i.name}</b>
-          <span className="faint">{i.about}</span>
-          <span className="smart-idea-n">{txn(i.songs.length, "{n} song", "{n} songs")}</span>
-        </motion.button>
-      ))}
+    <div className={`smart-ideas ${more.before ? "before" : ""} ${more.after ? "after" : ""}`}>
+      <div className="smart-ideas-row" ref={row} onScroll={look}>
+        {found.map((i) => (
+          <button key={i.id} className={`smart-idea of-${i.id}`} title={i.about} onClick={() => onPick(i.name, i.smart)}>
+            <Cover path={i.songs.find((t) => t.cover)?.cover} size={32} />
+            <b>{i.name}</b>
+            <span className="tabular">{num(i.songs.length)}</span>
+          </button>
+        ))}
+      </div>
+      {more.before && (
+        <button className="icon-btn small smart-ideas-move back" title={tx("Back")} aria-label={tx("Back")} onClick={() => move(-1)}>
+          <IconChevron />
+        </button>
+      )}
+      {more.after && (
+        <button className="icon-btn small smart-ideas-move" title={tx("More ideas")} aria-label={tx("More ideas")} onClick={() => move(1)}>
+          <IconChevron />
+        </button>
+      )}
     </div>
   );
 }
@@ -554,6 +590,8 @@ export function SmartEditor({ p }: { p: Playlist }) {
   // The latest, for changes that come before the page is drawn again.
   const now = useRef(s);
   const [open, setOpen] = useState(!p.smart!.rules.length);
+  // The rule just added, whose choices open by themselves.
+  const [fresh, setFresh] = useState(-1);
   const [showIdeas, setShowIdeas] = useState(!p.smart!.rules.length);
   // Saved a moment after the last change, or when the page goes.
   const save = useRef<{ timer: number; run: () => void } | null>(null);
@@ -589,6 +627,8 @@ export function SmartEditor({ p }: { p: Playlist }) {
     change({ ...s, rules, order });
   };
   const setHand = (on: Hand, any: string[]) => {
+    setFresh(-1);
+    setShowIdeas(false);
     setRules((rules) => {
       if (!any.length) return rules.filter((r) => r.on !== on);
       return rules.some((r) => r.on === on) ? rules.map((r) => (r.on === on ? { ...r, any } : r)) : [...rules, { on, any }];
@@ -615,18 +655,31 @@ export function SmartEditor({ p }: { p: Playlist }) {
           </motion.b>
           <span>{txn(found, "song fits", "songs fit")}</span>
         </div>
-        {s.rules.length > 1 && (
-          <Segmented
-            id="smart-either"
-            label={tx("Which rules have to fit")}
-            value={s.either ? "either" : "all"}
-            options={[
-              { value: "all", label: tx("All rules") },
-              { value: "either", label: tx("Any rule") },
-            ]}
-            onChange={(v) => change({ ...s, either: v === "either" })}
-          />
-        )}
+        <div className="smart-end">
+          <label>
+            <span className="muted">{tx("Order")}</span>
+            <select value={s.order ?? ""} onChange={(e) => change({ ...s, order: e.target.value })}>
+              {ORDERS.filter(([v]) => v !== "closest" || like).map(([v, name]) => (
+                <option key={v} value={v}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="smart-limit">
+            <span className="muted">{tx("Length")}</span>
+            <select
+              aria-label={tx("Length")}
+              value={!s.limit ? "" : s.limit.minutes ? "minutes" : "songs"}
+              onChange={(e) => change({ ...s, limit: e.target.value ? { n: e.target.value === "minutes" ? 60 : 25, minutes: e.target.value === "minutes" } : null })}
+            >
+              <option value="">{tx("Every song that fits")}</option>
+              <option value="songs">{tx("A number of songs")}</option>
+              <option value="minutes">{tx("Minutes of music")}</option>
+            </select>
+            {s.limit && <NumberBox label={s.limit.minutes ? tx("Minutes") : tx("Songs")} value={s.limit.n} onChange={(n) => change({ ...s, limit: { ...s.limit!, n } })} />}
+          </div>
+        </div>
         <div className="smart-top-end">
           <button className={`btn ghost ${showIdeas ? "on" : ""}`} aria-expanded={showIdeas} onClick={() => setShowIdeas(!showIdeas)}>
             <IconSpark /> {tx("Ideas")}
@@ -652,6 +705,41 @@ export function SmartEditor({ p }: { p: Playlist }) {
         )}
       </AnimatePresence>
 
+      <div className="smart-head">
+        <h3 className="smart-title">{tx("Rules")}</h3>
+        {s.rules.length > 1 && (
+          <div className="smart-match">
+            <span className="muted">{tx("Songs must match")}</span>
+            <Segmented
+              id="smart-either"
+              label={tx("Songs must match")}
+              value={s.either ? "either" : "all"}
+              options={[
+                { value: "all", label: tx("Every rule") },
+                { value: "either", label: tx("At least one") },
+              ]}
+              onChange={(v) => change({ ...s, either: v === "either" })}
+            />
+          </div>
+        )}
+      </div>
+      <div className="smart-lines">
+        <AnimatePresence initial={false}>
+          {lines.map(({ r, i }) => (
+            <Line key={`${r.on}${lines.filter((l) => l.r.on === r.on && l.i < i).length}`} rule={r} fresh={i === fresh} songs={songs} facts={facts} onChange={(x) => setRules((rules) => rules.map((o, k) => (k === i ? { ...o, ...x } : o)))} onRemove={() => (setFresh(-1), setRules((rules) => rules.filter((_, k) => k !== i)))} />
+          ))}
+        </AnimatePresence>
+        <AddLine
+          rules={s.rules}
+          onAdd={(r) => {
+            const rules = [...s.rules, r];
+            setFresh(rules.length - 1);
+            setShowIdeas(false);
+            change({ ...s, rules, order: r.on === "like" && !s.order ? "closest" : s.order });
+          }}
+        />
+      </div>
+
       <h3 className="smart-title">{tx("What your hands feel")}</h3>
       <div className="hand-tiles">
         {HANDS.map((h) => (
@@ -664,48 +752,6 @@ export function SmartEditor({ p }: { p: Playlist }) {
           <PrepareMaybe songs={maybe} />
         </div>
       )}
-
-      <h3 className="smart-title">{tx("Song details, lyrics and plays")}</h3>
-      <div className="smart-lines">
-        <AnimatePresence initial={false}>
-          {lines.map(({ r, i }) => (
-            <Line key={`${r.on}${lines.filter((l) => l.r.on === r.on && l.i < i).length}`} rule={r} songs={songs} facts={facts} onChange={(x) => setRules((rules) => rules.map((o, k) => (k === i ? { ...o, ...x } : o)))} onRemove={() => setRules((rules) => rules.filter((_, k) => k !== i))} />
-          ))}
-        </AnimatePresence>
-        <AddLine
-          rules={s.rules}
-          onAdd={(r) => {
-            const rules = [...s.rules, r];
-            change({ ...s, rules, order: r.on === "like" && !s.order ? "closest" : s.order });
-          }}
-        />
-      </div>
-
-      <div className="smart-end">
-        <label>
-          <span className="muted">{tx("Order")}</span>
-          <select value={s.order ?? ""} onChange={(e) => change({ ...s, order: e.target.value })}>
-            {ORDERS.filter(([v]) => v !== "closest" || like).map(([v, name]) => (
-              <option key={v} value={v}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div className="smart-limit">
-          <span className="muted">{tx("Length")}</span>
-          <select
-            aria-label={tx("Length")}
-            value={!s.limit ? "" : s.limit.minutes ? "minutes" : "songs"}
-            onChange={(e) => change({ ...s, limit: e.target.value ? { n: e.target.value === "minutes" ? 60 : 25, minutes: e.target.value === "minutes" } : null })}
-          >
-            <option value="">{tx("Every song that fits")}</option>
-            <option value="songs">{tx("A number of songs")}</option>
-            <option value="minutes">{tx("Minutes of music")}</option>
-          </select>
-          {s.limit && <NumberBox label={s.limit.minutes ? tx("Minutes") : tx("Songs")} value={s.limit.n} onChange={(n) => change({ ...s, limit: { ...s.limit!, n } })} />}
-        </div>
-      </div>
     </section>
   );
 }

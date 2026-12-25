@@ -79,25 +79,57 @@
   overflow: hidden;
 }
 
-/* Ideas to start from. */
+/* Ideas to start from, in a row that moves sideways. */
 .smart-ideas {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: 10px;
+  position: relative;
+}
+
+.smart-ideas-row {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.smart-ideas-row::-webkit-scrollbar {
+  display: none;
+}
+
+.smart-ideas.after .smart-ideas-row {
+  mask-image: linear-gradient(to left, transparent 34px, #000 80px);
+}
+
+.smart-ideas.before .smart-ideas-row {
+  mask-image: linear-gradient(to right, transparent 34px, #000 80px);
+}
+
+.smart-ideas.before.after .smart-ideas-row {
+  mask-image: linear-gradient(to right, transparent 34px, #000 80px, #000 calc(100% - 80px), transparent calc(100% - 34px));
+}
+
+.smart-ideas-move {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%) rotate(-90deg);
+}
+
+.smart-ideas-move.back {
+  right: auto;
+  left: 0;
+  transform: translateY(-50%) rotate(90deg);
 }
 
 .smart-idea {
   --own: var(--accent);
-  position: relative;
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 3px;
-  min-width: 0;
-  padding: 12px;
+  flex: none;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 13px 5px 5px;
   font: inherit;
-  font-size: 12.5px;
-  text-align: left;
+  font-size: 13px;
+  white-space: nowrap;
   color: var(--text);
   background: color-mix(in srgb, var(--own) 9%, var(--surface-2));
   border: 1px solid color-mix(in srgb, var(--own) 28%, transparent);
@@ -127,43 +159,12 @@
 }
 
 .smart-idea b {
-  font-family: var(--font-display);
-  font-size: 16px;
-  font-weight: 500;
+  font-weight: 600;
 }
 
-.smart-idea .faint {
+.smart-idea .tabular {
+  font-size: 12px;
   color: var(--text-2);
-}
-
-.smart-idea-n {
-  margin-top: auto;
-  padding-top: 6px;
-  color: var(--text-2);
-  font-variant-numeric: tabular-nums;
-}
-
-.smart-idea-covers {
-  display: flex;
-  min-height: 38px;
-  margin-bottom: 6px;
-}
-
-.smart-idea-covers > * + * {
-  margin-left: -12px;
-  box-shadow: -3px 0 8px rgba(0, 0, 0, 0.35);
-}
-
-.smart-idea-covers > * {
-  transition: transform 0.2s ease;
-}
-
-.smart-idea:hover .smart-idea-covers > :nth-child(2) {
-  transform: translateX(5px);
-}
-
-.smart-idea:hover .smart-idea-covers > :nth-child(3) {
-  transform: translateX(10px);
 }
 
 /* What the hands feel. */
@@ -192,9 +193,10 @@
   --own: var(--accent);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  position: relative;
+  gap: 7px;
   min-width: 0;
-  padding: 11px 12px 12px;
+  padding: 8px 9px 9px;
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
@@ -227,8 +229,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  justify-content: space-between;
-  gap: 0 8px;
+  gap: 0 7px;
 }
 
 .hand-tile-head b {
@@ -241,10 +242,19 @@
 }
 
 .hand-drawing {
-  display: block;
-  width: calc(100% + 24px);
-  height: 44px;
-  margin: 0 -12px;
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 62%;
+  height: 34px;
+  pointer-events: none;
+  mask-image: linear-gradient(to right, transparent 10%, #000 62%);
+}
+
+/* The drawing comes out from behind the words. */
+.hand-tile > :not(.hand-drawing) {
+  position: relative;
+  z-index: 1;
 }
 
 .hand-drawing path {
@@ -253,7 +263,7 @@
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
-  opacity: 0.45;
+  opacity: 0.55;
   transition: opacity 0.2s ease;
 }
 
@@ -323,7 +333,64 @@
   font-size: 12.5px;
 }
 
-/* Everything else, a line each. */
+.smart-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+  min-height: 34px;
+}
+
+.smart-match {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 13px;
+}
+
+/* Every kind of rule, ready to add. */
+.smart-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.smart-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 13px 0 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface-2));
+  border: 1px solid color-mix(in srgb, var(--accent) 34%, transparent);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+
+.smart-chip svg {
+  width: 13px;
+  height: 13px;
+  color: var(--accent);
+}
+
+.smart-chip:hover {
+  background: color-mix(in srgb, var(--accent) 22%, var(--surface-2));
+  border-color: var(--accent);
+}
+
+.smart-chip.more {
+  padding: 0 13px;
+  background: transparent;
+  border-color: var(--line-strong);
+}
+
+/* Everything but the hands, a line each. */
 .smart-lines {
   display: flex;
   flex-direction: column;
@@ -569,9 +636,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 10px 24px;
-  padding-top: 12px;
   font-size: 13px;
-  border-top: 1px solid var(--line);
 }
 
 .smart-end > * {

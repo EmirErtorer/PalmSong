@@ -66,7 +66,7 @@ export function PlaylistsView() {
           query={q}
           where={own ? "playlist" : "other"}
           list={own}
-          emptyText={own ? tx("Nothing here yet. Use Add songs above, or right-click songs anywhere and pick Add to a playlist.") : open.smart?.rules.length && !isBuiltIn(open) ? tx("No song fits these rules. Remove one, or choose Any rule.") : tx("Nothing here yet.")}
+          emptyText={own ? tx("Nothing here yet. Use Add songs above, or right-click songs anywhere and pick Add to a playlist.") : open.smart?.rules.length && !isBuiltIn(open) ? tx("No song fits these rules. Change one or remove it.") : tx("Nothing here yet.")}
         />
       </div>
     );

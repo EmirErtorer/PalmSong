@@ -1669,6 +1669,22 @@ msgstr "任意の文字"
 msgid "Add a rule"
 msgstr "ルールを追加"
 
+#. Button: opens the menu with the other kinds of rules.
+#: src/components/SmartEditor.tsx
+msgctxt "more rules"
+msgid "More…"
+msgstr "その他…"
+
+#. Goes to the previous step.
+#: src/components/SmartEditor.tsx
+#: src/components/Welcome.tsx
+msgid "Back"
+msgstr "戻る"
+
+#: src/components/SmartEditor.tsx
+msgid "More ideas"
+msgstr "ほかのアイデア"
+
 #: src/components/SmartEditor.tsx
 msgid "{n} days"
 msgstr "{n}日間"
@@ -1686,42 +1702,6 @@ msgstr "ルールを変更"
 msgid "song fits"
 msgid_plural "songs fit"
 msgstr[0] "曲が該当"
-
-#: src/components/SmartEditor.tsx
-msgid "Which rules have to fit"
-msgstr "満たすルール"
-
-#: src/components/SmartEditor.tsx
-msgid "All rules"
-msgstr "すべてのルール"
-
-#: src/components/SmartEditor.tsx
-msgid "Any rule"
-msgstr "どれかのルール"
-
-#. Button: shows ready-made smart playlists to start from.
-#: src/components/SmartEditor.tsx
-msgid "Ideas"
-msgstr "アイデア"
-
-#. On a small button: keep it short.
-#: src/components/SmartEditor.tsx
-#: src/components/TranslationWindow.tsx
-msgid "Done"
-msgstr "完了"
-
-#: src/components/SmartEditor.tsx
-msgid "What your hands feel"
-msgstr "手で感じるもの"
-
-#: src/components/SmartEditor.tsx
-msgid "{n} more song might fit. PalmSong knows once it's prepared."
-msgid_plural "{n} more songs might fit. PalmSong knows once they're prepared."
-msgstr[0] "あと{n}曲が該当するかもしれません。準備すると分かります。"
-
-#: src/components/SmartEditor.tsx
-msgid "Song details, lyrics and plays"
-msgstr "曲の情報、歌詞、再生"
 
 #: src/components/SmartEditor.tsx
 msgid "Order"
@@ -1742,6 +1722,44 @@ msgstr "分数を指定"
 #: src/components/SmartEditor.tsx
 msgid "Minutes"
 msgstr "分"
+
+#. Button: shows ready-made smart playlists to start from.
+#: src/components/SmartEditor.tsx
+msgid "Ideas"
+msgstr "アイデア"
+
+#. On a small button: keep it short.
+#: src/components/SmartEditor.tsx
+#: src/components/TranslationWindow.tsx
+msgid "Done"
+msgstr "完了"
+
+#: src/components/SmartEditor.tsx
+msgid "Rules"
+msgstr "ルール"
+
+#. Before two buttons, read as one sentence: Songs must match [Every rule] [At least one].
+#: src/components/SmartEditor.tsx
+msgid "Songs must match"
+msgstr "曲が満たす条件"
+
+#: src/components/SmartEditor.tsx
+msgid "Every rule"
+msgstr "すべてのルール"
+
+#. At least one rule. See Songs must match.
+#: src/components/SmartEditor.tsx
+msgid "At least one"
+msgstr "どれか1つ以上"
+
+#: src/components/SmartEditor.tsx
+msgid "What your hands feel"
+msgstr "手で感じるもの"
+
+#: src/components/SmartEditor.tsx
+msgid "{n} more song might fit. PalmSong knows once it's prepared."
+msgid_plural "{n} more songs might fit. PalmSong knows once they're prepared."
+msgstr[0] "あと{n}曲が該当するかもしれません。準備すると分かります。"
 
 #: src/components/SmartEditor.tsx
 msgid "Preparing songs. The list grows as they finish."
@@ -2556,11 +2574,6 @@ msgstr "PalmSongへようこそ"
 #: src/components/Welcome.tsx
 msgid "Skip"
 msgstr "スキップ"
-
-#. Goes to the previous step.
-#: src/components/Welcome.tsx
-msgid "Back"
-msgstr "戻る"
 
 #: src/components/Welcome.tsx
 msgid "Step {n} of {total}"
@@ -6880,8 +6893,8 @@ msgid "Nothing here yet. Use Add songs above, or right-click songs anywhere and 
 msgstr "まだ何もありません。上の「曲を追加」を使うか、曲を右クリックして「プレイリストに追加」を選んでください。"
 
 #: src/views/PlaylistsView.tsx
-msgid "No song fits these rules. Remove one, or choose Any rule."
-msgstr "該当する曲がありません。ルールを減らすか、「どれかのルール」を選んでください。"
+msgid "No song fits these rules. Change one or remove it."
+msgstr "ルールに合う曲がありません。どれかを変更するか削除してください。"
 
 #: src/views/PlaylistsView.tsx
 msgid "Nothing here yet."

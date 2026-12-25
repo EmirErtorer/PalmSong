@@ -1683,6 +1683,22 @@ msgstr "qualquer texto"
 msgid "Add a rule"
 msgstr "Adicionar uma regra"
 
+#. Button: opens the menu with the other kinds of rules.
+#: src/components/SmartEditor.tsx
+msgctxt "more rules"
+msgid "More…"
+msgstr "Mais…"
+
+#. Goes to the previous step.
+#: src/components/SmartEditor.tsx
+#: src/components/Welcome.tsx
+msgid "Back"
+msgstr "Voltar"
+
+#: src/components/SmartEditor.tsx
+msgid "More ideas"
+msgstr "Mais ideias"
+
 #: src/components/SmartEditor.tsx
 msgid "{n} days"
 msgstr "{n} dias"
@@ -1703,43 +1719,6 @@ msgstr[0] "música combina"
 msgstr[1] "músicas combinam"
 
 #: src/components/SmartEditor.tsx
-msgid "Which rules have to fit"
-msgstr "Quais regras precisam valer"
-
-#: src/components/SmartEditor.tsx
-msgid "All rules"
-msgstr "Todas as regras"
-
-#: src/components/SmartEditor.tsx
-msgid "Any rule"
-msgstr "Qualquer regra"
-
-#. Button: shows ready-made smart playlists to start from.
-#: src/components/SmartEditor.tsx
-msgid "Ideas"
-msgstr "Ideias"
-
-#. On a small button: keep it short.
-#: src/components/SmartEditor.tsx
-#: src/components/TranslationWindow.tsx
-msgid "Done"
-msgstr "Pronto"
-
-#: src/components/SmartEditor.tsx
-msgid "What your hands feel"
-msgstr "O que suas mãos sentem"
-
-#: src/components/SmartEditor.tsx
-msgid "{n} more song might fit. PalmSong knows once it's prepared."
-msgid_plural "{n} more songs might fit. PalmSong knows once they're prepared."
-msgstr[0] "Mais {n} música pode combinar. O PalmSong saberá quando ela estiver preparada."
-msgstr[1] "Mais {n} músicas podem combinar. O PalmSong saberá quando elas estiverem preparadas."
-
-#: src/components/SmartEditor.tsx
-msgid "Song details, lyrics and plays"
-msgstr "Dados, letra e reproduções"
-
-#: src/components/SmartEditor.tsx
 msgid "Order"
 msgstr "Ordem"
 
@@ -1758,6 +1737,45 @@ msgstr "Minutos de música"
 #: src/components/SmartEditor.tsx
 msgid "Minutes"
 msgstr "Minutos"
+
+#. Button: shows ready-made smart playlists to start from.
+#: src/components/SmartEditor.tsx
+msgid "Ideas"
+msgstr "Ideias"
+
+#. On a small button: keep it short.
+#: src/components/SmartEditor.tsx
+#: src/components/TranslationWindow.tsx
+msgid "Done"
+msgstr "Pronto"
+
+#: src/components/SmartEditor.tsx
+msgid "Rules"
+msgstr "Regras"
+
+#. Before two buttons, read as one sentence: Songs must match [Every rule] [At least one].
+#: src/components/SmartEditor.tsx
+msgid "Songs must match"
+msgstr "As músicas devem seguir"
+
+#: src/components/SmartEditor.tsx
+msgid "Every rule"
+msgstr "Todas as regras"
+
+#. At least one rule. See Songs must match.
+#: src/components/SmartEditor.tsx
+msgid "At least one"
+msgstr "Pelo menos uma"
+
+#: src/components/SmartEditor.tsx
+msgid "What your hands feel"
+msgstr "O que suas mãos sentem"
+
+#: src/components/SmartEditor.tsx
+msgid "{n} more song might fit. PalmSong knows once it's prepared."
+msgid_plural "{n} more songs might fit. PalmSong knows once they're prepared."
+msgstr[0] "Mais {n} música pode combinar. O PalmSong saberá quando ela estiver preparada."
+msgstr[1] "Mais {n} músicas podem combinar. O PalmSong saberá quando elas estiverem preparadas."
 
 #: src/components/SmartEditor.tsx
 msgid "Preparing songs. The list grows as they finish."
@@ -2582,11 +2600,6 @@ msgstr "Boas-vindas ao PalmSong"
 #: src/components/Welcome.tsx
 msgid "Skip"
 msgstr "Pular"
-
-#. Goes to the previous step.
-#: src/components/Welcome.tsx
-msgid "Back"
-msgstr "Voltar"
 
 #: src/components/Welcome.tsx
 msgid "Step {n} of {total}"
@@ -6923,8 +6936,8 @@ msgid "Nothing here yet. Use Add songs above, or right-click songs anywhere and 
 msgstr "Nada aqui ainda. Use Adicionar músicas, acima, ou clique com o botão direito em músicas de qualquer lugar e escolha Adicionar a uma playlist."
 
 #: src/views/PlaylistsView.tsx
-msgid "No song fits these rules. Remove one, or choose Any rule."
-msgstr "Nenhuma música combina com estas regras. Remova uma ou escolha “Qualquer regra”."
+msgid "No song fits these rules. Change one or remove it."
+msgstr "Nenhuma música segue estas regras. Mude ou remova uma."
 
 #: src/views/PlaylistsView.tsx
 msgid "Nothing here yet."

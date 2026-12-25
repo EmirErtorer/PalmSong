@@ -1683,6 +1683,22 @@ msgstr "herhangi bir metin"
 msgid "Add a rule"
 msgstr "Kural ekle"
 
+#. Button: opens the menu with the other kinds of rules.
+#: src/components/SmartEditor.tsx
+msgctxt "more rules"
+msgid "More…"
+msgstr "Daha fazla…"
+
+#. Goes to the previous step.
+#: src/components/SmartEditor.tsx
+#: src/components/Welcome.tsx
+msgid "Back"
+msgstr "Geri"
+
+#: src/components/SmartEditor.tsx
+msgid "More ideas"
+msgstr "Diğer fikirler"
+
 #: src/components/SmartEditor.tsx
 msgid "{n} days"
 msgstr "{n} gün"
@@ -1703,43 +1719,6 @@ msgstr[0] "şarkı uyuyor"
 msgstr[1] "şarkı uyuyor"
 
 #: src/components/SmartEditor.tsx
-msgid "Which rules have to fit"
-msgstr "Hangi kurallar uymalı"
-
-#: src/components/SmartEditor.tsx
-msgid "All rules"
-msgstr "Tüm kurallar"
-
-#: src/components/SmartEditor.tsx
-msgid "Any rule"
-msgstr "Herhangi biri"
-
-#. Button: shows ready-made smart playlists to start from.
-#: src/components/SmartEditor.tsx
-msgid "Ideas"
-msgstr "Fikirler"
-
-#. On a small button: keep it short.
-#: src/components/SmartEditor.tsx
-#: src/components/TranslationWindow.tsx
-msgid "Done"
-msgstr "Tamam"
-
-#: src/components/SmartEditor.tsx
-msgid "What your hands feel"
-msgstr "Ellerinin hissettiği"
-
-#: src/components/SmartEditor.tsx
-msgid "{n} more song might fit. PalmSong knows once it's prepared."
-msgid_plural "{n} more songs might fit. PalmSong knows once they're prepared."
-msgstr[0] "{n} şarkı daha uyabilir. PalmSong bunu şarkı hazırlanınca anlar."
-msgstr[1] "{n} şarkı daha uyabilir. PalmSong bunu şarkılar hazırlanınca anlar."
-
-#: src/components/SmartEditor.tsx
-msgid "Song details, lyrics and plays"
-msgstr "Şarkı bilgileri, sözler ve çalmalar"
-
-#: src/components/SmartEditor.tsx
 msgid "Order"
 msgstr "Sıra"
 
@@ -1758,6 +1737,45 @@ msgstr "Dakika olarak"
 #: src/components/SmartEditor.tsx
 msgid "Minutes"
 msgstr "Dakika"
+
+#. Button: shows ready-made smart playlists to start from.
+#: src/components/SmartEditor.tsx
+msgid "Ideas"
+msgstr "Fikirler"
+
+#. On a small button: keep it short.
+#: src/components/SmartEditor.tsx
+#: src/components/TranslationWindow.tsx
+msgid "Done"
+msgstr "Tamam"
+
+#: src/components/SmartEditor.tsx
+msgid "Rules"
+msgstr "Kurallar"
+
+#. Before two buttons, read as one sentence: Songs must match [Every rule] [At least one].
+#: src/components/SmartEditor.tsx
+msgid "Songs must match"
+msgstr "Şarkılar şuna uymalı:"
+
+#: src/components/SmartEditor.tsx
+msgid "Every rule"
+msgstr "Her kural"
+
+#. At least one rule. See Songs must match.
+#: src/components/SmartEditor.tsx
+msgid "At least one"
+msgstr "En az biri"
+
+#: src/components/SmartEditor.tsx
+msgid "What your hands feel"
+msgstr "Ellerinin hissettiği"
+
+#: src/components/SmartEditor.tsx
+msgid "{n} more song might fit. PalmSong knows once it's prepared."
+msgid_plural "{n} more songs might fit. PalmSong knows once they're prepared."
+msgstr[0] "{n} şarkı daha uyabilir. PalmSong bunu şarkı hazırlanınca anlar."
+msgstr[1] "{n} şarkı daha uyabilir. PalmSong bunu şarkılar hazırlanınca anlar."
 
 #: src/components/SmartEditor.tsx
 msgid "Preparing songs. The list grows as they finish."
@@ -2582,11 +2600,6 @@ msgstr "PalmSong’a hoş geldin"
 #: src/components/Welcome.tsx
 msgid "Skip"
 msgstr "Atla"
-
-#. Goes to the previous step.
-#: src/components/Welcome.tsx
-msgid "Back"
-msgstr "Geri"
 
 #: src/components/Welcome.tsx
 msgid "Step {n} of {total}"
@@ -6923,8 +6936,8 @@ msgid "Nothing here yet. Use Add songs above, or right-click songs anywhere and 
 msgstr "Burada henüz bir şey yok. Yukarıdaki “Şarkı ekle”yi kullan ya da herhangi bir yerde şarkılara sağ tıklayıp “Çalma listesine ekle” de."
 
 #: src/views/PlaylistsView.tsx
-msgid "No song fits these rules. Remove one, or choose Any rule."
-msgstr "Bu kurallara uyan şarkı yok. Birini kaldır veya “Herhangi biri”ni seç."
+msgid "No song fits these rules. Change one or remove it."
+msgstr "Bu kurallara uyan şarkı yok. Birini değiştir veya kaldır."
 
 #: src/views/PlaylistsView.tsx
 msgid "Nothing here yet."

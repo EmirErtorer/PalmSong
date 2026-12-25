@@ -1697,6 +1697,22 @@ msgstr "любой текст"
 msgid "Add a rule"
 msgstr "Добавить правило"
 
+#. Button: opens the menu with the other kinds of rules.
+#: src/components/SmartEditor.tsx
+msgctxt "more rules"
+msgid "More…"
+msgstr "Ещё…"
+
+#. Goes to the previous step.
+#: src/components/SmartEditor.tsx
+#: src/components/Welcome.tsx
+msgid "Back"
+msgstr "Назад"
+
+#: src/components/SmartEditor.tsx
+msgid "More ideas"
+msgstr "Другие идеи"
+
 #: src/components/SmartEditor.tsx
 msgid "{n} days"
 msgstr "{n} дн."
@@ -1718,44 +1734,6 @@ msgstr[1] "песни подходят"
 msgstr[2] "песен подходит"
 
 #: src/components/SmartEditor.tsx
-msgid "Which rules have to fit"
-msgstr "Какие правила должны совпасть"
-
-#: src/components/SmartEditor.tsx
-msgid "All rules"
-msgstr "Все правила"
-
-#: src/components/SmartEditor.tsx
-msgid "Any rule"
-msgstr "Любое правило"
-
-#. Button: shows ready-made smart playlists to start from.
-#: src/components/SmartEditor.tsx
-msgid "Ideas"
-msgstr "Идеи"
-
-#. On a small button: keep it short.
-#: src/components/SmartEditor.tsx
-#: src/components/TranslationWindow.tsx
-msgid "Done"
-msgstr "Готово"
-
-#: src/components/SmartEditor.tsx
-msgid "What your hands feel"
-msgstr "Что чувствуют ваши руки"
-
-#: src/components/SmartEditor.tsx
-msgid "{n} more song might fit. PalmSong knows once it's prepared."
-msgid_plural "{n} more songs might fit. PalmSong knows once they're prepared."
-msgstr[0] "Может подойти ещё {n} песня. PalmSong узнает это, когда подготовит её."
-msgstr[1] "Могут подойти ещё {n} песни. PalmSong узнает это, когда подготовит их."
-msgstr[2] "Могут подойти ещё {n} песен. PalmSong узнает это, когда подготовит их."
-
-#: src/components/SmartEditor.tsx
-msgid "Song details, lyrics and plays"
-msgstr "Сведения, слова и прослушивания"
-
-#: src/components/SmartEditor.tsx
 msgid "Order"
 msgstr "Порядок"
 
@@ -1774,6 +1752,46 @@ msgstr "Минуты музыки"
 #: src/components/SmartEditor.tsx
 msgid "Minutes"
 msgstr "Минуты"
+
+#. Button: shows ready-made smart playlists to start from.
+#: src/components/SmartEditor.tsx
+msgid "Ideas"
+msgstr "Идеи"
+
+#. On a small button: keep it short.
+#: src/components/SmartEditor.tsx
+#: src/components/TranslationWindow.tsx
+msgid "Done"
+msgstr "Готово"
+
+#: src/components/SmartEditor.tsx
+msgid "Rules"
+msgstr "Правила"
+
+#. Before two buttons, read as one sentence: Songs must match [Every rule] [At least one].
+#: src/components/SmartEditor.tsx
+msgid "Songs must match"
+msgstr "Песни должны подходить под"
+
+#: src/components/SmartEditor.tsx
+msgid "Every rule"
+msgstr "Все правила"
+
+#. At least one rule. See Songs must match.
+#: src/components/SmartEditor.tsx
+msgid "At least one"
+msgstr "Хотя бы одно"
+
+#: src/components/SmartEditor.tsx
+msgid "What your hands feel"
+msgstr "Что чувствуют ваши руки"
+
+#: src/components/SmartEditor.tsx
+msgid "{n} more song might fit. PalmSong knows once it's prepared."
+msgid_plural "{n} more songs might fit. PalmSong knows once they're prepared."
+msgstr[0] "Может подойти ещё {n} песня. PalmSong узнает это, когда подготовит её."
+msgstr[1] "Могут подойти ещё {n} песни. PalmSong узнает это, когда подготовит их."
+msgstr[2] "Могут подойти ещё {n} песен. PalmSong узнает это, когда подготовит их."
 
 #: src/components/SmartEditor.tsx
 msgid "Preparing songs. The list grows as they finish."
@@ -2608,11 +2626,6 @@ msgstr "Добро пожаловать в PalmSong"
 #: src/components/Welcome.tsx
 msgid "Skip"
 msgstr "Пропустить"
-
-#. Goes to the previous step.
-#: src/components/Welcome.tsx
-msgid "Back"
-msgstr "Назад"
 
 #: src/components/Welcome.tsx
 msgid "Step {n} of {total}"
@@ -6966,8 +6979,8 @@ msgid "Nothing here yet. Use Add songs above, or right-click songs anywhere and 
 msgstr "Здесь пока пусто. Нажмите «Добавить песни» выше или нажмите правой кнопкой на любую песню и выберите «Добавить в плейлист»."
 
 #: src/views/PlaylistsView.tsx
-msgid "No song fits these rules. Remove one, or choose Any rule."
-msgstr "Ни одна песня не подходит. Уберите правило или выберите «Любое правило»."
+msgid "No song fits these rules. Change one or remove it."
+msgstr "Ни одна песня не подходит под эти правила. Измените или уберите одно."
 
 #: src/views/PlaylistsView.tsx
 msgid "Nothing here yet."

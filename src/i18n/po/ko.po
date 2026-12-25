@@ -1669,6 +1669,22 @@ msgstr "아무 텍스트"
 msgid "Add a rule"
 msgstr "규칙 추가"
 
+#. Button: opens the menu with the other kinds of rules.
+#: src/components/SmartEditor.tsx
+msgctxt "more rules"
+msgid "More…"
+msgstr "더 보기…"
+
+#. Goes to the previous step.
+#: src/components/SmartEditor.tsx
+#: src/components/Welcome.tsx
+msgid "Back"
+msgstr "뒤로"
+
+#: src/components/SmartEditor.tsx
+msgid "More ideas"
+msgstr "아이디어 더 보기"
+
 #: src/components/SmartEditor.tsx
 msgid "{n} days"
 msgstr "{n}일"
@@ -1686,42 +1702,6 @@ msgstr "규칙 변경"
 msgid "song fits"
 msgid_plural "songs fit"
 msgstr[0] "곡이 맞아요"
-
-#: src/components/SmartEditor.tsx
-msgid "Which rules have to fit"
-msgstr "맞아야 하는 규칙"
-
-#: src/components/SmartEditor.tsx
-msgid "All rules"
-msgstr "모든 규칙"
-
-#: src/components/SmartEditor.tsx
-msgid "Any rule"
-msgstr "아무 규칙"
-
-#. Button: shows ready-made smart playlists to start from.
-#: src/components/SmartEditor.tsx
-msgid "Ideas"
-msgstr "아이디어"
-
-#. On a small button: keep it short.
-#: src/components/SmartEditor.tsx
-#: src/components/TranslationWindow.tsx
-msgid "Done"
-msgstr "완료"
-
-#: src/components/SmartEditor.tsx
-msgid "What your hands feel"
-msgstr "손으로 느끼는 것"
-
-#: src/components/SmartEditor.tsx
-msgid "{n} more song might fit. PalmSong knows once it's prepared."
-msgid_plural "{n} more songs might fit. PalmSong knows once they're prepared."
-msgstr[0] "{n}곡이 더 맞을 수 있어요. 준비가 끝나면 알 수 있어요."
-
-#: src/components/SmartEditor.tsx
-msgid "Song details, lyrics and plays"
-msgstr "곡 정보, 가사, 재생"
 
 #: src/components/SmartEditor.tsx
 msgid "Order"
@@ -1742,6 +1722,44 @@ msgstr "분 단위 지정"
 #: src/components/SmartEditor.tsx
 msgid "Minutes"
 msgstr "분"
+
+#. Button: shows ready-made smart playlists to start from.
+#: src/components/SmartEditor.tsx
+msgid "Ideas"
+msgstr "아이디어"
+
+#. On a small button: keep it short.
+#: src/components/SmartEditor.tsx
+#: src/components/TranslationWindow.tsx
+msgid "Done"
+msgstr "완료"
+
+#: src/components/SmartEditor.tsx
+msgid "Rules"
+msgstr "규칙"
+
+#. Before two buttons, read as one sentence: Songs must match [Every rule] [At least one].
+#: src/components/SmartEditor.tsx
+msgid "Songs must match"
+msgstr "곡이 맞아야 할 조건"
+
+#: src/components/SmartEditor.tsx
+msgid "Every rule"
+msgstr "모든 규칙"
+
+#. At least one rule. See Songs must match.
+#: src/components/SmartEditor.tsx
+msgid "At least one"
+msgstr "하나 이상"
+
+#: src/components/SmartEditor.tsx
+msgid "What your hands feel"
+msgstr "손으로 느끼는 것"
+
+#: src/components/SmartEditor.tsx
+msgid "{n} more song might fit. PalmSong knows once it's prepared."
+msgid_plural "{n} more songs might fit. PalmSong knows once they're prepared."
+msgstr[0] "{n}곡이 더 맞을 수 있어요. 준비가 끝나면 알 수 있어요."
 
 #: src/components/SmartEditor.tsx
 msgid "Preparing songs. The list grows as they finish."
@@ -2556,11 +2574,6 @@ msgstr "PalmSong에 오신 것을 환영해요"
 #: src/components/Welcome.tsx
 msgid "Skip"
 msgstr "건너뛰기"
-
-#. Goes to the previous step.
-#: src/components/Welcome.tsx
-msgid "Back"
-msgstr "뒤로"
 
 #: src/components/Welcome.tsx
 msgid "Step {n} of {total}"
@@ -6880,8 +6893,8 @@ msgid "Nothing here yet. Use Add songs above, or right-click songs anywhere and 
 msgstr "아직 아무것도 없어요. 위의 ‘곡 추가’를 사용하거나, 어디서든 곡을 오른쪽 클릭하고 ‘플레이리스트에 추가’를 선택하세요."
 
 #: src/views/PlaylistsView.tsx
-msgid "No song fits these rules. Remove one, or choose Any rule."
-msgstr "이 규칙에 맞는 곡이 없어요. 규칙을 하나 빼거나 ‘아무 규칙’을 고르세요."
+msgid "No song fits these rules. Change one or remove it."
+msgstr "이 규칙에 맞는 곡이 없어요. 하나를 바꾸거나 빼 보세요."
 
 #: src/views/PlaylistsView.tsx
 msgid "Nothing here yet."

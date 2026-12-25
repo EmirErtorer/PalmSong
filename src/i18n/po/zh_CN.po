@@ -1669,6 +1669,22 @@ msgstr "任意文字"
 msgid "Add a rule"
 msgstr "添加规则"
 
+#. Button: opens the menu with the other kinds of rules.
+#: src/components/SmartEditor.tsx
+msgctxt "more rules"
+msgid "More…"
+msgstr "更多…"
+
+#. Goes to the previous step.
+#: src/components/SmartEditor.tsx
+#: src/components/Welcome.tsx
+msgid "Back"
+msgstr "上一步"
+
+#: src/components/SmartEditor.tsx
+msgid "More ideas"
+msgstr "更多灵感"
+
 #: src/components/SmartEditor.tsx
 msgid "{n} days"
 msgstr "{n} 天"
@@ -1686,42 +1702,6 @@ msgstr "更改规则"
 msgid "song fits"
 msgid_plural "songs fit"
 msgstr[0] "首符合"
-
-#: src/components/SmartEditor.tsx
-msgid "Which rules have to fit"
-msgstr "需要符合哪些规则"
-
-#: src/components/SmartEditor.tsx
-msgid "All rules"
-msgstr "所有规则"
-
-#: src/components/SmartEditor.tsx
-msgid "Any rule"
-msgstr "任一规则"
-
-#. Button: shows ready-made smart playlists to start from.
-#: src/components/SmartEditor.tsx
-msgid "Ideas"
-msgstr "灵感"
-
-#. On a small button: keep it short.
-#: src/components/SmartEditor.tsx
-#: src/components/TranslationWindow.tsx
-msgid "Done"
-msgstr "完成"
-
-#: src/components/SmartEditor.tsx
-msgid "What your hands feel"
-msgstr "双手的感受"
-
-#: src/components/SmartEditor.tsx
-msgid "{n} more song might fit. PalmSong knows once it's prepared."
-msgid_plural "{n} more songs might fit. PalmSong knows once they're prepared."
-msgstr[0] "还有 {n} 首可能符合，准备后才能知道。"
-
-#: src/components/SmartEditor.tsx
-msgid "Song details, lyrics and plays"
-msgstr "歌曲信息、歌词和播放"
 
 #: src/components/SmartEditor.tsx
 msgid "Order"
@@ -1742,6 +1722,44 @@ msgstr "指定分钟数"
 #: src/components/SmartEditor.tsx
 msgid "Minutes"
 msgstr "分钟"
+
+#. Button: shows ready-made smart playlists to start from.
+#: src/components/SmartEditor.tsx
+msgid "Ideas"
+msgstr "灵感"
+
+#. On a small button: keep it short.
+#: src/components/SmartEditor.tsx
+#: src/components/TranslationWindow.tsx
+msgid "Done"
+msgstr "完成"
+
+#: src/components/SmartEditor.tsx
+msgid "Rules"
+msgstr "规则"
+
+#. Before two buttons, read as one sentence: Songs must match [Every rule] [At least one].
+#: src/components/SmartEditor.tsx
+msgid "Songs must match"
+msgstr "歌曲需符合"
+
+#: src/components/SmartEditor.tsx
+msgid "Every rule"
+msgstr "每条规则"
+
+#. At least one rule. See Songs must match.
+#: src/components/SmartEditor.tsx
+msgid "At least one"
+msgstr "至少一条"
+
+#: src/components/SmartEditor.tsx
+msgid "What your hands feel"
+msgstr "双手的感受"
+
+#: src/components/SmartEditor.tsx
+msgid "{n} more song might fit. PalmSong knows once it's prepared."
+msgid_plural "{n} more songs might fit. PalmSong knows once they're prepared."
+msgstr[0] "还有 {n} 首可能符合，准备后才能知道。"
 
 #: src/components/SmartEditor.tsx
 msgid "Preparing songs. The list grows as they finish."
@@ -2556,11 +2574,6 @@ msgstr "欢迎使用 PalmSong"
 #: src/components/Welcome.tsx
 msgid "Skip"
 msgstr "跳过"
-
-#. Goes to the previous step.
-#: src/components/Welcome.tsx
-msgid "Back"
-msgstr "上一步"
 
 #: src/components/Welcome.tsx
 msgid "Step {n} of {total}"
@@ -6880,8 +6893,8 @@ msgid "Nothing here yet. Use Add songs above, or right-click songs anywhere and 
 msgstr "这里还没有内容。使用上方的“添加歌曲”，或在任意位置右键点击歌曲并选择“添加到歌单”。"
 
 #: src/views/PlaylistsView.tsx
-msgid "No song fits these rules. Remove one, or choose Any rule."
-msgstr "没有符合这些规则的歌曲。移除一条，或选择“任一规则”。"
+msgid "No song fits these rules. Change one or remove it."
+msgstr "没有符合这些规则的歌曲。请更改或移除一条。"
 
 #: src/views/PlaylistsView.tsx
 msgid "Nothing here yet."

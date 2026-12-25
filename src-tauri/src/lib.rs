@@ -259,6 +259,7 @@ pub fn run() {
             commands::window::window_error,
             commands::window::page_seen,
             commands::window::reduce_transparency,
+            commands::window::open_transparency,
             commands::data::backup_make,
             commands::data::backup_look,
             commands::data::backup_restore,

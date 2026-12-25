@@ -8,6 +8,7 @@ import { IconPlus, IconShuffle, IconTrash } from "../components/Icons";
 import { contrast, fromHsv, toHex } from "../lib/colour";
 import { chooseTheme, COVER, DEFAULT, deleteTheme, isOwn, lookOf, matchAll, newTheme, renameTheme, setColour, useColours, type Mode, type Palette, type Part, type Theme } from "../lib/colours";
 import { CORNERS, useCorners } from "../lib/corners";
+import { api } from "../lib/api";
 import { setFrost, useFrost } from "../lib/frost";
 import { isMac, yourComputer } from "../lib/os";
 import { updateSettings, useStore } from "../lib/store";
@@ -83,7 +84,23 @@ function WindowLook() {
   const { on, see, cards, tint, reduce } = useFrost();
   return (
     <>
-      <Row title="Window" sub={on && reduce ? "Solid while Reduce transparency is on in System Settings, Accessibility." : "Frosted lets what's behind the window show through softly."}>
+      <Row
+        title="Window"
+        sub={
+          on && reduce ? (
+            <>
+              Your Mac turns see-through windows off. To use Frosted, turn off “Reduce transparency”.{" "}
+              <button className="link" onClick={() => void api.openTransparency()}>
+                Open System Settings
+              </button>
+            </>
+          ) : on ? (
+            "What's behind the window shows through, blurred."
+          ) : (
+            "Frosted is see-through and blurred."
+          )
+        }
+      >
         <Segmented
           id="window"
           label="Window"
@@ -97,9 +114,9 @@ function WindowLook() {
       </Row>
       {on && !reduce && (
         <div className="sliders frost-sliders">
-          <Slider label="Transparency" value={see} min={0} max={1} onChange={(v) => setFrost({ see: v })} hint="How much shows through the window" />
-          <Slider label="Cards" value={cards} min={0} max={1} onChange={(v) => setFrost({ cards: v })} hint="How much shows through the cards" />
-          <Slider label="Theme colour" value={tint} min={0} max={1} onChange={(v) => setFrost({ tint: v })} hint="How strong the theme's colour is in the window" />
+          <Slider label="Window transparency" value={see} min={0} max={1} onChange={(v) => setFrost({ see: v })} hint="Higher shows more of what's behind the window" />
+          <Slider label="Card transparency" value={cards} min={0} max={1} onChange={(v) => setFrost({ cards: v })} hint="Cards are the boxes the settings are in" />
+          <Slider label="Colour tint" value={tint} min={0} max={1} onChange={(v) => setFrost({ tint: v })} hint="How much of the highlight colour is in the window" />
         </div>
       )}
     </>

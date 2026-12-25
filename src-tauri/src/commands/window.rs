@@ -168,6 +168,12 @@ pub fn open_github() -> CmdResult<()> {
     open_link("https://github.com/EmirErtorer/PalmSong")
 }
 
+/// The page of the Mac's settings with "Reduce transparency".
+#[tauri::command]
+pub fn open_transparency() -> CmdResult<()> {
+    open_link("x-apple.systempreferences:com.apple.preference.universalaccess?Seeing_Display")
+}
+
 /// Opens the file manager with the file selected, which most Linux desktops can do.
 #[cfg(target_os = "linux")]
 fn show_in_file_manager(app: &AppHandle, file: &std::path::Path) -> bool {

@@ -2,7 +2,7 @@
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import type { Best, Difficulty, GameEvent, Over } from "./game";
+import type { Best, Difficulty, GameEvent, Over, Parts } from "./game";
 import type { FactsMap } from "./facts";
 import type { Looks } from "./looks";
 import { isMac } from "./os";
@@ -146,11 +146,11 @@ export const api = {
   pads: (on: boolean) => invoke<void>("pads", { on }),
   /** A light tick in both hands (0..1); 0 only gets the controller ready for one. */
   tick: (strength: number) => invoke<void>("tick", { strength }),
-  gameStart: (trackId: string, difficulty: Difficulty) => invoke<void>("game_start", { trackId, difficulty }),
+  gameStart: (trackId: string, difficulty: Difficulty, parts: Parts) => invoke<void>("game_start", { trackId, difficulty, parts }),
   gameStop: () => invoke<void>("game_stop"),
   gamePause: (paused: boolean) => invoke<void>("game_pause", { paused }),
   gameKey: (lane: number, down: boolean) => invoke<void>("game_key", { lane, down }),
-  gameScores: (trackId: string) => invoke<Partial<Record<Difficulty, Best>>>("game_scores", { trackId }),
+  gameScores: (trackId: string, parts: Parts) => invoke<Partial<Record<Difficulty, Best>>>("game_scores", { trackId, parts }),
   touring: (on: boolean) => invoke<void>("touring", { on }),
   calibrationStart: (bpm: number) => invoke<void>("calibration_start", { bpm }),
   calibrationStop: () => invoke<void>("calibration_stop"),

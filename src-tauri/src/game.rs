@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use crossbeam_channel::{Receiver, Sender};
-use engine::chart::{CHART_VERSION, Difficulty};
+use engine::chart::{CHART_VERSION, Difficulty, Parts};
 use engine::session::{self, GameEvent, GameTuning, SessionControl};
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
@@ -50,9 +50,10 @@ pub struct GameState {
     pub scores: Mutex<Scores>,
 }
 
-fn key(path: &Path, start: f64, d: Difficulty) -> Option<String> {
+/// A best score's name. Scores of other parts of a song don't compare.
+fn key(path: &Path, start: f64, d: Difficulty, parts: Parts) -> Option<String> {
     let k = engine::cache::file_key(path).ok()?;
-    Some(format!("{k}:{start:.2}:{d:?}:{CHART_VERSION}"))
+    Some(format!("{k}:{start:.2}:{d:?}:{parts:?}:{CHART_VERSION}"))
 }
 
 #[derive(Serialize, Clone)]
@@ -80,7 +81,7 @@ pub fn spawn_forwarder(app: AppHandle, rx: Receiver<GameEvent>) {
                             .into_iter()
                             .next();
                         let start = lib_track.map_or(0.0, |t| t.start);
-                        let k = key(Path::new(&results.path), start, results.difficulty);
+                        let k = key(Path::new(&results.path), start, results.difficulty, results.parts);
                         let mut new_best = false;
                         let mut best = None;
                         if let Some(k) = k {
@@ -129,6 +130,7 @@ pub fn game_start(
     gs: State<'_, GameState>,
     track_id: String,
     difficulty: Difficulty,
+    parts: Parts,
 ) -> Result<(), String> {
     if let Some(old) = gs.session.lock().take() {
         old.stop();
@@ -140,7 +142,7 @@ pub fn game_start(
         (s.game.timing_ms, s.lights.flash_on_beats, s.game.buttons)
     };
     let tuning = GameTuning { offset_ms, flashes, buttons };
-    let ctl = session::start_game(st.engine.clone(), track, difficulty, tuning, gs.tx.clone());
+    let ctl = session::start_game(st.engine.clone(), track, difficulty, parts, tuning, gs.tx.clone());
     *gs.session.lock() = Some(ctl);
     Ok(())
 }
@@ -167,20 +169,43 @@ pub fn game_pause(gs: State<'_, GameState>, paused: bool) {
     }
 }
 
-/// Best scores for a track, per difficulty.
+/// Best scores for a part of a track, per difficulty.
 #[tauri::command]
-pub fn game_scores(st: State<'_, AppState>, gs: State<'_, GameState>, track_id: String) -> HashMap<String, Best> {
+pub fn game_scores(
+    st: State<'_, AppState>,
+    gs: State<'_, GameState>,
+    track_id: String,
+    parts: Parts,
+) -> HashMap<String, Best> {
     let Some(t) = st.library.lock().by_ids(&[track_id]).into_iter().next() else {
         return HashMap::new();
     };
     let sc = gs.scores.lock();
     let mut out = HashMap::new();
     for d in Difficulty::ALL {
-        if let Some(k) = key(&t.path, t.start, d)
+        if let Some(k) = key(&t.path, t.start, d, parts)
             && let Some(b) = sc.map.get(&k)
         {
             out.insert(format!("{d:?}").to_lowercase(), b.clone());
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_part_and_difficulty_has_its_own_score() {
+        let f = std::env::temp_dir().join(format!("palmsong-score-{}", std::process::id()));
+        std::fs::write(&f, b"a song").unwrap();
+        let keys: std::collections::HashSet<String> = Parts::ALL
+            .into_iter()
+            .flat_map(|p| Difficulty::ALL.map(|d| (p, d)))
+            .map(|(p, d)| key(&f, 0.0, d, p).unwrap())
+            .collect();
+        assert_eq!(keys.len(), 16);
+        let _ = std::fs::remove_file(f);
+    }
 }

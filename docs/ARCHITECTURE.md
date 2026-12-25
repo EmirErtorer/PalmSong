@@ -189,16 +189,19 @@ Without the library, or on a macOS where it no longer works, the bar says what i
 ## Game
 
 - `chart.rs` makes the notes from the song map (the separated stems) and the beats:
-  - Every candidate is something that happens in the song: a drum hit, a sung note that's struck anew, or an onset in the instruments' stem. Nothing is moved to the beat grid.
-  - Each gets a score: for drums how steady the hit is over the four bars before and after and where it is in the bar, for the tune whether it starts a phrase, how long and how loud it is.
-  - A difficulty takes the highest scores as long as its gaps, its notes per 2 s and its buttons at once allow. If the tune has less than 30% of the notes, its score is raised and it's done again.
-  - Kick is L2, snare R2; the tune goes → when it falls and □ when it rises. Without drums for 5 s it uses all four, low to high.
+  - Every candidate is something that happens in the song. Nothing is moved to the beat grid, and nothing is added to give a button work.
+  - `Parts` is what the player picked: Drums (kick, snare, hats), Band (kick, snare, instruments), Instruments or Voice. A song with under 0.3 kicks and snares a second plays its instruments instead of Drums or Band.
+  - An instrument note is a sudden rise in the instruments' own stem (6 dB beside drums, 4.5 dB alone) that stays up and is too big to be a leak from the drums or the voice. In Band, a section with few of them leaves the instruments out.
+  - Each gets a score: for hits and instruments how steady they are over the four bars before and after and where they are in the bar, for the voice whether it starts a phrase, how long and how loud it is.
+  - A difficulty takes the highest scores as long as its gaps, its notes per 2 s and its buttons at once allow. Hats only go where kick and snare leave room.
+  - Kick is L2, snare R2. Hats are → on beats 1 and 3 and □ on 2 and 4. In Band the tune goes → when it falls and □ when it rises. Instruments and Voice use all four, low to high.
+  - Best scores are kept per song, difficulty, part and `CHART_VERSION`.
 - `game::Judge` matches presses to the nearest open note on that button. `game::Timing` learns the player's usual offset: the median of the last 16 presses, moved towards in small steps. It's only used for judging. The notes on the screen always follow the real time, or the two would chase each other.
 - `session::start_game` prepares the song if needed, then plays it in Song mode with every layer. Input reports are timestamped in the controller thread when they arrive and mapped to song time through the music clock. The triggers count from a light pull.
 - Feedback: a click in the hand that hit, through a lock-free queue into the haptic core; the song gets fuller with the streak (60 to 100%); light trigger effects; the lightbar, if flashes are on.
 - The page gets the controller's buttons outside a game (`pads` command, `pad` events). During a game the session reads them itself, also Options, ✕ and ○.
 - `src/components/game/highway.ts` draws the notes on a 2D canvas. `State` events carry the song time and the Mac's clock at that moment. The canvas works out how far the two clocks are apart from the quickest event and runs on by itself in between.
-- Without a controller: `PALMSONG_BOT=70,40` in a debug build plays by itself, 70 ms late and up to 40 ms off. `doctor chart --svg` draws the notes over the stems.
+- Without a controller: `PALMSONG_BOT=70,40` in a debug build plays by itself, 70 ms late and up to 40 ms off. `doctor chart --svg` draws the notes over the stems, and `doctor clicks` writes the song with a click on each.
 
 ## Extension points
 

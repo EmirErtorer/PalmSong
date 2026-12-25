@@ -51,7 +51,8 @@ cargo run -p doctor --release -- report
 | `input` | prints button and trigger input |
 | `file <path>` | shows how a file decodes |
 | `analyze <path>` | prints the tempo, beats and drops the analysis finds |
-| `chart <paths>` | what the Play along notes of prepared songs are made of (`--svg notes.svg` draws them over the stems) |
+| `chart <paths>` | what the Play along notes of prepared songs are made of, for each part and difficulty, and how clearly the → and □ notes start (`--svg notes.svg` draws them over the stems) |
+| `clicks <path> --out clicks.wav` | writes 40 s of a prepared song with a click on every Play along note, a different one per button (`--part`, `--difficulty`, `--from`, `--secs`) |
 | `play <path>` | plays the song with haptics and prints sync and underrun stats each second |
 | `game <path>` | runs a short game session without the UI |
 | `listen apps`, `listen levels` | which apps have sound open, and the levels PalmSong gets from them (`--app Spotify` for one) |

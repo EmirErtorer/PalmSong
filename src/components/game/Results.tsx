@@ -1,7 +1,7 @@
 // The end of a song: the grade, what the hits were like, and where it went well.
 import { motion } from "motion/react";
 import { useMemo } from "react";
-import { difficultyName, type Chart, type Hit, type Judgment, type Over } from "../../lib/game";
+import { difficultyName, partsName, type Chart, type Hit, type Judgment, type Over } from "../../lib/game";
 import { useStore } from "../../lib/store";
 import type { Track } from "../../lib/types";
 import { Cover, Key } from "../Controls";
@@ -63,7 +63,7 @@ export function ResultsPage(props: { over: Over; track: Track; chart: Chart; hit
           <div style={{ minWidth: 0 }}>
             <h1 className="ellipsis">{track.title}</h1>
             <div className="muted">
-              {[track.artist, difficultyName(results.difficulty)].filter(Boolean).join(" · ")}
+              {[track.artist, partsName(chart.parts), difficultyName(results.difficulty)].filter(Boolean).join(" · ")}
             </div>
           </div>
         </div>

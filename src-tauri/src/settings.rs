@@ -21,6 +21,8 @@ pub struct GameSettings {
     /// learns it while playing.
     pub timing_ms: f32,
     pub scroll_speed: f32,
+    /// What to play along with: the drums, the drums and instruments, the instruments or the voice.
+    pub parts: engine::chart::Parts,
     /// The controller button of each lane, left to right.
     pub buttons: [engine::session::PadButton; 4],
     /// The key of each lane (KeyboardEvent.code), for playing on the keyboard.
@@ -32,6 +34,7 @@ impl Default for GameSettings {
         GameSettings {
             timing_ms: 0.0,
             scroll_speed: 1.0,
+            parts: Default::default(),
             buttons: engine::session::DEFAULT_BUTTONS,
             keys: ["KeyD", "KeyF", "KeyJ", "KeyK"].map(String::from),
         }

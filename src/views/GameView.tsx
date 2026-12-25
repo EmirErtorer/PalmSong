@@ -3,10 +3,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { api, fmtTime, on } from "../lib/api";
-import { DIFFICULTIES, type Best, type Chart, type Difficulty, type Hit, type Over, type Score } from "../lib/game";
-import { getState, setState, useStore } from "../lib/store";
+import { DIFFICULTIES, PARTS, type Best, type Chart, type Difficulty, type Hit, type Over, type Parts, type Score } from "../lib/game";
+import { getState, setState, updateSettings, useStore } from "../lib/store";
 import type { Track } from "../lib/types";
-import { Cover, Key, clickable, listKeys } from "../components/Controls";
+import { Cover, Key, Segmented, clickable, listKeys } from "../components/Controls";
 import { IconCheck, IconGame } from "../components/Icons";
 import { onBluetooth } from "../components/LinkStatus";
 import { useSongSearch } from "../lib/search";
@@ -24,6 +24,9 @@ interface Choice {
 
 type Phase = { is: "pick" } | { is: "preparing" } | { is: "playing"; chart: Chart } | { is: "over"; chart: Chart; over: Over };
 
+/** What to play along with, from the settings. */
+const useParts = (): Parts => useStore((s) => s.settings?.game.parts ?? "drums");
+
 function Picker({ choice, setChoice, onStart }: { choice: Choice | null; setChoice: (c: Choice) => void; onStart: () => void }) {
   const library = useStore((s) => s.library);
   const prepared = useStore((s) => s.prepared);
@@ -37,15 +40,20 @@ function Picker({ choice, setChoice, onStart }: { choice: Choice | null; setChoi
   const { track, difficulty } = choice ?? { track: null, difficulty: "easy" as Difficulty };
   const ready = !!track && !!model?.installed;
   const { keys } = useBindings();
+  const parts = useParts();
 
   useEffect(() => {
     if (!track) return;
     let gone = false;
-    api.gameScores(track.id).then((b) => !gone && setBests(b));
-    document.querySelector(`.play-list [data-id="${CSS.escape(track.id)}"]`)?.scrollIntoView({ block: "nearest" });
+    api.gameScores(track.id, parts).then((b) => !gone && setBests(b));
     return () => {
       gone = true;
     };
+  }, [track, parts]);
+
+  useEffect(() => {
+    if (!track) return;
+    document.querySelector(`.play-list [data-id="${CSS.escape(track.id)}"]`)?.scrollIntoView({ block: "nearest" });
   }, [track]);
 
   return (
@@ -56,7 +64,7 @@ function Picker({ choice, setChoice, onStart }: { choice: Choice | null; setChoi
             Play <span className="hot-text">along</span>
           </h1>
           <div className="muted" style={{ marginTop: 4 }}>
-            Press what you feel. Every note is a drum, a word or a tone that's really in the song.
+            Press what you feel. Every note is really in the song.
           </div>
         </div>
         <input className="search" placeholder="Search songs" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -106,6 +114,19 @@ function Picker({ choice, setChoice, onStart }: { choice: Choice | null; setChoi
               </div>
             </div>
           )}
+          <div className="play-parts seg-full">
+            <Segmented
+              id="play-parts"
+              label="What to play"
+              value={parts}
+              options={PARTS.map((p) => ({ value: p.id, label: p.label }))}
+              onChange={(p) => updateSettings((s) => ({ ...s, game: { ...s.game, parts: p } }))}
+            />
+            <div className="faint">
+              {PARTS.find((p) => p.id === parts)!.about}
+              {(parts === "drums" || parts === "band") && " Without drums, all instruments."}
+            </div>
+          </div>
           <div className="play-levels" role="radiogroup" aria-label="Difficulty">
             {DIFFICULTIES.map((d) => (
               <button
@@ -144,7 +165,7 @@ function Picker({ choice, setChoice, onStart }: { choice: Choice | null; setChoi
               )}
             </div>
           )}
-          <LaneBindings />
+          <LaneBindings parts={parts} />
         </div>
       </div>
     </div>
@@ -185,6 +206,7 @@ export function GameView() {
   const [score, setScore] = useState<Score | null>(null);
   const [paused, setPaused] = useState<Paused | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const parts = useParts();
   const highway = useRef<Highway | null>(null);
   const hits = useRef<Hit[]>([]);
   // Events can come before the page is drawn again, so they look here.
@@ -201,11 +223,11 @@ export function GameView() {
     setScore(null);
     hits.current = [];
     setPhase({ is: "preparing" });
-    api.gameStart(choice.track.id, choice.difficulty).catch((e) => {
+    api.gameStart(choice.track.id, choice.difficulty, parts).catch((e) => {
       setError(String(e));
       setPhase({ is: "pick" });
     });
-  }, [choice, setPhase]);
+  }, [choice, parts, setPhase]);
   const back = useCallback(() => {
     api.gameStop();
     setPhase({ is: "pick" });

@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../lib/api";
 import { meters, updateSettings, useStore } from "../../lib/store";
+import type { Parts } from "../../lib/game";
 import { useDismiss } from "../Controls";
 import { useFrame } from "../../lib/frames";
-import { ButtonCap, DEFAULT_KEYS, DEFAULT_PAD, LANES, PAD, RESERVED_KEYS, keyName, padPressed, useBindings, useLooks, type PadButton } from "./buttons";
+import { ButtonCap, DEFAULT_KEYS, DEFAULT_PAD, LANE_PARTS, PAD, RESERVED_KEYS, keyName, padPressed, useBindings, useLooks, type PadButton } from "./buttons";
 
 type Waiting = { lane: number; what: "pad" | "key" } | null;
 
@@ -22,7 +23,7 @@ function put<T>(list: T[], lane: number, value: T): T[] {
   return next;
 }
 
-export function LaneBindings() {
+export function LaneBindings({ parts }: { parts: Parts }) {
   const { pad, keys } = useBindings();
   const looks = useLooks();
   const connected = useStore((s) => !!s.device?.connected);
@@ -69,22 +70,22 @@ export function LaneBindings() {
   const is = (lane: number, what: "pad" | "key") => waiting?.lane === lane && waiting.what === what;
   return (
     <div className="play-buttons" ref={root}>
-      {LANES.map((l, i) => (
-        <div key={l.part} className="lane-binding">
+      {LANE_PARTS[parts].map((part, i) => (
+        <div key={i} className="lane-binding">
           <ButtonCap lane={i} look={looks[i]} size={74} />
-          <span className="stage-label">{l.part}</span>
+          <span className="stage-label">{part}</span>
           <div className="lane-keys">
-            <button className={`bind-chip ${is(i, "pad") ? "waiting" : ""}`} onClick={() => setWaiting(is(i, "pad") ? null : { lane: i, what: "pad" })} title={`Controller button for ${l.part}`} aria-label={`Controller button for ${l.part}: ${PAD[pad[i]].label}`}>
+            <button className={`bind-chip ${is(i, "pad") ? "waiting" : ""}`} onClick={() => setWaiting(is(i, "pad") ? null : { lane: i, what: "pad" })} title={`Controller button for ${part}`} aria-label={`Controller button for ${part}: ${PAD[pad[i]].label}`}>
               {is(i, "pad") ? (connected ? "Press one" : "Connect it") : PAD[pad[i]].label}
             </button>
-            <button className={`bind-chip ${is(i, "key") ? "waiting" : ""}`} onClick={() => setWaiting(is(i, "key") ? null : { lane: i, what: "key" })} title={`Key for ${l.part}`} aria-label={`Key for ${l.part}: ${keyName(keys[i])}`}>
+            <button className={`bind-chip ${is(i, "key") ? "waiting" : ""}`} onClick={() => setWaiting(is(i, "key") ? null : { lane: i, what: "key" })} title={`Key for ${part}`} aria-label={`Key for ${part}: ${keyName(keys[i])}`}>
               {is(i, "key") ? "Press a key" : <kbd>{keyName(keys[i])}</kbd>}
             </button>
           </div>
         </div>
       ))}
       <div className="faint play-buttons-foot">
-        <span>Where no drums play, all four follow the tune, from low to high. Click a button or key to change it.</span>
+        <span>Click a button or key to change it.</span>
         {changed && (
           <button className="btn small" onClick={() => save(DEFAULT_PAD, DEFAULT_KEYS)}>
             Reset

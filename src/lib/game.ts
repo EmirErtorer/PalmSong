@@ -1,5 +1,7 @@
 // Play along: what the engine sends while a game runs.
 export type Difficulty = "easy" | "medium" | "hard" | "expert";
+/** What to play: the drums, the drums and the instruments, the instruments or the voice. */
+export type Parts = "drums" | "band" | "instruments" | "voice";
 export type Judgment = "perfect" | "great" | "good" | "miss";
 
 export interface Note {
@@ -32,6 +34,7 @@ export interface Results {
   score: Score;
   grade: string;
   difficulty: Difficulty;
+  parts: Parts;
   title: string;
   trackId: string;
   notes: number;
@@ -54,6 +57,8 @@ export interface Hit {
 export interface Chart {
   notes: Note[];
   difficulty: Difficulty;
+  /** What's played: the instruments in a song without drums. */
+  parts: Parts;
   tempo: number;
   duration: number;
   title: string;
@@ -76,10 +81,18 @@ export type GameEvent =
   | { type: "error"; message: string };
 
 export const DIFFICULTIES: { id: Difficulty; label: string; about: string }[] = [
-  { id: "easy", label: "Easy", about: "The main beat and the start of each line. One button at a time." },
-  { id: "medium", label: "Medium", about: "More of the beat and the tune, with some long notes." },
-  { id: "hard", label: "Hard", about: "Nearly every hit, often two buttons at once." },
-  { id: "expert", label: "Expert", about: "Everything the song has, hi-hats too." },
+  { id: "easy", label: "Easy", about: "The main notes. One button at a time." },
+  { id: "medium", label: "Medium", about: "More notes, closer together." },
+  { id: "hard", label: "Hard", about: "Nearly every note, often close together." },
+  { id: "expert", label: "Expert", about: "Every clear note, as fast as the song." },
 ];
 
+export const PARTS: { id: Parts; label: string; about: string }[] = [
+  { id: "drums", label: "Drums", about: "Kick and snare, with hi-hats and cymbals between them." },
+  { id: "band", label: "Drums + instruments", about: "Kick and snare, with the instruments between them." },
+  { id: "instruments", label: "Instruments", about: "Guitars, keys and strings on all four, from low to high." },
+  { id: "voice", label: "Voice", about: "The singing on all four, from low to high." },
+];
+
+export const partsName = (p: Parts) => PARTS.find((x) => x.id === p)!.label;
 export const difficultyName = (d: Difficulty) => DIFFICULTIES.find((x) => x.id === d)!.label;

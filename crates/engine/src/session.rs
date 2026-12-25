@@ -14,7 +14,7 @@ use crossbeam_channel::{Receiver, Sender};
 use dualsense::{InputState, triggers};
 use serde::{Deserialize, Serialize};
 
-use crate::chart::{self, Difficulty, LANES, Note};
+use crate::chart::{self, Difficulty, LANES, Note, Parts};
 use crate::clock::now_ns;
 use crate::device::{DeviceCmd, InputEvent};
 use crate::engine::Engine;
@@ -54,7 +54,7 @@ pub enum PadButton {
     R3,
 }
 
-/// L2 for the kick, the D-pad and Square for the tune, R2 for the snare.
+/// L2 for the kick, R2 for the snare, the D-pad and Square for what plays between them.
 pub const DEFAULT_BUTTONS: [PadButton; LANES] = [PadButton::L2, PadButton::Right, PadButton::Square, PadButton::R2];
 
 impl PadButton {
@@ -90,6 +90,8 @@ pub struct GameResults {
     pub score: Score,
     pub grade: String,
     pub difficulty: Difficulty,
+    /// What was asked for. Scores are kept by it.
+    pub parts: Parts,
     pub title: String,
     pub track_id: String,
     pub path: String,
@@ -105,6 +107,8 @@ pub enum GameEvent {
     Chart {
         notes: Vec<Note>,
         difficulty: Difficulty,
+        /// What's played: the instruments in a song without drums.
+        parts: Parts,
         tempo: f32,
         duration: f64,
         title: String,
@@ -220,6 +224,7 @@ pub fn start_game(
     engine: Arc<Engine>,
     track: Track,
     difficulty: Difficulty,
+    parts: Parts,
     tuning: GameTuning,
     events: Sender<GameEvent>,
 ) -> SessionControl {
@@ -236,7 +241,7 @@ pub fn start_game(
             let keys = (keys_rx, bot_keys);
             #[cfg(not(debug_assertions))]
             let keys = keys_rx;
-            if let Err(e) = run_game(&engine, &Round { track, difficulty, tuning }, &events, &st, &pa, keys) {
+            if let Err(e) = run_game(&engine, &Round { track, difficulty, parts, tuning }, &events, &st, &pa, keys) {
                 let _ = events.send(GameEvent::Error { message: e.to_string() });
             }
         })
@@ -253,6 +258,7 @@ type Keys = Receiver<(u8, bool)>;
 struct Round {
     track: Track,
     difficulty: Difficulty,
+    parts: Parts,
     tuning: GameTuning,
 }
 
@@ -266,8 +272,8 @@ fn run_game(
 ) -> anyhow::Result<()> {
     #[cfg(debug_assertions)]
     let (keys, bot_keys) = keys;
-    let Round { track, difficulty, tuning } = round;
-    let (difficulty, tuning) = (*difficulty, *tuning);
+    let Round { track, difficulty, parts, tuning } = round;
+    let (difficulty, parts, tuning) = (*difficulty, *parts, *tuning);
     if let Some(e) = &track.error {
         anyhow::bail!("{}: {e}", track.title);
     }
@@ -276,20 +282,21 @@ fn run_game(
     let Some((map, analysis)) = engine.parts_of(&track.path, stop)? else {
         return Ok(());
     };
-    let chart = chart::generate(&map, &analysis, difficulty);
+    let chart = chart::generate(&map, &analysis, difficulty, parts);
     let start = track.start;
     let end = track.end.unwrap_or(map.duration);
     // Inside this track (of a cue sheet), and with a moment to get ready.
     let notes: Vec<Note> =
         chart.notes.into_iter().filter(|n| n.time >= start + 0.8 && n.time + n.hold <= end).collect();
     if notes.len() < 5 {
-        anyhow::bail!("There are too few clear notes in this song to play along. Try another one.");
+        anyhow::bail!("There are too few clear notes to play along. Pick another part or another song.");
     }
     let windows = game::windows(difficulty);
     let inside = |v: &[f64]| v.iter().copied().filter(|t| (start..end).contains(t)).collect();
     let _ = events.send(GameEvent::Chart {
         notes: notes.clone(),
         difficulty,
+        parts: chart.parts,
         tempo: chart.tempo,
         duration: end,
         title: track.title.clone(),
@@ -508,6 +515,7 @@ fn run_game(
             grade: game::grade(score.accuracy).to_string(),
             score,
             difficulty,
+            parts,
             title: track.title.clone(),
             track_id: track.id.clone(),
             path: track.path.to_string_lossy().into_owned(),

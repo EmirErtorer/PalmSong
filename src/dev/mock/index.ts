@@ -3,7 +3,7 @@
 // bundled.
 import { emit } from "@tauri-apps/api/event";
 import { mockConvertFileSrc, mockIPC, mockWindows } from "@tauri-apps/api/mocks";
-import type { Difficulty } from "../../lib/game";
+import type { Difficulty, Parts } from "../../lib/game";
 import type { Looks } from "../../lib/looks";
 import { PRESETS, type DeviceStatus, type ListenSettings, type ListenStatus, type OtherSong, type Playlist, type PlayerStatus, type Settings, type Track, type Update } from "../../lib/types";
 import { game, simulateGame } from "./game";
@@ -53,7 +53,7 @@ let settings: Settings = {
   hideDock: false,
   folders: ["/Users/you/Music/Albums", "/Users/you/Downloads/New music"],
   trayPulse: true,
-  game: { timingMs: 38, scrollSpeed: 1, buttons: ["l2", "right", "square", "r2"], keys: ["KeyD", "KeyF", "KeyJ", "KeyK"] },
+  game: { timingMs: 38, scrollSpeed: 1, parts: "drums", buttons: ["l2", "right", "square", "r2"], keys: ["KeyD", "KeyF", "KeyJ", "KeyK"] },
   shuffle: false,
   repeat: "off",
   controllerRemote: true,
@@ -252,9 +252,9 @@ export function installMock() {
           simulatePrepare([]);
           return null;
         case "game_scores":
-          return { medium: { score: 48250, accuracy: 0.91, grade: "A", maxCombo: 112, date: 0 } };
+          return a.parts === "voice" ? {} : { medium: { score: 48250, accuracy: 0.91, grade: "A", maxCombo: 112, date: 0 } };
         case "game_start":
-          simulateGame(a.difficulty as Difficulty);
+          simulateGame(a.difficulty as Difficulty, a.parts as Parts);
           return null;
         case "game_stop":
           clearInterval(game.timer);

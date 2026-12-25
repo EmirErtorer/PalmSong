@@ -1,5 +1,5 @@
 //! Adaptive trigger effect encoders, following `dualsensectl` (main.c,
-//! `trigger_bitpacking_array` and the `command_trigger_*` functions).
+//! `trigger_bitpacking_array` and the `command_trigger_*` functions) by nowrep, GPL-2.0-or-later.
 
 use crate::protocol::TriggerEffect;
 

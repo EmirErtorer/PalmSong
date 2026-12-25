@@ -164,6 +164,7 @@ Want to build it yourself? See [docs/DEVELOPING.md](docs/DEVELOPING.md) and [doc
 - Song mode uses [Spleeter](https://github.com/deezer/spleeter) by Deezer (MIT), in the ONNX form made by [Best-Practice](https://huggingface.co/Best-Practice/spleeter-4stems-onnx) (Apache-2.0). It's downloaded on first use, not bundled.
 - Lyrics for songs without any are written with [whisper.cpp](https://github.com/ggml-org/whisper.cpp) and OpenAI's [Whisper](https://github.com/openai/whisper) models (both MIT), through [whisper-rs](https://github.com/tazz4843/whisper-rs). The model is downloaded only if you turn this on.
 - Lyric translation uses [Opus-MT](https://github.com/Helsinki-NLP/Opus-MT) models by the University of Helsinki ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), in the ONNX form made by [Xenova](https://huggingface.co/Xenova) and [onnx-community](https://huggingface.co/onnx-community), read with [tokenizers](https://github.com/huggingface/tokenizers) (Apache-2.0). Only the language you pick is downloaded.
+- How PalmSong talks to the controller follows [dualsensectl](https://github.com/nowrep/dualsensectl) by nowrep and the Linux [hid-playstation](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/tree/drivers/hid/hid-playstation.c) driver by Sony Interactive Entertainment (both GPL-2.0-or-later), and [SDL](https://github.com/libsdl-org/SDL) (Zlib). [The full list](docs/PROTOCOL.md).
 - The 3D controller is based on "[Playstation 5 Dualsense](https://sketchfab.com/3d-models/playstation-5-dualsense-878c1f882808477ab81c2fe86d5a3936)" by [AHarmlessPotato](https://sketchfab.com/AHarmlessPotato) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). [The changes made](public/models/CREDITS.md).
 - The music in the clips is "80s Synthwave" by AtlasAudio, from [Pixabay](https://pixabay.com/music/); the triggers and tilting clips move to music written for PalmSong. The words on screen were written for the clips.
 - The line under the title is drawn from "Tick Tock" by [Josh Woodward](https://joshwoodward.com) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
@@ -172,4 +173,14 @@ Want to build it yourself? See [docs/DEVELOPING.md](docs/DEVELOPING.md) and [doc
 
 ## License
 
-MIT. See [LICENSE](LICENSE). PalmSong isn't affiliated with or endorsed by Sony. "DualSense" and "PlayStation" only say which controller it works with.
+PalmSong is free software under the [GNU General Public License](LICENSE), version 3 or later. You can use it, change it and share it. If you share a changed version, share its code under the same licence too.
+
+The licence doesn't cover:
+
+- the PalmSong name and logo: give your own version another name and logo
+- the pictures of Yüzsüz in `src/art/yuzsuz`: they're photos of a real cat, all rights reserved
+- the 3D controller, which has [its own licence](public/models/CREDITS.md)
+
+The licences of the libraries inside PalmSong are in the app, under Settings > General > Licences.
+
+PalmSong isn't affiliated with or endorsed by Sony. "DualSense" and "PlayStation" only say which controller it works with.

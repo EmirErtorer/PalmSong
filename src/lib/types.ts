@@ -342,7 +342,9 @@ export interface Details {
   artist?: string;
   album?: string;
   album_artist?: string;
-  genre?: string;
+  /** Genres to add to each song, and to take out. The rest stay. */
+  genre_add?: string[];
+  genre_remove?: string[];
   year?: number;
   track_number?: number;
   disc_number?: number;

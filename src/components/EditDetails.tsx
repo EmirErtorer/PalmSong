@@ -1,22 +1,22 @@
 // Changing what a song, an album or a few songs are called. The changes are
 // kept in PalmSong's library; the music files are never written to.
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { api } from "../lib/api";
 import { albumKey, albumsOf } from "../lib/music";
 import { getState, setState, toast, useStore } from "../lib/store";
 import type { Details, Track } from "../lib/types";
 import { Cover } from "./Controls";
+import { GenreField, type GenreEdit } from "./GenreField";
 import { pickPicture } from "./PlaylistCover";
 import { Sheet } from "./Sheet";
 import { fromRust, tx, txn } from "../i18n";
 
-type Field = keyof Details;
+type Field = Exclude<keyof Details, "genre_add" | "genre_remove">;
 const FIELDS: { key: Field; label: string; number?: boolean; one?: boolean }[] = [
   { key: "title", label: tx("Title"), one: true },
   { key: "artist", label: tx("Artist") },
   { key: "album", label: tx("Album") },
   { key: "album_artist", label: tx("Album artist") },
-  { key: "genre", label: tx("Genre") },
   { key: "year", label: tx("Year"), number: true },
   { key: "track_number", label: tx("Track"), number: true, one: true },
   { key: "disc_number", label: tx("Disc"), number: true },
@@ -45,6 +45,9 @@ function EditDetails({ songs }: { songs: Track[] }) {
   };
   const [was] = useState(() => Object.fromEntries(FIELDS.map((f) => [f.key, common(f.key)])) as Record<Field, string | null>);
   const [now, setNow] = useState<Partial<Record<Field, string>>>({});
+  const [genres, setGenres] = useState<GenreEdit>({ add: [], remove: [] });
+  // A genre still being typed: Save puts it in as well.
+  const [typing, setTyping] = useState("");
   const [cover, setCover] = useState<{ file: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const fields = FIELDS.filter((f) => one || !f.one);
@@ -77,16 +80,20 @@ function EditDetails({ songs }: { songs: Track[] }) {
       () =>
         api.detailsEdit(
           songs.map((t) => t.id),
-          Object.fromEntries(changed.map((f) => [f.key, f.number ? Number(now[f.key]!.trim()) || 0 : now[f.key]!.trim()])) as Details,
+          {
+            ...Object.fromEntries(changed.map((f) => [f.key, f.number ? Number(now[f.key]!.trim()) || 0 : now[f.key]!.trim()])),
+            genre_add: typing ? [...genres.add, typing] : genres.add,
+            genre_remove: genres.remove,
+          } as Details,
           cover,
         ),
       one ? tx("Changed {title}", { title: songs[0].title }) : txn(songs.length, "Changed {n} song", "Changed {n} songs"),
     );
   const reset = () => run(() => api.detailsReset(songs.map((t) => t.id)), tx("Back to the details in the files"));
 
-  const ready = (changed.length > 0 || !!cover) && !noTitle && !busy;
-  const list = (k: Field) => (k === "artist" || k === "album" || k === "album_artist" || k === "genre" ? k : null);
-  const names = (k: "artist" | "album" | "album_artist" | "genre") => [...new Set(suggestions.map((t) => t[k]).filter((x): x is string => !!x))].sort((a, b) => a.localeCompare(b));
+  const ready = (changed.length > 0 || genres.add.length > 0 || genres.remove.length > 0 || !!typing || !!cover) && !noTitle && !busy;
+  const list = (k: Field) => (k === "artist" || k === "album" || k === "album_artist" ? k : null);
+  const names = (k: "artist" | "album" | "album_artist") => [...new Set(suggestions.map((t) => t[k]).filter((x): x is string => !!x))].sort((a, b) => a.localeCompare(b));
   return (
     <Sheet title={one ? songs[0].title : was.album ? txn(songs.length, "{album}: {n} song", "{album}: {n} songs", { album: was.album }) : txn(songs.length, "{n} song", "{n} songs")} className="edit-details" onClose={close}>
       <form
@@ -105,25 +112,28 @@ function EditDetails({ songs }: { songs: Track[] }) {
           </div>
           <div className="edit-fields" style={{ gridTemplateColumns: `repeat(${fields.filter((f) => f.number).length}, minmax(0, 1fr))` }}>
             {fields.map((f) => (
-              <label key={f.key} className={f.number ? "short" : ""}>
-                <span>{f.label}</span>
-                <input
-                  className="search"
-                  value={now[f.key] ?? was[f.key] ?? ""}
-                  placeholder={was[f.key] == null ? tx("Different in each") : ""}
-                  inputMode={f.number ? "numeric" : undefined}
-                  list={list(f.key) ? `edit-${f.key}` : undefined}
-                  autoFocus={f === fields[0]}
-                  onChange={(e) => setNow({ ...now, [f.key]: f.number ? e.target.value.replace(/\D/g, "").slice(0, 4) : e.target.value })}
-                />
-                {list(f.key) && (
-                  <datalist id={`edit-${f.key}`}>
-                    {names(list(f.key)!).map((n) => (
-                      <option key={n} value={n} />
-                    ))}
-                  </datalist>
-                )}
-              </label>
+              <Fragment key={f.key}>
+                {f.key === "year" && <GenreField songs={songs} library={suggestions} edit={genres} onChange={setGenres} onTyping={setTyping} />}
+                <label className={f.number ? "short" : ""}>
+                  <span>{f.label}</span>
+                  <input
+                    className="search"
+                    value={now[f.key] ?? was[f.key] ?? ""}
+                    placeholder={was[f.key] == null ? tx("Different in each") : ""}
+                    inputMode={f.number ? "numeric" : undefined}
+                    list={list(f.key) ? `edit-${f.key}` : undefined}
+                    autoFocus={f === fields[0]}
+                    onChange={(e) => setNow({ ...now, [f.key]: f.number ? e.target.value.replace(/\D/g, "").slice(0, 4) : e.target.value })}
+                  />
+                  {list(f.key) && (
+                    <datalist id={`edit-${f.key}`}>
+                      {names(list(f.key)!).map((n) => (
+                        <option key={n} value={n} />
+                      ))}
+                    </datalist>
+                  )}
+                </label>
+              </Fragment>
             ))}
           </div>
         </div>

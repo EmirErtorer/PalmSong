@@ -496,8 +496,19 @@ impl FileDecoder {
 
 fn read_revision(rev: &MetadataRevision, tags: &mut TrackTags, cover: &mut Option<Cover>, cue: &mut Option<String>) {
     let all_tags = rev.media.tags.iter().chain(rev.per_track.iter().flat_map(|t| t.metadata.tags.iter()));
+    let mut genres = Vec::new();
     for t in all_tags {
         apply_tag(t, tags, cue);
+        if let Some(StandardTag::Genre(v)) = &t.std {
+            genres.push(v.to_string());
+        } else if let Some((Several::Genre, v)) = several(t) {
+            genres.extend(v.iter().cloned());
+        }
+    }
+    // A song can have several genre tags. An older kind of tag in the same file
+    // often repeats them cut short, so only the first kind that has any counts.
+    if tags.genre.is_none() {
+        tags.genre = crate::library::genre_text(&genres);
     }
     let visuals = rev.media.visuals.iter().chain(rev.per_track.iter().flat_map(|t| t.metadata.visuals.iter()));
     for v in visuals {
@@ -522,18 +533,41 @@ fn sniff_image(d: &[u8]) -> &'static str {
     }
 }
 
+enum Several {
+    Artist,
+    AlbumArtist,
+    Genre,
+}
+
+/// One tag with a list in it, as MP3 and APE files can have. Symphonia only
+/// gives those as they are, without saying what they're for.
+fn several(t: &Tag) -> Option<(Several, &[String])> {
+    let (None, RawValue::StringList(list)) = (&t.std, &t.raw.value) else { return None };
+    let what = match t.raw.key.to_ascii_uppercase().as_str() {
+        "TPE1" | "TP1" | "ARTIST" => Several::Artist,
+        "TPE2" | "TP2" | "ALBUM ARTIST" | "ALBUMARTIST" => Several::AlbumArtist,
+        "TCON" | "TCO" | "GENRE" => Several::Genre,
+        _ => return None,
+    };
+    Some((what, list))
+}
+
 fn apply_tag(t: &Tag, tags: &mut TrackTags, cue: &mut Option<String>) {
     let set = |slot: &mut Option<String>, v: &str| {
         if slot.is_none() && !v.trim().is_empty() {
             *slot = Some(v.trim().to_string());
         }
     };
+    match several(t) {
+        Some((Several::Artist, v)) => return set(&mut tags.artist, &v.join("; ")),
+        Some((Several::AlbumArtist, v)) => return set(&mut tags.album_artist, &v.join("; ")),
+        _ => {}
+    }
     match &t.std {
         Some(StandardTag::TrackTitle(v)) => set(&mut tags.title, v),
         Some(StandardTag::Artist(v)) => set(&mut tags.artist, v),
         Some(StandardTag::Album(v)) => set(&mut tags.album, v),
         Some(StandardTag::AlbumArtist(v)) => set(&mut tags.album_artist, v),
-        Some(StandardTag::Genre(v)) => set(&mut tags.genre, v),
         Some(StandardTag::TrackNumber(n)) => {
             tags.track_number.get_or_insert(*n);
         }

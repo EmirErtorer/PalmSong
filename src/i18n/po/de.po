@@ -535,11 +535,6 @@ msgstr "Albumkünstler"
 
 #: src/components/EditDetails.tsx
 #: src/components/SmartEditor.tsx
-msgid "Genre"
-msgstr "Genre"
-
-#: src/components/EditDetails.tsx
-#: src/components/SmartEditor.tsx
 #: src/components/SongTable.tsx
 msgid "Year"
 msgstr "Jahr"
@@ -661,6 +656,27 @@ msgstr "Öffnen"
 #: src/components/FoldCard.tsx
 msgid "Fold up"
 msgstr "Einklappen"
+
+#: src/components/GenreField.tsx
+msgid "Genres"
+msgstr "Genres"
+
+#: src/components/GenreField.tsx
+msgid "Add to all"
+msgstr "Zu allen hinzufügen"
+
+#: src/components/GenreField.tsx
+msgid "{n} of {all}"
+msgstr "{n} von {all}"
+
+#: src/components/GenreField.tsx
+#: src/components/lyrics/SingersEdit.tsx
+msgid "Remove {name}"
+msgstr "{name} entfernen"
+
+#: src/components/GenreField.tsx
+msgid "Add a genre"
+msgstr "Genre hinzufügen"
 
 #: src/components/Licences.tsx
 msgid "Licences"
@@ -1384,6 +1400,11 @@ msgstr "Das Video hat keinen Ton: Füg den Song in der App hinzu, in der du es p
 #: src/components/SmartEditor.tsx
 msgid "Song details"
 msgstr "Songdetails"
+
+#: src/components/SmartEditor.tsx
+#: src/views/FeelView.tsx
+msgid "Genre"
+msgstr "Genre"
 
 #: src/components/SmartEditor.tsx
 msgid "Title, artist or album"
@@ -4042,10 +4063,6 @@ msgstr "Name von Stimme {n}"
 #: src/components/lyrics/SingersEdit.tsx
 msgid "Lines"
 msgstr "Zeilen"
-
-#: src/components/lyrics/SingersEdit.tsx
-msgid "Remove {name}"
-msgstr "{name} entfernen"
 
 #: src/components/lyrics/SingersEdit.tsx
 msgid "Remove {singer}. Their lines go to {other}"

@@ -56,10 +56,29 @@ pub struct Details {
     pub artist: Option<String>,
     pub album: Option<String>,
     pub album_artist: Option<String>,
-    pub genre: Option<String>,
+    /// Genres to add to each song, and to take out. The rest stay.
+    pub genre_add: Vec<String>,
+    pub genre_remove: Vec<String>,
     pub year: Option<u32>,
     pub track_number: Option<u64>,
     pub disc_number: Option<u64>,
+}
+
+/// The genres in a genre tag: "Musical, Soundtrack" is two, "R&B/Soul" one.
+/// None is there twice.
+pub fn genres_of(tag: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for g in tag.split([',', ';', '\0']).map(str::trim).filter(|g| !g.is_empty()) {
+        if !out.iter().any(|o| o.to_lowercase() == g.to_lowercase()) {
+            out.push(g.to_string());
+        }
+    }
+    out
+}
+
+/// Genres as one text, the way the library keeps them.
+pub fn genre_text(genres: &[String]) -> Option<String> {
+    Some(genres_of(&genres.join(",")).join(", ")).filter(|g| !g.is_empty())
 }
 
 impl Track {
@@ -77,7 +96,13 @@ impl Track {
         text(&mut self.artist, &d.artist);
         text(&mut self.album, &d.album);
         text(&mut self.album_artist, &d.album_artist);
-        text(&mut self.genre, &d.genre);
+        if !d.genre_add.is_empty() || !d.genre_remove.is_empty() {
+            let gone: Vec<String> = d.genre_remove.iter().map(|g| g.trim().to_lowercase()).collect();
+            let mut genres = genres_of(self.genre.as_deref().unwrap_or(""));
+            genres.retain(|g| !gone.contains(&g.to_lowercase()));
+            genres.extend(d.genre_add.iter().cloned());
+            self.genre = genre_text(&genres);
+        }
         if let Some(y) = d.year {
             self.year = (y > 0).then_some(y);
         }
@@ -109,7 +134,7 @@ impl Track {
 }
 
 /// Bumped when `scan_file` starts reading more tags.
-pub const TAGS_VERSION: u8 = 1;
+pub const TAGS_VERSION: u8 = 2;
 
 /// The year in a date tag ("1987", "1987-05-12", "05/1987").
 fn year_of(date: &str) -> Option<u32> {
@@ -238,6 +263,37 @@ mod tests {
         assert!(t[0].error.is_some());
         assert_eq!(t[0].title, "broken");
         std::fs::remove_dir_all(dir).ok();
+    }
+
+    #[test]
+    fn several_genres_and_artists_in_one_tag() {
+        let f = std::env::temp_dir().join(format!("palmsong-several-{}.mp3", std::process::id()));
+        let text = |id: &[u8], v: &[u8]| [id, &(v.len() as u32 + 1).to_be_bytes(), &[0, 0, 3], v].concat();
+        let tags = [text(b"TPE1", b"Ana\0Leo"), text(b"TCON", b"Pop\0Rock\0pop")].concat();
+        let mut file = [b"ID3\x04\0\0\0\0\0".as_slice(), &[tags.len() as u8], &tags].concat();
+        // Silent frames, or it isn't a song.
+        for _ in 0..20 {
+            file.extend([0xFF, 0xFB, 0x90, 0x64]);
+            file.extend([0; 413]);
+        }
+        std::fs::write(&f, file).unwrap();
+        let t = scan_file(&f, &std::env::temp_dir()).remove(0);
+        std::fs::remove_file(&f).ok();
+        assert_eq!((t.artist.as_deref(), t.genre.as_deref()), (Some("Ana; Leo"), Some("Pop, Rock")));
+    }
+
+    #[test]
+    fn genres_are_added_and_taken_out_one_by_one() {
+        let mut t = crate::queue::tests::track(1);
+        t.genre = Some("Pop; rock,Pop, R&B/Soul".into());
+        let edit = |t: &mut Track, add: &[&str], remove: &[&str]| {
+            let list = |of: &[&str]| of.iter().map(|g| g.to_string()).collect();
+            t.edit(&Details { genre_add: list(add), genre_remove: list(remove), ..Default::default() }, None);
+            t.genre.clone()
+        };
+        assert_eq!(edit(&mut t, &["Rock", "Indie, Folk"], &["pop"]).as_deref(), Some("rock, R&B/Soul, Indie, Folk"));
+        assert_eq!(edit(&mut t, &[], &[]).as_deref(), Some("rock, R&B/Soul, Indie, Folk"));
+        assert_eq!(edit(&mut t, &[], &["Rock", "R&B/Soul", "Indie", "Folk"]), None);
     }
 
     #[test]

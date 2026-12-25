@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { AUDIO_EXTENSIONS, api } from "../lib/api";
 import { startListening } from "../lib/listen";
 import { openPicker, updateParams, updateSettings, useStore } from "../lib/store";
+import { genresOf } from "../lib/music";
 import { BASS_BED_DEFAULT, BEAT_DEFAULTS, MASTER_DEFAULT, PRESETS, SONG_DEFAULTS, matchPreset, type FeelFor, type FeelMode, type FeelParams, type Hand, type Preset } from "../lib/types";
 import { Lyrics } from "../components/lyrics/Lyrics";
 import { Segmented, Slider, Toggle } from "../components/Controls";
@@ -272,15 +273,26 @@ function HandLabels({ mode, params }: { mode: FeelMode; params: FeelParams }) {
 /** Whose mode and intensity this is: every song's, its genre's or its own. */
 function FeelForWhom({ genre, feelOf }: { genre?: string | null; feelOf?: string | null }) {
   const now = (feelOf?.split(":")[0] as FeelFor | undefined) ?? "all";
+  const genres = genresOf({ genre });
+  const current = genres.find((g) => feelOf === `genre:${g.toLowerCase()}`) ?? genres[0];
   return (
     <div className="feel-for">
       <span className="slider-label" title={tx("This song will always use this mode and strength.")}>{tx("Keep this feel for")}</span>
       <Segmented
         id="feel-for"
         value={now}
-        options={[{ value: "all", label: tx("All songs") }, ...(genre?.trim() ? [{ value: "genre" as const, label: genre.trim() }] : []), { value: "song", label: tx("This song") }]}
-        onChange={(what) => api.feelFor(what)}
+        options={[{ value: "all", label: tx("All songs") }, ...(current ? [{ value: "genre" as const, label: current }] : []), { value: "song", label: tx("This song") }]}
+        onChange={(what) => api.feelFor(what, what === "genre" ? current : undefined)}
       />
+      {now === "genre" && genres.length > 1 && (
+        <div className="feel-genres" role="radiogroup" aria-label={tx("Genre")}>
+          {genres.map((g) => (
+            <button key={g} role="radio" aria-checked={g === current} className={g === current ? "on" : ""} onClick={() => api.feelFor("genre", g)}>
+              {g}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

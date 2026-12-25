@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { fold, songsWithWords } from "../lib/search";
 import { useFacts } from "../lib/facts";
+import { genresOf } from "../lib/music";
 import type { Track } from "../lib/types";
 import { IconSearch } from "./Icons";
 import { tx, txn } from "../i18n";
@@ -52,11 +53,11 @@ function examples(library: Track[], words: Record<string, string | null | undefi
   const a = pick(accented, seed * 5);
   if (a) out.push({ kind: tx("Without accents"), q: fold(a.title), finds: a.title });
   // A year or a genre.
-  const genres = [...new Set(songs.map((t) => t.genre).filter((g): g is string => !!g && g.length <= 16))];
+  const genres = [...new Set(songs.flatMap(genresOf).filter((g) => g.length <= 16))];
   const years = [...new Set(songs.map((t) => t.year).filter((y): y is number => !!y))];
   const g = seed % 2 ? pick(genres, seed) : undefined;
   const y = pick(years, seed);
-  if (g) out.push({ kind: tx("A genre or a year"), q: g.toLowerCase(), finds: txn(songs.filter((t) => t.genre === g).length, "{n} song", "{n} songs") });
+  if (g) out.push({ kind: tx("A genre or a year"), q: g.toLowerCase(), finds: txn(songs.filter((t) => genresOf(t).includes(g)).length, "{n} song", "{n} songs") });
   else if (y) out.push({ kind: tx("A genre or a year"), q: String(y), finds: txn(songs.filter((t) => t.year === y).length, "{n} song", "{n} songs") });
   return out;
 }

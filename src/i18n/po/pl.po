@@ -542,11 +542,6 @@ msgstr "Wykonawca albumu"
 
 #: src/components/EditDetails.tsx
 #: src/components/SmartEditor.tsx
-msgid "Genre"
-msgstr "Gatunek"
-
-#: src/components/EditDetails.tsx
-#: src/components/SmartEditor.tsx
 #: src/components/SongTable.tsx
 msgid "Year"
 msgstr "Rok"
@@ -671,6 +666,27 @@ msgstr "Otwórz"
 #: src/components/FoldCard.tsx
 msgid "Fold up"
 msgstr "Zwiń"
+
+#: src/components/GenreField.tsx
+msgid "Genres"
+msgstr "Gatunki"
+
+#: src/components/GenreField.tsx
+msgid "Add to all"
+msgstr "Dodaj do wszystkich"
+
+#: src/components/GenreField.tsx
+msgid "{n} of {all}"
+msgstr "{n} z {all}"
+
+#: src/components/GenreField.tsx
+#: src/components/lyrics/SingersEdit.tsx
+msgid "Remove {name}"
+msgstr "Usuń: {name}"
+
+#: src/components/GenreField.tsx
+msgid "Add a genre"
+msgstr "Dodaj gatunek"
 
 #: src/components/Licences.tsx
 msgid "Licences"
@@ -1398,6 +1414,11 @@ msgstr "Wideo nie ma dźwięku: dodaj utwór w aplikacji, w której je publikuje
 #: src/components/SmartEditor.tsx
 msgid "Song details"
 msgstr "Dane utworu"
+
+#: src/components/SmartEditor.tsx
+#: src/views/FeelView.tsx
+msgid "Genre"
+msgstr "Gatunek"
 
 #: src/components/SmartEditor.tsx
 msgid "Title, artist or album"
@@ -4071,10 +4092,6 @@ msgstr "Nazwa głosu {n}"
 #: src/components/lyrics/SingersEdit.tsx
 msgid "Lines"
 msgstr "Linijki"
-
-#: src/components/lyrics/SingersEdit.tsx
-msgid "Remove {name}"
-msgstr "Usuń: {name}"
 
 #: src/components/lyrics/SingersEdit.tsx
 msgid "Remove {singer}. Their lines go to {other}"

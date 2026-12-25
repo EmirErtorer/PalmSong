@@ -1,7 +1,7 @@
 // Smart playlists: what each rule means, the songs that fit, their order, and ideas to start from.
 import { distanceFrom } from "./alike";
 import { driveOf, factsNow, type Facts } from "./facts";
-import { isFav, playsOf, splitArtists } from "./music";
+import { genresOf, isFav, playsOf, splitArtists } from "./music";
 import type { Smart, SmartRule, Track } from "./types";
 import { tx, txc } from "../i18n";
 
@@ -39,13 +39,6 @@ export function levelsOf(f: Facts | undefined, what: Hand): readonly string[] | 
   if (what === "drums") return f.drums == null ? null : [pick(f.drums, 1, 3.3, names)];
   return f.swing == null ? null : [pick(f.swing, 3.5, 7, names)];
 }
-
-/** The genres in a song's tag: "Musical, Soundtrack" is two, "R&B/Soul" one. */
-export const genresOf = (t: Track) =>
-  (t.genre ?? "")
-    .split(/\s*[;,]\s*/)
-    .map((g) => g.trim())
-    .filter(Boolean);
 
 const LOSSLESS = /^(flac|alac|wav|pcm|aiff?|ape|wv)/i;
 export function formatsOf(t: Track): string[] {

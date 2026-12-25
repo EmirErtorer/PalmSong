@@ -5,7 +5,8 @@ import { emit } from "@tauri-apps/api/event";
 import { mockConvertFileSrc, mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import type { Difficulty, Parts } from "../../lib/game";
 import type { Looks } from "../../lib/looks";
-import { PRESETS, type DeviceStatus, type ListenSettings, type ListenStatus, type OtherSong, type Playlist, type PlayerStatus, type Settings, type Track, type Update } from "../../lib/types";
+import { genresOf } from "../../lib/music";
+import { PRESETS, type Details, type DeviceStatus, type ListenSettings, type ListenStatus, type OtherSong, type Playlist, type PlayerStatus, type Settings, type Track, type Update } from "../../lib/types";
 import { game, simulateGame } from "./game";
 import { art, library } from "./library";
 import { params } from "./params";
@@ -192,7 +193,7 @@ export function installMock() {
           settings = a.settings as Settings;
           return null;
         case "feel_for":
-          settings = { ...settings, feelOf: a.what === "all" ? null : `${a.what}:x` };
+          settings = { ...settings, feelOf: a.what === "all" ? null : `${a.what}:${String(a.genre ?? "x").toLowerCase()}` };
           emit("settings", settings);
           return null;
         case "set_params":
@@ -362,8 +363,10 @@ export function installMock() {
           return null;
         }
         case "details_edit": {
-          const e = args as { ids: string[]; details: object; cover?: { file?: string } };
-          for (const t of library) if (e.ids.includes(t.id)) Object.assign(t, e.details, e.cover ? { cover: art(310) } : {}, { edited: true });
+          const e = args as { ids: string[]; details: Details; cover?: { file?: string } };
+          const { genre_add = [], genre_remove = [], ...rest } = e.details;
+          const genre = (t: Track) => genresOf({ genre: [...genresOf(t).filter((g) => !genre_remove.includes(g)), ...genre_add].join() }).join(", ");
+          for (const t of library) if (e.ids.includes(t.id)) Object.assign(t, rest, { genre: genre(t) }, e.cover ? { cover: art(310) } : {}, { edited: true });
           emit("library", [...library]);
           return null;
         }

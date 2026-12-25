@@ -528,11 +528,6 @@ msgstr "アルバムアーティスト"
 
 #: src/components/EditDetails.tsx
 #: src/components/SmartEditor.tsx
-msgid "Genre"
-msgstr "ジャンル"
-
-#: src/components/EditDetails.tsx
-#: src/components/SmartEditor.tsx
 #: src/components/SongTable.tsx
 msgid "Year"
 msgstr "年"
@@ -651,6 +646,27 @@ msgstr "開く"
 #: src/components/FoldCard.tsx
 msgid "Fold up"
 msgstr "折りたたむ"
+
+#: src/components/GenreField.tsx
+msgid "Genres"
+msgstr "ジャンル"
+
+#: src/components/GenreField.tsx
+msgid "Add to all"
+msgstr "すべてに追加"
+
+#: src/components/GenreField.tsx
+msgid "{n} of {all}"
+msgstr "{n}/{all}"
+
+#: src/components/GenreField.tsx
+#: src/components/lyrics/SingersEdit.tsx
+msgid "Remove {name}"
+msgstr "{name}を削除"
+
+#: src/components/GenreField.tsx
+msgid "Add a genre"
+msgstr "ジャンルを追加"
 
 #: src/components/Licences.tsx
 msgid "Licences"
@@ -1370,6 +1386,11 @@ msgstr "ビデオに音は入りません。投稿するアプリで曲を付け
 #: src/components/SmartEditor.tsx
 msgid "Song details"
 msgstr "曲の情報"
+
+#: src/components/SmartEditor.tsx
+#: src/views/FeelView.tsx
+msgid "Genre"
+msgstr "ジャンル"
 
 #: src/components/SmartEditor.tsx
 msgid "Title, artist or album"
@@ -4013,10 +4034,6 @@ msgstr "歌手{n}の名前"
 #: src/components/lyrics/SingersEdit.tsx
 msgid "Lines"
 msgstr "行"
-
-#: src/components/lyrics/SingersEdit.tsx
-msgid "Remove {name}"
-msgstr "{name}を削除"
 
 #: src/components/lyrics/SingersEdit.tsx
 msgid "Remove {singer}. Their lines go to {other}"

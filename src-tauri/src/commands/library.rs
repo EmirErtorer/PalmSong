@@ -186,6 +186,7 @@ pub fn refresh_tags(app: &AppHandle) {
                 t.cover = t.cover.take().or_else(|| f.cover.clone());
                 // Details changed by hand stay.
                 if !t.edited {
+                    t.artist = t.artist.take().or_else(|| f.artist.clone());
                     t.year = f.year;
                     t.genre = f.genre.clone();
                     t.album_artist = f.album_artist.clone();

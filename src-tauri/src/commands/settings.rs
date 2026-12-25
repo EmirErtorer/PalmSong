@@ -33,8 +33,8 @@ pub fn set_settings(app: AppHandle, st: State<'_, AppState>, settings: Settings)
 
 /// Keep the feel of the song playing for itself, its genre or all songs.
 #[tauri::command]
-pub fn feel_for(app: AppHandle, st: State<'_, AppState>, what: settings::FeelFor) {
+pub fn feel_for(app: AppHandle, st: State<'_, AppState>, what: settings::FeelFor, genre: Option<String>) {
     if let Some(t) = st.engine.status().track {
-        st.change(&app, |s| s.feel_for(what, &t));
+        st.change(&app, |s| s.feel_for(what, &t, genre.as_deref()));
     }
 }

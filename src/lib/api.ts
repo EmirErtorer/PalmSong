@@ -145,7 +145,7 @@ export const api = {
   seek: (secs: number) => invoke<void>("seek", { secs }),
   setParams: (params: FeelParams, feelOf: string | null) => invoke<void>("set_params", { params, feelOf }),
   /** Keep this song's mode and intensity for itself, its genre or all songs. */
-  feelFor: (what: FeelFor) => invoke<void>("feel_for", { what }),
+  feelFor: (what: FeelFor, genre?: string) => invoke<void>("feel_for", { what, genre }),
   setSettings: (settings: Settings) => invoke<void>("set_settings", { settings }),
   deviceTest: (signal: string, route: TestRoute) => invoke<void>("device_test", { signal, route }),
   tourPlay: (instrument: Instrument) => invoke<[number[], number[]]>("tour_play", { instrument }),

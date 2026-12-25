@@ -535,11 +535,6 @@ msgstr "Albüm sanatçısı"
 
 #: src/components/EditDetails.tsx
 #: src/components/SmartEditor.tsx
-msgid "Genre"
-msgstr "Tür"
-
-#: src/components/EditDetails.tsx
-#: src/components/SmartEditor.tsx
 #: src/components/SongTable.tsx
 msgid "Year"
 msgstr "Yıl"
@@ -661,6 +656,27 @@ msgstr "Aç"
 #: src/components/FoldCard.tsx
 msgid "Fold up"
 msgstr "Kapat"
+
+#: src/components/GenreField.tsx
+msgid "Genres"
+msgstr "Türler"
+
+#: src/components/GenreField.tsx
+msgid "Add to all"
+msgstr "Hepsine ekle"
+
+#: src/components/GenreField.tsx
+msgid "{n} of {all}"
+msgstr "{n}/{all}"
+
+#: src/components/GenreField.tsx
+#: src/components/lyrics/SingersEdit.tsx
+msgid "Remove {name}"
+msgstr "Kaldır: {name}"
+
+#: src/components/GenreField.tsx
+msgid "Add a genre"
+msgstr "Tür ekle"
 
 #: src/components/Licences.tsx
 msgid "Licences"
@@ -1384,6 +1400,11 @@ msgstr "Videoda ses yok: şarkıyı paylaştığın uygulamada ekle."
 #: src/components/SmartEditor.tsx
 msgid "Song details"
 msgstr "Şarkı bilgileri"
+
+#: src/components/SmartEditor.tsx
+#: src/views/FeelView.tsx
+msgid "Genre"
+msgstr "Tür"
 
 #: src/components/SmartEditor.tsx
 msgid "Title, artist or album"
@@ -4042,10 +4063,6 @@ msgstr "{n}. şarkıcının adı"
 #: src/components/lyrics/SingersEdit.tsx
 msgid "Lines"
 msgstr "Satırlar"
-
-#: src/components/lyrics/SingersEdit.tsx
-msgid "Remove {name}"
-msgstr "Kaldır: {name}"
 
 #: src/components/lyrics/SingersEdit.tsx
 msgid "Remove {singer}. Their lines go to {other}"

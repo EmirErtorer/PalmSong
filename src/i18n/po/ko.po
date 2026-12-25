@@ -528,11 +528,6 @@ msgstr "앨범 아티스트"
 
 #: src/components/EditDetails.tsx
 #: src/components/SmartEditor.tsx
-msgid "Genre"
-msgstr "장르"
-
-#: src/components/EditDetails.tsx
-#: src/components/SmartEditor.tsx
 #: src/components/SongTable.tsx
 msgid "Year"
 msgstr "연도"
@@ -651,6 +646,27 @@ msgstr "펼치기"
 #: src/components/FoldCard.tsx
 msgid "Fold up"
 msgstr "접기"
+
+#: src/components/GenreField.tsx
+msgid "Genres"
+msgstr "장르"
+
+#: src/components/GenreField.tsx
+msgid "Add to all"
+msgstr "모두에 추가"
+
+#: src/components/GenreField.tsx
+msgid "{n} of {all}"
+msgstr "{n}/{all}"
+
+#: src/components/GenreField.tsx
+#: src/components/lyrics/SingersEdit.tsx
+msgid "Remove {name}"
+msgstr "{name} 제거"
+
+#: src/components/GenreField.tsx
+msgid "Add a genre"
+msgstr "장르 추가"
 
 #: src/components/Licences.tsx
 msgid "Licences"
@@ -1370,6 +1386,11 @@ msgstr "비디오에는 소리가 없어요. 게시할 앱에서 곡을 넣어 �
 #: src/components/SmartEditor.tsx
 msgid "Song details"
 msgstr "곡 정보"
+
+#: src/components/SmartEditor.tsx
+#: src/views/FeelView.tsx
+msgid "Genre"
+msgstr "장르"
 
 #: src/components/SmartEditor.tsx
 msgid "Title, artist or album"
@@ -4013,10 +4034,6 @@ msgstr "가수 {n}의 이름"
 #: src/components/lyrics/SingersEdit.tsx
 msgid "Lines"
 msgstr "줄 수"
-
-#: src/components/lyrics/SingersEdit.tsx
-msgid "Remove {name}"
-msgstr "{name} 제거"
 
 #: src/components/lyrics/SingersEdit.tsx
 msgid "Remove {singer}. Their lines go to {other}"

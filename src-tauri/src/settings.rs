@@ -96,6 +96,8 @@ pub struct Settings {
     pub early_versions: bool,
     /// The mode and intensity kept for songs and genres (`feel_key`).
     pub feels: BTreeMap<String, Feel>,
+    /// Which of its genres a song goes by, by song, when it has several.
+    pub feel_genres: BTreeMap<String, String>,
     /// Whose feel `params` has now; None: the one for all songs.
     pub feel_of: Option<String>,
     /// The one for all songs, while `feel_of` is another's.
@@ -119,15 +121,18 @@ pub enum FeelFor {
     Song,
 }
 
-/// `song:<id>`, `genre:<name>`; None for all songs, or without a genre.
-fn feel_key(what: FeelFor, t: &Track) -> Option<String> {
-    match what {
-        FeelFor::All => None,
-        FeelFor::Genre => {
-            t.genre.as_ref().map(|g| g.trim().to_lowercase()).filter(|g| !g.is_empty()).map(|g| format!("genre:{g}"))
-        }
-        FeelFor::Song => Some(format!("song:{}", t.id)),
-    }
+/// What a feel is kept under: `song:<id>` or `genre:<name>`.
+fn song_key(t: &Track) -> String {
+    format!("song:{}", t.id)
+}
+
+fn genre_keys(t: &Track) -> Vec<String> {
+    let tag = t.genre.as_deref().unwrap_or("");
+    engine::library::genres_of(tag).iter().map(|g| genre_key(g)).collect()
+}
+
+fn genre_key(genre: &str) -> String {
+    format!("genre:{}", genre.trim().to_lowercase())
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
@@ -188,14 +193,14 @@ impl Settings {
     }
 
     /// Another song plays (None: no song from the library): use what's kept
-    /// for it, else for its genre, else the one for all songs.
+    /// for it, else for one of its genres (the one picked for it first), else
+    /// the one for all songs.
     pub fn use_feel(&mut self, t: Option<&Track>) {
         self.remember_feel();
         let key = t.and_then(|t| {
-            [FeelFor::Song, FeelFor::Genre]
-                .into_iter()
-                .filter_map(|w| feel_key(w, t))
-                .find(|k| self.feels.contains_key(k))
+            let genres = genre_keys(t);
+            let picked = self.feel_genres.get(&t.id).filter(|k| genres.contains(k)).cloned();
+            [song_key(t)].into_iter().chain(picked).chain(genres).find(|k| self.feels.contains_key(k))
         });
         if key == self.feel_of {
             return;
@@ -216,19 +221,30 @@ impl Settings {
     }
 
     /// From now on this song's feel is its own, its genre's or everyone's.
-    /// A new one starts as it feels now.
-    pub fn feel_for(&mut self, what: FeelFor, t: &Track) {
+    /// A new one starts as it feels now. `genre` says which, of several.
+    pub fn feel_for(&mut self, what: FeelFor, t: &Track, genre: Option<&str>) {
         let now = self.feel();
+        let genres = genre_keys(t);
         if what != FeelFor::Song {
-            self.feels.remove(&format!("song:{}", t.id));
+            self.feels.remove(&song_key(t));
         }
-        if what == FeelFor::All
-            && let Some(k) = feel_key(FeelFor::Genre, t)
-        {
-            self.feels.remove(&k);
-        }
-        if let Some(k) = feel_key(what, t) {
-            self.feels.entry(k).or_insert(now);
+        match what {
+            FeelFor::All => {
+                self.feels.retain(|k, _| !genres.contains(k));
+                self.feel_genres.remove(&t.id);
+            }
+            FeelFor::Genre => {
+                let asked = genre.map(genre_key).filter(|k| genres.contains(k));
+                if let Some(k) = asked.or_else(|| genres.first().cloned()) {
+                    if genres.len() > 1 {
+                        self.feel_genres.insert(t.id.clone(), k.clone());
+                    }
+                    self.feels.entry(k).or_insert(now);
+                }
+            }
+            FeelFor::Song => {
+                self.feels.entry(song_key(t)).or_insert(now);
+            }
         }
         self.use_feel(Some(t));
     }
@@ -256,6 +272,7 @@ impl Settings {
             self.set_feel(now.feel());
         }
         self.feels = now.feels.clone();
+        self.feel_genres = now.feel_genres.clone();
         self.feel_of = now.feel_of.clone();
         self.usual = now.usual;
     }
@@ -319,6 +336,7 @@ impl Default for Settings {
             look_for_updates: true,
             early_versions: false,
             feels: BTreeMap::new(),
+            feel_genres: BTreeMap::new(),
             feel_of: None,
             usual: None,
         }
@@ -436,11 +454,11 @@ mod tests {
         use FeelMode::*;
         set(&mut s, Song, 0.5);
         s.use_feel(Some(&a));
-        s.feel_for(FeelFor::Song, &a);
+        s.feel_for(FeelFor::Song, &a, None);
         set(&mut s, Beat, 0.9);
         s.use_feel(Some(&b));
         assert_eq!(is(&s), (Song, 0.5));
-        s.feel_for(FeelFor::Genre, &b);
+        s.feel_for(FeelFor::Genre, &b, None);
         set(&mut s, Hybrid, 0.2);
         s.use_feel(Some(&c));
         assert_eq!(is(&s), (Song, 0.5));
@@ -456,14 +474,31 @@ mod tests {
         assert_eq!((is(&n), n.volume, n.feels["genre:rock"]), ((Hybrid, 0.2), 0.3, Feel { mode: Hybrid, master: 0.2 }));
         // Back to its genre's, then to everyone's.
         s.use_feel(Some(&a));
-        s.feel_for(FeelFor::Genre, &a);
+        s.feel_for(FeelFor::Genre, &a, None);
         assert_eq!(is(&s), (Hybrid, 0.2));
-        s.feel_for(FeelFor::All, &a);
+        s.feel_for(FeelFor::All, &a, None);
         assert_eq!((is(&s), s.feels.len(), s.usual), ((Song, 0.5), 0, None));
         // A song without a genre has none to keep it for.
         s.use_feel(Some(&c));
-        s.feel_for(FeelFor::Genre, &c);
-        assert_eq!((s.feels.len(), s.feel_of), (0, None));
+        s.feel_for(FeelFor::Genre, &c, None);
+        assert_eq!((s.feels.len(), s.feel_of.clone()), (0, None));
+        // A song of two genres has the feel of either, and goes by the one picked for it.
+        let d = song("d", "Pop, Rock");
+        s.use_feel(Some(&a));
+        s.feel_for(FeelFor::Genre, &a, None);
+        set(&mut s, Beat, 0.7);
+        s.use_feel(Some(&d));
+        assert_eq!((is(&s), s.feel_of.as_deref()), ((Beat, 0.7), Some("genre:rock")));
+        s.feel_for(FeelFor::Genre, &d, Some("Pop"));
+        assert_eq!((is(&s), s.feel_of.as_deref()), ((Beat, 0.7), Some("genre:pop")));
+        set(&mut s, Hybrid, 0.4);
+        s.feel_for(FeelFor::Genre, &d, Some("Rock"));
+        assert_eq!(is(&s), (Beat, 0.7));
+        s.use_feel(Some(&c));
+        s.use_feel(Some(&d));
+        assert_eq!((is(&s), s.feel_of.as_deref()), ((Beat, 0.7), Some("genre:rock")));
+        s.feel_for(FeelFor::All, &d, None);
+        assert_eq!((is(&s), s.feels.len(), s.feel_genres.len()), ((Song, 0.5), 0, 0));
     }
 
     /// The tap tests of older versions were often wrong by 0.2 s.

@@ -1,7 +1,7 @@
 // The song that feels most like another: close in drive and tempo, sung or not like it, in the same
 // language. Only songs PalmSong has heard can be compared.
 import { energyOf, factsNow, voiceOf } from "./facts";
-import { sameSong } from "./music";
+import { genresOf, sameSong } from "./music";
 import type { Track } from "./types";
 
 /** How far apart two tempos are, 0 (same) to 1, a half or double counting
@@ -24,7 +24,7 @@ export function distanceFrom(seed: Track): (t: Track) => number | null {
   const e0 = energyOf(seed.path);
   const f0 = facts[seed.path];
   const v0 = voiceOf(f0);
-  const genre = seed.genre?.toLowerCase();
+  const genres = new Set(genresOf(seed).map((g) => g.toLowerCase()));
   // What each hand gets, where both songs are prepared.
   const hand = (a: number | null | undefined, b: number | null | undefined, whole: number) => (a == null || b == null ? 0 : Math.min(1, Math.abs(a - b) / whole));
   return (t) => {
@@ -38,7 +38,9 @@ export function distanceFrom(seed: Track): (t: Track) => number | null {
     const v = voiceOf(f);
     if (v0 && v && v !== v0) d += 0.5;
     if (v0 === "sung" && f0?.lang && f?.lang && f.lang !== f0.lang) d += 0.3;
-    if (genre && t.genre && genre !== t.genre.toLowerCase()) d += 0.2;
+    const others = genres.size ? genresOf(t) : [];
+    // One in common is enough.
+    if (others.length && !others.some((g) => genres.has(g.toLowerCase()))) d += 0.2;
     return d;
   };
 }

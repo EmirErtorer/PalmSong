@@ -134,6 +134,13 @@ export interface Album {
 /** Who an album is by: its album artist, else the artist most of its songs have. */
 const albumArtist = (t: Track) => t.album_artist ?? t.artist ?? tx("Unknown artist");
 
+/** The genres in a song's tag: "Musical, Soundtrack" is two, "R&B/Soul" one. */
+export function genresOf(t: { genre?: string | null }): string[] {
+  const seen = new Map<string, string>();
+  for (const g of (t.genre ?? "").split(/[;,\0]/).map((g) => g.trim())) if (g && !seen.has(g.toLowerCase())) seen.set(g.toLowerCase(), g);
+  return [...seen.values()];
+}
+
 /** The people in an artist tag: "Tom Odell, AURORA" and "A; B" are two,
  *  while "Tyler, The Creator" and "Captain & Tennille" stay one. */
 export function splitArtists(tag: string): string[] {

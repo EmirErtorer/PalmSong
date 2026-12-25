@@ -3,10 +3,10 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { langName, useFacts, type FactsMap } from "../lib/facts";
-import { splitArtists, useMusic } from "../lib/music";
+import { genresOf, splitArtists, useMusic } from "../lib/music";
 import { byHand, setSmart } from "../lib/playlists";
 import { canFindAlike } from "../lib/alike";
-import { CLOSE, fitting, formatsOf, genresOf, HANDS, ideas, isWhole, LEVELS, levelName, levelsOf, numberOf, smartSongs, type Hand } from "../lib/smart";
+import { CLOSE, fitting, formatsOf, HANDS, ideas, isWhole, LEVELS, levelName, levelsOf, numberOf, smartSongs, type Hand } from "../lib/smart";
 import { prepareSongs, useStore } from "../lib/store";
 import type { Playlist, Smart, SmartRule, Track } from "../lib/types";
 import { Cover, Segmented, useDismiss } from "./Controls";

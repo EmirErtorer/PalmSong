@@ -739,6 +739,39 @@
   min-width: 0;
 }
 
+/* Which of the song's genres. */
+.feel-genres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.feel-genres button {
+  max-width: 100%;
+  height: 26px;
+  padding: 0 11px;
+  overflow: hidden;
+  font: inherit;
+  font-size: 12px;
+  color: var(--text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: transparent;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+
+.feel-genres button:hover {
+  color: var(--text);
+}
+
+.feel-genres button.on {
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface-2));
+  border-color: var(--accent);
+}
+
 .wait-ready {
   margin-top: 14px;
   padding-bottom: 0;

@@ -528,11 +528,6 @@ msgstr "专辑艺人"
 
 #: src/components/EditDetails.tsx
 #: src/components/SmartEditor.tsx
-msgid "Genre"
-msgstr "流派"
-
-#: src/components/EditDetails.tsx
-#: src/components/SmartEditor.tsx
 #: src/components/SongTable.tsx
 msgid "Year"
 msgstr "年份"
@@ -651,6 +646,27 @@ msgstr "展开"
 #: src/components/FoldCard.tsx
 msgid "Fold up"
 msgstr "收起"
+
+#: src/components/GenreField.tsx
+msgid "Genres"
+msgstr "流派"
+
+#: src/components/GenreField.tsx
+msgid "Add to all"
+msgstr "添加到全部"
+
+#: src/components/GenreField.tsx
+msgid "{n} of {all}"
+msgstr "{n}/{all}"
+
+#: src/components/GenreField.tsx
+#: src/components/lyrics/SingersEdit.tsx
+msgid "Remove {name}"
+msgstr "移除 {name}"
+
+#: src/components/GenreField.tsx
+msgid "Add a genre"
+msgstr "添加流派"
 
 #: src/components/Licences.tsx
 msgid "Licences"
@@ -1370,6 +1386,11 @@ msgstr "视频没有声音：请在发布视频的应用中添加歌曲。"
 #: src/components/SmartEditor.tsx
 msgid "Song details"
 msgstr "歌曲信息"
+
+#: src/components/SmartEditor.tsx
+#: src/views/FeelView.tsx
+msgid "Genre"
+msgstr "流派"
 
 #: src/components/SmartEditor.tsx
 msgid "Title, artist or album"
@@ -4013,10 +4034,6 @@ msgstr "歌手 {n} 的名字"
 #: src/components/lyrics/SingersEdit.tsx
 msgid "Lines"
 msgstr "行数"
-
-#: src/components/lyrics/SingersEdit.tsx
-msgid "Remove {name}"
-msgstr "移除 {name}"
 
 #: src/components/lyrics/SingersEdit.tsx
 msgid "Remove {singer}. Their lines go to {other}"

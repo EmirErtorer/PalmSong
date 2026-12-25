@@ -542,11 +542,6 @@ msgstr "Исполнитель альбома"
 
 #: src/components/EditDetails.tsx
 #: src/components/SmartEditor.tsx
-msgid "Genre"
-msgstr "Жанр"
-
-#: src/components/EditDetails.tsx
-#: src/components/SmartEditor.tsx
 #: src/components/SongTable.tsx
 msgid "Year"
 msgstr "Год"
@@ -671,6 +666,27 @@ msgstr "Открыть"
 #: src/components/FoldCard.tsx
 msgid "Fold up"
 msgstr "Свернуть"
+
+#: src/components/GenreField.tsx
+msgid "Genres"
+msgstr "Жанры"
+
+#: src/components/GenreField.tsx
+msgid "Add to all"
+msgstr "Добавить ко всем"
+
+#: src/components/GenreField.tsx
+msgid "{n} of {all}"
+msgstr "{n} из {all}"
+
+#: src/components/GenreField.tsx
+#: src/components/lyrics/SingersEdit.tsx
+msgid "Remove {name}"
+msgstr "Удалить: {name}"
+
+#: src/components/GenreField.tsx
+msgid "Add a genre"
+msgstr "Добавить жанр"
 
 #: src/components/Licences.tsx
 msgid "Licences"
@@ -1398,6 +1414,11 @@ msgstr "Видео без звука: добавьте песню в прило�
 #: src/components/SmartEditor.tsx
 msgid "Song details"
 msgstr "Сведения о песне"
+
+#: src/components/SmartEditor.tsx
+#: src/views/FeelView.tsx
+msgid "Genre"
+msgstr "Жанр"
 
 #: src/components/SmartEditor.tsx
 msgid "Title, artist or album"
@@ -4071,10 +4092,6 @@ msgstr "Имя вокалиста {n}"
 #: src/components/lyrics/SingersEdit.tsx
 msgid "Lines"
 msgstr "Строки"
-
-#: src/components/lyrics/SingersEdit.tsx
-msgid "Remove {name}"
-msgstr "Удалить: {name}"
 
 #: src/components/lyrics/SingersEdit.tsx
 msgid "Remove {singer}. Their lines go to {other}"

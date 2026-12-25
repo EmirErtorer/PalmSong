@@ -105,6 +105,22 @@
   font-size: 13.5px;
 }
 
+/* The licences: long plain text, wrapped to the window. */
+.sheet.licences {
+  padding: 22px;
+}
+
+.sheet.licences pre {
+  margin: 0;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 11.5px/1.6 var(--mono);
+  color: var(--text-2);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
 /* What's in a newer version. */
 .sheet.update {
   width: min(520px, calc(100vw - 48px));

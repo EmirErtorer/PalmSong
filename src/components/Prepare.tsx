@@ -5,7 +5,9 @@ import { api } from "../lib/api";
 import { prepareSongs, setState, useStore } from "../lib/store";
 import type { Track } from "../lib/types";
 import { IconBolt, IconCheck } from "./Icons";
-import { yourComputer } from "../lib/os";
+import { fromRust, percent, tx, txn } from "../i18n";
+import { rich } from "../i18n/rich";
+import { isMac } from "../lib/os";
 
 /** How many of these songs are ready for Song mode. */
 export function usePrepared(list: Track[]) {
@@ -23,9 +25,9 @@ export function PrepareButton({ list, filtered }: { list: Track[]; filtered: boo
     <button
       className="btn"
       onClick={() => prepareSongs(todo.map((t) => t.id))}
-      title="Prepare for Song mode now, so there's no wait later"
+      title={tx("Prepare for Song mode now, so there's no wait later")}
     >
-      <IconBolt /> {todo.length < list.length ? `Prepare ${todo.length} more` : filtered ? "Prepare these" : "Prepare all"}
+      <IconBolt /> {todo.length < list.length ? txn(todo.length, "Prepare {n} more", "Prepare {n} more") : filtered ? tx("Prepare these") : tx("Prepare all")}
     </button>
   );
 }
@@ -45,7 +47,7 @@ export function ListReady({ songs }: { songs: Track[] }) {
     const running = s!.running != null && paths.has(s!.running) && !prepared[s!.running] ? at : 0;
     const value = (ready + running) / playable.length;
     return (
-      <div className="list-ready busy" title={`Preparing: ${ready} of ${playable.length} ready for Song mode`}>
+      <div className="list-ready busy" title={tx("Preparing: {ready} of {n} ready for Song mode", { ready, n: playable.length })}>
         <span className="list-ready-count tabular">
           {ready}/{playable.length}
         </span>
@@ -57,7 +59,7 @@ export function ListReady({ songs }: { songs: Track[] }) {
   }
   if (ready < playable.length) return null;
   return (
-    <div className="list-ready done" title="Every song is ready for Song mode">
+    <div className="list-ready done" title={tx("Every song is ready for Song mode")}>
       <IconCheck />
     </div>
   );
@@ -65,10 +67,10 @@ export function ListReady({ songs }: { songs: Track[] }) {
 
 export function fmtLeft(secs: number) {
   const min = Math.max(1, Math.round(secs / 60));
-  if (min < 60) return `about ${min} min left`;
+  if (min < 60) return tx("about {min} min left", { min });
   const m = Math.round((min % 60) / 10) * 10;
   const h = Math.floor(min / 60) + (m === 60 ? 1 : 0);
-  return `about ${h} h${m % 60 ? ` ${m} min` : ""} left`;
+  return m % 60 ? tx("about {h} h {m} min left", { h, m }) : tx("about {h} h left", { h });
 }
 
 function Strip({ value, children, buttons }: { value?: number; children: React.ReactNode; buttons: React.ReactNode }) {
@@ -110,23 +112,19 @@ export function PrepareStrip() {
       <Strip
         buttons={
           <>
-            <button className="btn" onClick={() => setState({ prepareLater: null })}>
-              Not now
-            </button>
+            <button className="btn" onClick={() => setState({ prepareLater: null })}>{tx("Not now")}</button>
             <button
               className="btn primary"
               onClick={() => {
                 setState({ prepareLater: { ...later, agreed: true } });
                 api.modelDownload();
               }}
-            >
-              Download and prepare
-            </button>
+            >{tx("Download and prepare")}</button>
           </>
         }
-      >
-        Song mode needs a one-time download of {Math.round(model?.sizeMb ?? 166)} MB first. It runs on {yourComputer}; nothing is uploaded.
-      </Strip>
+      >{isMac
+        ? tx("Song mode needs a one-time download of {size} MB first. It runs on your Mac; nothing is uploaded.", { size: Math.round(model?.sizeMb ?? 166) })
+        : tx("Song mode needs a one-time download of {size} MB first. It runs on your computer; nothing is uploaded.", { size: Math.round(model?.sizeMb ?? 166) })}</Strip>
     );
   }
   if (later) {
@@ -134,13 +132,9 @@ export function PrepareStrip() {
       <Strip
         value={model?.progress ?? 0}
         buttons={
-          <button className="btn" onClick={() => setState({ prepareLater: null })} title="Keeps downloading, but won't prepare songs">
-            Don't prepare
-          </button>
+          <button className="btn" onClick={() => setState({ prepareLater: null })} title={tx("Keeps downloading, but won't prepare songs")}>{tx("Don't prepare")}</button>
         }
-      >
-        Downloading what Song mode needs, <span className="count">{Math.round((model?.progress ?? 0) * 100)}%</span>. Preparing starts after that.
-      </Strip>
+      >{rich("Downloading what Song mode needs, <part>{done}</part>. Preparing starts after that.", { part: (s) => <span className="count">{s}</span> }, { done: percent(model?.progress ?? 0) })}</Strip>
     );
   }
   if (!s?.active) return null;
@@ -153,18 +147,17 @@ export function PrepareStrip() {
     <Strip
       value={(s.done + (onList ? at : 0)) / s.total}
       buttons={
-        <button className="btn" onClick={() => api.prepareStop()} title="Finished songs are kept">
-          Stop
-        </button>
+        <button className="btn" onClick={() => api.prepareStop()} title={tx("Finished songs are kept")}>{tx("Stop")}</button>
       }
     >
-      <div className="count">
-        {s.paused ? `On hold until ${yourComputer} is charging` : "Preparing songs for Song mode"} · {s.done} of {s.total} done
-        {!s.paused && time && ` · ${time}`}
-      </div>
-      <div className="faint" style={{ fontSize: 12 }}>
-        {s.paused ? "The battery is below 30%. " : "You can keep listening. "}Stopping keeps finished songs.
-      </div>
+      <div className="count">{[
+          s.paused ? (isMac ? tx("On hold until your Mac is charging") : tx("On hold until your computer is charging")) : tx("Preparing songs for Song mode"),
+          tx("{done} of {total} done", { done: s.done, total: s.total }),
+          !s.paused && time,
+        ]
+          .filter(Boolean)
+          .join(" · ")}</div>
+      <div className="faint" style={{ fontSize: 12 }}>{s.paused ? tx("The battery is below 30%. Stopping keeps finished songs.") : tx("You can keep listening. Stopping keeps finished songs.")}</div>
     </Strip>
   );
 }
@@ -181,7 +174,7 @@ export function PrepareMark({ path }: { path: string }) {
   const error = useStore((s) => s.songError[path]);
   if (running && !ready) {
     return (
-      <span className="prepare-mark now" title={`Preparing for Song mode: ${Math.round(progress * 100)}%`}>
+      <span className="prepare-mark now" title={tx("Preparing for Song mode: {done}", { done: percent(progress) })}>
         <svg viewBox="0 0 16 16" fill="none" strokeWidth="2">
           <circle className="ring-track" cx="8" cy="8" r={R} />
           <circle className="ring-fill" cx="8" cy="8" r={R} strokeDasharray={ROUND} strokeDashoffset={ROUND * (1 - progress)} transform="rotate(-90 8 8)" />
@@ -192,16 +185,14 @@ export function PrepareMark({ path }: { path: string }) {
   }
   if (ready)
     return (
-      <span className="prepare-mark ready" title="Ready for Song mode">
+      <span className="prepare-mark ready" title={tx("Ready for Song mode")}>
         <IconCheck />
       </span>
     );
-  if (waiting) return <span className="prepare-mark">Waiting</span>;
+  if (waiting) return <span className="prepare-mark">{tx("Waiting")}</span>;
   if (error)
     return (
-      <span className="prepare-mark failed" title={`Couldn't be prepared: ${error}`}>
-        Failed
-      </span>
+      <span className="prepare-mark failed" title={tx("Couldn't be prepared: {error}", { error: fromRust(error) })}>{tx("Failed")}</span>
     );
   return <span />;
 }

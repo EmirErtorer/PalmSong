@@ -10,6 +10,7 @@ import { IconCheck } from "./Icons";
 import { Sheet } from "./Sheet";
 import { useSongSearch } from "../lib/search";
 import { LyricHit } from "./LyricHit";
+import { tx, txn } from "../i18n";
 
 export function AddSongs({ list, onClose }: { list: Playlist; onClose: () => void }) {
   const library = useStore((s) => s.library);
@@ -31,11 +32,11 @@ export function AddSongs({ list, onClose }: { list: Playlist; onClose: () => voi
     onClose();
   };
   return (
-    <Sheet title={`Add songs to ${list.name}`} className="add-songs" onClose={onClose}>
+    <Sheet title={tx("Add songs to {name}", { name: list.name })} className="add-songs" onClose={onClose}>
       <input
         ref={input}
         className="search"
-        placeholder="Search title, artist, album"
+        placeholder={tx("Search title, artist, album")}
         value={q}
         onChange={(e) => setQ(e.target.value)}
         onKeyDown={(e) => e.key === "Enter" && shown.length === 1 && toggle(shown[0].id)}
@@ -54,7 +55,7 @@ export function AddSongs({ list, onClose }: { list: Playlist; onClose: () => voi
                 <span className="ellipsis muted">
                   {t.artist ?? "–"}
                   {t.album ? ` · ${t.album}` : ""}
-                  {there ? " · already in the list" : ""}
+                  {there ? " · " + tx("already in the list") : ""}
                 </span>
                 {q && <LyricHit t={t} q={q} />}
               </span>
@@ -63,19 +64,15 @@ export function AddSongs({ list, onClose }: { list: Playlist; onClose: () => voi
             </button>
           );
         })}
-        {total > shown.length && <div className="faint" style={{ padding: 10 }}>{total - shown.length} more: search to find them.</div>}
-        {!shown.length && <div className="faint" style={{ padding: 10 }}>Nothing matches “{q}”.</div>}
+        {total > shown.length && <div className="faint" style={{ padding: 10 }}>{txn(total - shown.length, "{n} more: search to find it.", "{n} more: search to find them.")}</div>}
+        {!shown.length && <div className="faint" style={{ padding: 10 }}>{tx("Nothing matches “{q}”.", { q })}</div>}
       </div>
       <div className="row" style={{ gap: 8, justifyContent: "flex-end" }}>
         <span className="muted" style={{ marginRight: "auto" }}>
-          {picked.length ? `${picked.length} picked` : "Click songs to pick them"}
+          {picked.length ? txn(picked.length, "{n} picked", "{n} picked") : tx("Click songs to pick them")}
         </span>
-        <button className="btn" onClick={onClose}>
-          Cancel
-        </button>
-        <button className="btn primary" disabled={!picked.length} onClick={add}>
-          Add {picked.length || ""} {picked.length === 1 ? "song" : "songs"}
-        </button>
+        <button className="btn" onClick={onClose}>{tx("Cancel")}</button>
+        <button className="btn primary" disabled={!picked.length} onClick={add}>{picked.length ? txn(picked.length, "Add {n} song", "Add {n} songs") : tx("Add songs")}</button>
       </div>
     </Sheet>
   );

@@ -2,13 +2,14 @@
 import * as THREE from "three";
 import { loadImage } from "../../lib/shareCard";
 import type { Scene } from "./scene";
+import { tx } from "../../i18n";
 
 const W = 1600;
 const H = 1200;
 
 export async function takePicture(s: Scene, name: string): Promise<Blob> {
   const logo = await loadImage("/logo.svg");
-  if (!s.model) throw new Error("The controller isn't ready yet. Try again in a moment.");
+  if (!s.model) throw new Error(tx("The controller isn't ready yet. Try again in a moment."));
   const css = getComputedStyle(document.documentElement);
   const c = document.createElement("canvas");
   [c.width, c.height] = [W, H];
@@ -38,5 +39,5 @@ export async function takePicture(s: Scene, name: string): Promise<Blob> {
   g.textAlign = "right";
   g.fillText("PalmSong", W - 64, H - 72);
   if (logo) g.drawImage(logo, W - 64 - g.measureText("PalmSong").width - 68, H - 98, 52, 52);
-  return new Promise((done, fail) => c.toBlob((b) => (b ? done(b) : fail(new Error("The picture couldn't be made."))), "image/png"));
+  return new Promise((done, fail) => c.toBlob((b) => (b ? done(b) : fail(new Error(tx("The picture couldn't be made.")))), "image/png"));
 }

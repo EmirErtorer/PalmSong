@@ -1,5 +1,6 @@
 // Which system the app runs on, and the words that change with it. The page gets data-os="mac",
 // "windows" or "linux" for the few styles that differ.
+import { tx } from "../i18n";
 
 type Os = "mac" | "windows" | "linux";
 
@@ -12,20 +13,22 @@ export const isWindows = os === "windows";
 /** A shortcut as it's written on this system: "⌘K" or "Ctrl K". */
 export const shortcut = (k: string) => `${isMac ? "⌘" : "Ctrl "}${k}`;
 /** The key shortcuts are held with. */
-export const modKey = isMac ? "⌘" : "Ctrl";
+export const modKey = isMac ? "⌘" : tx("Ctrl");
 
-/** "this Mac" or "this computer". */
-export const thisComputer = isMac ? "this Mac" : "this computer";
-/** "your Mac" or "your computer". */
-export const yourComputer = isMac ? "your Mac" : "your computer";
-/** PalmSong's small icon beside the clock. */
-export const trayIcon = isMac ? "Menu-bar icon" : os === "windows" ? "Taskbar icon" : "Top-bar icon";
+/** The choice to feel everything that plays. */
+export const anySound = isMac ? tx("Any sound on this Mac") : tx("Any sound on this computer");
+/** The setting for PalmSong's small icon beside the clock. */
+export const trayPulses = isMac
+  ? tx("Menu-bar icon pulses with the beat")
+  : os === "windows"
+    ? tx("Taskbar icon pulses with the beat")
+    : tx("Top-bar icon pulses with the beat");
 /** Where Bluetooth devices are paired. */
 export const bluetoothSettings = isMac
-  ? "System Settings, under Bluetooth"
+  ? tx("System Settings > Bluetooth")
   : os === "windows"
-    ? "Settings, under Bluetooth & devices"
-    : "your Bluetooth settings";
+    ? tx("Settings > Bluetooth & devices")
+    : tx("the Bluetooth settings");
 
 /** A title as a file's name, on every system. */
 export const safeName = (title: string) => title.replace(/[/\\:*?"<>|]/g, "-");

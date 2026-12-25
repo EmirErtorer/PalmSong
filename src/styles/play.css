@@ -134,6 +134,7 @@
   height: var(--control-h-sm);
   min-width: 34px;
   padding: 0 8px;
+  white-space: nowrap;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   background: var(--bg-solid);

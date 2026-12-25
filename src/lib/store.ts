@@ -6,6 +6,7 @@ import { onFrame, startFrames, wake } from "./frames";
 import { connectLooks } from "./looks";
 import type { Looks } from "./looks";
 import type { DeviceStatus, EngineEvent, Hud, MeterFrame, ModelStatus, OtherSong, LyricsModelStatus, PlayerStatus, TranslationDownload, Playlist, PrepareStatus, Settings, Track, Update } from "./types";
+import { cameBackTo, fromRust, percent, tx, txn } from "../i18n";
 
 interface Toast {
   id: number;
@@ -132,6 +133,7 @@ let state: AppState = {
   libraryAt: { tab: "songs" },
   playlistOpen: null,
   queueOpen: false,
+  ...cameBackTo<AppState>(),
 };
 
 const listeners = new Set<() => void>();
@@ -233,7 +235,7 @@ export function livePosition(): number {
 let saidLow = false;
 function watchBattery(d: DeviceStatus) {
   const low = d.connected && d.battery != null && d.battery <= LOW_BATTERY && d.charging === "discharging";
-  if (low && !saidLow) toast(`The controller's battery is at ${d.battery}%. Plug it in soon; you can keep playing over the cable.`);
+  if (low && !saidLow) toast(tx("The controller's battery is at {left}. Plug it in soon; you can keep playing over the cable.", { left: percent(d.battery! / 100) }));
   // Not again when it wobbles around the limit.
   if (low) saidLow = true;
   else if (d.connected && (d.battery ?? 0) > LOW_BATTERY + 10) saidLow = false;
@@ -299,8 +301,8 @@ export async function connect() {
   api.lyricsModelStatus(b.settings.lyricsModel ?? "turbo").then((lyricsModel) => setState({ lyricsModel }));
   await on.lyricsModel((lyricsModel) => {
     setState({ lyricsModel });
-    if (lyricsModel.error) toast(`Download failed: ${lyricsModel.error}`, "error");
-    else if (lyricsModel.installed) toast("PalmSong can write lyrics now");
+    if (lyricsModel.error) toast(tx("Download failed: {error}", { error: fromRust(lyricsModel.error) }), "error");
+    else if (lyricsModel.installed) toast(tx("PalmSong can write lyrics now"));
   });
   await on.translation((translationDl) => setState({ translationDl }));
   await on.library((library) => {
@@ -322,8 +324,8 @@ export async function connect() {
   api.modelStatus().then((model) => setState({ model }));
   await on.model((model) => {
     setState({ model });
-    if (model.error) toast(`Download failed: ${model.error}`, "error");
-    else if (model.installed && !model.downloading) toast("Song mode is ready");
+    if (model.error) toast(tx("Download failed: {error}", { error: fromRust(model.error) }), "error");
+    else if (model.installed && !model.downloading) toast(tx("Song mode is ready"));
     const later = state.prepareLater;
     if (later?.agreed && !model.downloading) {
       setState({ prepareLater: null });
@@ -343,7 +345,7 @@ export async function connect() {
         });
         break;
       case "analysisFailed":
-        toast(`Couldn't read this song: ${e.message}`, "error");
+        toast(tx("Couldn't read this song: {error}", { error: fromRust(e.message) }), "error");
         break;
       case "playbackError":
         toast(e.message, "error");
@@ -410,9 +412,9 @@ function setPrepare(now: PrepareStatus) {
   const at = now.running ? state.songProgress[now.running] : undefined;
   setState({ prepare: now, songProgress: now.running && at ? { [now.running]: at } : {} });
   if (!was?.active || now.active) return;
-  if (now.problem) toast(`Stopped preparing: ${now.problem}`, "error");
+  if (now.problem) toast(tx("Stopped preparing: {problem}", { problem: fromRust(now.problem) }), "error");
   else if (now.total > 0 && now.done >= now.total)
-    toast(now.failed ? `Finished preparing. ${now.failed} ${now.failed === 1 ? "song" : "songs"} didn't work.` : `${now.done === 1 ? "1 song is" : `${now.done} songs are`} ready for Song mode`);
+    toast(now.failed ? txn(now.failed, "Finished preparing. {n} song didn't work.", "Finished preparing. {n} songs didn't work.") : txn(now.done, "{n} song is ready for Song mode", "{n} songs are ready for Song mode"));
 }
 
 /** Make songs ready for Song mode in the background; asks about the model

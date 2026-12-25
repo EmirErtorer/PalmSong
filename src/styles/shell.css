@@ -52,6 +52,7 @@
   font-family: var(--mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  text-align: center;
 }
 
 .nav-item:hover {

@@ -1,0 +1,7111 @@
+msgid ""
+msgstr ""
+"Language: zh_CN\n"
+"X-Language-Name: 简体中文\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#. In the narrow menu on the left, under an icon (72 px wide, about 10 letters): keep it very short. The page where one feels the music with the controller. The app's main verb: feeling music with one's hands.
+#: src/App.tsx
+#: src/lib/commands.tsx
+msgid "Feel"
+msgstr "感受"
+
+#. In the narrow menu on the left, under an icon (72 px wide, about 10 letters): keep it very short.
+#: src/App.tsx
+#: src/components/SongTable.tsx
+#: src/components/TranslationWindow.tsx
+#: src/components/lyrics/LyricsBar.tsx
+#: src/components/lyrics/LyricsSettings.tsx
+#: src/lib/commands.tsx
+#: src/lib/text.ts
+#: src/views/FeelView.tsx
+#: src/views/LookTab.tsx
+#: src/views/LyricsView.tsx
+#: src/views/TextTab.tsx
+msgid "Lyrics"
+msgstr "歌词"
+
+#. In the narrow menu on the left, under an icon (72 px wide, about 10 letters): keep it very short.
+#: src/App.tsx
+#: src/lib/commands.tsx
+#: src/views/LibraryView.tsx
+#: src/views/SettingsView.tsx
+msgid "Library"
+msgstr "音乐库"
+
+#. In the narrow menu on the left, under an icon (72 px wide, about 10 letters): keep it very short.
+#: src/App.tsx
+#: src/lib/commands.tsx
+#: src/views/PlaylistsView.tsx
+msgid "Playlists"
+msgstr "歌单"
+
+#. In the narrow menu on the left, under an icon (72 px wide, about 10 letters): keep it very short. The page with the game: pressing buttons along with the music. Not the play button of the player.
+#: src/App.tsx
+msgctxt "page: play along with a song as a game"
+msgid "Play"
+msgstr "游戏"
+
+#. In the narrow menu on the left, under an icon (72 px wide, about 10 letters): keep it very short. The game controller (PS5 DualSense).
+#: src/App.tsx
+#: src/components/Stage.tsx
+#: src/lib/commands.tsx
+#: src/views/CheckTab.tsx
+#: src/views/ControllerView.tsx
+#: src/views/SettingsView.tsx
+msgid "Controller"
+msgstr "手柄"
+
+#. In the narrow menu on the left, under an icon (72 px wide, about 10 letters): keep it very short.
+#: src/App.tsx
+#: src/components/lyrics/LyricsPage.tsx
+#: src/lib/commands.tsx
+#: src/views/SettingsView.tsx
+msgid "Settings"
+msgstr "设置"
+
+#. {controller} is a name such as DualSense, {link} is USB or Bluetooth, {state} is such as “Haptics live”.
+#: src/App.tsx
+msgid "{controller} on {link}: {state}"
+msgstr "{controller}（{link}）：{state}"
+
+#: src/App.tsx
+#: src/components/LinkStatus.tsx
+#: src/panel.tsx
+#: src/views/CheckTab.tsx
+msgid "No controller"
+msgstr "未连接手柄"
+
+#: src/App.tsx
+msgid "PalmSong {version} is downloaded: restart to use it"
+msgstr "PalmSong {version} 已下载：重启即可使用"
+
+#: src/App.tsx
+msgid "PalmSong {version} is out: see what's in it"
+msgstr "PalmSong {version} 已发布：看看有哪些内容"
+
+#. In the narrow menu on the left, under an icon (72 px wide, about 10 letters): keep it very short.
+#: src/App.tsx
+msgid "Restart"
+msgstr "重启"
+
+#. In the narrow menu on the left, under an icon (72 px wide, about 10 letters): keep it very short.
+#: src/App.tsx
+#: src/components/UpdateWindow.tsx
+msgid "Update"
+msgstr "更新"
+
+#: src/App.tsx
+msgid "Support PalmSong with a coffee or a star"
+msgstr "请喝杯咖啡或点个 Star，支持 PalmSong"
+
+#. In the narrow menu on the left, under an icon (72 px wide, about 10 letters): keep it very short. Supporting the maker with a coffee or a star.
+#: src/App.tsx
+msgid "Support"
+msgstr "支持"
+
+#: src/components/AddSongs.tsx
+msgid "Add songs to {name}"
+msgstr "添加歌曲到 {name}"
+
+#: src/components/AddSongs.tsx
+msgid "Search title, artist, album"
+msgstr "搜索标题、艺人、专辑"
+
+#: src/components/AddSongs.tsx
+msgid "already in the list"
+msgstr "已在列表中"
+
+#: src/components/AddSongs.tsx
+msgid "{n} more: search to find it."
+msgid_plural "{n} more: search to find them."
+msgstr[0] "还有 {n} 首：搜索即可找到。"
+
+#: src/components/AddSongs.tsx
+#: src/components/SongPicker.tsx
+msgid "Nothing matches “{q}”."
+msgstr "没有与“{q}”匹配的结果。"
+
+#: src/components/AddSongs.tsx
+msgid "{n} picked"
+msgid_plural "{n} picked"
+msgstr[0] "已选 {n} 首"
+
+#: src/components/AddSongs.tsx
+msgid "Click songs to pick them"
+msgstr "点击歌曲即可选择"
+
+#: src/components/AddSongs.tsx
+#: src/components/ConfirmBox.tsx
+#: src/components/Duplicates.tsx
+#: src/components/EditDetails.tsx
+#: src/components/UpdateWindow.tsx
+#: src/components/lyrics/Editing.tsx
+#: src/views/GameView.tsx
+msgid "Cancel"
+msgstr "取消"
+
+#: src/components/AddSongs.tsx
+msgid "Add {n} song"
+msgid_plural "Add {n} songs"
+msgstr[0] "添加 {n} 首歌曲"
+
+#: src/components/AddSongs.tsx
+#: src/components/Playlists.tsx
+#: src/components/Welcome.tsx
+msgid "Add songs"
+msgstr "添加歌曲"
+
+#. Where the song is: the bar one drags to seek.
+#: src/components/Chrome.tsx
+msgid "Position"
+msgstr "播放进度"
+
+#: src/components/Chrome.tsx
+msgid "Shuffle is on: click to play in order"
+msgstr "随机播放已开启：点击可按顺序播放"
+
+#: src/components/Chrome.tsx
+msgid "Shuffle: artists and albums spread out, favourites a little sooner"
+msgstr "随机播放：打散同一艺人和专辑的歌曲，收藏的歌会稍早播放"
+
+#: src/components/Chrome.tsx
+msgid "Repeat"
+msgstr "循环播放"
+
+#: src/components/Chrome.tsx
+msgid "Repeating all songs"
+msgstr "正在循环全部歌曲"
+
+#: src/components/Chrome.tsx
+msgid "Repeating this song"
+msgstr "正在单曲循环"
+
+#: src/components/Chrome.tsx
+msgid "Stop listening (Space)"
+msgstr "停止收听（空格键）"
+
+#: src/components/Chrome.tsx
+msgid "Previous"
+msgstr "上一首"
+
+#: src/components/Chrome.tsx
+msgid "Previous in {app}"
+msgstr "{app} 的上一首"
+
+#: src/components/Chrome.tsx
+msgid "Pause (Space)"
+msgstr "暂停（空格键）"
+
+#: src/components/Chrome.tsx
+msgid "Pause in {app} (Space)"
+msgstr "暂停 {app}（空格键）"
+
+#. {app} and Space: Space is the space bar.
+#: src/components/Chrome.tsx
+msgid "Play (Space)"
+msgstr "播放（空格键）"
+
+#: src/components/Chrome.tsx
+msgid "Play in {app} (Space)"
+msgstr "在 {app} 中播放（空格键）"
+
+#: src/components/Chrome.tsx
+#: src/components/QueuePanel.tsx
+msgid "Next"
+msgstr "下一首"
+
+#: src/components/Chrome.tsx
+msgid "Next in {app}"
+msgstr "{app} 的下一首"
+
+#: src/components/Chrome.tsx
+msgid "Live · {title} is paused"
+msgstr "实时 · {title} 已暂停"
+
+#. What another app plays is felt as it plays.
+#: src/components/Chrome.tsx
+msgid "Live"
+msgstr "实时"
+
+#: src/components/Chrome.tsx
+msgid "Choose a song ({shortcut})"
+msgstr "选择歌曲（{shortcut}）"
+
+#: src/components/Chrome.tsx
+#: src/panel.tsx
+#: src/views/FeelView.tsx
+msgid "Nothing playing"
+msgstr "没有正在播放的内容"
+
+#: src/components/Chrome.tsx
+msgid "Getting its lyrics"
+msgstr "正在获取歌词"
+
+#: src/components/Chrome.tsx
+msgid "Preparing Song mode"
+msgstr "正在准备歌曲模式"
+
+#: src/components/Chrome.tsx
+#: src/components/QueuePanel.tsx
+#: src/components/SongPicker.tsx
+#: src/lib/music.ts
+#: src/panel.tsx
+msgid "Unknown artist"
+msgstr "未知艺人"
+
+#: src/components/Chrome.tsx
+msgid "Click to choose a song"
+msgstr "点击选择歌曲"
+
+#: src/components/Chrome.tsx
+msgid "Songs ({shortcut})"
+msgstr "歌曲（{shortcut}）"
+
+#: src/components/Chrome.tsx
+msgid "Queue: what's next, and what played"
+msgstr "队列：接下来和已经播放的歌曲"
+
+#: src/components/Chrome.tsx
+msgid "Stop feeling other apps' sound"
+msgstr "停止感受其他应用的声音"
+
+#: src/components/Chrome.tsx
+msgid "Feel any sound from this Mac"
+msgstr "感受这台 Mac 上的任意声音"
+
+#: src/components/Chrome.tsx
+msgid "Feel any sound from this computer"
+msgstr "感受这台电脑上的任意声音"
+
+#. PalmSong listens to what other apps play.
+#: src/components/Chrome.tsx
+#: src/components/SongFacts.tsx
+msgid "Listening"
+msgstr "正在收听"
+
+#. Feel whatever the computer plays, from any app.
+#: src/components/Chrome.tsx
+#: src/components/Listen.tsx
+msgid "Any sound"
+msgstr "任意声音"
+
+#: src/components/Chrome.tsx
+msgid "Vibration level, left and right"
+msgstr "左右振动强度"
+
+#: src/components/Chrome.tsx
+msgid "The app you're listening to sets its own volume"
+msgstr "音量由你正在收听的应用自己控制"
+
+#: src/components/Chrome.tsx
+msgid "Music volume (haptics are set separately)"
+msgstr "音乐音量（触感需单独设置）"
+
+#: src/components/Chrome.tsx
+#: src/components/SongMenu.tsx
+#: src/components/SongTable.tsx
+#: src/lib/commands.tsx
+msgid "Remove from Favourites"
+msgstr "取消收藏"
+
+#: src/components/Chrome.tsx
+#: src/components/SongMenu.tsx
+#: src/components/SongTable.tsx
+#: src/lib/commands.tsx
+msgid "Add to Favourites"
+msgstr "添加到收藏"
+
+#: src/components/Chrome.tsx
+msgid "Sleep timer: stops at the end of this song"
+msgstr "定时关闭：播完这首歌后停止"
+
+#: src/components/Chrome.tsx
+msgid "Sleep timer: stops in {n} min"
+msgstr "定时关闭：{n} 分钟后停止"
+
+#: src/components/Chrome.tsx
+msgid "Sleep timer"
+msgstr "定时关闭"
+
+#: src/components/Chrome.tsx
+msgid "Stop the music"
+msgstr "停止音乐"
+
+#: src/components/Chrome.tsx
+msgid "In {n} minute"
+msgid_plural "In {n} minutes"
+msgstr[0] "{n} 分钟后"
+
+#: src/components/Chrome.tsx
+msgid "At the end of this song"
+msgstr "播完这首歌后"
+
+#: src/components/Chrome.tsx
+msgid "Turn the timer off"
+msgstr "取消定时"
+
+#: src/components/Chrome.tsx
+msgid "Drop a picture on an album in the Library to make it the cover"
+msgstr "把图片拖到音乐库中的专辑上，即可设为封面"
+
+#: src/components/Chrome.tsx
+msgid "Adding {n} item…"
+msgid_plural "Adding {n} items…"
+msgstr[0] "正在添加 {n} 个项目…"
+
+#: src/components/Chrome.tsx
+msgid "Drop to feel it"
+msgstr "松开即可感受"
+
+#: src/components/Chrome.tsx
+msgid "MP3, FLAC, WAV, AIFF, M4A, OGG, or whole folders"
+msgstr "MP3、FLAC、WAV、AIFF、M4A、OGG，或整个文件夹"
+
+#: src/components/Chrome.tsx
+msgid "Scanning {done} / {total}…"
+msgstr "正在扫描 {done} / {total}…"
+
+#: src/components/Controller3D.tsx
+msgid "The controller can't be drawn in 3D on this computer."
+msgstr "这台电脑无法以 3D 显示手柄。"
+
+#: src/components/Controller3D.tsx
+msgid "Stop the model moving with your controller"
+msgstr "让屏幕上的模型不再跟着手柄转动"
+
+#. On a small button: keep it short. Stops the 3D controller on the screen from moving with the real one.
+#: src/components/Controller3D.tsx
+msgid "Hold still"
+msgstr "固定不动"
+
+#: src/components/Controller3D.tsx
+msgid "Face the controller straight ahead (or double-click it)"
+msgstr "让手柄正面朝前（也可以双击手柄）"
+
+#. On a small button: keep it short. The 3D controller faces the front again.
+#: src/components/Controller3D.tsx
+msgid "Re-centre"
+msgstr "回正"
+
+#: src/components/Controls.tsx
+msgid "Hide"
+msgstr "隐藏"
+
+#. {to} is the name of a page, such as Albums or Playlists.
+#: src/components/Controls.tsx
+msgid "Back to {to}"
+msgstr "返回{to}"
+
+#: src/components/Downloads.tsx
+msgid "Optional downloads"
+msgstr "可选下载"
+
+#: src/components/Downloads.tsx
+msgid "One-time download. Your music is never uploaded."
+msgstr "只需下载一次。你的音乐绝不会被上传。"
+
+#: src/components/Downloads.tsx
+msgid "Song mode · {songMb} MB"
+msgstr "歌曲模式 · {songMb} MB"
+
+#: src/components/Downloads.tsx
+msgid "Feel each part of a song. Without it, you get Hybrid."
+msgstr "感受歌曲的每个声部。不下载则使用混合模式。"
+
+#: src/components/Downloads.tsx
+msgid "Download Song mode"
+msgstr "下载歌曲模式"
+
+#: src/components/Downloads.tsx
+msgid "Lyrics · {mb} MB"
+msgstr "歌词 · {mb} MB"
+
+#: src/components/Downloads.tsx
+msgid "Adds lyrics to songs that have none."
+msgstr "为没有歌词的歌曲添加歌词。"
+
+#: src/components/Downloads.tsx
+msgid "Download lyrics"
+msgstr "下载歌词功能"
+
+#: src/components/Downloads.tsx
+msgid "Can be slow on older computers."
+msgstr "在较旧的电脑上可能较慢。"
+
+#: src/components/Downloads.tsx
+msgid "You can change this or download later: lyrics in Settings on the Lyrics page, Song mode on the Feel page."
+msgstr "以后也可以更改或下载：歌词在“歌词”页面的设置中，歌曲模式在“感受”页面。"
+
+#: src/components/Downloads.tsx
+#: src/components/Prepare.tsx
+msgid "Not now"
+msgstr "暂不"
+
+#: src/components/Downloads.tsx
+msgid "Download {total} MB"
+msgstr "下载 {total} MB"
+
+#: src/components/Downloads.tsx
+#: src/components/lyrics/LyricsPage.tsx
+#: src/components/lyrics/LyricsSettings.tsx
+#: src/views/FeelView.tsx
+msgid "Download"
+msgstr "下载"
+
+#: src/components/Duplicates.tsx
+msgid "One copy has to stay. Keep another one first."
+msgstr "必须保留一份。请先选择保留另一份。"
+
+#: src/components/Duplicates.tsx
+msgid "Took {n} extra copy out of the library"
+msgid_plural "Took {n} extra copies out of the library"
+msgstr[0] "已将 {n} 份多余副本移出音乐库"
+
+#: src/components/Duplicates.tsx
+#: src/lib/commands.tsx
+msgid "Songs you have more than once"
+msgstr "重复的歌曲"
+
+#: src/components/Duplicates.tsx
+msgid "Every song is in your library once."
+msgstr "音乐库中没有重复的歌曲。"
+
+#: src/components/Duplicates.tsx
+msgid "Keeps the best-sounding copy. Other albums' copies stay unless picked."
+msgstr "保留音质最好的一份。其他专辑中的副本会留下，除非你选中它们。"
+
+#: src/components/Duplicates.tsx
+msgid "No album"
+msgstr "无专辑"
+
+#. This copy of the song leaves the library. The other one “Stays”.
+#: src/components/Duplicates.tsx
+msgid "Goes"
+msgstr "移出"
+
+#. This copy of the song stays in the library.
+#: src/components/Duplicates.tsx
+msgid "Stays"
+msgstr "保留"
+
+#: src/components/Duplicates.tsx
+msgid "The files stay on your disk. Playlists and favourites use the copy that stays."
+msgstr "文件仍在磁盘上。歌单和收藏会使用保留的那一份。"
+
+#: src/components/Duplicates.tsx
+msgid "Take out {n} copy"
+msgid_plural "Take out {n} copies"
+msgstr[0] "移出 {n} 份副本"
+
+#: src/components/EditDetails.tsx
+#: src/components/SongTable.tsx
+msgid "Title"
+msgstr "标题"
+
+#: src/components/EditDetails.tsx
+#: src/components/SongTable.tsx
+#: src/lib/commands.tsx
+#: src/views/LibraryView.tsx
+msgid "Artist"
+msgstr "艺人"
+
+#: src/components/EditDetails.tsx
+#: src/components/SongTable.tsx
+#: src/views/LibraryView.tsx
+msgid "Album"
+msgstr "专辑"
+
+#: src/components/EditDetails.tsx
+msgid "Album artist"
+msgstr "专辑艺人"
+
+#: src/components/EditDetails.tsx
+msgid "Genre"
+msgstr "流派"
+
+#: src/components/EditDetails.tsx
+#: src/components/SongTable.tsx
+msgid "Year"
+msgstr "年份"
+
+#. The song's number on the album.
+#: src/components/EditDetails.tsx
+msgid "Track"
+msgstr "音轨"
+
+#. The number of the disc.
+#: src/components/EditDetails.tsx
+msgid "Disc"
+msgstr "碟片"
+
+#: src/components/EditDetails.tsx
+msgid "Changed {title}"
+msgstr "已更改 {title}"
+
+#: src/components/EditDetails.tsx
+msgid "Changed {n} song"
+msgid_plural "Changed {n} songs"
+msgstr[0] "已更改 {n} 首歌曲"
+
+#: src/components/EditDetails.tsx
+msgid "Back to the details in the files"
+msgstr "已恢复为文件中的信息"
+
+#: src/components/EditDetails.tsx
+msgid "{album}: {n} song"
+msgid_plural "{album}: {n} songs"
+msgstr[0] "{album}：{n} 首歌曲"
+
+#: src/components/EditDetails.tsx
+#: src/components/Playlists.tsx
+#: src/components/QueuePanel.tsx
+#: src/components/SearchShowcase.tsx
+#: src/components/SongMenu.tsx
+#: src/lib/commands.tsx
+#: src/views/DataTab.tsx
+#: src/views/LibraryView.tsx
+#: src/views/PlaylistsView.tsx
+msgid "{n} song"
+msgid_plural "{n} songs"
+msgstr[0] "{n} 首歌曲"
+
+#: src/components/EditDetails.tsx
+msgid "Several covers"
+msgstr "多个封面"
+
+#: src/components/EditDetails.tsx
+msgid "Another picture…"
+msgstr "换一张图片…"
+
+#: src/components/EditDetails.tsx
+#: src/components/PlaylistCover.tsx
+msgid "Choose a picture…"
+msgstr "选择图片…"
+
+#: src/components/EditDetails.tsx
+msgid "Different in each"
+msgstr "各不相同"
+
+#: src/components/EditDetails.tsx
+msgid "A song needs a title."
+msgstr "歌曲需要有标题。"
+
+#: src/components/EditDetails.tsx
+msgid "Kept in PalmSong. Your music files stay as they are."
+msgstr "更改保存在 PalmSong 中，你的音乐文件保持原样。"
+
+#: src/components/EditDetails.tsx
+msgid "Forget the changes made here"
+msgstr "放弃在这里所做的更改"
+
+#: src/components/EditDetails.tsx
+msgid "Use the file's own"
+msgstr "使用文件自带的"
+
+#: src/components/EditDetails.tsx
+#: src/components/lyrics/Editing.tsx
+msgid "Save"
+msgstr "保存"
+
+#: src/components/EditDetails.tsx
+msgid "Changed the cover of {title}"
+msgstr "已更改 {title} 的封面"
+
+#: src/components/FoldCard.tsx
+msgid "Bring back what you had"
+msgstr "恢复你之前的设置"
+
+#. {card} is the title of a card. Avoid a form that needs an ending on it.
+#: src/components/FoldCard.tsx
+msgid "Set {card} back to the default"
+msgstr "将“{card}”恢复为默认设置"
+
+#: src/components/FoldCard.tsx
+#: src/i18n/native.ts
+#: src/views/ControllerView.tsx
+msgid "Undo"
+msgstr "撤销"
+
+#: src/components/FoldCard.tsx
+#: src/components/game/Bindings.tsx
+#: src/views/SyncTab.tsx
+msgid "Reset"
+msgstr "重置"
+
+#. Opens a folded card.
+#: src/components/FoldCard.tsx
+msgid "Open"
+msgstr "展开"
+
+#. Closes a card, so only its title shows.
+#: src/components/FoldCard.tsx
+msgid "Fold up"
+msgstr "收起"
+
+#: src/components/Licences.tsx
+msgid "Licences"
+msgstr "许可证"
+
+#: src/components/Licences.tsx
+msgid "PalmSong is free software under the GNU GPL, version 3 or later."
+msgstr "PalmSong 是自由软件，采用 GNU GPL 第 3 版或更高版本授权。"
+
+#. Button beside “Licences”: opens a window with the licence texts.
+#: src/components/Licences.tsx
+msgctxt "licences"
+msgid "Show"
+msgstr "显示"
+
+#: src/components/LinkStatus.tsx
+msgid "Not allowed yet"
+msgstr "尚未允许"
+
+#: src/components/LinkStatus.tsx
+msgid "Haptics live"
+msgstr "触感已开启"
+
+#: src/components/LinkStatus.tsx
+msgid "Haptics off"
+msgstr "触感已关闭"
+
+#: src/components/LinkStatus.tsx
+msgid "Rumble mode"
+msgstr "振动模式"
+
+#: src/components/LinkStatus.tsx
+#: src/views/CheckTab.tsx
+msgid "Simple rumble"
+msgstr "简单振动"
+
+#: src/components/LinkStatus.tsx
+msgid "Connecting audio…"
+msgstr "正在连接音频…"
+
+#: src/components/LinkStatus.tsx
+msgid "Your controller is connected, but this system doesn't let apps use it yet. It asks for your password once."
+msgstr "手柄已连接，但系统还不允许应用使用它。需要输入一次你的密码。"
+
+#: src/components/LinkStatus.tsx
+msgid "Allow"
+msgstr "允许"
+
+#: src/components/LinkStatus.tsx
+msgid "Couldn't change full screen: {error}"
+msgstr "无法切换全屏：{error}"
+
+#: src/components/LinkStatus.tsx
+msgid "You're on Bluetooth: simple rumble in a window, full haptics in full screen."
+msgstr "你正在使用 Bluetooth：窗口模式下为简单振动，全屏时为完整触感。"
+
+#: src/components/LinkStatus.tsx
+msgid "Game Mode isn't on, so Bluetooth stays slow. Click the game controller icon in the menu bar, or plug in the cable."
+msgstr "游戏模式未开启，因此 Bluetooth 仍然较慢。请点击菜单栏中的游戏手柄图标，或插上数据线。"
+
+#: src/components/LinkStatus.tsx
+msgid "Bluetooth stays slow here. Plug in the cable for full haptics."
+msgstr "这里的 Bluetooth 始终较慢。请插上数据线以获得完整触感。"
+
+#: src/components/LinkStatus.tsx
+msgid "Waiting for Game Mode…"
+msgstr "正在等待游戏模式…"
+
+#: src/components/LinkStatus.tsx
+msgid "Waiting for the link to speed up…"
+msgstr "正在等待连接提速…"
+
+#: src/components/LinkStatus.tsx
+msgid "Leave full screen"
+msgstr "退出全屏"
+
+#: src/components/LinkStatus.tsx
+msgid "Full screen"
+msgstr "全屏"
+
+#. “System Audio Recording” is in the macOS settings, under Privacy & Security: use its name in your language.
+#: src/components/Listen.tsx
+msgid "Something is playing, but PalmSong only gets silence. macOS may not let it listen yet: turn on PalmSong under <b>System Audio Recording</b>."
+msgstr "有内容正在播放，但 PalmSong 只收到静音。macOS 可能还不允许它收听：请在<b>系统录音</b>中打开 PalmSong。"
+
+#: src/components/Listen.tsx
+#: src/views/LookTab.tsx
+msgid "Open System Settings"
+msgstr "打开系统设置"
+
+#: src/components/Listen.tsx
+msgid "Something is playing, but PalmSong only gets silence. Is it paused, or playing on another output?"
+msgstr "有内容正在播放，但 PalmSong 只收到静音。是不是已暂停，或正在通过其他输出设备播放？"
+
+#: src/components/Listen.tsx
+msgid "Can't listen: {message}. Trying again…"
+msgstr "无法收听：{message}。正在重试…"
+
+#: src/components/Listen.tsx
+msgid "unknown problem"
+msgstr "未知问题"
+
+#: src/components/Listen.tsx
+msgid "Listening to"
+msgstr "收听来源"
+
+#: src/components/Listen.tsx
+#: src/components/Prepare.tsx
+msgid "Stop"
+msgstr "停止"
+
+#: src/components/Listen.tsx
+msgid "What to listen to"
+msgstr "选择收听来源"
+
+#: src/components/Listen.tsx
+msgid "not open"
+msgstr "未打开"
+
+#: src/components/Listen.tsx
+msgid "Song mode only works with library songs. Using Hybrid."
+msgstr "歌曲模式仅适用于音乐库中的歌曲。正在使用混合模式。"
+
+#. Delays the sound a little, so it matches the vibration over Bluetooth.
+#: src/components/Listen.tsx
+msgid "Hold the sound back"
+msgstr "延迟声音"
+
+#: src/components/Listen.tsx
+msgid "Sound and feel match. Video may look slightly ahead."
+msgstr "声音和触感同步。视频画面可能会稍微提前。"
+
+#: src/components/Listen.tsx
+msgid "Delays sound to match Bluetooth vibration."
+msgstr "延迟声音，使其与 Bluetooth 振动同步。"
+
+#. A small badge: the lyrics come from the song file's own tags.
+#: src/components/LyricsBadge.tsx
+msgid "Tags"
+msgstr "标签"
+
+#: src/components/LyricsBadge.tsx
+msgid "From the .lrc file next to the song."
+msgstr "来自歌曲旁边的 .lrc 文件。"
+
+#: src/components/LyricsBadge.tsx
+msgid "From the song's own tags."
+msgstr "来自歌曲自带的标签。"
+
+#: src/components/LyricsBadge.tsx
+msgid "Written by PalmSong from the singing."
+msgstr "由 PalmSong 根据演唱写出。"
+
+#: src/components/LyricsBadge.tsx
+msgid "Not timed: PalmSong times them from the singing once the song is prepared."
+msgstr "没有时间信息：歌曲准备好后，PalmSong 会根据演唱对齐时间。"
+
+#: src/components/LyricsBadge.tsx
+msgid "Translation file: {languages}."
+msgid_plural "Translation files: {languages}."
+msgstr[0] "翻译文件：{languages}。"
+
+#: src/components/Overlays.tsx
+msgid "Flashing light can cause seizures"
+msgstr "闪光可能引发癫痫发作"
+
+#: src/components/Overlays.tsx
+msgid "The controller's lightbar will flash white on every beat, often more than twice a second, and on hits in the game. In people with photosensitive epilepsy, flashing light can trigger a seizure. Keep it off if that could be you or someone who can see the controller."
+msgstr "手柄的光条会在每一拍闪烁白光，通常每秒超过两次，在游戏中击中时也会闪烁。对光敏性癫痫患者来说，闪光可能引发发作。如果你或能看到手柄的人可能有这种情况，请保持关闭。"
+
+#: src/components/Overlays.tsx
+msgid "Turn on flashes"
+msgstr "打开闪光"
+
+#: src/components/Overlays.tsx
+msgid "Keep it off"
+msgstr "保持关闭"
+
+#. One of the four modes for how music feels: Song, Subwoofer, Beat, Hybrid. On a small button.
+#: src/components/Picks.tsx
+#: src/components/Welcome.tsx
+#: src/views/FeelView.tsx
+msgid "Song"
+msgstr "歌曲"
+
+#. One of the four modes for how music feels: Song, Subwoofer, Beat, Hybrid. On a small button.
+#: src/components/Picks.tsx
+#: src/components/Welcome.tsx
+#: src/views/FeelView.tsx
+msgid "Subwoofer"
+msgstr "低音炮"
+
+#. One of the four modes for how music feels: Song, Subwoofer, Beat, Hybrid. On a small button.
+#: src/components/Picks.tsx
+#: src/components/Welcome.tsx
+#: src/views/FeelView.tsx
+msgid "Beat"
+msgstr "节拍"
+
+#. One of the four modes for how music feels: Song, Subwoofer, Beat, Hybrid. On a small button.
+#: src/components/Picks.tsx
+#: src/components/Welcome.tsx
+#: src/views/FeelView.tsx
+msgid "Hybrid"
+msgstr "混合"
+
+#. On a small button: keep it short.
+#: src/components/Picks.tsx
+msgid "All"
+msgstr "全部"
+
+#. On a small button: keep it short.
+#: src/components/Picks.tsx
+#: src/components/Playlists.tsx
+#: src/components/Visualizer.tsx
+#: src/components/Welcome.tsx
+#: src/components/music/GlowScene.tsx
+#: src/components/music/ScoreScene.tsx
+#: src/lib/game.ts
+#: src/views/LookTab.tsx
+#: src/views/SongControls.tsx
+msgid "Voice"
+msgstr "人声"
+
+#. Short for Instruments, on a small button and as a lane's name in capitals. At most 8 letters.
+#: src/components/Picks.tsx
+#: src/components/Visualizer.tsx
+#: src/components/music/ScoreScene.tsx
+msgid "Instr."
+msgstr "乐器"
+
+#. Beside a lane of the Score, in small capitals. At most 8 letters; shorten it if it's longer.
+#: src/components/Picks.tsx
+#: src/components/Visualizer.tsx
+#: src/components/Welcome.tsx
+#: src/components/music/GlowScene.tsx
+#: src/components/music/ScoreScene.tsx
+#: src/views/FeelView.tsx
+#: src/views/LookTab.tsx
+#: src/views/SongControls.tsx
+msgid "Bass"
+msgstr "贝斯"
+
+#. On a small button: keep it short.
+#: src/components/Picks.tsx
+#: src/components/Visualizer.tsx
+#: src/components/music/GlowScene.tsx
+#: src/lib/game.ts
+#: src/views/FeelView.tsx
+#: src/views/LookTab.tsx
+#: src/views/SongControls.tsx
+msgid "Drums"
+msgstr "鼓"
+
+#: src/components/Picks.tsx
+#: src/components/TranslationWindow.tsx
+#: src/components/design/LightCard.tsx
+#: src/lib/commands.tsx
+#: src/views/CheckTab.tsx
+#: src/views/FeelView.tsx
+msgid "Off"
+msgstr "关闭"
+
+#. A trigger effect: the controller's triggers pulse on each bar. On a small button.
+#: src/components/Picks.tsx
+msgid "Pulse"
+msgstr "脉冲"
+
+#. A trigger effect: the triggers get tighter as the music builds up before a drop. On a small button.
+#: src/components/Picks.tsx
+msgid "Build"
+msgstr "渐强"
+
+#. On a small button: keep it short.
+#: src/components/Picks.tsx
+#: src/views/SongControls.tsx
+msgid "Both"
+msgstr "两者"
+
+#: src/components/PlaylistCover.tsx
+msgid "Pictures"
+msgstr "图片"
+
+#: src/components/PlaylistCover.tsx
+msgid "Change the cover"
+msgstr "更换封面"
+
+#: src/components/PlaylistCover.tsx
+#: src/lib/colours.ts
+msgid "Cover"
+msgstr "封面"
+
+#: src/components/PlaylistCover.tsx
+msgid "None of its songs has cover art"
+msgstr "其中没有带封面的歌曲"
+
+#: src/components/PlaylistCover.tsx
+msgid "Use a song's cover…"
+msgstr "使用歌曲的封面…"
+
+#: src/components/PlaylistCover.tsx
+msgid "Back to the mosaic"
+msgstr "恢复拼图封面"
+
+#: src/components/PlaylistCover.tsx
+msgid "Use a song's cover"
+msgstr "使用歌曲的封面"
+
+#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
+#: src/components/Playlists.tsx
+msgid "Songs whose"
+msgstr "歌曲的"
+
+#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
+#: src/components/Playlists.tsx
+msgid "title, artist or album"
+msgstr "标题、艺人或专辑"
+
+#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
+#: src/components/Playlists.tsx
+msgid "title"
+msgstr "标题"
+
+#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
+#: src/components/Playlists.tsx
+msgid "artist"
+msgstr "艺人"
+
+#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
+#: src/components/Playlists.tsx
+msgid "album"
+msgstr "专辑"
+
+#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
+#: src/components/Playlists.tsx
+msgid "has"
+msgstr "包含"
+
+#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
+#: src/components/Playlists.tsx
+msgid "any text"
+msgstr "任意文字"
+
+#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
+#: src/components/Playlists.tsx
+msgid "ready for Song mode"
+msgstr "已准备好歌曲模式"
+
+#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in. <n></n> is a box with the number: keep it as it is.
+#: src/components/Playlists.tsx
+msgid "only the last <n></n> added"
+msgstr "仅最近添加的 <n></n> 首"
+
+#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
+#: src/components/Playlists.tsx
+msgid "only the last added"
+msgstr "仅最近添加的"
+
+#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
+#: src/components/Playlists.tsx
+msgid "Music that feels"
+msgstr "音乐的感觉"
+
+#. Whether music feels calm, steady or driving.
+#: src/components/Playlists.tsx
+msgctxt "mood of a song"
+msgid "Feel"
+msgstr "感觉"
+
+#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
+#: src/components/Playlists.tsx
+msgid "any way"
+msgstr "不限"
+
+#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
+#: src/components/Playlists.tsx
+msgid "calm"
+msgstr "平静"
+
+#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
+#: src/components/Playlists.tsx
+msgid "steady"
+msgstr "平稳"
+
+#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
+#: src/components/Playlists.tsx
+msgid "driving"
+msgstr "强劲"
+
+#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
+#: src/components/Playlists.tsx
+msgid "at"
+msgstr "速度"
+
+#: src/components/Playlists.tsx
+msgid "Tempo"
+msgstr "速度"
+
+#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
+#: src/components/Playlists.tsx
+msgid "any tempo"
+msgstr "不限速度"
+
+#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
+#: src/components/Playlists.tsx
+msgid "slow tempo, under 90 BPM"
+msgstr "慢速，低于 90 BPM"
+
+#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
+#: src/components/Playlists.tsx
+msgid "medium tempo, 90–120"
+msgstr "中速，90–120"
+
+#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
+#: src/components/Playlists.tsx
+msgid "fast tempo, over 120"
+msgstr "快速，高于 120"
+
+#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
+#: src/components/Playlists.tsx
+msgid "sung or not"
+msgstr "有无人声均可"
+
+#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
+#: src/components/Playlists.tsx
+msgid "sung"
+msgstr "有人声"
+
+#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from. It goes with the word for music.
+#: src/components/Playlists.tsx
+msgctxt "music"
+msgid "instrumental"
+msgstr "纯音乐"
+
+#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
+#: src/components/Playlists.tsx
+msgid "with words in"
+msgstr "歌词语言"
+
+#: src/components/Playlists.tsx
+msgid "Language of the words"
+msgstr "歌词语言"
+
+#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
+#: src/components/Playlists.tsx
+msgid "any language"
+msgstr "任意语言"
+
+#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from. A box to tick: only songs that have a translation.
+#: src/components/Playlists.tsx
+msgid "translated"
+msgstr "有翻译"
+
+#: src/components/Playlists.tsx
+msgid "Feel, tempo and voice are known for songs played or prepared in PalmSong: {known} of {all} so far. Each one played joins in."
+msgstr "只有在 PalmSong 中播放或准备过的歌曲，才有感觉、速度和人声信息：目前 {all} 首中有 {known} 首。每播放一首，就会多一首。"
+
+#: src/components/Playlists.tsx
+msgid "Automatic playlist"
+msgstr "自动歌单"
+
+#: src/components/Playlists.tsx
+#: src/views/PlaylistsView.tsx
+msgid "Smart playlist"
+msgstr "智能歌单"
+
+#: src/components/Playlists.tsx
+#: src/lib/commands.tsx
+#: src/lib/playlists.ts
+msgid "Playlist"
+msgstr "歌单"
+
+#: src/components/Playlists.tsx
+msgid "Playlist name"
+msgstr "歌单名称"
+
+#: src/components/Playlists.tsx
+msgid "Click to rename"
+msgstr "点击重命名"
+
+#: src/components/Playlists.tsx
+msgid "{missing} not found"
+msgstr "{missing} 首未找到"
+
+#: src/components/Playlists.tsx
+msgid "updates automatically"
+msgstr "自动更新"
+
+#: src/components/Playlists.tsx
+msgid "drag to reorder"
+msgstr "拖动即可重新排序"
+
+#: src/components/Playlists.tsx
+#: src/components/SongMenu.tsx
+#: src/lib/commands.tsx
+#: src/views/LibraryView.tsx
+msgid "Play"
+msgstr "播放"
+
+#: src/components/Playlists.tsx
+#: src/lib/commands.tsx
+#: src/views/LibraryView.tsx
+msgid "Shuffle"
+msgstr "随机播放"
+
+#: src/components/Playlists.tsx
+msgid "Delete {name}?"
+msgstr "删除 {name}？"
+
+#: src/components/Playlists.tsx
+msgid "Delete this playlist (the songs stay in the library)"
+msgstr "删除此歌单（歌曲仍保留在音乐库中）"
+
+#: src/components/Playlists.tsx
+#: src/components/TranslationWindow.tsx
+#: src/components/design/LooksMenu.tsx
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Delete"
+msgstr "删除"
+
+#: src/components/Playlists.tsx
+msgid "Export"
+msgstr "导出"
+
+#: src/components/Playlists.tsx
+msgid "An .m3u8 file other players on this computer can open"
+msgstr "这台电脑上的其他播放器可以打开的 .m3u8 文件"
+
+#: src/components/Playlists.tsx
+msgid "Playlist file…"
+msgstr "歌单文件…"
+
+#: src/components/Playlists.tsx
+msgid "Saves the playlist and lyrics. Songs not included."
+msgstr "保存歌单和歌词，不包含歌曲。"
+
+#: src/components/Playlists.tsx
+msgid "Folder with lyrics…"
+msgstr "带歌词的文件夹…"
+
+#: src/components/Prepare.tsx
+msgid "Prepare for Song mode now, so there's no wait later"
+msgstr "现在就为歌曲模式做准备，以后无需等待"
+
+#: src/components/Prepare.tsx
+msgid "Prepare {n} more"
+msgid_plural "Prepare {n} more"
+msgstr[0] "再准备 {n} 首"
+
+#: src/components/Prepare.tsx
+msgid "Prepare these"
+msgstr "准备这些歌曲"
+
+#: src/components/Prepare.tsx
+msgid "Prepare all"
+msgstr "全部准备"
+
+#: src/components/Prepare.tsx
+msgid "Preparing: {ready} of {n} ready for Song mode"
+msgstr "正在准备：{n} 首中有 {ready} 首可用于歌曲模式"
+
+#: src/components/Prepare.tsx
+msgid "Every song is ready for Song mode"
+msgstr "所有歌曲都已准备好歌曲模式"
+
+#: src/components/Prepare.tsx
+msgid "about {min} min left"
+msgstr "大约还需 {min} 分钟"
+
+#: src/components/Prepare.tsx
+msgid "about {h} h {m} min left"
+msgstr "大约还需 {h} 小时 {m} 分钟"
+
+#: src/components/Prepare.tsx
+msgid "about {h} h left"
+msgstr "大约还需 {h} 小时"
+
+#: src/components/Prepare.tsx
+msgid "Download and prepare"
+msgstr "下载并准备"
+
+#: src/components/Prepare.tsx
+msgid "Song mode needs a one-time download of {size} MB first. It runs on your Mac; nothing is uploaded."
+msgstr "歌曲模式需要先下载一次 {size} MB 的数据。它在你的 Mac 上运行，不会上传任何内容。"
+
+#: src/components/Prepare.tsx
+msgid "Song mode needs a one-time download of {size} MB first. It runs on your computer; nothing is uploaded."
+msgstr "歌曲模式需要先下载一次 {size} MB 的数据。它在你的电脑上运行，不会上传任何内容。"
+
+#: src/components/Prepare.tsx
+msgid "Keeps downloading, but won't prepare songs"
+msgstr "继续下载，但不准备歌曲"
+
+#: src/components/Prepare.tsx
+msgid "Don't prepare"
+msgstr "不准备"
+
+#: src/components/Prepare.tsx
+msgid "Downloading what Song mode needs, <part>{done}</part>. Preparing starts after that."
+msgstr "正在下载歌曲模式所需的数据，<part>{done}</part>。下载完就会开始准备。"
+
+#: src/components/Prepare.tsx
+msgid "Finished songs are kept"
+msgstr "已完成的歌曲会保留"
+
+#: src/components/Prepare.tsx
+msgid "On hold until your Mac is charging"
+msgstr "已暂停，等待 Mac 充电"
+
+#: src/components/Prepare.tsx
+msgid "On hold until your computer is charging"
+msgstr "已暂停，等待电脑充电"
+
+#: src/components/Prepare.tsx
+msgid "Preparing songs for Song mode"
+msgstr "正在为歌曲模式准备歌曲"
+
+#: src/components/Prepare.tsx
+msgid "{done} of {total} done"
+msgstr "已完成 {done} / {total}"
+
+#: src/components/Prepare.tsx
+msgid "The battery is below 30%. Stopping keeps finished songs."
+msgstr "电池电量低于 30%。停止后，已完成的歌曲会保留。"
+
+#: src/components/Prepare.tsx
+msgid "You can keep listening. Stopping keeps finished songs."
+msgstr "你可以继续听歌。停止后，已完成的歌曲会保留。"
+
+#: src/components/Prepare.tsx
+msgid "Preparing for Song mode: {done}"
+msgstr "正在准备歌曲模式：{done}"
+
+#: src/components/Prepare.tsx
+#: src/components/SongMenu.tsx
+#: src/lib/playlists.ts
+msgid "Ready for Song mode"
+msgstr "已准备好歌曲模式"
+
+#: src/components/Prepare.tsx
+msgid "Waiting"
+msgstr "等待中"
+
+#: src/components/Prepare.tsx
+msgid "Couldn't be prepared: {error}"
+msgstr "无法准备：{error}"
+
+#: src/components/Prepare.tsx
+msgid "Failed"
+msgstr "失败"
+
+#: src/components/QueuePanel.tsx
+msgid "Double-click to play {title}"
+msgstr "双击播放 {title}"
+
+#: src/components/QueuePanel.tsx
+#: src/components/SongPicker.tsx
+#: src/components/SongTable.tsx
+#: src/views/LibraryView.tsx
+msgid "Play {title}"
+msgstr "播放 {title}"
+
+#: src/components/QueuePanel.tsx
+#: src/components/SongMenu.tsx
+msgid "Remove from the queue"
+msgstr "从队列中移除"
+
+#: src/components/QueuePanel.tsx
+#: src/lib/commands.tsx
+msgid "Queue"
+msgstr "队列"
+
+#: src/components/QueuePanel.tsx
+#: src/components/SongPicker.tsx
+msgid "Up next"
+msgstr "接下来播放"
+
+#: src/components/QueuePanel.tsx
+msgid "Played"
+msgstr "已播放"
+
+#: src/components/QueuePanel.tsx
+#: src/components/Sheet.tsx
+#: src/components/SongPicker.tsx
+msgid "Close (Esc)"
+msgstr "关闭（Esc）"
+
+#: src/components/QueuePanel.tsx
+msgid "Now playing"
+msgstr "正在播放"
+
+#: src/components/QueuePanel.tsx
+msgid "Saved queue"
+msgstr "已保存队列"
+
+#: src/components/QueuePanel.tsx
+msgid "Saved as {name}"
+msgstr "已保存为 {name}"
+
+#: src/components/QueuePanel.tsx
+msgid "Save as playlist"
+msgstr "保存为歌单"
+
+#. Empties a list, or frees the space something takes.
+#: src/components/QueuePanel.tsx
+#: src/views/DataTab.tsx
+msgid "Clear"
+msgstr "清除"
+
+#: src/components/QueuePanel.tsx
+msgid "and {n} more"
+msgid_plural "and {n} more"
+msgstr[0] "还有 {n} 首"
+
+#: src/components/QueuePanel.tsx
+msgid "Nothing next. Right-click a song and pick Play next or Add to the queue."
+msgstr "接下来没有歌曲。右键点击歌曲，选择“下一首播放”或“添加到队列”。"
+
+#: src/components/QueuePanel.tsx
+msgid "Songs show up here after they've played for 30 seconds."
+msgstr "播放满 30 秒的歌曲会显示在这里。"
+
+#: src/components/SearchShowcase.tsx
+msgid "A line of lyrics"
+msgstr "一句歌词"
+
+#: src/components/SearchShowcase.tsx
+msgid "Spelled a bit wrong"
+msgstr "拼写略有出入"
+
+#: src/components/SearchShowcase.tsx
+msgid "Without accents"
+msgstr "不带重音符号"
+
+#: src/components/SearchShowcase.tsx
+msgid "A genre or a year"
+msgstr "流派或年份"
+
+#: src/components/SearchShowcase.tsx
+msgid "Things to search for"
+msgstr "可以搜索的内容"
+
+#: src/components/SearchShowcase.tsx
+msgid "Search tips"
+msgstr "搜索技巧"
+
+#. In the search tips: typing this finds that. {finds} is a song's or an artist's name, or “12 songs”.
+#: src/components/SearchShowcase.tsx
+msgid "finds {finds}"
+msgstr "可找到 {finds}"
+
+#: src/components/SearchShowcase.tsx
+msgid "The words of {n} song are searched too, from its lyrics."
+msgid_plural "The words of {n} songs are searched too, from their lyrics."
+msgstr[0] "还会搜索 {n} 首歌曲的歌词。"
+
+#: src/components/SearchShowcase.tsx
+msgid "Songs with lyrics are found by their words too."
+msgstr "有歌词的歌曲，也可以通过歌词找到。"
+
+#: src/components/ShareCard.tsx
+#: src/components/controller/picture.ts
+msgid "The picture couldn't be made."
+msgstr "无法生成图片。"
+
+#: src/components/ShareCard.tsx
+msgid "Copied the picture"
+msgstr "已复制图片"
+
+#: src/components/ShareCard.tsx
+msgid "The picture couldn't be copied. Save it instead."
+msgstr "无法复制图片。请改为保存。"
+
+#: src/components/ShareCard.tsx
+msgid "Video"
+msgstr "视频"
+
+#: src/components/ShareCard.tsx
+msgid "Saved the video"
+msgstr "已保存视频"
+
+#: src/components/ShareCard.tsx
+#: src/lib/commands.tsx
+msgid "Share a lyric"
+msgstr "分享歌词"
+
+#: src/components/ShareCard.tsx
+msgid "The card: {words}"
+msgstr "卡片：{words}"
+
+#: src/components/ShareCard.tsx
+msgid "Pick up to {n} lines that follow each other."
+msgstr "最多可选 {n} 行连续的歌词。"
+
+#: src/components/ShareCard.tsx
+msgid "Finding the words…"
+msgstr "正在查找歌词…"
+
+#: src/components/ShareCard.tsx
+msgid "This song has no lyrics, so the card shows the song itself."
+msgstr "这首歌没有歌词，因此卡片显示歌曲本身。"
+
+#. The shape of a picture: 9 by 16.
+#: src/components/ShareCard.tsx
+msgid "Tall"
+msgstr "竖版"
+
+#. The shape of a picture.
+#: src/components/ShareCard.tsx
+msgctxt "shape"
+msgid "Square"
+msgstr "方形"
+
+#: src/components/ShareCard.tsx
+#: src/components/lyrics/Lyrics.tsx
+msgid "Translation"
+msgstr "翻译"
+
+#: src/components/ShareCard.tsx
+msgid "Show the translation"
+msgstr "显示翻译"
+
+#: src/components/ShareCard.tsx
+#: src/i18n/native.ts
+#: src/views/DataTab.tsx
+msgid "Copy"
+msgstr "复制"
+
+#: src/components/ShareCard.tsx
+#: src/views/ControllerView.tsx
+msgid "Picture"
+msgstr "图片"
+
+#: src/components/ShareCard.tsx
+#: src/views/ControllerView.tsx
+msgid "Saved the picture"
+msgstr "已保存图片"
+
+#: src/components/ShareCard.tsx
+msgid "Save picture…"
+msgstr "保存图片…"
+
+#: src/components/ShareCard.tsx
+msgid "Filming {done}"
+msgstr "正在录制 {done}"
+
+#: src/components/ShareCard.tsx
+msgid "Save {seconds} s video…"
+msgstr "保存 {seconds} 秒视频…"
+
+#: src/components/ShareCard.tsx
+msgid "The video has no sound: add the song in the app you post it with."
+msgstr "视频没有声音：请在发布视频的应用中添加歌曲。"
+
+#: src/components/SongFacts.tsx
+msgid "Beats per minute: how fast the song's beat is. Beat and Hybrid pulse on it."
+msgstr "每分钟节拍数，即歌曲的快慢。节拍和混合模式会随之振动。"
+
+#. How much louder or softer PalmSong makes this song feel.
+#: src/components/SongFacts.tsx
+msgid "Auto gain"
+msgstr "自动增益"
+
+#: src/components/SongFacts.tsx
+msgid "Strength adjustment so all songs feel similar."
+msgstr "调整强度，让所有歌曲的感受相近。"
+
+#: src/components/SongFacts.tsx
+msgid "With singing"
+msgstr "人声占比"
+
+#: src/components/SongFacts.tsx
+msgid "How much of the song has singing."
+msgstr "歌曲中有演唱的部分所占的比例。"
+
+#. The lowest and highest note sung.
+#: src/components/SongFacts.tsx
+msgid "Voice range"
+msgstr "音域"
+
+#: src/components/SongFacts.tsx
+msgid "Lowest to highest note sung."
+msgstr "演唱的最低音到最高音。"
+
+#: src/components/SongFacts.tsx
+msgid "Drum hits"
+msgstr "鼓点"
+
+#: src/components/SongFacts.tsx
+msgid "Drum hits found in the song. You feel each one, in both hands."
+msgstr "在歌曲中找到的鼓点。每一下都会传到你的双手。"
+
+#: src/components/SongFacts.tsx
+msgid "Kicks found"
+msgstr "找到的底鼓"
+
+#: src/components/SongFacts.tsx
+msgid "Kick drum hits found in the song."
+msgstr "在歌曲中找到的底鼓鼓点。"
+
+#: src/components/SongFacts.tsx
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Ready"
+msgstr "就绪"
+
+#: src/components/SongFacts.tsx
+#: src/views/FeelView.tsx
+msgid "This song"
+msgstr "这首歌"
+
+#: src/components/SongFacts.tsx
+msgid "Prepared earlier"
+msgstr "之前已准备"
+
+#: src/components/SongFacts.tsx
+msgid "Prepared in {n} s"
+msgstr "准备用时 {n} 秒"
+
+#: src/components/SongFacts.tsx
+msgid "What's this?"
+msgstr "这是什么？"
+
+#: src/components/SongFacts.tsx
+msgid "Tap a number to see what it means."
+msgstr "点击数字，查看它的含义。"
+
+#: src/components/SongMenu.tsx
+msgid "Prepares in the background. You can keep listening."
+msgstr "在后台准备。你可以继续听歌。"
+
+#: src/components/SongMenu.tsx
+msgid "Preparing {title} in the background"
+msgstr "正在后台准备 {title}"
+
+#: src/components/SongMenu.tsx
+msgid "Preparing {n} song in the background"
+msgid_plural "Preparing {n} songs in the background"
+msgstr[0] "正在后台准备 {n} 首歌曲"
+
+#: src/components/SongMenu.tsx
+msgid "Prepare for Song mode"
+msgstr "为歌曲模式做准备"
+
+#: src/components/SongMenu.tsx
+msgid "Prepare {n} song for Song mode"
+msgid_plural "Prepare {n} songs for Song mode"
+msgstr[0] "为歌曲模式准备 {n} 首歌曲"
+
+#: src/components/SongMenu.tsx
+msgid "Prepare {n} more for Song mode"
+msgid_plural "Prepare {n} more for Song mode"
+msgstr[0] "为歌曲模式再准备 {n} 首"
+
+#: src/components/SongMenu.tsx
+msgid "Stop preparing for Song mode"
+msgstr "停止准备歌曲模式"
+
+#: src/components/SongMenu.tsx
+msgid "Preparing for Song mode"
+msgstr "正在准备歌曲模式"
+
+#: src/components/SongMenu.tsx
+msgid "Remove from {name}"
+msgstr "从 {name} 中移除"
+
+#: src/components/SongMenu.tsx
+#: src/components/SongTable.tsx
+msgid "Remove {n} song from the library?"
+msgid_plural "Remove {n} songs from the library?"
+msgstr[0] "从音乐库中移除 {n} 首歌曲？"
+
+#: src/components/SongMenu.tsx
+msgid "The files stay on your Mac. Playlists keep them as missing songs."
+msgstr "文件仍在你的 Mac 上。歌单会将它们保留为缺失的歌曲。"
+
+#: src/components/SongMenu.tsx
+msgid "The files stay on your computer. Playlists keep them as missing songs."
+msgstr "文件仍在你的电脑上。歌单会将它们保留为缺失的歌曲。"
+
+#: src/components/SongMenu.tsx
+#: src/components/SongTable.tsx
+msgid "Remove"
+msgstr "移除"
+
+#: src/components/SongMenu.tsx
+#: src/components/SongTable.tsx
+msgid "Removed {title} from the library"
+msgstr "已从音乐库中移除 {title}"
+
+#: src/components/SongMenu.tsx
+#: src/components/SongTable.tsx
+msgid "Removed {n} song from the library"
+msgid_plural "Removed {n} songs from the library"
+msgstr[0] "已从音乐库中移除 {n} 首歌曲"
+
+#: src/components/SongMenu.tsx
+msgid "Remove from the library…"
+msgstr "从音乐库中移除…"
+
+#. {title} is a song's name.
+#: src/components/SongMenu.tsx
+#: src/components/SongPicker.tsx
+msgid "{title} plays next"
+msgstr "下一首播放 {title}"
+
+#: src/components/SongMenu.tsx
+msgid "{n} song plays next"
+msgid_plural "{n} songs play next"
+msgstr[0] "接下来播放 {n} 首歌曲"
+
+#: src/components/SongMenu.tsx
+#: src/components/SongPicker.tsx
+msgid "Play next"
+msgstr "下一首播放"
+
+#: src/components/SongMenu.tsx
+msgid "Added {title} to the queue"
+msgstr "已将 {title} 添加到队列"
+
+#: src/components/SongMenu.tsx
+msgid "Added {n} song to the queue"
+msgid_plural "Added {n} songs to the queue"
+msgstr[0] "已将 {n} 首歌曲添加到队列"
+
+#: src/components/SongMenu.tsx
+msgid "Add to the queue"
+msgstr "添加到队列"
+
+#: src/components/SongMenu.tsx
+msgid "Play this song once first"
+msgstr "请先播放一次这首歌"
+
+#: src/components/SongMenu.tsx
+msgid "No similar song yet. Play more songs first, so PalmSong can compare them."
+msgstr "还没有相似的歌曲。请先多播放一些歌曲，让 PalmSong 进行比较。"
+
+#: src/components/SongMenu.tsx
+msgid "{title} is the closest to {other}"
+msgstr "{title} 与 {other} 最接近"
+
+#: src/components/SongMenu.tsx
+msgid "Play a similar song"
+msgstr "播放相似歌曲"
+
+#: src/components/SongMenu.tsx
+msgid "Add to a playlist"
+msgstr "添加到歌单"
+
+#: src/components/SongMenu.tsx
+msgid "New playlist…"
+msgstr "新建歌单…"
+
+#: src/components/SongMenu.tsx
+msgid "Go to the album"
+msgstr "前往专辑"
+
+#: src/components/SongMenu.tsx
+msgid "Go to {name}"
+msgstr "前往 {name}"
+
+#: src/components/SongMenu.tsx
+msgid "Go to the artist"
+msgstr "前往艺人"
+
+#: src/components/SongMenu.tsx
+msgid "Show in Finder"
+msgstr "在 Finder 中显示"
+
+#: src/components/SongMenu.tsx
+msgid "Show in File Explorer"
+msgstr "在文件资源管理器中显示"
+
+#: src/components/SongMenu.tsx
+msgid "Show in the file manager"
+msgstr "在文件管理器中显示"
+
+#: src/components/SongMenu.tsx
+msgid "Share a lyric…"
+msgstr "分享歌词…"
+
+#: src/components/SongMenu.tsx
+msgid "Edit details…"
+msgstr "编辑信息…"
+
+#: src/components/SongPicker.tsx
+#: src/components/SongTable.tsx
+msgid "Can't play {title}: {error}"
+msgstr "无法播放 {title}：{error}"
+
+#: src/components/SongPicker.tsx
+#: src/components/SongTable.tsx
+msgid "Can't play: {error}"
+msgstr "无法播放：{error}"
+
+#: src/components/SongPicker.tsx
+msgid "Remove from Up Next"
+msgstr "从“接下来播放”中移除"
+
+#: src/components/SongPicker.tsx
+msgid "Search songs or actions"
+msgstr "搜索歌曲或操作"
+
+#: src/components/SongPicker.tsx
+msgid "Feel Spotify, YouTube or any other sound"
+msgstr "感受 Spotify、YouTube 或其他任意声音"
+
+#: src/components/SongPicker.tsx
+msgid "No songs yet"
+msgstr "还没有歌曲"
+
+#: src/components/SongPicker.tsx
+msgid "Add music files or a folder. They stay where they are on your Mac."
+msgstr "添加音乐文件或文件夹。它们会留在 Mac 上的原位置。"
+
+#: src/components/SongPicker.tsx
+msgid "Add music files or a folder. They stay where they are on your computer."
+msgstr "添加音乐文件或文件夹。它们会留在电脑上的原位置。"
+
+#: src/components/SongPicker.tsx
+#: src/lib/commands.tsx
+msgid "Add files"
+msgstr "添加文件"
+
+#: src/components/SongPicker.tsx
+#: src/views/FeelView.tsx
+msgid "Add folder"
+msgstr "添加文件夹"
+
+#. A heading in the search: actions one can do, such as “Shuffle everything”.
+#: src/components/SongPicker.tsx
+msgid "Do"
+msgstr "操作"
+
+#: src/components/SongPicker.tsx
+msgid "{n} match"
+msgid_plural "{n} matches"
+msgstr[0] "{n} 个匹配结果"
+
+#: src/components/SongPicker.tsx
+msgid "All songs · {n}"
+msgstr "所有歌曲 · {n}"
+
+#. The words in <key> are drawn as keys. Keep it short: it's one line at the foot of the search.
+#: src/components/SongPicker.tsx
+msgid "<key>↓</key> choose · <key>↩</key> go · <key>esc</key> close"
+msgstr "<key>↓</key> 选择 · <key>↩</key> 前往 · <key>esc</key> 关闭"
+
+#: src/components/SongPicker.tsx
+msgid "<key>{mod}</key> <key>K</key> opens this anywhere"
+msgstr "<key>{mod}</key> <key>K</key> 可随时打开此窗口"
+
+#: src/components/SongTable.tsx
+msgid "The files stay on your Mac."
+msgstr "文件仍在你的 Mac 上。"
+
+#: src/components/SongTable.tsx
+msgid "The files stay on your computer."
+msgstr "文件仍在你的电脑上。"
+
+#. {column} is the name of a column as it's written there, such as Title or Year.
+#: src/components/SongTable.tsx
+msgid "Sort by {column}"
+msgstr "按{column}排序"
+
+#: src/components/SongTable.tsx
+#: src/views/LibraryView.tsx
+msgid "Songs"
+msgstr "歌曲"
+
+#: src/components/SongTable.tsx
+msgid "Format"
+msgstr "格式"
+
+#: src/components/SongTable.tsx
+msgid "Ready for Song mode without a wait"
+msgstr "已准备好歌曲模式，无需等待"
+
+#. The name of the mode that splits a song into voice, instruments, bass and drums and lets each be felt. Use the same name everywhere.
+#: src/components/SongTable.tsx
+#: src/lib/commands.tsx
+#: src/views/FeelView.tsx
+#: src/views/SongControls.tsx
+msgid "Song mode"
+msgstr "歌曲模式"
+
+#: src/components/SongTable.tsx
+msgid "Time"
+msgstr "时长"
+
+#: src/components/SongTable.tsx
+msgid "{title}: the file isn't there any more ({path})"
+msgstr "{title}：文件已不在原处（{path}）"
+
+#: src/components/SongTable.tsx
+msgid "Analysing {done}"
+msgstr "正在分析 {done}"
+
+#: src/components/SongTable.tsx
+msgid "More"
+msgstr "更多"
+
+#: src/components/SongTable.tsx
+msgid "Nothing matches “{query}”."
+msgstr "没有与“{query}”匹配的结果。"
+
+#: src/components/SongTable.tsx
+msgid "{n} song selected"
+msgid_plural "{n} songs selected"
+msgstr[0] "已选择 {n} 首歌曲"
+
+#: src/components/SongTable.tsx
+msgid "Actions…"
+msgstr "操作…"
+
+#: src/components/SongTable.tsx
+msgid "Favourite"
+msgstr "收藏"
+
+#. On a small button: keep it short. Unselects the songs that are selected.
+#: src/components/SongTable.tsx
+msgctxt "selected songs"
+msgid "Clear"
+msgstr "取消选择"
+
+#. A caption for a sound, shown in [brackets] like subtitles for the deaf. Lower case, short.
+#: src/components/SoundCaption.tsx
+msgid "fades in"
+msgstr "渐入"
+
+#. A caption for a sound, shown in [brackets] like subtitles for the deaf. Lower case, short.
+#: src/components/SoundCaption.tsx
+msgid "fades out"
+msgstr "渐出"
+
+#. A caption for a sound, shown in [brackets] like subtitles for the deaf. Lower case, short.
+#: src/components/SoundCaption.tsx
+msgid "silence"
+msgstr "寂静"
+
+#. A caption for a sound, shown in [brackets] like subtitles for the deaf. Lower case, short.
+#: src/components/SoundCaption.tsx
+msgid "building up"
+msgstr "渐强"
+
+#. A caption for a sound, shown in [brackets] like subtitles for the deaf. Lower case, short.
+#: src/components/SoundCaption.tsx
+msgid "beat drops"
+msgstr "重拍落下"
+
+#. A caption for a sound, shown in [brackets] like subtitles for the deaf. Lower case, short.
+#: src/components/SoundCaption.tsx
+msgid "drums come in"
+msgstr "鼓声加入"
+
+#. A caption for a sound, shown in [brackets] like subtitles for the deaf. Lower case, short.
+#: src/components/SoundCaption.tsx
+msgid "drums stop"
+msgstr "鼓声停止"
+
+#. A caption for a sound, shown in [brackets] like subtitles for the deaf. Lower case, short.
+#: src/components/SoundCaption.tsx
+msgid "instrumental"
+msgstr "纯音乐"
+
+#. A caption for a sound, shown in [brackets] like subtitles for the deaf. Lower case, short.
+#: src/components/SoundCaption.tsx
+msgid "solo"
+msgstr "独奏"
+
+#. A caption for a sound, shown in [brackets] like subtitles for the deaf. Lower case, short.
+#: src/components/SoundCaption.tsx
+msgid "voice alone"
+msgstr "只有人声"
+
+#: src/components/Stage.tsx
+msgid "The song's Score: open it on Feel"
+msgstr "这首歌的乐谱：在“感受”页面打开"
+
+#: src/components/Stage.tsx
+msgid "Open the song's Score"
+msgstr "打开歌曲的乐谱"
+
+#: src/components/Stage.tsx
+msgid "What the stage shows"
+msgstr "舞台显示的内容"
+
+#: src/components/Stage.tsx
+msgid "Show the controller and what each hand feels"
+msgstr "显示手柄和每只手的感受"
+
+#: src/components/Stage.tsx
+msgid "The song's notes, drums and bass scrolling past a line, so you see what's coming"
+msgstr "歌曲的音符、鼓和贝斯滚动经过一条线，让你提前看到接下来的内容"
+
+#. The view with the song's notes, drums and bass scrolling past, like sheet music. Not points in a game.
+#: src/components/Stage.tsx
+msgid "Score"
+msgstr "乐谱"
+
+#: src/components/Stage.tsx
+msgid "Calm lights that move with the song"
+msgstr "随歌曲流动的柔和光影"
+
+#. The view with calm lights that move with the song. On a small button.
+#: src/components/Stage.tsx
+msgid "Glow"
+msgstr "光晕"
+
+#: src/components/SupportCard.tsx
+msgid "Couldn't open your browser: {error}"
+msgstr "无法打开浏览器：{error}"
+
+#: src/components/SupportCard.tsx
+msgid "Support PalmSong"
+msgstr "支持 PalmSong"
+
+#: src/components/SupportCard.tsx
+#: src/components/TranslationWindow.tsx
+msgid "Close"
+msgstr "关闭"
+
+#: src/components/SupportCard.tsx
+msgid "Close and don't ask again"
+msgstr "关闭且不再询问"
+
+#. The maker is one person and speaks for themself here: warm and modest.
+#: src/components/SupportCard.tsx
+msgid "Enjoying PalmSong?"
+msgstr "喜欢 PalmSong 吗？"
+
+#. The maker is one person and speaks for themself here: warm and modest.
+#: src/components/SupportCard.tsx
+msgid "I make it on my own, and it's free. If it means something to you, a coffee or a star on GitHub helps a lot."
+msgstr "这个应用由我一个人制作，而且免费。如果它对你有意义，请我喝杯咖啡或在 GitHub 上点个 Star，就是对我很大的帮助。"
+
+#: src/components/SupportCard.tsx
+msgid "Buy me a coffee"
+msgstr "请我喝杯咖啡"
+
+#: src/components/SupportCard.tsx
+msgid "Star on GitHub"
+msgstr "在 GitHub 上点 Star"
+
+#: src/components/SupportCard.tsx
+msgid "Maybe later"
+msgstr "以后再说"
+
+#: src/components/TranslationWindow.tsx
+msgid "Another download is running. Pick this again afterwards."
+msgstr "另一项下载正在进行。请等它完成后再选一次。"
+
+#: src/components/TranslationWindow.tsx
+msgid "Delete {ownName}?"
+msgstr "删除 {ownName}？"
+
+#: src/components/TranslationWindow.tsx
+msgid "This frees {size}. Lyrics show as they're sung until you pick a language again. You can download it again any time."
+msgstr "这会释放 {size}。在你重新选择语言之前，歌词会以演唱的原文显示。你可以随时重新下载。"
+
+#: src/components/TranslationWindow.tsx
+msgid "This frees {size}. You can download it again any time."
+msgstr "这会释放 {size}。你可以随时重新下载。"
+
+#: src/components/TranslationWindow.tsx
+msgid "This frees {size}. Translations from {language} will be less accurate. You can download it again."
+msgstr "这会释放 {size}。从{language}翻译的准确度会降低。你可以重新下载。"
+
+#: src/components/TranslationWindow.tsx
+msgid "Delete all translation models?"
+msgstr "删除所有翻译模型？"
+
+#: src/components/TranslationWindow.tsx
+msgid "This frees {size}. Lyrics show as they're sung until you pick a language again. You can download them again any time."
+msgstr "这会释放 {size}。在你重新选择语言之前，歌词会以演唱的原文显示。你可以随时重新下载。"
+
+#: src/components/TranslationWindow.tsx
+msgid "Delete all"
+msgstr "全部删除"
+
+#: src/components/TranslationWindow.tsx
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Lyrics in your language"
+msgstr "用你的语言看歌词"
+
+#: src/components/TranslationWindow.tsx
+msgid "Translated on this computer. Nothing is sent anywhere."
+msgstr "在这台电脑上翻译，不会发送到任何地方。"
+
+#: src/components/TranslationWindow.tsx
+msgid "<b>Translations are literal.</b> Slang and wordplay may be wrong. Use Edit to fix them."
+msgstr "<b>翻译偏直译。</b>俚语和文字游戏可能译错。可用“编辑”修正。"
+
+#: src/components/TranslationWindow.tsx
+msgid "Show lyrics in"
+msgstr "歌词显示语言"
+
+#: src/components/TranslationWindow.tsx
+msgid "The translation shows large, with the sung words under it."
+msgstr "译文以大字显示，下方是演唱的原文。"
+
+#: src/components/TranslationWindow.tsx
+msgid "As they're sung"
+msgstr "演唱原文"
+
+#: src/components/TranslationWindow.tsx
+msgid "No download"
+msgstr "无需下载"
+
+#: src/components/TranslationWindow.tsx
+msgid "Downloaded"
+msgstr "已下载"
+
+#: src/components/TranslationWindow.tsx
+msgid "Songs sung in"
+msgstr "歌曲的演唱语言"
+
+#: src/components/TranslationWindow.tsx
+msgid "optional"
+msgstr "可选"
+
+#: src/components/TranslationWindow.tsx
+msgid "Add the languages you listen to for better translations."
+msgstr "添加你常听的语言，翻译会更好。"
+
+#: src/components/TranslationWindow.tsx
+msgid "larger, better"
+msgstr "更大，效果更好"
+
+#: src/components/TranslationWindow.tsx
+msgid "<size>{size}</size> on this computer"
+msgstr "占用这台电脑 <size>{size}</size>"
+
+#: src/components/TranslationWindow.tsx
+msgid "Nothing downloaded yet"
+msgstr "尚未下载任何内容"
+
+#: src/components/TranslationWindow.tsx
+msgid "Opus-MT models, University of Helsinki, CC BY 4.0. Kept when PalmSong updates."
+msgstr "Opus-MT 模型，赫尔辛基大学，CC BY 4.0。PalmSong 更新时会保留。"
+
+#. On a small button: keep it short.
+#: src/components/TranslationWindow.tsx
+msgid "Done"
+msgstr "完成"
+
+#: src/components/TranslationWindow.tsx
+#: src/components/lyrics/LyricsSettings.tsx
+#: src/views/SongControls.tsx
+msgid "Downloading {done}"
+msgstr "正在下载 {done}"
+
+#: src/components/TranslationWindow.tsx
+msgid "Didn't work. Try again"
+msgstr "未成功。重试"
+
+#: src/components/TranslationWindow.tsx
+msgid "Delete {title}"
+msgstr "删除 {title}"
+
+#: src/components/UpdateWindow.tsx
+msgid "Opens your browser"
+msgstr "会打开浏览器"
+
+#: src/components/UpdateWindow.tsx
+msgid "Download page"
+msgstr "下载页面"
+
+#: src/components/UpdateWindow.tsx
+msgid "Later"
+msgstr "稍后"
+
+#: src/components/UpdateWindow.tsx
+#: src/views/SettingsView.tsx
+msgid "PalmSong {version}"
+msgstr "PalmSong {version}"
+
+#: src/components/UpdateWindow.tsx
+msgid "This is a test version."
+msgstr "这是测试版。"
+
+#: src/components/UpdateWindow.tsx
+#: src/views/SettingsView.tsx
+msgid "You have {version}."
+msgstr "你的版本是 {version}。"
+
+#: src/components/UpdateWindow.tsx
+msgid "The download is {size} MB."
+msgstr "下载大小为 {size} MB。"
+
+#: src/components/UpdateWindow.tsx
+msgid "Songs have to be prepared again in this version: each when it's played, or all at once from the Library."
+msgstr "此版本需要重新准备歌曲：可以在播放时逐首准备，也可以在音乐库中一次全部准备。"
+
+#: src/components/UpdateWindow.tsx
+msgid "Your library, playlists, settings and downloaded models stay. A backup is made first."
+msgstr "你的音乐库、歌单、设置和已下载的模型都会保留。更新前会先备份。"
+
+#: src/components/UpdateWindow.tsx
+msgid "Your library, playlists, settings, prepared songs and downloaded models stay. A backup is made first."
+msgstr "你的音乐库、歌单、设置、已准备的歌曲和已下载的模型都会保留。更新前会先备份。"
+
+#: src/components/UpdateWindow.tsx
+msgid "To update from here, PalmSong has to be in your Applications folder. Close it, drag it there in Finder, and open it again."
+msgstr "要从这里更新，PalmSong 必须位于“应用程序”文件夹中。请关闭 PalmSong，在 Finder 中将它拖到该文件夹，然后重新打开。"
+
+#: src/components/UpdateWindow.tsx
+msgid "Downloading {got} of {total} MB. You can close this window and keep listening."
+msgstr "已下载 {got} / {total} MB。你可以关闭此窗口，继续听歌。"
+
+#: src/components/UpdateWindow.tsx
+msgid "Ready. PalmSong will restart where you left off."
+msgstr "准备就绪。PalmSong 重启后会从你离开的地方继续。"
+
+#: src/components/UpdateWindow.tsx
+msgid "Preparing will stop. Finished songs are kept."
+msgstr "歌曲准备将停止。已完成的歌曲会保留。"
+
+#: src/components/UpdateWindow.tsx
+msgid "Putting it in place…"
+msgstr "正在安装…"
+
+#: src/components/UpdateWindow.tsx
+msgid "Restart PalmSong"
+msgstr "重启 PalmSong"
+
+#: src/components/UpdateWindow.tsx
+#: src/components/lyrics/LyricsSettings.tsx
+#: src/views/SongControls.tsx
+msgid "Try again"
+msgstr "重试"
+
+#. Short for subwoofer: the deepest bass. Beside a lane, in capitals. At most 8 letters.
+#: src/components/Visualizer.tsx
+msgid "Sub"
+msgstr "超低音"
+
+#. The bass drum. Beside a lane of the Score, in small capitals. At most 8 letters; shorten it if it's longer.
+#: src/components/Visualizer.tsx
+#: src/components/Welcome.tsx
+#: src/components/game/buttons.tsx
+#: src/components/music/draw.ts
+msgid "Kick"
+msgstr "底鼓"
+
+#: src/components/Welcome.tsx
+msgid "Connect"
+msgstr "连接"
+
+#: src/components/Welcome.tsx
+msgid "How it feels"
+msgstr "感受方式"
+
+#: src/components/Welcome.tsx
+msgid "Four ways to feel"
+msgstr "四种感受方式"
+
+#: src/components/Welcome.tsx
+#: src/views/GameView.tsx
+msgid "Start"
+msgstr "开始"
+
+#: src/components/Welcome.tsx
+msgid "in both hands"
+msgstr "双手"
+
+#: src/components/Welcome.tsx
+msgid "in your left hand"
+msgstr "左手"
+
+#: src/components/Welcome.tsx
+msgid "in your right hand"
+msgstr "右手"
+
+#: src/components/Welcome.tsx
+msgid "The big drum that keeps the beat."
+msgstr "掌控节拍的大鼓。"
+
+#: src/components/Welcome.tsx
+msgid "A deep thump in both hands"
+msgstr "双手感到低沉的重击"
+
+#. The snare drum. Beside a lane of the Score, in small capitals. At most 8 letters; shorten it if it's longer.
+#: src/components/Welcome.tsx
+#: src/components/game/buttons.tsx
+#: src/components/music/draw.ts
+msgid "Snare"
+msgstr "军鼓"
+
+#: src/components/Welcome.tsx
+msgid "The sharp drum that answers the kick."
+msgstr "与底鼓呼应的清脆鼓声。"
+
+#: src/components/Welcome.tsx
+msgid "A crisp knock in both hands"
+msgstr "双手感到干脆的敲击"
+
+#. Beside a lane of the Score, in small capitals. At most 8 letters; shorten it if it's longer.
+#: src/components/Welcome.tsx
+#: src/components/music/draw.ts
+msgid "Hi-hat"
+msgstr "踩镲"
+
+#: src/components/Welcome.tsx
+msgid "The small cymbals that keep the time."
+msgstr "负责打拍子的小镲片。"
+
+#: src/components/Welcome.tsx
+msgid "Light, quick ticks in both hands"
+msgstr "双手感到轻快的嗒嗒声"
+
+#: src/components/Welcome.tsx
+msgid "The low notes."
+msgstr "低沉的音符。"
+
+#. {inhand} is “in both hands”, “in your left hand” or “in your right hand”.
+#: src/components/Welcome.tsx
+msgid "A slow, heavy hum, strongest {inhand}"
+msgstr "缓慢厚重的嗡鸣，{inhand}感受最强"
+
+#: src/components/Welcome.tsx
+msgid "The singing, with its tune."
+msgstr "有旋律的歌声。"
+
+#. {inhand} is “in both hands”, “in your left hand” or “in your right hand”.
+#: src/components/Welcome.tsx
+msgid "A buzz that gets finer as the voice goes up, {inhand}"
+msgstr "嗓音越高，振动越细腻，由{inhand}感受"
+
+#: src/components/Welcome.tsx
+#: src/components/music/GlowScene.tsx
+#: src/lib/game.ts
+#: src/views/LookTab.tsx
+#: src/views/SongControls.tsx
+msgid "Instruments"
+msgstr "乐器"
+
+#: src/components/Welcome.tsx
+msgid "Guitar, piano, strings, synths."
+msgstr "吉他、钢琴、弦乐、合成器。"
+
+#. {inhand} is “in both hands”, “in your left hand” or “in your right hand”.
+#: src/components/Welcome.tsx
+msgid "Softer, shorter notes, {inhand}"
+msgstr "更柔和、更短促的音符，由{inhand}感受"
+
+#: src/components/Welcome.tsx
+msgid "Voice, bass and drums. Library songs take 1–2 minutes first time."
+msgstr "人声、贝斯和鼓。音乐库中的歌曲首次需要 1–2 分钟。"
+
+#: src/components/Welcome.tsx
+msgid "Only the bass."
+msgstr "只有低音。"
+
+#: src/components/Welcome.tsx
+msgid "Only the drums: one hit for every kick, snare and hi-hat."
+msgstr "只有鼓：每一下底鼓、军鼓和踩镲都有一次敲击。"
+
+#: src/components/Welcome.tsx
+msgid "The drums, with a soft bass under them."
+msgstr "鼓声，下面垫着柔和的低音。"
+
+#: src/components/Welcome.tsx
+msgid "Welcome to PalmSong"
+msgstr "欢迎使用 PalmSong"
+
+#: src/components/Welcome.tsx
+msgid "Skip"
+msgstr "跳过"
+
+#. Goes to the previous step.
+#: src/components/Welcome.tsx
+msgid "Back"
+msgstr "上一步"
+
+#: src/components/Welcome.tsx
+msgid "Step {n} of {total}"
+msgstr "第 {n} 步，共 {total} 步"
+
+#: src/components/Welcome.tsx
+msgid "Look around"
+msgstr "四处看看"
+
+#: src/components/Welcome.tsx
+msgid "Go on without it"
+msgstr "不连接，继续"
+
+#: src/components/Welcome.tsx
+#: src/components/game/Stage.tsx
+msgid "Continue"
+msgstr "继续"
+
+#: src/components/Welcome.tsx
+msgid "Hold a PS5 DualSense controller and feel each part of a song."
+msgstr "握住 PS5 DualSense 手柄，感受歌曲的每个声部。"
+
+#: src/components/Welcome.tsx
+msgid "Feel your <hot>music</hot>"
+msgstr "感受你的<hot>音乐</hot>"
+
+#. {link} is USB or Bluetooth.
+#: src/components/Welcome.tsx
+msgid "Connected over {link}"
+msgstr "已通过 {link} 连接"
+
+#: src/components/Welcome.tsx
+#: src/views/CheckTab.tsx
+msgid "Battery at {left}"
+msgstr "电池电量 {left}"
+
+#: src/components/Welcome.tsx
+msgid "Cable"
+msgstr "数据线"
+
+#. Allow is the button macOS shows: use its word in your language.
+#: src/components/Welcome.tsx
+msgid "Use a USB-C data cable for the best feel. If macOS asks, click <b>Allow</b>."
+msgstr "使用 USB-C 数据线，感受最佳。如果 macOS 询问，请点击<b>允许</b>。"
+
+#: src/components/Welcome.tsx
+msgid "Use a USB-C data cable for the best feel. If the system asks, click <b>Allow</b>."
+msgstr "使用 USB-C 数据线，感受最佳。如果系统询问，请点击<b>允许</b>。"
+
+#. {place} is such as “System Settings > Bluetooth”. Avoid a form that needs an ending on it.
+#: src/components/Welcome.tsx
+msgid "Hold <b>Create</b> and the <b>PS button</b> until the light blinks fast. Then pick the controller in {place}."
+msgstr "按住<b>创建键</b>和 <b>PS 键</b>，直到灯光快速闪烁。然后在{place}中选择手柄。"
+
+#: src/components/Welcome.tsx
+#: src/views/CheckTab.tsx
+#: src/views/FeelView.tsx
+msgid "Left hand"
+msgstr "左手"
+
+#: src/components/Welcome.tsx
+#: src/views/CheckTab.tsx
+#: src/views/FeelView.tsx
+msgid "Right hand"
+msgstr "右手"
+
+#: src/components/Welcome.tsx
+msgid "Try each one to learn how it feels."
+msgstr "逐个试试，了解它们的感觉。"
+
+#: src/components/Welcome.tsx
+msgid "Without the controller you can still see what each hand would feel."
+msgstr "没有手柄，也能看到每只手会有什么感受。"
+
+#: src/components/Welcome.tsx
+msgid "Feel the <hot>instruments</hot>"
+msgstr "感受<hot>乐器</hot>"
+
+#: src/components/Welcome.tsx
+#: src/views/FeelView.tsx
+#: src/views/SettingsView.tsx
+msgid "Strength"
+msgstr "强度"
+
+#. The words in <key> are drawn as buttons. ✕ and R1 stay as they are.
+#: src/components/Welcome.tsx
+msgid "On the controller: <key>D-pad</key> choose · <key>✕</key> feel it · <key>R1</key> continue"
+msgstr "手柄操作：<key>方向键</key> 选择 · <key>✕</key> 感受 · <key>R1</key> 继续"
+
+#: src/components/Welcome.tsx
+msgid "Pick one to start with. You can change it at any time, at the top of the Feel page."
+msgstr "先选一种开始吧。你可以随时在“感受”页面顶部更改。"
+
+#: src/components/Welcome.tsx
+msgid "Four ways to <hot>feel</hot>"
+msgstr "四种<hot>感受</hot>方式"
+
+#: src/components/Welcome.tsx
+msgid "Mode"
+msgstr "模式"
+
+#: src/components/Welcome.tsx
+msgid "1 finger"
+msgstr "单指"
+
+#: src/components/Welcome.tsx
+msgid "Scroll and move the highlight"
+msgstr "滚动并移动高亮"
+
+#: src/components/Welcome.tsx
+msgid "Previous or next page"
+msgstr "上一页或下一页"
+
+#: src/components/Welcome.tsx
+msgid "click"
+msgstr "点击"
+
+#: src/components/Welcome.tsx
+msgid "Choose"
+msgstr "选择"
+
+#: src/components/Welcome.tsx
+msgid "2 fingers"
+msgstr "双指"
+
+#: src/components/Welcome.tsx
+msgid "Stronger or weaker"
+msgstr "增强或减弱"
+
+#: src/components/Welcome.tsx
+msgid "Previous or next song"
+msgstr "上一首或下一首"
+
+#: src/components/Welcome.tsx
+msgid "Play or pause"
+msgstr "播放或暂停"
+
+#: src/components/Welcome.tsx
+msgid "Move around (or the left stick)"
+msgstr "移动（也可用左摇杆）"
+
+#: src/components/Welcome.tsx
+msgid "Back, or close"
+msgstr "返回或关闭"
+
+#: src/components/Welcome.tsx
+msgid "More for a song"
+msgstr "歌曲的更多选项"
+
+#. A button on the PS5 controller. Use the name Sony uses for it in your language, usually Create.
+#: src/components/Welcome.tsx
+msgid "Create"
+msgstr "创建键"
+
+#: src/components/Welcome.tsx
+msgid "Change the mode"
+msgstr "切换模式"
+
+#. A button on the PS5 controller. Use the name Sony uses for it in your language, usually Options.
+#: src/components/Welcome.tsx
+msgid "Options"
+msgstr "选项键"
+
+#: src/components/Welcome.tsx
+msgid "Open the queue"
+msgstr "打开队列"
+
+#: src/components/Welcome.tsx
+msgid "Use your own music files, or feel what another app plays."
+msgstr "使用你自己的音乐文件，或感受其他应用播放的内容。"
+
+#: src/components/Welcome.tsx
+msgid "What do you want to <hot>feel?</hot>"
+msgstr "你想<hot>感受</hot>什么？"
+
+#: src/components/Welcome.tsx
+#: src/views/FeelView.tsx
+msgid "Pick a song"
+msgstr "选一首歌"
+
+#: src/components/Welcome.tsx
+#: src/lib/commands.tsx
+msgid "Add a folder"
+msgstr "添加文件夹"
+
+#: src/components/Welcome.tsx
+msgid "On the controller"
+msgstr "手柄"
+
+#: src/components/Welcome.tsx
+#: src/views/SettingsView.tsx
+msgid "Only while PalmSong is in front, so your games aren't affected."
+msgstr "仅当 PalmSong 在最前面时有效，不会影响你的游戏。"
+
+#: src/components/Welcome.tsx
+msgid "On the touchpad"
+msgstr "触摸板"
+
+#: src/components/Welcome.tsx
+msgid "On the keyboard"
+msgstr "键盘"
+
+#: src/components/Welcome.tsx
+msgid "space"
+msgstr "空格"
+
+#: src/components/Welcome.tsx
+msgid "Find a song"
+msgstr "查找歌曲"
+
+#. The keys 1 to 6.
+#: src/components/Welcome.tsx
+msgid "<key>1</key> to <key>6</key>"
+msgstr "<key>1</key> 到 <key>6</key>"
+
+#: src/components/Welcome.tsx
+msgid "Feel, Lyrics, Library, Playlists, Play, Settings"
+msgstr "感受、歌词、音乐库、歌单、游戏、设置"
+
+#: src/components/Welcome.tsx
+msgid "The play keys of your Mac work too, also when PalmSong is in the back."
+msgstr "Mac 上的播放键也可以用，即使 PalmSong 在后台。"
+
+#: src/components/Welcome.tsx
+msgid "The play keys of your computer work too, also when PalmSong is in the back."
+msgstr "电脑上的播放键也可以用，即使 PalmSong 在后台。"
+
+#. The name of a body colour of the controller. Poetic, short.
+#: src/components/controller/bodyColours.ts
+msgid "Snow"
+msgstr "初雪"
+
+#. The name of a body colour of the controller. Poetic, short. A seashell.
+#: src/components/controller/bodyColours.ts
+msgctxt "body colour"
+msgid "Shell"
+msgstr "贝壳"
+
+#. The name of a body colour of the controller. Poetic, short.
+#: src/components/controller/bodyColours.ts
+msgid "Moonlight"
+msgstr "月光"
+
+#. The name of a body colour of the controller. Poetic, short.
+#: src/components/controller/bodyColours.ts
+msgid "Pebble"
+msgstr "卵石"
+
+#. The name of a body colour of the controller. Poetic, short.
+#: src/components/controller/bodyColours.ts
+msgid "Smoke"
+msgstr "烟灰"
+
+#. The name of a body colour of the controller. Poetic, short.
+#: src/components/controller/bodyColours.ts
+msgid "Ink"
+msgstr "墨色"
+
+#. The name of a colour theme for the app. Short.
+#: src/components/controller/bodyColours.ts
+#: src/lib/colours.ts
+msgid "Cherry"
+msgstr "樱桃"
+
+#. The name of a body colour of the controller. Poetic, short.
+#: src/components/controller/bodyColours.ts
+msgid "Ember"
+msgstr "余烬"
+
+#. The name of a body colour of the controller. Poetic, short.
+#: src/components/controller/bodyColours.ts
+msgid "Blossom"
+msgstr "落樱"
+
+#. The name of a body colour of the controller. Poetic, short.
+#: src/components/controller/bodyColours.ts
+msgid "Plum"
+msgstr "梅子"
+
+#. The name of a body colour of the controller. Poetic, short.
+#: src/components/controller/bodyColours.ts
+msgid "Dusk"
+msgstr "暮色"
+
+#. The name of a body colour of the controller. Poetic, short.
+#: src/components/controller/bodyColours.ts
+msgid "Deep sea"
+msgstr "深海"
+
+#. The name of a body colour of the controller. Poetic, short.
+#: src/components/controller/bodyColours.ts
+msgid "Lagoon"
+msgstr "潟湖"
+
+#. The name of a body colour of the controller. Poetic, short.
+#: src/components/controller/bodyColours.ts
+msgid "Sky"
+msgstr "天空"
+
+#. A palm tree: a colour theme, a controller colour and a sticker. Not the palm of a hand.
+#: src/components/controller/bodyColours.ts
+#: src/lib/colours.ts
+#: src/lib/stickerArt.ts
+msgid "Palm"
+msgstr "棕榈"
+
+#: src/components/controller/picture.ts
+msgid "The controller isn't ready yet. Try again in a moment."
+msgstr "手柄还没准备好。请稍后再试。"
+
+#. The main part of the controller's body (the white part).
+#: src/components/design/ColourCard.tsx
+msgid "Shell"
+msgstr "外壳"
+
+#. The dark middle part of the controller's body.
+#: src/components/design/ColourCard.tsx
+msgid "Centre"
+msgstr "中间"
+
+#: src/components/design/ColourCard.tsx
+msgid "Buttons"
+msgstr "按键"
+
+#. On a small button: keep it short. The underside of the controller.
+#: src/components/design/ColourCard.tsx
+#: src/views/ControllerView.tsx
+msgctxt "side of the controller"
+msgid "Back"
+msgstr "背面"
+
+#: src/components/design/ColourCard.tsx
+msgid "The last one that was connected."
+msgstr "上次连接的手柄。"
+
+#: src/components/design/ColourCard.tsx
+msgid "Connect it once, and its colour shows here."
+msgstr "连接一次后，这里会显示它的颜色。"
+
+#: src/components/design/ColourCard.tsx
+msgid "The colour of the one that's connected."
+msgstr "当前所连手柄的颜色。"
+
+#: src/components/design/ColourCard.tsx
+msgid "Colour unknown. Showing the last one."
+msgstr "颜色未知。显示上次的颜色。"
+
+#: src/components/design/ColourCard.tsx
+msgid "This one doesn't say its colour. Pick one below."
+msgstr "这个手柄没有提供颜色信息。请在下方选择。"
+
+#: src/components/design/ColourCard.tsx
+msgid "Your controller's own"
+msgstr "手柄本身的颜色"
+
+#: src/components/design/ColourCard.tsx
+msgid "Your own"
+msgstr "自定义"
+
+#: src/components/design/ColourCard.tsx
+#: src/components/design/LightCard.tsx
+#: src/views/FeelView.tsx
+#: src/views/TextTab.tsx
+msgid "Colour"
+msgstr "颜色"
+
+#: src/components/design/ColourCard.tsx
+msgid "Match my controller"
+msgstr "与我的手柄一致"
+
+#. {part} is Shell, Centre, Buttons or Back, as those are written. Avoid a form that needs an ending on it.
+#: src/components/design/ColourCard.tsx
+msgid "Change the {part}'s colour"
+msgstr "更改{part}的颜色"
+
+#: src/components/design/ColourPicker.tsx
+msgid "{name}: how strong and how bright"
+msgstr "{name}：鲜艳度和亮度"
+
+#: src/components/design/ColourPicker.tsx
+msgid "{strong} strong, {bright} bright"
+msgstr "鲜艳度 {strong}，亮度 {bright}"
+
+#: src/components/design/ColourPicker.tsx
+msgid "{name}: hue"
+msgstr "{name}：色相"
+
+#: src/components/design/ColourPicker.tsx
+msgid "{name}: colour code"
+msgstr "{name}：颜色代码"
+
+#. The name of a colour theme for the app. Short.
+#: src/components/design/LightCard.tsx
+#: src/lib/colours.ts
+msgid "Violet"
+msgstr "紫罗兰"
+
+#: src/components/design/LightCard.tsx
+msgid "Pink"
+msgstr "粉色"
+
+#: src/components/design/LightCard.tsx
+msgid "Orange"
+msgstr "橙色"
+
+#: src/components/design/LightCard.tsx
+msgid "Green"
+msgstr "绿色"
+
+#: src/components/design/LightCard.tsx
+msgid "Blue"
+msgstr "蓝色"
+
+#: src/components/design/LightCard.tsx
+msgid "White"
+msgstr "白色"
+
+#. The controller's light bar.
+#: src/components/design/LightCard.tsx
+#: src/views/CheckTab.tsx
+msgid "Light"
+msgstr "灯光"
+
+#. The light bar follows how strong the music is.
+#: src/components/design/LightCard.tsx
+#: src/views/FeelView.tsx
+msgid "Energy"
+msgstr "能量"
+
+#: src/components/design/LightCard.tsx
+msgid "Follows the music: blue when it's calm, red when it peaks."
+msgstr "跟随音乐：平静时为蓝色，高潮时为红色。"
+
+#: src/components/design/LightCard.tsx
+msgid "The light bar stays dark."
+msgstr "光条保持熄灭。"
+
+#: src/components/design/LightCard.tsx
+msgid "Match the shell"
+msgstr "与外壳一致"
+
+#: src/components/design/LightCard.tsx
+msgid "Any colour"
+msgstr "任意颜色"
+
+#: src/components/design/LightCard.tsx
+msgid "Brightness"
+msgstr "亮度"
+
+#: src/components/design/LightCard.tsx
+#: src/views/FeelView.tsx
+msgid "Flash on beats"
+msgstr "随节拍闪烁"
+
+#: src/components/design/LightCard.tsx
+msgid "Also on hits in the game. Flashing light can cause seizures in some people, so it's off until you turn it on."
+msgstr "在游戏中击中时也会闪烁。闪光可能会让部分人癫痫发作，因此默认关闭，由你决定是否打开。"
+
+#: src/components/design/LightCard.tsx
+msgid "Player lights as level meter"
+msgstr "用玩家指示灯显示音量电平"
+
+#: src/components/design/LightCard.tsx
+msgid "The five small lights under the touchpad show how strong the music is."
+msgstr "触摸板下方的五个小灯会显示音乐的强弱。"
+
+#: src/components/design/LooksMenu.tsx
+msgid "Delete “{name}”?"
+msgstr "删除“{name}”？"
+
+#: src/components/design/LooksMenu.tsx
+msgid "Its colours and stickers go with it. Your pictures stay in the tray."
+msgstr "它的颜色和贴纸会一并删除。你的图片仍在素材盒中。"
+
+#: src/components/design/LooksMenu.tsx
+msgid "The look's name"
+msgstr "外观名称"
+
+#: src/components/design/LooksMenu.tsx
+msgid "Your looks"
+msgstr "你的外观"
+
+#. Designs for the controller: a colour with stickers.
+#: src/components/design/LooksMenu.tsx
+msgid "Looks"
+msgstr "外观"
+
+#: src/components/design/LooksMenu.tsx
+#: src/lib/looks.ts
+msgid "New look"
+msgstr "新外观"
+
+#: src/components/design/LooksMenu.tsx
+msgid "Copy this look"
+msgstr "复制此外观"
+
+#: src/components/design/LooksMenu.tsx
+msgid "Rename…"
+msgstr "重命名…"
+
+#: src/components/design/LooksMenu.tsx
+msgid "Delete…"
+msgstr "删除…"
+
+#: src/components/design/StickerBar.tsx
+msgid "Sticker: {name}"
+msgstr "贴纸：{name}"
+
+#: src/components/design/StickerBar.tsx
+#: src/views/TextTab.tsx
+msgid "Size"
+msgstr "大小"
+
+#: src/components/design/StickerBar.tsx
+msgid "{n} mm"
+msgstr "{n} 毫米"
+
+#. How far a sticker is turned, in degrees.
+#: src/components/design/StickerBar.tsx
+msgid "Turn"
+msgstr "旋转"
+
+#. The sticker keeps its own shape.
+#: src/components/design/StickerBar.tsx
+msgid "As is"
+msgstr "原样"
+
+#: src/components/design/StickerBar.tsx
+#: src/lib/text.ts
+msgid "Rounded"
+msgstr "圆角"
+
+#. A round cut for a sticker.
+#: src/components/design/StickerBar.tsx
+msgid "Circle"
+msgstr "圆形"
+
+#: src/components/design/StickerBar.tsx
+msgid "Border"
+msgstr "边框"
+
+#: src/components/design/StickerBar.tsx
+msgid "White border"
+msgstr "白色边框"
+
+#: src/components/design/StickerBar.tsx
+msgid "Over the others"
+msgstr "置于其他贴纸上方"
+
+#: src/components/design/StickerBar.tsx
+msgid "Under the others"
+msgstr "置于其他贴纸下方"
+
+#: src/components/design/StickerBar.tsx
+msgid "Move it to the front"
+msgstr "移到最前面"
+
+#: src/components/design/StickerBar.tsx
+msgid "Move it to the back"
+msgstr "移到最后面"
+
+#: src/components/design/StickerBar.tsx
+msgid "Copy it ({shortcut})"
+msgstr "复制（{shortcut}）"
+
+#: src/components/design/StickerBar.tsx
+msgid "Take it off (Delete)"
+msgstr "取下（Delete）"
+
+#: src/components/design/StickerBar.tsx
+msgid "Done (Esc)"
+msgstr "完成（Esc）"
+
+#: src/components/design/StickersCard.tsx
+msgid "{n} stickers fit on one look. Take one off to add another."
+msgstr "一个外观最多可贴 {n} 张贴纸。取下一张才能再添加。"
+
+#: src/components/design/StickersCard.tsx
+msgid "It's in the tray. {n} stickers fit on one look, so take one off to put it on."
+msgstr "已放入素材盒。一个外观最多可贴 {n} 张贴纸，取下一张才能贴上它。"
+
+#: src/components/design/StickersCard.tsx
+msgid "Added {n} picture to the tray."
+msgid_plural "Added {n} pictures to the tray."
+msgstr[0] "已将 {n} 张图片添加到素材盒。"
+
+#: src/components/design/StickersCard.tsx
+msgid "{n} couldn't be read."
+msgid_plural "{n} couldn't be read."
+msgstr[0] "{n} 张无法读取。"
+
+#: src/components/design/StickersCard.tsx
+msgid "The tray holds {n} of your pictures. Take some out to add more."
+msgstr "素材盒最多可放 {n} 张你的图片。取出一些才能再添加。"
+
+#: src/components/design/StickersCard.tsx
+msgid "Add {name}"
+msgstr "添加 {name}"
+
+#: src/components/design/StickersCard.tsx
+msgid "{name}: click, or drag it onto the controller"
+msgstr "{name}：点击，或拖到手柄上"
+
+#: src/components/design/StickersCard.tsx
+msgid "Take it out of the tray"
+msgstr "从素材盒中取出"
+
+#: src/components/design/StickersCard.tsx
+#: src/lib/commands.tsx
+msgid "Stickers"
+msgstr "贴纸"
+
+#: src/components/design/StickersCard.tsx
+msgid "{n} of {most}"
+msgstr "{n} / {most}"
+
+#. Yüzsüz is a real cat with a gold card of her own among the stickers. Her name never changes. A royal title, as in Suleiman the Magnificent. In Turkish: Muhteşem Yüzsüz. In the other languages it stays exactly as it is.
+#: src/components/design/StickersCard.tsx
+msgid "Yüzsüz The Magnificent"
+msgstr "Yüzsüz The Magnificent"
+
+#: src/components/design/StickersCard.tsx
+msgid "Make stickers of your pictures: PNG, JPEG or WebP"
+msgstr "用你的图片制作贴纸：PNG、JPEG 或 WebP"
+
+#: src/components/design/StickersCard.tsx
+msgid "Add your pictures"
+msgstr "添加你的图片"
+
+#: src/components/design/StickersCard.tsx
+msgid "Adding {n} of {total}"
+msgstr "正在添加 {n} / {total}"
+
+#: src/components/design/StickersCard.tsx
+msgid "Show fewer"
+msgstr "收起"
+
+#: src/components/design/StickersCard.tsx
+msgid "Show all {n}"
+msgstr "显示全部 {n} 张"
+
+#: src/components/design/StickersCard.tsx
+msgid "On the controller, the top one first. Click one to change it."
+msgstr "手柄上的贴纸，最上层的排在最前。点击即可更改。"
+
+#: src/components/design/StickersCard.tsx
+msgid "Click one or drag it onto the controller. Your own pictures work too: choose, drop or paste them."
+msgstr "点击贴纸或将它拖到手柄上。也可以用你自己的图片：选择、拖入或粘贴。"
+
+#: src/components/design/StickersCard.tsx
+msgid "{sticker}, on the front"
+msgstr "{sticker}，在正面"
+
+#: src/components/design/StickersCard.tsx
+msgid "{sticker}, on the back"
+msgstr "{sticker}，在背面"
+
+#: src/components/game/Bindings.tsx
+msgid "Controller button for {part}"
+msgstr "{part}的手柄按键"
+
+#: src/components/game/Bindings.tsx
+msgid "Controller button for {part}: {button}"
+msgstr "{part}的手柄按键：{button}"
+
+#: src/components/game/Bindings.tsx
+msgid "Press one"
+msgstr "请按一个键"
+
+#: src/components/game/Bindings.tsx
+msgid "Connect it"
+msgstr "请连接手柄"
+
+#: src/components/game/Bindings.tsx
+msgid "Key for {part}"
+msgstr "{part}的键盘按键"
+
+#: src/components/game/Bindings.tsx
+msgid "Key for {part}: {key}"
+msgstr "{part}的键盘按键：{key}"
+
+#: src/components/game/Bindings.tsx
+msgid "Press a key"
+msgstr "请按一个键"
+
+#: src/components/game/Bindings.tsx
+msgid "Click a button or key to change it."
+msgstr "点击按键即可更改。"
+
+#. In the game: how well a button press hit its note. Shown for a moment, large.
+#: src/components/game/Results.tsx
+#: src/components/game/highway.ts
+msgid "Perfect"
+msgstr "完美"
+
+#. In the game: how well a button press hit its note. Shown for a moment, large.
+#: src/components/game/Results.tsx
+#: src/components/game/highway.ts
+msgid "Great"
+msgstr "很棒"
+
+#. In the game: how well a button press hit its note. Shown for a moment, large.
+#: src/components/game/Results.tsx
+#: src/components/game/highway.ts
+msgid "Good"
+msgstr "不错"
+
+#. In the game: how well a button press hit its note. Shown for a moment, large.
+#: src/components/game/Results.tsx
+#: src/components/game/highway.ts
+msgid "Missed"
+msgstr "错过"
+
+#: src/components/game/Results.tsx
+msgid "Nearly every note, right on time."
+msgstr "几乎每个音符都准时命中。"
+
+#: src/components/game/Results.tsx
+msgid "Brilliant!"
+msgstr "太精彩了！"
+
+#: src/components/game/Results.tsx
+msgid "Nice work."
+msgstr "打得不错。"
+
+#: src/components/game/Results.tsx
+msgid "Good start. Try again."
+msgstr "好的开始。再试一次吧。"
+
+#: src/components/game/Results.tsx
+msgid "Try an easier or slower setting."
+msgstr "试试更简单或更慢的设置。"
+
+#: src/components/game/Results.tsx
+msgid "How well it went over the song"
+msgstr "整首歌的表现"
+
+#. The points in the game.
+#: src/components/game/Results.tsx
+msgid "Score, a new best"
+msgstr "得分，新纪录"
+
+#. The points in the game.
+#: src/components/game/Results.tsx
+msgid "Score, best {best}"
+msgstr "得分，最佳 {best}"
+
+#. The points one has in the game.
+#: src/components/game/Results.tsx
+#: src/components/game/Stage.tsx
+msgctxt "points"
+msgid "Score"
+msgstr "得分"
+
+#: src/components/game/Results.tsx
+msgid "Accuracy"
+msgstr "准确率"
+
+#: src/components/game/Results.tsx
+msgid "Longest streak"
+msgstr "最长连击"
+
+#. Under the left end of a chart over the song.
+#: src/components/game/Results.tsx
+msgctxt "beginning of the song"
+msgid "Start"
+msgstr "开始"
+
+#: src/components/game/Results.tsx
+msgid "How it went over the song"
+msgstr "整首歌的表现"
+
+#. Under the right end of a chart over the song.
+#: src/components/game/Results.tsx
+msgctxt "end of the song"
+msgid "End"
+msgstr "结束"
+
+#: src/components/game/Results.tsx
+msgid "Your presses usually come {ms} ms late with this sound output. PalmSong already counts that in."
+msgstr "使用此声音输出时，你通常会晚按 {ms} ms。PalmSong 已将其计算在内。"
+
+#: src/components/game/Results.tsx
+msgid "Your presses usually come {ms} ms early with this sound output. PalmSong already counts that in."
+msgstr "使用此声音输出时，你通常会早按 {ms} ms。PalmSong 已将其计算在内。"
+
+#: src/components/game/Results.tsx
+msgid "Play again"
+msgstr "再玩一次"
+
+#: src/components/game/Results.tsx
+msgid "Another song"
+msgstr "换一首歌"
+
+#. How much of the song is left. <clock></clock> is the time, such as 2:31: keep it as it is.
+#: src/components/game/Stage.tsx
+msgid "<clock></clock> left"
+msgstr "剩余 <clock></clock>"
+
+#: src/components/game/Stage.tsx
+msgid "The most you can get"
+msgstr "已达最高倍数"
+
+#. How many notes in a row are still needed for more points. Very little room: at most 24 letters.
+#: src/components/game/Stage.tsx
+msgid "{n} in a row to ×{times}"
+msgstr "再连击 {n} 次达到 ×{times}"
+
+#: src/components/game/Stage.tsx
+msgid "Pause (Space, or Options on the controller)"
+msgstr "暂停（空格键，或手柄上的选项键）"
+
+#: src/components/game/Stage.tsx
+msgid "Paused"
+msgstr "已暂停"
+
+#: src/components/game/Stage.tsx
+msgid "Controller disconnected"
+msgstr "手柄已断开连接"
+
+#: src/components/game/Stage.tsx
+msgid "Reconnect to continue."
+msgstr "重新连接即可继续。"
+
+#: src/components/game/Stage.tsx
+msgid "The song goes back 2 seconds when you continue."
+msgstr "继续时，歌曲会倒回 2 秒。"
+
+#: src/components/game/Stage.tsx
+msgid "Start over"
+msgstr "重新开始"
+
+#: src/components/game/Stage.tsx
+#: src/i18n/native.ts
+msgid "Quit"
+msgstr "退出"
+
+#. What one of the four lanes of the game stands for. Under a button, short.
+#: src/components/game/buttons.tsx
+msgid "Low"
+msgstr "低"
+
+#. What one of the four lanes of the game stands for. Under a button, short.
+#: src/components/game/buttons.tsx
+msgid "Lower middle"
+msgstr "中低"
+
+#. What one of the four lanes of the game stands for. Under a button, short.
+#: src/components/game/buttons.tsx
+msgid "Upper middle"
+msgstr "中高"
+
+#. What one of the four lanes of the game stands for. Under a button, short.
+#: src/components/game/buttons.tsx
+msgid "High"
+msgstr "高"
+
+#. What one of the four lanes of the game stands for. Under a button, short.
+#: src/components/game/buttons.tsx
+msgid "Hi-hat after kick"
+msgstr "底鼓后的踩镲"
+
+#. What one of the four lanes of the game stands for. Under a button, short.
+#: src/components/game/buttons.tsx
+msgid "Hi-hat after snare"
+msgstr "军鼓后的踩镲"
+
+#. What one of the four lanes of the game stands for. Under a button, short.
+#: src/components/game/buttons.tsx
+msgid "Tune goes down"
+msgstr "旋律下行"
+
+#. What one of the four lanes of the game stands for. Under a button, short.
+#: src/components/game/buttons.tsx
+msgid "Tune goes up"
+msgstr "旋律上行"
+
+#. The □ button, as Sony calls it in your language.
+#: src/components/game/buttons.tsx
+msgctxt "PlayStation button"
+msgid "Square"
+msgstr "正方键"
+
+#. The ✕ button, as Sony calls it in your language.
+#: src/components/game/buttons.tsx
+msgctxt "PlayStation button"
+msgid "Cross"
+msgstr "交叉键"
+
+#. The ○ button, as Sony calls it in your language.
+#: src/components/game/buttons.tsx
+msgctxt "PlayStation button"
+msgid "Circle"
+msgstr "圆圈键"
+
+#. The △ button, as Sony calls it in your language.
+#: src/components/game/buttons.tsx
+msgctxt "PlayStation button"
+msgid "Triangle"
+msgstr "三角键"
+
+#: src/components/game/buttons.tsx
+msgctxt "D-pad"
+msgid "Up"
+msgstr "上"
+
+#: src/components/game/buttons.tsx
+msgctxt "D-pad"
+msgid "Right"
+msgstr "右"
+
+#: src/components/game/buttons.tsx
+msgctxt "D-pad"
+msgid "Down"
+msgstr "下"
+
+#: src/components/game/buttons.tsx
+msgctxt "D-pad"
+msgid "Left"
+msgstr "左"
+
+#: src/components/game/buttons.tsx
+msgid "Num {key}"
+msgstr "小键盘 {key}"
+
+#: src/components/game/buttons.tsx
+msgid "Left Shift"
+msgstr "左 Shift"
+
+#: src/components/game/buttons.tsx
+msgid "Right Shift"
+msgstr "右 Shift"
+
+#: src/components/game/buttons.tsx
+msgid "Left Ctrl"
+msgstr "左 Ctrl"
+
+#: src/components/game/buttons.tsx
+msgid "Right Ctrl"
+msgstr "右 Ctrl"
+
+#: src/components/game/buttons.tsx
+msgid "Left Alt"
+msgstr "左 Alt"
+
+#: src/components/game/buttons.tsx
+msgid "Right Alt"
+msgstr "右 Alt"
+
+#: src/components/game/buttons.tsx
+msgid "Left {key}"
+msgstr "左 {key}"
+
+#: src/components/game/buttons.tsx
+msgid "Right {key}"
+msgstr "右 {key}"
+
+#: src/components/game/buttons.tsx
+msgid "Return"
+msgstr "Return"
+
+#: src/components/game/buttons.tsx
+msgid "Tab"
+msgstr "Tab"
+
+#: src/components/game/buttons.tsx
+msgid "Caps"
+msgstr "Caps"
+
+#. The four arrow buttons of a controller; {dir} is Up, Right, Down or Left.
+#: src/components/game/buttons.tsx
+msgid "D-pad {dir}"
+msgstr "方向键{dir}"
+
+#. Under “Great”: the press came too late. One short word.
+#: src/components/game/highway.ts
+msgid "late"
+msgstr "晚了"
+
+#. Under “Great”: the press came too early. One short word.
+#: src/components/game/highway.ts
+msgid "early"
+msgstr "早了"
+
+#: src/components/game/highway.ts
+msgid "get ready"
+msgstr "准备"
+
+#: src/components/game/highway.ts
+msgid "until the next note"
+msgstr "距下一个音符"
+
+#: src/components/lyrics/Lyrics.tsx
+msgid "Show the lyrics"
+msgstr "显示歌词"
+
+#: src/components/lyrics/Lyrics.tsx
+#: src/views/LookTab.tsx
+msgid "Words"
+msgstr "歌词"
+
+#: src/components/lyrics/Lyrics.tsx
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Tap timing"
+msgstr "手动打点"
+
+#: src/components/lyrics/Lyrics.tsx
+msgid "Singers"
+msgstr "歌手"
+
+#: src/components/lyrics/Lyrics.tsx
+msgid "Tap the timing yourself"
+msgstr "自己按键标记时间"
+
+#: src/components/lyrics/Lyrics.tsx
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Hide the words"
+msgstr "隐藏歌词"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Lyrics out of time? Press Space as each line starts"
+msgstr "歌词不同步？在每一行开始时按空格键"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Each line in the colour of who sings it. Click to change who sings what"
+msgstr "每行以演唱者的颜色显示。点击可更改谁唱哪一句"
+
+#: src/components/lyrics/LyricsBar.tsx
+#: src/components/lyrics/SingersEdit.tsx
+msgid "Together"
+msgstr "合唱"
+
+#: src/components/lyrics/LyricsBar.tsx
+#: src/components/lyrics/SingersEdit.tsx
+msgid "Singer {n}"
+msgstr "歌手 {n}"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Two voices"
+msgstr "两个声音"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "{n} voice"
+msgid_plural "{n} voices"
+msgstr[0] "{n} 个声音"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Shift lyrics earlier or later. Hold Shift for 1 s steps."
+msgstr "将歌词提前或延后。按住 Shift 每次调整 1 秒。"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Show the words sooner (Shift: a whole second)"
+msgstr "提前显示歌词（Shift：整 1 秒）"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Timing"
+msgstr "时间"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Back to no change"
+msgstr "恢复为不调整"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Show the words later (Shift: a whole second)"
+msgstr "延后显示歌词（Shift：整 1 秒）"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Written by PalmSong"
+msgstr "由 PalmSong 写出"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "From the .lrc file"
+msgstr "来自 .lrc 文件"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "From the song's tags"
+msgstr "来自歌曲标签"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Translating {done}"
+msgstr "正在翻译 {done}"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Telling the singers apart {done}"
+msgstr "正在区分歌手 {done}"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Timed from the singing"
+msgstr "已根据演唱对齐"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Roughly timed"
+msgstr "时间大致对齐"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Your translation"
+msgstr "你的翻译"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Machine translated"
+msgstr "机器翻译"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Singers set by you"
+msgstr "歌手由你设置"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Made by PalmSong on this computer; some words may be wrong"
+msgstr "由 PalmSong 在这台电脑上生成，部分字词可能有误"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Show the translation large"
+msgstr "以大字显示译文"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Show the original words large"
+msgstr "以大字显示原文"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Translation first"
+msgstr "译文优先"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Original first"
+msgstr "原文优先"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Fix the words, their timing or who sings them"
+msgstr "修正歌词、时间或演唱者"
+
+#: src/components/lyrics/LyricsBar.tsx
+#: src/views/LibraryView.tsx
+msgid "Edit"
+msgstr "编辑"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Share a lyric: put a line on the cover, as a picture or a short video"
+msgstr "分享歌词：把一句歌词放在封面上，做成图片或短视频"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Share"
+msgstr "分享"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Timed from the singing. Hide the words"
+msgstr "已根据演唱对齐。隐藏歌词"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Open the Lyrics page"
+msgstr "打开歌词页面"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Expand"
+msgstr "展开"
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "Lyrics settings: writing, timing and translating"
+msgstr "歌词设置：书写、时间和翻译"
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "Play a song to see its words"
+msgstr "播放歌曲即可查看歌词"
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "Lyrics highlight as they're sung. Translation optional."
+msgstr "歌词随演唱逐字高亮。可选择显示翻译。"
+
+#: src/components/lyrics/LyricsPage.tsx
+#: src/panel.tsx
+#: src/views/SongControls.tsx
+msgid "Choose a song"
+msgstr "选择歌曲"
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "Getting the words…"
+msgstr "正在获取歌词…"
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "This song has no lyrics yet"
+msgstr "这首歌还没有歌词"
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "PalmSong writes them down once its download is here: {done}."
+msgstr "下载完成后，PalmSong 会写出歌词：{done}。"
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "This song has no lyrics"
+msgstr "这首歌没有歌词"
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "PalmSong can write them from the singing. It needs a {size} MB download, once."
+msgstr "PalmSong 可以根据演唱写出歌词。需要下载一次 {size} MB 的数据。"
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "Lyrics settings"
+msgstr "歌词设置"
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "Turn on “Listen to the singing for lyrics” to add them."
+msgstr "打开“听演唱写歌词”即可添加。"
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "Also checking if your graphics card is faster. Only once."
+msgstr "同时在检查你的显卡是否更快。只需一次。"
+
+#. {done} is a percentage, {left} is empty or “, about 5 min left”. Keep them side by side.
+#: src/components/lyrics/LyricsPage.tsx
+msgid "Timing the words… {done}{left}"
+msgstr "正在对齐歌词时间… {done}{left}"
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "Starting to listen to when each word is sung…"
+msgstr "开始听每个字词是何时唱出的…"
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "Separating the voice first… {done}"
+msgstr "正在先分离人声… {done}"
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "Timing these after another song."
+msgstr "会在另一首歌之后对齐这些歌词。"
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "Timing these soon."
+msgstr "即将对齐这些歌词。"
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "Lyrics will be timed once the song is prepared."
+msgstr "歌曲准备好后，歌词会自动对齐时间。"
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "No words found in this song."
+msgstr "这首歌中没有找到歌词。"
+
+#. {done} is a percentage, {left} is empty or “, about 5 min left”. Keep them side by side.
+#: src/components/lyrics/LyricsPage.tsx
+msgid "Writing the lyrics… {done}{left}"
+msgstr "正在写歌词… {done}{left}"
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "Starting on the lyrics…"
+msgstr "开始写歌词…"
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "Getting another song ready first. This song's lyrics come right after."
+msgstr "正在先准备另一首歌。接下来就是这首歌的歌词。"
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "Lyrics for this song are waiting their turn."
+msgstr "这首歌的歌词正在排队。"
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "Lyrics will be written when this song is prepared for Song mode."
+msgstr "为歌曲模式准备这首歌时，会写出歌词。"
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "Hide this"
+msgstr "隐藏此项"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Better"
+msgstr "更准确"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Whisper Large v3 Turbo. Gets more words right."
+msgstr "Whisper Large v3 Turbo。写对的字词更多。"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Lighter"
+msgstr "更轻量"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Whisper Small. Faster and a smaller download, with more mistakes."
+msgstr "Whisper Small。速度更快，下载更小，但错误更多。"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Delete the “{name}” lyrics model?"
+msgstr "删除“{name}”歌词模型？"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "This frees {size} MB. Lyrics PalmSong already wrote stay. New songs get none until you download it again."
+msgstr "这会释放 {size} MB。PalmSong 已写好的歌词会保留。在你重新下载之前，新歌曲不会有歌词。"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Listen to the singing for lyrics"
+msgstr "听演唱写歌词"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Writes lyrics for songs that have none, and times the ones that aren't timed. Some words will be wrong. Everything stays on this computer."
+msgstr "为没有歌词的歌曲写歌词，并为没有时间信息的歌词对齐时间。部分字词会有误。所有内容都留在这台电脑上。"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Model"
+msgstr "模型"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Songs without lyrics get them after they're prepared, or the next time you play them. The model stays when PalmSong updates."
+msgstr "没有歌词的歌曲会在准备好之后，或你下次播放时获得歌词。PalmSong 更新时会保留模型。"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Delete model"
+msgstr "删除模型"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "One download first"
+msgstr "先下载一次"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "That didn't work: {error}"
+msgstr "未成功：{error}"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "{size} MB, once. Checked before it's used."
+msgstr "{size} MB，只需一次。使用前会进行校验。"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Slower, but keeps the graphics chip free. Song mode uses the processor too."
+msgstr "较慢，但不占用图形芯片。歌曲模式也使用处理器。"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Slower on most computers, but keeps the graphics card free."
+msgstr "在大多数电脑上较慢，但不占用显卡。"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Always uses the graphics card. If it fails, the processor takes over."
+msgstr "始终使用显卡。如果失败，则由处理器接手。"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Write lyrics with"
+msgstr "写歌词时使用"
+
+#: src/components/lyrics/LyricsSettings.tsx
+#: src/views/LookTab.tsx
+#: src/views/TextTab.tsx
+msgid "Automatic"
+msgstr "自动"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Graphics card"
+msgstr "显卡"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Processor"
+msgstr "处理器"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Using your Mac's graphics chip, much faster than the processor."
+msgstr "正在使用 Mac 的图形芯片，比处理器快得多。"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Using the processor. No graphics card found that can do it."
+msgstr "正在使用处理器。没有找到可用的显卡。"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Tries {card} with your next song and keeps what's faster."
+msgstr "会用你的下一首歌试用 {card}，并选用更快的一个。"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Using {card}, {n}× as fast as the processor."
+msgstr "正在使用 {card}，速度是处理器的 {n} 倍。"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Using the processor. {card} is slower or gets words wrong."
+msgstr "正在使用处理器。{card} 更慢，或会写错字词。"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Using the processor, because {card} kept failing."
+msgstr "正在使用处理器，因为 {card} 一直失败。"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Show each line translated, with the sung words under it. Translated on this computer."
+msgstr "显示每行的译文，下方是演唱的原文。在这台电脑上翻译。"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "{language}: downloading {done}"
+msgstr "{language}：正在下载 {done}"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Showing lyrics in {language}. Songs get translated as they're prepared."
+msgstr "歌词以{language}显示。歌曲在准备时翻译。"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "{language} still needs its download."
+msgstr "{language}仍需下载。"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Change"
+msgstr "更改"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Set up"
+msgstr "设置"
+
+#: src/components/lyrics/Roll.tsx
+msgid "Go to this line"
+msgstr "跳到这一行"
+
+#: src/components/lyrics/Roll.tsx
+msgid "Back to the song: follow the words again"
+msgstr "返回歌曲：重新跟随歌词"
+
+#: src/components/lyrics/Roll.tsx
+msgid "Back to the song"
+msgstr "返回歌曲"
+
+#: src/components/lyrics/SingersEdit.tsx
+msgid "Saved who sings what next to the song"
+msgstr "已将演唱分配保存在歌曲旁边"
+
+#: src/components/lyrics/SingersEdit.tsx
+msgid "PalmSong tells the singers apart in this song"
+msgstr "由 PalmSong 区分这首歌的歌手"
+
+#: src/components/lyrics/SingersEdit.tsx
+msgid "Choose a singer, then click their lines, or drag over several."
+msgstr "选择一位歌手，然后点击其演唱的行，或拖动选择多行。"
+
+#: src/components/lyrics/SingersEdit.tsx
+msgid "Add a singer to mark the lines they sing."
+msgstr "添加一位歌手，以标记其演唱的行。"
+
+#: src/components/lyrics/SingersEdit.tsx
+msgid "While the song plays, 1 to {n} mark the line being sung, and 0 marks one sung together."
+msgstr "歌曲播放时，按 1 到 {n} 标记正在演唱的行，按 0 标记合唱的行。"
+
+#: src/components/lyrics/SingersEdit.tsx
+msgid "While the song plays, 1 and 2 mark the line being sung, and 0 marks one sung together."
+msgstr "歌曲播放时，按 1 和 2 标记正在演唱的行，按 0 标记合唱的行。"
+
+#: src/components/lyrics/SingersEdit.tsx
+msgid "Singer"
+msgstr "歌手"
+
+#: src/components/lyrics/SingersEdit.tsx
+msgid "Mark lines of {singer}"
+msgstr "标记{singer}的行"
+
+#: src/components/lyrics/SingersEdit.tsx
+msgid "Name of singer {n}"
+msgstr "歌手 {n} 的名字"
+
+#: src/components/lyrics/SingersEdit.tsx
+msgid "Lines"
+msgstr "行数"
+
+#: src/components/lyrics/SingersEdit.tsx
+msgid "Remove {name}"
+msgstr "移除 {name}"
+
+#: src/components/lyrics/SingersEdit.tsx
+msgid "Remove {singer}. Their lines go to {other}"
+msgstr "移除{singer}。其演唱的行会归到{other}"
+
+#: src/components/lyrics/SingersEdit.tsx
+msgid "Lines they sing at the same time"
+msgstr "同时演唱的行"
+
+#: src/components/lyrics/SingersEdit.tsx
+msgid "Mark lines sung together"
+msgstr "标记合唱的行"
+
+#: src/components/lyrics/SingersEdit.tsx
+msgid "Add a singer"
+msgstr "添加歌手"
+
+#: src/components/lyrics/SingersEdit.tsx
+msgid "Play from this line"
+msgstr "从这一行播放"
+
+#: src/components/lyrics/SingersEdit.tsx
+msgid "One singer uses one colour."
+msgstr "一位歌手只用一种颜色。"
+
+#: src/components/lyrics/SingersEdit.tsx
+msgid "Saved in the .lrc file next to the song"
+msgstr "已保存在歌曲旁边的 .lrc 文件中"
+
+#: src/components/lyrics/SingersEdit.tsx
+msgid "Detect singers automatically"
+msgstr "自动识别歌手"
+
+#: src/components/lyrics/SingersEdit.tsx
+msgid "Let PalmSong decide"
+msgstr "让 PalmSong 决定"
+
+#: src/components/lyrics/TapTiming.tsx
+msgid "Saved the timing of {n} line next to the song"
+msgid_plural "Saved the timing of {n} lines next to the song"
+msgstr[0] "已将 {n} 行的时间保存在歌曲旁边"
+
+#: src/components/lyrics/TapTiming.tsx
+msgid "Click a line, then press Space as it starts. You can move the lines after it too."
+msgstr "点击一行，然后在它开始时按空格键。也可以让后面的行一起移动。"
+
+#: src/components/lyrics/TapTiming.tsx
+msgid "Press Space as each line starts."
+msgstr "每一行开始时按空格键。"
+
+#: src/components/lyrics/TapTiming.tsx
+msgid "Tap from this line on"
+msgstr "从这一行开始打点"
+
+#: src/components/lyrics/TapTiming.tsx
+msgid "Back one line, and a few seconds in the song"
+msgstr "退回一行，歌曲倒回几秒"
+
+#: src/components/lyrics/TapTiming.tsx
+msgid "Back a line"
+msgstr "退回一行"
+
+#: src/components/lyrics/TapTiming.tsx
+msgid "Every line is done"
+msgstr "所有行都已完成"
+
+#: src/components/lyrics/TapTiming.tsx
+msgid "Tap when the line starts"
+msgstr "在这一行开始时按下"
+
+#: src/components/lyrics/TapTiming.tsx
+msgid "Play up to this line"
+msgstr "播放到这一行"
+
+#: src/components/lyrics/TapTiming.tsx
+#: src/lib/commands.tsx
+msgid "Space"
+msgstr "空格键"
+
+#: src/components/lyrics/TapTiming.tsx
+msgid "Full speed"
+msgstr "原速"
+
+#: src/components/lyrics/TapTiming.tsx
+msgid "{n} of {total} lines tapped, {moved} moved along."
+msgstr "已打点 {n} / {total} 行，另有 {moved} 行随之移动。"
+
+#: src/components/lyrics/TapTiming.tsx
+msgid "{n} of {total} lines tapped."
+msgstr "已打点 {n} / {total} 行。"
+
+#: src/components/lyrics/TapTiming.tsx
+msgid "The other lines keep their times."
+msgstr "其他行保持原来的时间。"
+
+#: src/components/lyrics/TapTiming.tsx
+msgid "Skipped lines are timed automatically."
+msgstr "跳过的行会自动对齐时间。"
+
+#: src/components/lyrics/TapTiming.tsx
+msgid "They move by as much as the line you just tapped, up to the next one you've tapped"
+msgstr "它们会与你刚打点的行移动相同的时间，直到下一个已打点的行为止"
+
+#: src/components/lyrics/TapTiming.tsx
+msgid "Move the lines after it too"
+msgstr "同时移动后面的行"
+
+#: src/components/lyrics/WordsEdit.tsx
+msgid "Saved the translation next to the song"
+msgstr "已将翻译保存在歌曲旁边"
+
+#: src/components/lyrics/WordsEdit.tsx
+msgid "Saved the lyrics next to the song"
+msgstr "已将歌词保存在歌曲旁边"
+
+#: src/components/lyrics/WordsEdit.tsx
+msgid "Kept next to the song."
+msgstr "保存在歌曲旁边。"
+
+#: src/components/lyrics/WordsEdit.tsx
+msgid "Empty a line to remove it."
+msgstr "清空一行即可将其移除。"
+
+#: src/components/lyrics/WordsEdit.tsx
+msgid "Saved as an .lrc file next to the song"
+msgstr "已保存为歌曲旁边的 .lrc 文件"
+
+#: src/components/music/GlowScene.tsx
+msgid "the ribbon, higher for high notes"
+msgstr "丝带，音越高位置越高"
+
+#: src/components/music/GlowScene.tsx
+#: src/views/LookTab.tsx
+msgid "Music"
+msgstr "音乐"
+
+#: src/components/music/GlowScene.tsx
+msgid "the drifting light"
+msgstr "飘动的光"
+
+#: src/components/music/GlowScene.tsx
+msgid "the glow, on each beat"
+msgstr "光晕，随每一拍亮起"
+
+#: src/components/music/GlowScene.tsx
+msgid "bursts from the middle: a soft flash for kicks, sparks for snares, a twinkle for hi-hats"
+msgstr "从中央迸发：底鼓是柔和的闪光，军鼓是火花，踩镲是闪烁的微光"
+
+#. Beside a lane of the Score: up is a higher note. At most 11 letters.
+#: src/components/music/ScoreScene.tsx
+msgid "↑ higher"
+msgstr "↑ 音更高"
+
+#. Beside a lane of the Score: taller is louder. At most 11 letters.
+#: src/components/music/ScoreScene.tsx
+msgid "↕ louder"
+msgstr "↕ 音更响"
+
+#: src/components/music/ScoreScene.tsx
+msgid "Prepare this song to see its melody here"
+msgstr "准备这首歌，即可在此查看旋律"
+
+#: src/components/music/ScoreScene.tsx
+msgid "Play a song from your library to see its parts."
+msgstr "播放音乐库中的歌曲，即可查看各个声部。"
+
+#. In the system's menu. Use exactly the word the Mac uses for it in your language.
+#: src/i18n/native.ts
+#: src/panel.tsx
+msgid "Open app"
+msgstr "打开应用"
+
+#. In the system's menu. Use exactly the word the Mac uses for it in your language.
+#: src/i18n/native.ts
+msgid "Play / Pause"
+msgstr "播放/暂停"
+
+#. In the system's menu. Use exactly the word the Mac uses for it in your language.
+#: src/i18n/native.ts
+msgid "Small player"
+msgstr "迷你播放器"
+
+#. In the system's menu. Use exactly the word the Mac uses for it in your language.
+#: src/i18n/native.ts
+msgid "About PalmSong"
+msgstr "关于 PalmSong"
+
+#. In the system's menu. Use exactly the word the Mac uses for it in your language.
+#: src/i18n/native.ts
+msgid "Services"
+msgstr "服务"
+
+#. In the system's menu. Use exactly the word the Mac uses for it in your language.
+#: src/i18n/native.ts
+msgid "Hide PalmSong"
+msgstr "隐藏 PalmSong"
+
+#. In the system's menu. Use exactly the word the Mac uses for it in your language.
+#: src/i18n/native.ts
+msgid "Hide Others"
+msgstr "隐藏其他"
+
+#. In the system's menu. Use exactly the word the Mac uses for it in your language.
+#: src/i18n/native.ts
+msgid "Quit PalmSong"
+msgstr "退出 PalmSong"
+
+#. In the system's menu. Use exactly the word the Mac uses for it in your language.
+#: src/i18n/native.ts
+msgid "File"
+msgstr "文件"
+
+#. In the system's menu. Use exactly the word the Mac uses for it in your language.
+#: src/i18n/native.ts
+msgid "Close Window"
+msgstr "关闭窗口"
+
+#. In the system's menu. Use exactly the word the Mac uses for it in your language.
+#: src/i18n/native.ts
+msgctxt "menu"
+msgid "Edit"
+msgstr "编辑"
+
+#. In the system's menu. Use exactly the word the Mac uses for it in your language.
+#: src/i18n/native.ts
+#: src/views/ControllerView.tsx
+msgid "Redo"
+msgstr "重做"
+
+#. In the system's menu. Use exactly the word the Mac uses for it in your language.
+#: src/i18n/native.ts
+msgid "Cut"
+msgstr "剪切"
+
+#. In the system's menu. Use exactly the word the Mac uses for it in your language.
+#: src/i18n/native.ts
+msgid "Paste"
+msgstr "粘贴"
+
+#. In the system's menu. Use exactly the word the Mac uses for it in your language.
+#: src/i18n/native.ts
+msgid "Select All"
+msgstr "全选"
+
+#. In the system's menu. Use exactly the word the Mac uses for it in your language.
+#: src/i18n/native.ts
+msgid "View"
+msgstr "显示"
+
+#. In the system's menu. Use exactly the word the Mac uses for it in your language.
+#: src/i18n/native.ts
+msgid "Toggle Full Screen"
+msgstr "切换全屏幕"
+
+#. In the system's menu. Use exactly the word the Mac uses for it in your language.
+#: src/i18n/native.ts
+#: src/views/LookTab.tsx
+msgid "Window"
+msgstr "窗口"
+
+#. In the system's menu. Use exactly the word the Mac uses for it in your language.
+#: src/i18n/native.ts
+msgid "Minimize"
+msgstr "最小化"
+
+#. In the system's menu. Use exactly the word the Mac uses for it in your language.
+#: src/i18n/native.ts
+msgid "Zoom"
+msgstr "缩放"
+
+#. In the system's menu. Use exactly the word the Mac uses for it in your language.
+#: src/i18n/native.ts
+msgid "Help"
+msgstr "帮助"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "The controller's look couldn't be saved: {e}"
+msgstr "无法保存手柄外观：{e}"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "The sticker couldn't be saved: {e}"
+msgstr "无法保存贴纸：{e}"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "That file isn't there any more."
+msgstr "该文件已不在原处。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "That picture is too big (over {mb} MB)."
+msgstr "图片太大（超过 {mb} MB）。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "Couldn't read that file: {e}"
+msgstr "无法读取该文件：{e}"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "That file isn't a PNG, JPEG or WebP picture."
+msgstr "该文件不是 PNG、JPEG 或 WebP 图片。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "That picture is too large ({w} × {h}); pick one under {most} pixels across."
+msgstr "图片尺寸太大（{w} × {h}）；请选择边长小于 {most} 像素的图片。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+#: src/lib/stickerArt.ts
+msgid "That picture couldn't be made into a sticker."
+msgstr "无法将该图片制作成贴纸。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "There's no picture."
+msgstr "没有图片。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "Download couldn't be verified. Try the download page."
+msgstr "无法验证下载内容。请试试下载页面。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "There isn't enough free space for the update."
+msgstr "可用空间不足，无法更新。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "Update failed ({e}). Use the download page."
+msgstr "更新失败（{e}）。请使用下载页面。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "There's no newer version."
+msgstr "没有更新的版本。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "This PalmSong can't update itself. Use the download page."
+msgstr "这个 PalmSong 无法自行更新。请使用下载页面。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "Download the update first."
+msgstr "请先下载更新。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "Couldn't write in PalmSong's data folder: {e}"
+msgstr "无法写入 PalmSong 的数据文件夹：{e}"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "Couldn't keep a backup before updating: {e}"
+msgstr "更新前无法保存备份：{e}"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "GitHub couldn't be reached. Check your internet connection and try again."
+msgstr "无法连接到 GitHub。请检查网络连接后重试。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "Wait for the other download to finish, then restart."
+msgstr "请等待另一项下载完成，然后再重启。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "Couldn't write {file}: {e}"
+msgstr "无法写入 {file}：{e}"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "Couldn't read the backup: {e}"
+msgstr "无法读取备份：{e}"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "That isn't a PalmSong backup."
+msgstr "这不是 PalmSong 备份。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "This backup was made by a newer PalmSong. Update PalmSong first."
+msgstr "此备份由更新版本的 PalmSong 创建。请先更新 PalmSong。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "This backup is damaged: its library can't be read."
+msgstr "此备份已损坏，无法读取其中的音乐库。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "This backup is damaged: its settings can't be read."
+msgstr "此备份已损坏，无法读取其中的设置。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "Couldn't save the lyrics next to the song ({file}): {e}"
+msgstr "无法将歌词保存在歌曲旁边（{file}）：{e}"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "That song has no lyrics."
+msgstr "这首歌没有歌词。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "That song's file name can't be used."
+msgstr "这首歌的文件名无法使用。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "Couldn't save the translation next to the song ({file}): {e}"
+msgstr "无法将翻译保存在歌曲旁边（{file}）：{e}"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "Couldn't delete the models: {e}"
+msgstr "无法删除这些模型：{e}"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "Couldn't delete the model: {e}"
+msgstr "无法删除该模型：{e}"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "That song has no cover art."
+msgstr "这首歌没有封面。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "No picture given."
+msgstr "没有提供图片。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "Couldn't read {file}: {e}"
+msgstr "无法读取 {file}：{e}"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "That playlist has no songs in it."
+msgstr "该歌单中没有歌曲。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "Couldn't save the playlist: {e}"
+msgstr "无法保存歌单：{e}"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "The file can't be read right now, so its details stay as they are."
+msgstr "目前无法读取该文件，因此其信息保持不变。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "That song isn't in the library any more."
+msgstr "这首歌已不在音乐库中。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "The file isn't there any more"
+msgstr "文件已不在原处"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "file not found"
+msgstr "找不到文件"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "That file couldn't be read."
+msgstr "无法读取该文件。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "That picture is damaged and can't be opened."
+msgstr "该图片已损坏，无法打开。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "That file isn't a JPEG or PNG picture."
+msgstr "该文件不是 JPEG 或 PNG 图片。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "That picture couldn't be saved."
+msgstr "无法保存该图片。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "Couldn't save the cover: {e}"
+msgstr "无法保存封面：{e}"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "There's nothing to save."
+msgstr "没有可保存的内容。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "That isn't a picture or a video."
+msgstr "这不是图片或视频。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "It couldn't be saved: {e}"
+msgstr "无法保存：{e}"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "There's nothing to copy."
+msgstr "没有可复制的内容。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "That isn't a picture."
+msgstr "这不是图片。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "Couldn't copy. Try again."
+msgstr "无法复制。请重试。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "This system has no way to ask for your password (pkexec is missing)."
+msgstr "此系统无法请求输入密码（缺少 pkexec）。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "The password wasn't given, so nothing changed."
+msgstr "没有输入密码，因此未做任何更改。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "The rule couldn't be installed."
+msgstr "无法安装该规则。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "the controller thread didn't answer"
+msgstr "手柄线程没有响应"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "Couldn't open the controller: {e}"
+msgstr "无法打开手柄：{e}"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "Can't access the controller: {e}"
+msgstr "无法访问手柄：{e}"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "cannot open file: {0}"
+msgstr "无法打开文件：{0}"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "unsupported or unrecognised format ({0})"
+msgstr "格式不受支持或无法识别（{0}）"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "no audio track in file"
+msgstr "文件中没有音轨"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "file is damaged: {0}"
+msgstr "文件已损坏：{0}"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "file ends before the audio starts"
+msgstr "文件在音频开始之前就结束了"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "decoder error: {0}"
+msgstr "解码器错误：{0}"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "Not enough clear notes here. Try another part or song."
+msgstr "这里清晰的音符不够多。请试试其他声部或歌曲。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "This song couldn't be prepared. Try another one."
+msgstr "无法准备这首歌。请换一首试试。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "something in this file can't be handled"
+msgstr "该文件中有无法处理的内容"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "its song map is gone"
+msgstr "这首歌的分析数据已丢失"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "no audio output device"
+msgstr "没有音频输出设备"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "there's no sound output"
+msgstr "没有声音输出"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "this Mac has no sound output"
+msgstr "这台 Mac 没有声音输出"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "the sound output has no name"
+msgstr "声音输出没有名称"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "the sound output changed just now"
+msgstr "声音输出刚刚发生了变化"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "that app has no sound open"
+msgstr "该应用没有打开声音"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "this needs macOS 14.2 or newer"
+msgstr "这需要 macOS 14.2 或更高版本"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "this Windows can't hear other apps (needs Windows 11 or 10 build 20348)"
+msgstr "此 Windows 无法收听其他应用（需要 Windows 11 或 Windows 10 内部版本 20348）"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "Windows didn't answer"
+msgstr "Windows 没有响应"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "the captured sound has an unknown format"
+msgstr "捕获的声音格式未知"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "the captured sound has a format that isn't supported"
+msgstr "捕获的声音格式不受支持"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "holding the sound back isn't available on Linux yet"
+msgstr "Linux 上暂不支持延迟声音"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "holding the sound back isn't available on Windows yet"
+msgstr "Windows 上暂不支持延迟声音"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "couldn't start parec"
+msgstr "无法启动 parec"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "the capture stopped while starting"
+msgstr "声音捕获在启动时停止了"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "this computer's processor is too old to write lyrics"
+msgstr "这台电脑的处理器太旧，无法写歌词"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "couldn't load the lyrics model: {e}"
+msgstr "无法加载歌词模型：{e}"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "the lyrics model isn't downloaded"
+msgstr "尚未下载歌词模型"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "the {name} model isn't downloaded"
+msgstr "尚未下载 {name} 模型"
+
+#. The name of a colour theme for the app. Short.
+#: src/lib/colours.ts
+msgid "Sunset"
+msgstr "日落"
+
+#. The name of a colour theme for the app. Short.
+#: src/lib/colours.ts
+msgid "Amber"
+msgstr "琥珀"
+
+#. The name of a colour theme for the app. Short.
+#: src/lib/colours.ts
+msgid "Ocean"
+msgstr "海洋"
+
+#. The name of a colour theme for the app. Short.
+#: src/lib/colours.ts
+msgid "Graphite"
+msgstr "石墨"
+
+#. The name a new colour theme gets, with a number after it from the second on: “My colours 2”.
+#: src/lib/colours.ts
+msgid "My colours"
+msgstr "我的配色"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "page home stage"
+msgstr "页面 主页 首页 舞台 感觉 振动"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "page words karaoke"
+msgstr "页面 歌词 字幕 卡拉OK K歌"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "page songs"
+msgstr "页面 歌曲 音乐 曲库"
+
+#: src/lib/commands.tsx
+#: src/views/LibraryView.tsx
+msgid "Albums"
+msgstr "专辑"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "library page"
+msgstr "音乐库 曲库 页面"
+
+#: src/lib/commands.tsx
+#: src/views/LibraryView.tsx
+msgid "Artists"
+msgstr "艺人"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "page"
+msgstr "页面"
+
+#. The name of the game where one presses buttons in time with a song.
+#: src/lib/commands.tsx
+#: src/views/SyncTab.tsx
+msgid "Play along"
+msgstr "节奏游戏"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "page game"
+msgstr "页面 游戏 音游 节奏 玩"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "page look skin customise customize appearance"
+msgstr "页面 外观 皮肤 自定义 个性化"
+
+#: src/lib/commands.tsx
+msgid "Controller colour"
+msgstr "手柄颜色"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "color shell paint skin"
+msgstr "颜色 外壳 涂装 皮肤"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "controller decorate picture"
+msgstr "手柄 装饰 图片 贴画"
+
+#: src/lib/commands.tsx
+#: src/views/FeelView.tsx
+msgid "Lightbar"
+msgstr "光条"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "controller light colour color brightness flash led"
+msgstr "手柄 灯光 颜色 亮度 闪烁 LED 灯条"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "page preferences updates loudness"
+msgstr "页面 偏好设置 选项 更新 响度 音量"
+
+#. One of 8 tabs in a row at the top of Settings: one short word if possible. How the app looks. In Stickers: a design for the controller.
+#: src/lib/commands.tsx
+#: src/lib/looks.ts
+#: src/views/LookTab.tsx
+#: src/views/SettingsView.tsx
+msgid "Look"
+msgstr "外观"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "settings appearance theme colours colors custom corners dark light cover"
+msgstr "设置 外观 主题 颜色 配色 自定义 圆角 深色 浅色 封面"
+
+#. One of 8 tabs in a row at the top of Settings: one short word if possible. Size, colour and fonts of the text.
+#: src/lib/commands.tsx
+#: src/views/LookTab.tsx
+#: src/views/SettingsView.tsx
+#: src/views/TextTab.tsx
+msgid "Text"
+msgstr "文字"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "settings size bigger font lyrics readable dyslexia colour color"
+msgstr "设置 大小 放大 字体 字号 歌词 易读 阅读障碍 颜色"
+
+#: src/lib/commands.tsx
+msgid "Controller settings"
+msgstr "手柄设置"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "triggers remote touchpad buttons"
+msgstr "扳机 遥控器 触摸板 按键"
+
+#: src/lib/commands.tsx
+msgid "Sync settings"
+msgstr "同步设置"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "delay bluetooth late early"
+msgstr "延迟 Bluetooth 蓝牙 晚 早 不同步"
+
+#: src/lib/commands.tsx
+msgid "Controller check"
+msgstr "手柄检查"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "test working feel settings"
+msgstr "测试 正常 感受 设置 检测"
+
+#: src/lib/commands.tsx
+msgid "Technical details"
+msgstr "技术详情"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "haptics path rumble test signals engine devices outputs"
+msgstr "触感 路径 振动 测试信号 引擎 设备 输出"
+
+#. One of 8 tabs in a row at the top of Settings: one short word if possible.
+#: src/lib/commands.tsx
+#: src/views/SettingsView.tsx
+msgid "Storage and backup"
+msgstr "存储与备份"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "space clear cache restore bug report log settings"
+msgstr "空间 清除 清理 缓存 恢复 错误报告 反馈 日志 设置"
+
+#: src/lib/commands.tsx
+msgid "Shuffle everything"
+msgstr "全部随机播放"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "play all random mix"
+msgstr "播放 全部 随机 混合"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "up next"
+msgstr "接下来播放 下一首 待播"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "songs music import"
+msgstr "歌曲 音乐 导入"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "duplicates copies double"
+msgstr "重复 副本 多余"
+
+#: src/lib/commands.tsx
+msgid "Check for updates"
+msgstr "检查更新"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "version newest download"
+msgstr "版本 最新 下载 升级"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "listen spotify youtube"
+msgstr "收听 Spotify YouTube"
+
+#: src/lib/commands.tsx
+msgid "Pause"
+msgstr "暂停"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "stop resume"
+msgstr "停止 继续 恢复"
+
+#: src/lib/commands.tsx
+msgid "Next song"
+msgstr "下一首歌曲"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "skip"
+msgstr "跳过 切歌"
+
+#: src/lib/commands.tsx
+msgid "Previous song"
+msgstr "上一首歌曲"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "back"
+msgstr "返回 后退"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "favorite heart like love"
+msgstr "收藏 喜欢 红心 点赞"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "card picture video clip story instagram post"
+msgstr "卡片 图片 视频 片段 动态 朋友圈 Instagram 发布"
+
+#: src/lib/commands.tsx
+msgid "Edit details"
+msgstr "编辑信息"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "tags title artist album cover picture"
+msgstr "标签 标题 歌名 艺人 歌手 专辑 封面 图片"
+
+#: src/lib/commands.tsx
+msgid "Stop when this song ends"
+msgstr "播完这首歌后停止"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "sleep timer"
+msgstr "定时关闭 睡眠定时器"
+
+#: src/lib/commands.tsx
+msgid "Stop in {n} minute"
+msgid_plural "Stop in {n} minutes"
+msgstr[0] "{n} 分钟后停止"
+
+#: src/lib/commands.tsx
+msgid "Subwoofer mode"
+msgstr "低音炮模式"
+
+#: src/lib/commands.tsx
+msgid "Beat mode"
+msgstr "节拍模式"
+
+#: src/lib/commands.tsx
+msgid "Hybrid mode"
+msgstr "混合模式"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "feel haptics"
+msgstr "感受 触感 振动 震动"
+
+#: src/lib/commands.tsx
+msgid "On"
+msgstr "打开"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "random"
+msgstr "随机"
+
+#: src/lib/commands.tsx
+msgid "Repeat the song"
+msgstr "单曲循环"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "loop one"
+msgstr "循环 重复 单曲"
+
+#: src/lib/commands.tsx
+msgid "System appearance"
+msgstr "系统外观"
+
+#: src/lib/commands.tsx
+msgid "Light appearance"
+msgstr "浅色外观"
+
+#: src/lib/commands.tsx
+msgid "Dark appearance"
+msgstr "深色外观"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "theme mode colour color"
+msgstr "主题 模式 颜色 夜间"
+
+#: src/lib/commands.tsx
+msgid "Playlist · {list}"
+msgstr "歌单 · {list}"
+
+#: src/lib/commands.tsx
+#: src/views/PlaylistsView.tsx
+msgid "Play {name}"
+msgstr "播放 {name}"
+
+#: src/lib/commands.tsx
+msgid "Album · {artist}"
+msgstr "专辑 · {artist}"
+
+#: src/lib/corners.ts
+msgid "Sharp"
+msgstr "直角"
+
+#: src/lib/corners.ts
+msgid "Soft"
+msgstr "微圆"
+
+#: src/lib/corners.ts
+msgid "Round"
+msgstr "圆润"
+
+#: src/lib/corners.ts
+msgid "Extra round"
+msgstr "特别圆润"
+
+#. How hard the game is.
+#: src/lib/game.ts
+msgid "Easy"
+msgstr "简单"
+
+#: src/lib/game.ts
+msgid "The main notes. One button at a time."
+msgstr "只有主要音符。每次按一个键。"
+
+#. How hard the game is.
+#: src/lib/game.ts
+msgid "Medium"
+msgstr "中等"
+
+#: src/lib/game.ts
+msgid "More notes, closer together."
+msgstr "音符更多，间隔更短。"
+
+#. How hard the game is.
+#: src/lib/game.ts
+msgid "Hard"
+msgstr "困难"
+
+#: src/lib/game.ts
+msgid "Nearly every note, often close together."
+msgstr "几乎所有音符，间隔往往很短。"
+
+#. How hard the game is.
+#: src/lib/game.ts
+msgid "Expert"
+msgstr "专家"
+
+#: src/lib/game.ts
+msgid "Every clear note, as fast as the song."
+msgstr "每个清晰的音符，与歌曲一样快。"
+
+#: src/lib/game.ts
+msgid "Kick and snare, with hi-hats and cymbals between them."
+msgstr "底鼓和军鼓，其间穿插踩镲和镲片。"
+
+#: src/lib/game.ts
+msgid "Drums + instruments"
+msgstr "鼓 + 乐器"
+
+#: src/lib/game.ts
+msgid "Kick and snare, with the instruments between them."
+msgstr "底鼓和军鼓，其间穿插乐器。"
+
+#: src/lib/game.ts
+msgid "Guitars, keys and strings on all four, from low to high."
+msgstr "吉他、键盘和弦乐分布在四个键上，从低到高。"
+
+#: src/lib/game.ts
+msgid "The singing on all four, from low to high."
+msgstr "歌声分布在四个键上，从低到高。"
+
+#: src/lib/listen.ts
+msgid "Couldn't listen: {error}"
+msgstr "无法收听：{error}"
+
+#: src/lib/listen.ts
+msgid "Silent right now in {app}"
+msgstr "{app} 目前没有声音"
+
+#: src/lib/listen.ts
+msgid "Paused in {app}"
+msgstr "{app} 已暂停"
+
+#: src/lib/listen.ts
+msgid "Starting…"
+msgstr "正在开始…"
+
+#: src/lib/listen.ts
+msgid "Following along live"
+msgstr "正在实时跟随"
+
+#: src/lib/listen.ts
+msgid "Play something in it"
+msgstr "在其中播放一些内容"
+
+#: src/lib/listen.ts
+msgid "Play something in any app"
+msgstr "在任意应用中播放一些内容"
+
+#: src/lib/listen.ts
+msgid "Open it and play something"
+msgstr "打开它并播放一些内容"
+
+#: src/lib/listen.ts
+msgid "No sound gets through"
+msgstr "没有收到声音"
+
+#: src/lib/listen.ts
+msgid "Can't listen right now"
+msgstr "目前无法收听"
+
+#. The name the first design for the controller gets.
+#: src/lib/looks.ts
+msgid "My controller"
+msgstr "我的手柄"
+
+#. How long a list of songs is.
+#: src/lib/music.ts
+msgid "{h} h {m} min"
+msgstr "{h} 小时 {m} 分钟"
+
+#: src/lib/music.ts
+msgid "{m} min"
+msgstr "{m} 分钟"
+
+#: src/lib/os.ts
+msgid "Ctrl"
+msgstr "Ctrl"
+
+#: src/lib/os.ts
+msgid "Any sound on this Mac"
+msgstr "这台 Mac 上的任意声音"
+
+#: src/lib/os.ts
+msgid "Any sound on this computer"
+msgstr "这台电脑上的任意声音"
+
+#: src/lib/os.ts
+msgid "Menu-bar icon pulses with the beat"
+msgstr "菜单栏图标随节拍跳动"
+
+#: src/lib/os.ts
+msgid "Taskbar icon pulses with the beat"
+msgstr "任务栏图标随节拍跳动"
+
+#: src/lib/os.ts
+msgid "Top-bar icon pulses with the beat"
+msgstr "顶栏图标随节拍跳动"
+
+#. A place in macOS. Use the exact names macOS uses in your language.
+#: src/lib/os.ts
+msgid "System Settings > Bluetooth"
+msgstr "系统设置 > 蓝牙"
+
+#. A place in Windows. Use the exact names Windows uses in your language.
+#: src/lib/os.ts
+msgid "Settings > Bluetooth & devices"
+msgstr "设置 > 蓝牙和其他设备"
+
+#: src/lib/os.ts
+msgid "the Bluetooth settings"
+msgstr "Bluetooth 设置"
+
+#: src/lib/playlists.ts
+msgid "Favourites"
+msgstr "收藏"
+
+#: src/lib/playlists.ts
+msgid "Recently played"
+msgstr "最近播放"
+
+#: src/lib/playlists.ts
+msgid "Most played"
+msgstr "最常播放"
+
+#: src/lib/playlists.ts
+msgid "Recently added"
+msgstr "最近添加"
+
+#: src/lib/playlists.ts
+msgid "Songs you marked with a heart."
+msgstr "你用红心标记的歌曲。"
+
+#: src/lib/playlists.ts
+msgid "Songs you played recently."
+msgstr "你最近播放的歌曲。"
+
+#: src/lib/playlists.ts
+msgid "The songs you play most."
+msgstr "你播放最多的歌曲。"
+
+#: src/lib/playlists.ts
+msgid "The last 25 songs added to the library."
+msgstr "最近添加到音乐库的 25 首歌曲。"
+
+#: src/lib/playlists.ts
+msgid "Songs prepared for Song mode, lyrics and the Score."
+msgstr "已准备好歌曲模式、歌词和乐谱的歌曲。"
+
+#. Also the name a new playlist gets.
+#: src/lib/playlists.ts
+#: src/views/PlaylistsView.tsx
+msgid "New playlist"
+msgstr "新歌单"
+
+#: src/lib/playlists.ts
+msgid "New smart playlist"
+msgstr "新智能歌单"
+
+#: src/lib/playlists.ts
+msgid "Added {title} to {name}"
+msgstr "已将 {title} 添加到 {name}"
+
+#: src/lib/playlists.ts
+msgid "Added {n} song to {name}"
+msgid_plural "Added {n} songs to {name}"
+msgstr[0] "已将 {n} 首歌曲添加到 {name}"
+
+#: src/lib/playlists.ts
+msgid "Saved {name} with the lyrics of {n} song"
+msgid_plural "Saved {name} with the lyrics of {n} songs"
+msgstr[0] "已保存 {name}，包含 {n} 首歌曲的歌词"
+
+#: src/lib/playlists.ts
+msgid "Saved {name}"
+msgstr "已保存 {name}"
+
+#: src/lib/shareCard.ts
+msgid "The video couldn't be made."
+msgstr "无法生成视频。"
+
+#: src/lib/shareCard.ts
+msgid "Keep PalmSong's window open while the video is made."
+msgstr "生成视频时，请保持 PalmSong 窗口打开。"
+
+#. The space in it never breaks. Use your language's sign for gigabytes.
+#: src/lib/size.ts
+msgid "{n} GB"
+msgstr "{n} GB"
+
+#. The space in it never breaks. Use your language's sign for megabytes.
+#: src/lib/size.ts
+msgid "{n} MB"
+msgstr "{n} MB"
+
+#: src/lib/sleep.ts
+msgid "Sleep timer: the music stopped"
+msgstr "定时关闭：音乐已停止"
+
+#: src/lib/sleep.ts
+msgid "The music stops when this song ends"
+msgstr "这首歌播完后，音乐会停止"
+
+#: src/lib/sleep.ts
+msgid "The music stops in {n} minute"
+msgid_plural "The music stops in {n} minutes"
+msgstr[0] "音乐将在 {n} 分钟后停止"
+
+#. The name of a sticker.
+#: src/lib/stickerArt.ts
+msgid "Heart"
+msgstr "爱心"
+
+#. The name of a sticker.
+#: src/lib/stickerArt.ts
+msgid "Star"
+msgstr "星星"
+
+#. The name of a sticker.
+#: src/lib/stickerArt.ts
+msgid "Bolt"
+msgstr "闪电"
+
+#. The name of a sticker.
+#: src/lib/stickerArt.ts
+msgid "Moon"
+msgstr "月亮"
+
+#. The name of a sticker: a musical note.
+#: src/lib/stickerArt.ts
+msgid "Note"
+msgstr "音符"
+
+#. The name of a sticker.
+#: src/lib/stickerArt.ts
+msgid "Sound wave"
+msgstr "声波"
+
+#. The name of a sticker.
+#: src/lib/stickerArt.ts
+msgid "Flower"
+msgstr "花朵"
+
+#. The name of a sticker.
+#: src/lib/stickerArt.ts
+msgid "Smile"
+msgstr "笑脸"
+
+#. The name of a sticker.
+#: src/lib/stickerArt.ts
+msgid "Record"
+msgstr "唱片"
+
+#. The name of a sticker.
+#: src/lib/stickerArt.ts
+msgid "Cherries"
+msgstr "樱桃"
+
+#. The name of a sticker.
+#: src/lib/stickerArt.ts
+msgid "Ghost"
+msgstr "幽灵"
+
+#. Yüzsüz is a real cat with a gold card of her own among the stickers. Her name never changes.
+#: src/lib/stickerArt.ts
+msgid "Yüzsüz peeking"
+msgstr "Yüzsüz 探头"
+
+#. Yüzsüz is a real cat with a gold card of her own among the stickers. Her name never changes.
+#: src/lib/stickerArt.ts
+msgid "Yüzsüz sitting"
+msgstr "Yüzsüz 坐着"
+
+#. Yüzsüz is a real cat with a gold card of her own among the stickers. Her name never changes.
+#: src/lib/stickerArt.ts
+msgid "Yüzsüz lounging"
+msgstr "Yüzsüz 慵懒躺卧"
+
+#. Yüzsüz is a real cat with a gold card of her own among the stickers. Her name never changes.
+#: src/lib/stickerArt.ts
+msgid "Yüzsüz posing"
+msgstr "Yüzsüz 摆姿势"
+
+#. Yüzsüz is a real cat with a gold card of her own among the stickers. Her name never changes.
+#: src/lib/stickerArt.ts
+msgid "Yüzsüz resting"
+msgstr "Yüzsüz 休息"
+
+#: src/lib/stickerArt.ts
+msgid "Your picture"
+msgstr "你的图片"
+
+#: src/lib/stickerArt.ts
+msgid "That picture can't be read. Try it as a PNG or JPEG."
+msgstr "无法读取该图片。请试试 PNG 或 JPEG 格式。"
+
+#: src/lib/stickerArt.ts
+msgid "That picture is empty: all of it is see-through."
+msgstr "该图片是空的：整张都是透明的。"
+
+#: src/lib/store.ts
+msgid "The controller's battery is at {left}. Plug it in soon; you can keep playing over the cable."
+msgstr "手柄电量为 {left}。请尽快插上数据线，充电时可以继续使用。"
+
+#: src/lib/store.ts
+msgid "Download failed: {error}"
+msgstr "下载失败：{error}"
+
+#: src/lib/store.ts
+msgid "PalmSong can write lyrics now"
+msgstr "PalmSong 可以写歌词了"
+
+#: src/lib/store.ts
+#: src/views/CheckTab.tsx
+msgid "Song mode is ready"
+msgstr "歌曲模式已就绪"
+
+#: src/lib/store.ts
+msgid "Couldn't read this song: {error}"
+msgstr "无法读取这首歌：{error}"
+
+#: src/lib/store.ts
+msgid "Stopped preparing: {problem}"
+msgstr "已停止准备：{problem}"
+
+#: src/lib/store.ts
+msgid "Finished preparing. {n} song didn't work."
+msgid_plural "Finished preparing. {n} songs didn't work."
+msgstr[0] "准备完成。{n} 首歌曲未成功。"
+
+#: src/lib/store.ts
+msgid "{n} song is ready for Song mode"
+msgid_plural "{n} songs are ready for Song mode"
+msgstr[0] "{n} 首歌曲已准备好歌曲模式"
+
+#: src/lib/text.ts
+#: src/views/LookTab.tsx
+#: src/views/SettingsView.tsx
+#: src/views/TextTab.tsx
+msgid "App"
+msgstr "应用"
+
+#: src/lib/text.ts
+msgid "Buttons, lists and settings"
+msgstr "按钮、列表和设置"
+
+#: src/lib/text.ts
+msgid "Titles"
+msgstr "标题"
+
+#: src/lib/text.ts
+msgid "The names of pages and big numbers"
+msgstr "页面名称和大号数字"
+
+#: src/lib/text.ts
+msgid "The words of a song"
+msgstr "歌曲的歌词"
+
+#: src/lib/text.ts
+msgid "Labels"
+msgstr "标签"
+
+#: src/lib/text.ts
+msgid "Small capitals, times and numbers"
+msgstr "小标题、时间和数字"
+
+#: src/lib/text.ts
+#: src/views/TextTab.tsx
+msgid "Small"
+msgstr "小"
+
+#: src/lib/text.ts
+#: src/views/TextTab.tsx
+msgid "Normal"
+msgstr "标准"
+
+#: src/lib/text.ts
+#: src/views/TextTab.tsx
+msgid "Large"
+msgstr "大"
+
+#: src/lib/text.ts
+msgid "Extra large"
+msgstr "特大"
+
+#: src/lib/updates.ts
+msgid "PalmSong is updated to {version}"
+msgstr "PalmSong 已更新到 {version}"
+
+#: src/lib/updates.ts
+msgid "Update failed. Nothing was changed."
+msgstr "更新失败。未做任何更改。"
+
+#: src/lib/updates.ts
+msgid "PalmSong {version} is the newest version"
+msgstr "PalmSong {version} 是最新版本"
+
+#: src/main.tsx
+msgid "Something went wrong. Restart PalmSong. ({error})"
+msgstr "出了点问题。请重启 PalmSong。（{error}）"
+
+#: src/panel.tsx
+msgid "Now feeling"
+msgstr "正在感受"
+
+#: src/panel.tsx
+msgid "Stop listening"
+msgstr "停止收听"
+
+#: src/panel.tsx
+msgid "Feel what other apps play"
+msgstr "感受其他应用播放的内容"
+
+#: src/views/CheckTab.tsx
+msgid "Left pulse"
+msgstr "左侧脉冲"
+
+#: src/views/CheckTab.tsx
+msgid "Right pulse"
+msgstr "右侧脉冲"
+
+#: src/views/CheckTab.tsx
+msgid "Sweep 20–400 Hz"
+msgstr "扫频 20–400 Hz"
+
+#: src/views/CheckTab.tsx
+msgid "Beat 120 BPM"
+msgstr "节拍 120 BPM"
+
+#: src/views/CheckTab.tsx
+msgid "Bass loop"
+msgstr "低音循环"
+
+#. A tick beside something that works. Read by screen readers.
+#: src/views/CheckTab.tsx
+msgid "Fine"
+msgstr "正常"
+
+#: src/views/CheckTab.tsx
+msgid "Is everything working?"
+msgstr "一切正常吗？"
+
+#: src/views/CheckTab.tsx
+msgid "Use a USB-C data cable; some cables only charge. For Bluetooth, hold Create and the PS button until the light blinks fast, then pick it in {place}."
+msgstr "请使用 USB-C 数据线；有些线只能充电。如使用 Bluetooth，请按住创建键和 PS 键直到灯光快速闪烁，然后在{place}中选择它。"
+
+#: src/views/CheckTab.tsx
+msgid "{controller} connected over {link}"
+msgstr "{controller} 已通过 {link} 连接"
+
+#: src/views/CheckTab.tsx
+msgid "Full haptics"
+msgstr "完整触感"
+
+#: src/views/CheckTab.tsx
+msgid "Waiting for the controller's sound channel"
+msgstr "正在等待手柄的声音通道"
+
+#: src/views/CheckTab.tsx
+msgid "Over Bluetooth, full haptics need PalmSong in full screen. Over the cable they always work."
+msgstr "使用 Bluetooth 时，PalmSong 需要全屏才有完整触感。使用数据线则始终可用。"
+
+#: src/views/CheckTab.tsx
+msgid "If this stays, unplug the controller and plug it in again."
+msgstr "如果一直显示此信息，请拔下手柄再重新插上。"
+
+#: src/views/CheckTab.tsx
+msgid "Haptics are turned off"
+msgstr "触感已关闭"
+
+#: src/views/CheckTab.tsx
+msgid "Rumble only"
+msgstr "仅振动"
+
+#: src/views/CheckTab.tsx
+msgid "You chose this on the Details tab. Choose HD audio there to feel everything."
+msgstr "这是你在“详情”标签页中选择的。请在那里选择“高清音频”，以感受全部内容。"
+
+#: src/views/CheckTab.tsx
+msgid "Plug it in soon."
+msgstr "请尽快充电。"
+
+#: src/views/CheckTab.tsx
+msgid "Sound output found"
+msgstr "已找到声音输出"
+
+#: src/views/CheckTab.tsx
+msgid "No sound output"
+msgstr "没有声音输出"
+
+#: src/views/CheckTab.tsx
+msgid "Choose one in the Mac's sound settings, then open PalmSong again."
+msgstr "请在 Mac 的声音设置中选择一个，然后重新打开 PalmSong。"
+
+#: src/views/CheckTab.tsx
+msgid "Choose one in the system's sound settings, then open PalmSong again."
+msgstr "请在系统的声音设置中选择一个，然后重新打开 PalmSong。"
+
+#: src/views/CheckTab.tsx
+msgid "Song mode needs a one-time download"
+msgstr "歌曲模式需要下载一次"
+
+#: src/views/CheckTab.tsx
+msgid "{size} MB. Choose Song mode on the Feel page to start it."
+msgstr "{size} MB。在“感受”页面选择歌曲模式即可开始。"
+
+#: src/views/CheckTab.tsx
+msgid "Can't feel other apps"
+msgstr "无法感受其他应用"
+
+#: src/views/CheckTab.tsx
+msgid "This needs macOS 14.2 or newer."
+msgstr "这需要 macOS 14.2 或更高版本。"
+
+#: src/views/CheckTab.tsx
+msgid "This needs Windows 11 or Windows 10 build 20348."
+msgstr "这需要 Windows 11 或 Windows 10 内部版本 20348。"
+
+#: src/views/CheckTab.tsx
+msgid "This needs PipeWire or PulseAudio (pactl and parec)."
+msgstr "这需要 PipeWire 或 PulseAudio（pactl 和 parec）。"
+
+#: src/views/CheckTab.tsx
+msgid "Songs from your library work."
+msgstr "音乐库中的歌曲可以正常使用。"
+
+#: src/views/CheckTab.tsx
+msgid "Can you feel it?"
+msgstr "你能感受到吗？"
+
+#: src/views/CheckTab.tsx
+msgid "Each side pulses three times. Nothing? Try Rumble on Details."
+msgstr "每一侧会振动三次。没有感觉？请在“详情”中试试“振动”。"
+
+#: src/views/CheckTab.tsx
+msgid "Connect the controller to try it."
+msgstr "连接手柄即可试用。"
+
+#. After the battery's percentage: 95% · charging.
+#: src/views/CheckTab.tsx
+msgid "charging"
+msgstr "正在充电"
+
+#. After the battery's percentage: 95% · not charging.
+#: src/views/CheckTab.tsx
+msgid "not charging"
+msgstr "未充电"
+
+#. After the battery's percentage: 100% · full.
+#: src/views/CheckTab.tsx
+msgid "full"
+msgstr "已充满"
+
+#: src/views/CheckTab.tsx
+msgid "Connected ({link})"
+msgstr "已连接（{link}）"
+
+#: src/views/CheckTab.tsx
+msgid "Not found"
+msgstr "未找到"
+
+#: src/views/CheckTab.tsx
+msgid "Product"
+msgstr "产品"
+
+#: src/views/CheckTab.tsx
+msgid "Battery"
+msgstr "电池"
+
+#: src/views/CheckTab.tsx
+msgid "Firmware"
+msgstr "固件"
+
+#: src/views/CheckTab.tsx
+msgid "Input reports"
+msgstr "输入报告"
+
+#: src/views/CheckTab.tsx
+msgid "Audio device"
+msgstr "音频设备"
+
+#. There's no audio device over Bluetooth.
+#: src/views/CheckTab.tsx
+msgid "None over Bluetooth"
+msgstr "Bluetooth 下没有"
+
+#: src/views/CheckTab.tsx
+msgid "Haptic stream"
+msgstr "触感流"
+
+#: src/views/CheckTab.tsx
+msgid "Simple rumble, until the app is full screen"
+msgstr "简单振动，直到应用进入全屏"
+
+#: src/views/CheckTab.tsx
+msgid "Not running"
+msgstr "未运行"
+
+#: src/views/CheckTab.tsx
+msgid "Running (Bluetooth, 3 kHz)"
+msgstr "运行中（Bluetooth，3 kHz）"
+
+#: src/views/CheckTab.tsx
+msgid "Running (channels 3/4, 48 kHz)"
+msgstr "运行中（通道 3/4，48 kHz）"
+
+#: src/views/CheckTab.tsx
+msgid "Rumble curve"
+msgstr "振动曲线"
+
+#: src/views/CheckTab.tsx
+msgid "Engine"
+msgstr "引擎"
+
+#: src/views/CheckTab.tsx
+msgid "Music output"
+msgstr "音乐输出"
+
+#. An audio term: moments when the sound had nothing to play.
+#: src/views/CheckTab.tsx
+msgid "Underruns"
+msgstr "缓冲欠载"
+
+#: src/views/CheckTab.tsx
+msgid "music {music} · haptics {haptics}"
+msgstr "音乐 {music} · 触感 {haptics}"
+
+#. One of 8 tabs in a row at the top of Settings: one short word if possible. Lining up what one feels with what one hears.
+#: src/views/CheckTab.tsx
+#: src/views/SettingsView.tsx
+msgid "Sync"
+msgstr "同步"
+
+#. Technical: how far sound and haptics are apart, how fast that changes, and how often it was corrected.
+#: src/views/CheckTab.tsx
+msgid "{ms} ms off · {ppm} ppm drift · {n} resyncs"
+msgstr "偏差 {ms} ms · 漂移 {ppm} ppm · 重新同步 {n} 次"
+
+#: src/views/CheckTab.tsx
+msgid "Core Audio outputs"
+msgstr "Core Audio 输出"
+
+#: src/views/CheckTab.tsx
+msgid "Device"
+msgstr "设备"
+
+#: src/views/CheckTab.tsx
+msgid "Channels"
+msgstr "通道"
+
+#: src/views/CheckTab.tsx
+msgid "Rates"
+msgstr "采样率"
+
+#: src/views/CheckTab.tsx
+msgid "System output"
+msgstr "系统输出"
+
+#: src/views/CheckTab.tsx
+msgid "Haptics path"
+msgstr "触感路径"
+
+#: src/views/CheckTab.tsx
+msgid "HD audio (ch 3/4)"
+msgstr "高清音频（通道 3/4）"
+
+#: src/views/CheckTab.tsx
+msgid "Rumble (HID)"
+msgstr "振动（HID）"
+
+#: src/views/CheckTab.tsx
+msgid "HD audio feels best. Use Rumble if it doesn't work."
+msgstr "高清音频感受最佳。如果无法使用，请选“振动”。"
+
+#: src/views/CheckTab.tsx
+msgid "Over Bluetooth, HD needs full screen."
+msgstr "使用 Bluetooth 时，高清音频需要全屏。"
+
+#: src/views/CheckTab.tsx
+msgid "Over Bluetooth, HD needs a good connection."
+msgstr "使用 Bluetooth 时，高清音频需要良好的连接。"
+
+#: src/views/CheckTab.tsx
+msgid "Firmware low-pass filter"
+msgstr "固件低通滤波器"
+
+#: src/views/CheckTab.tsx
+msgid "Smooths the coils; softer, less detail."
+msgstr "让线圈更平顺；更柔和，细节更少。"
+
+#: src/views/CheckTab.tsx
+msgid "Test signals"
+msgstr "测试信号"
+
+#: src/views/CheckTab.tsx
+msgid "Voice coils"
+msgstr "音圈"
+
+#. The controller's simple vibration, and a preset with continuous bass.
+#: src/views/CheckTab.tsx
+#: src/views/FeelView.tsx
+msgid "Rumble"
+msgstr "振动"
+
+#: src/views/CheckTab.tsx
+msgid "Speaker (ch 1/2)"
+msgstr "扬声器（通道 1/2）"
+
+#: src/views/CheckTab.tsx
+msgid "Connect the controller to run this test"
+msgstr "连接手柄即可运行此测试"
+
+#: src/views/CheckTab.tsx
+msgid "No controller found. Connect it with a USB-C data cable or over Bluetooth to run these tests."
+msgstr "未找到手柄。请用 USB-C 数据线或 Bluetooth 连接，以运行这些测试。"
+
+#: src/views/CheckTab.tsx
+msgid "Left then right pulse should land on the matching grip. \"Speaker\" plays on channels 1/2 to prove the channel map; you'll hear it from the controller (cable only)."
+msgstr "左右脉冲应依次落在对应的握把上。“扬声器”在通道 1/2 上播放，用来验证通道对应关系；你会听到声音从手柄传出（仅限数据线连接）。"
+
+#: src/views/CheckTab.tsx
+msgid "HID devices"
+msgstr "HID 设备"
+
+#: src/views/CheckTab.tsx
+msgid "Refresh"
+msgstr "刷新"
+
+#: src/views/CheckTab.tsx
+msgid "No controller on HID. Check that the cable carries data, or that Bluetooth is connected."
+msgstr "HID 上没有手柄。请检查数据线能否传输数据，或 Bluetooth 是否已连接。"
+
+#: src/views/ControllerView.tsx
+msgid "Undo ({shortcut})"
+msgstr "撤销（{shortcut}）"
+
+#: src/views/ControllerView.tsx
+msgid "Redo ({shortcut})"
+msgstr "重做（{shortcut}）"
+
+#: src/views/ControllerView.tsx
+msgid "Save as picture…"
+msgstr "保存为图片…"
+
+#: src/views/ControllerView.tsx
+msgid "The controller. Drag it to turn it, scroll to come closer."
+msgstr "手柄。拖动可旋转，滚动可拉近。"
+
+#: src/views/ControllerView.tsx
+msgid "Drag to turn it and change its size"
+msgstr "拖动可旋转并更改大小"
+
+#. On a small button: keep it short. The side of the controller with the sticks and buttons.
+#: src/views/ControllerView.tsx
+msgctxt "side of the controller"
+msgid "Front"
+msgstr "正面"
+
+#: src/views/ControllerView.tsx
+msgid "Further away"
+msgstr "拉远"
+
+#: src/views/ControllerView.tsx
+msgid "Closer"
+msgstr "拉近"
+
+#: src/views/ControllerView.tsx
+msgid "Let stickers be moved on the controller again"
+msgstr "让手柄上的贴纸可以再次移动"
+
+#: src/views/ControllerView.tsx
+msgid "Keep stickers still while you turn the controller"
+msgstr "转动手柄时让贴纸保持不动"
+
+#: src/views/ControllerView.tsx
+msgid "Stickers locked"
+msgstr "贴纸已锁定"
+
+#: src/views/ControllerView.tsx
+msgid "Lock stickers"
+msgstr "锁定贴纸"
+
+#: src/views/ControllerView.tsx
+msgid "Drag the controller to turn it, scroll to come closer."
+msgstr "拖动手柄可旋转，滚动可拉近。"
+
+#: src/views/ControllerView.tsx
+msgid "Pick a sticker from the list to move it."
+msgstr "从列表中选择一张贴纸来移动它。"
+
+#: src/views/ControllerView.tsx
+msgid "Stickers go anywhere but on the buttons and sticks."
+msgstr "除了按键和摇杆，贴纸可以贴在任何地方。"
+
+#: src/views/ControllerView.tsx
+msgid "Show what your hands feel while the song plays"
+msgstr "歌曲播放时显示双手的感受"
+
+#: src/views/ControllerView.tsx
+msgid "Test pulse"
+msgstr "测试脉冲"
+
+#: src/views/ControllerView.tsx
+msgid "Feel it"
+msgstr "感受一下"
+
+#: src/views/DataTab.tsx
+msgid "Downloaded models"
+msgstr "已下载的模型"
+
+#: src/views/DataTab.tsx
+msgid "For Song mode, writing lyrics and translating them."
+msgstr "用于歌曲模式、写歌词和翻译歌词。"
+
+#: src/views/DataTab.tsx
+msgid "Prepared songs"
+msgstr "已准备的歌曲"
+
+#: src/views/DataTab.tsx
+msgid "The beats, melody and drums found in your songs."
+msgstr "在你的歌曲中找到的节拍、旋律和鼓点。"
+
+#: src/views/DataTab.tsx
+msgid "Songs have to be prepared again before Song mode works for them, which takes a while for a big library."
+msgstr "歌曲需要重新准备后才能使用歌曲模式，音乐库较大时需要一些时间。"
+
+#: src/views/DataTab.tsx
+msgid "Cover art"
+msgstr "封面图片"
+
+#: src/views/DataTab.tsx
+msgid "Copies of the covers in your songs. “Smaller cover art” in General shrinks them."
+msgstr "歌曲封面的副本。“通用”中的“缩小封面图片”可以减小它们。"
+
+#: src/views/DataTab.tsx
+msgid "Written lyrics and translations"
+msgstr "写出的歌词和翻译"
+
+#: src/views/DataTab.tsx
+msgid "Made by PalmSong. Your edits are kept."
+msgstr "由 PalmSong 生成。你的编辑会保留。"
+
+#: src/views/DataTab.tsx
+msgid "PalmSong writes and translates them again when the songs play."
+msgstr "播放歌曲时，PalmSong 会重新写出并翻译歌词。"
+
+#: src/views/DataTab.tsx
+msgid "Leftovers"
+msgstr "残留文件"
+
+#: src/views/DataTab.tsx
+msgid "Old and unused files. Safe to clear."
+msgstr "旧的和未使用的文件。可以放心清除。"
+
+#. {what} is one of: Downloaded models, Prepared songs, Cover art, Written lyrics and translations, Leftovers, as they're written there. Avoid a form that needs an ending on it.
+#: src/views/DataTab.tsx
+msgid "Clear {what}?"
+msgstr "清除{what}？"
+
+#: src/views/DataTab.tsx
+msgid "This frees {size}."
+msgstr "这会释放 {size}。"
+
+#: src/views/DataTab.tsx
+msgid "Freed {size}"
+msgstr "已释放 {size}"
+
+#: src/views/DataTab.tsx
+msgid "Storage"
+msgstr "存储空间"
+
+#: src/views/DataTab.tsx
+msgid "Counting…"
+msgstr "正在计算…"
+
+#: src/views/DataTab.tsx
+msgid "Empty"
+msgstr "空"
+
+#: src/views/DataTab.tsx
+msgid "Clearing…"
+msgstr "正在清除…"
+
+#: src/views/DataTab.tsx
+msgid "Your songs stay where they are and aren't counted here."
+msgstr "你的歌曲留在原处，不计算在内。"
+
+#: src/views/DataTab.tsx
+msgid "PalmSong backup"
+msgstr "PalmSong 备份"
+
+#. “12 songs and 3 playlists”.
+#: src/views/DataTab.tsx
+msgid "{songs} and {playlists}"
+msgstr "{songs}和{playlists}"
+
+#: src/views/DataTab.tsx
+msgid "{n} playlist"
+msgid_plural "{n} playlists"
+msgstr[0] "{n} 个歌单"
+
+#. {what} is “12 songs and 3 playlists”.
+#: src/views/DataTab.tsx
+msgid "Backed up {what}"
+msgstr "已备份 {what}"
+
+#: src/views/DataTab.tsx
+msgid "Use this backup?"
+msgstr "使用此备份？"
+
+#. {what} is “12 songs and 3 playlists”.
+#: src/views/DataTab.tsx
+msgid "It has {what}, and takes the place of the library, playlists and settings here."
+msgstr "其中有 {what}，会取代这里的音乐库、歌单和设置。"
+
+#: src/views/DataTab.tsx
+msgid "{n} song in it is missing here. Add its folder to restore it."
+msgid_plural "{n} songs in it are missing here. Add their folder to restore them."
+msgstr[0] "备份中有 {n} 首歌曲在这里缺失。添加它们所在的文件夹即可恢复。"
+
+#: src/views/DataTab.tsx
+msgid "PalmSong starts again afterwards."
+msgstr "之后 PalmSong 会重新启动。"
+
+#: src/views/DataTab.tsx
+#: src/views/TextTab.tsx
+msgid "Use it"
+msgstr "使用"
+
+#: src/views/DataTab.tsx
+msgid "Backup"
+msgstr "备份"
+
+#: src/views/DataTab.tsx
+msgid "Save a backup"
+msgstr "保存备份"
+
+#: src/views/DataTab.tsx
+msgid "One file with your library and its details, playlists, favourites, plays, scores, lyrics and settings. Your songs aren't in it."
+msgstr "一个文件，包含你的音乐库及歌曲信息、歌单、收藏、播放次数、得分、歌词和设置。不包含歌曲。"
+
+#: src/views/DataTab.tsx
+msgid "Save…"
+msgstr "保存…"
+
+#: src/views/DataTab.tsx
+msgid "Use a backup"
+msgstr "使用备份"
+
+#: src/views/DataTab.tsx
+msgid "Your current data is backed up first."
+msgstr "会先备份你当前的数据。"
+
+#: src/views/DataTab.tsx
+msgid "Choose…"
+msgstr "选择…"
+
+#: src/views/DataTab.tsx
+msgid "Copied. Paste it into your bug report."
+msgstr "已复制。请粘贴到你的错误报告中。"
+
+#: src/views/DataTab.tsx
+msgid "Something went wrong?"
+msgstr "出了问题？"
+
+#: src/views/DataTab.tsx
+msgid "For a bug report"
+msgstr "用于错误报告"
+
+#: src/views/DataTab.tsx
+msgid "Version, controller and recent logs. Nothing is sent."
+msgstr "版本、手柄和最近的日志。不会发送任何内容。"
+
+#: src/views/DataTab.tsx
+msgid "Show it"
+msgstr "显示"
+
+#: src/views/DataTab.tsx
+msgid "May include song names. Check before sharing."
+msgstr "可能包含歌曲名称。分享前请检查。"
+
+#: src/views/DataTab.tsx
+msgid "Show the files"
+msgstr "显示文件"
+
+#: src/views/FeelView.tsx
+msgid "Audio"
+msgstr "音频"
+
+#. A preset: hard kicks.
+#: src/views/FeelView.tsx
+msgid "Punchy"
+msgstr "有力"
+
+#: src/views/FeelView.tsx
+msgid "Hard-hitting kicks"
+msgstr "强劲有力的底鼓"
+
+#. A preset: very low bass.
+#: src/views/FeelView.tsx
+msgid "Deep"
+msgstr "深沉"
+
+#. 808 is the famous drum machine's bass sound, common in hip hop and electronic music.
+#: src/views/FeelView.tsx
+msgid "808s and sub drops"
+msgstr "808 和超低音下潜"
+
+#: src/views/FeelView.tsx
+msgid "Full, continuous bass"
+msgstr "饱满、连续的低音"
+
+#. A preset: tight and subtle.
+#: src/views/FeelView.tsx
+msgid "Clean"
+msgstr "干净"
+
+#: src/views/FeelView.tsx
+msgid "Tight and subtle"
+msgstr "紧实而细腻"
+
+#: src/views/FeelView.tsx
+msgid "Connect it with a USB-C cable or Bluetooth"
+msgstr "用 USB-C 线或 Bluetooth 连接"
+
+#: src/views/FeelView.tsx
+msgid "Presets"
+msgstr "预设"
+
+#: src/views/FeelView.tsx
+msgid "Custom"
+msgstr "自定义"
+
+#: src/views/FeelView.tsx
+msgid "Tuning"
+msgstr "微调"
+
+#: src/views/FeelView.tsx
+msgid "Intensity"
+msgstr "强度"
+
+#. How hard a drum hit feels.
+#: src/views/FeelView.tsx
+msgid "Punch"
+msgstr "冲击力"
+
+#: src/views/FeelView.tsx
+msgid "How hard drum hits feel over the bass"
+msgstr "鼓点相对于低音的力度"
+
+#: src/views/FeelView.tsx
+msgid "Depth"
+msgstr "深度"
+
+#: src/views/FeelView.tsx
+msgid "Strength of the deepest bass"
+msgstr "最低沉低音的强度"
+
+#. The highest frequency one feels, in Hz. An audio term.
+#: src/views/FeelView.tsx
+msgid "Crossover"
+msgstr "分频点"
+
+#: src/views/FeelView.tsx
+msgid "Upper limit of what you feel"
+msgstr "你能感受到的频率上限"
+
+#: src/views/FeelView.tsx
+msgid "Smoothness"
+msgstr "平滑度"
+
+#: src/views/FeelView.tsx
+msgid "Tight hits (low) or continuous rumble (high)"
+msgstr "紧实的敲击（低）或连续的隆隆感（高）"
+
+#. How different the left and right hand are.
+#: src/views/FeelView.tsx
+msgid "Width"
+msgstr "宽度"
+
+#: src/views/FeelView.tsx
+msgid "Mono"
+msgstr "单声道"
+
+#: src/views/FeelView.tsx
+msgid "Left and right separation"
+msgstr "左右分离度"
+
+#: src/views/FeelView.tsx
+msgid "Drums + bass"
+msgstr "鼓 + 贝斯"
+
+#. The soft bass under the drums in Hybrid mode.
+#: src/views/FeelView.tsx
+msgid "Bass bed"
+msgstr "低音铺底"
+
+#: src/views/FeelView.tsx
+msgid "How strong the bass is under the drums"
+msgstr "鼓声之下低音的强度"
+
+#. How strong the drum hits are, all together.
+#: src/views/FeelView.tsx
+msgid "Events"
+msgstr "鼓点"
+
+#: src/views/FeelView.tsx
+msgid "Kick thump"
+msgstr "底鼓重击"
+
+#: src/views/FeelView.tsx
+msgid "Snare tap"
+msgstr "军鼓轻敲"
+
+#: src/views/FeelView.tsx
+msgid "Hi-hat tick"
+msgstr "踩镲嗒嗒声"
+
+#: src/views/FeelView.tsx
+msgid "Triggers & light"
+msgstr "扳机与灯光"
+
+#: src/views/FeelView.tsx
+msgid "Triggers"
+msgstr "扳机"
+
+#: src/views/FeelView.tsx
+msgid "The triggers only move with songs from your library."
+msgstr "只有播放音乐库中的歌曲时，扳机才会动。"
+
+#: src/views/FeelView.tsx
+msgid "Downloading Song mode · {done}. Using Hybrid for now."
+msgstr "正在下载歌曲模式 · {done}。暂时使用混合模式。"
+
+#: src/views/FeelView.tsx
+msgid "Song mode needs a {size} MB download. Using Hybrid for now."
+msgstr "歌曲模式需要下载 {size} MB。暂时使用混合模式。"
+
+#: src/views/FeelView.tsx
+msgid "Almost ready: getting its lyrics"
+msgstr "即将就绪：正在获取歌词"
+
+#: src/views/FeelView.tsx
+msgid "Getting this song ready to feel"
+msgstr "正在准备这首歌的触感"
+
+#: src/views/FeelView.tsx
+msgid "It plays once the lyrics are timed. Only needed once."
+msgstr "歌词时间对齐后就会播放。只需一次。"
+
+#: src/views/FeelView.tsx
+msgid "Splitting the song into parts. It plays when ready."
+msgstr "正在将歌曲拆分成各个声部。准备好后会播放。"
+
+#: src/views/FeelView.tsx
+msgid "Play now, add lyrics later"
+msgstr "立即播放，稍后添加歌词"
+
+#: src/views/FeelView.tsx
+msgid "Play now in Hybrid"
+msgstr "立即以混合模式播放"
+
+#: src/views/FeelView.tsx
+msgid "Playing in Hybrid while Song mode gets ready · {done}"
+msgstr "歌曲模式准备期间，以混合模式播放 · {done}"
+
+#: src/views/FeelView.tsx
+#: src/views/SongControls.tsx
+msgid "Everything"
+msgstr "全部"
+
+#: src/views/FeelView.tsx
+msgid "Voice and instruments · drums"
+msgstr "人声和乐器 · 鼓"
+
+#: src/views/FeelView.tsx
+msgid "Bass · drums"
+msgstr "贝斯 · 鼓"
+
+#: src/views/FeelView.tsx
+msgid "Kicks, snares and hi-hats"
+msgstr "底鼓、军鼓和踩镲"
+
+#: src/views/FeelView.tsx
+msgid "Bass, left side"
+msgstr "低音，左侧"
+
+#: src/views/FeelView.tsx
+msgid "Bass, right side"
+msgstr "低音，右侧"
+
+#: src/views/FeelView.tsx
+msgid "This song will always use this mode and strength."
+msgstr "这首歌会一直使用此模式和强度。"
+
+#: src/views/FeelView.tsx
+msgid "Keep this feel for"
+msgstr "将此感受用于"
+
+#: src/views/FeelView.tsx
+msgid "All songs"
+msgstr "所有歌曲"
+
+#: src/views/FeelView.tsx
+msgid "Voice in one hand, bass in the other, drums in both."
+msgstr "一手感受人声，另一手感受贝斯，双手感受鼓。"
+
+#: src/views/FeelView.tsx
+msgid "Voice, bass and drums in both hands."
+msgstr "双手感受人声、贝斯和鼓。"
+
+#: src/views/FeelView.tsx
+msgid "The bass from your music."
+msgstr "音乐中的低音。"
+
+#: src/views/FeelView.tsx
+msgid "A hit for every kick, snare and hi-hat."
+msgstr "每一下底鼓、军鼓和踩镲都有一次敲击。"
+
+#: src/views/FeelView.tsx
+msgid "Drums over soft bass."
+msgstr "柔和低音之上的鼓声。"
+
+#: src/views/FeelView.tsx
+msgid "Add a song, or drop one here"
+msgstr "添加歌曲，或将歌曲拖到这里"
+
+#: src/views/FeelView.tsx
+msgid "Choose files"
+msgstr "选择文件"
+
+#: src/views/FeelView.tsx
+msgid "Master intensity"
+msgstr "总强度"
+
+#. The title of the game's page, the same name as “Play along”. The part in <hot> has a colour.
+#: src/views/GameView.tsx
+msgid "Play <hot>along</hot>"
+msgstr "节奏<hot>游戏</hot>"
+
+#: src/views/GameView.tsx
+msgid "Press the buttons in time with what you feel."
+msgstr "跟着你感受到的节奏按键。"
+
+#: src/views/GameView.tsx
+msgid "Search songs"
+msgstr "搜索歌曲"
+
+#: src/views/GameView.tsx
+msgid "Bluetooth delays your hits slightly. A cable is better."
+msgstr "Bluetooth 会让你的按键略有延迟。用数据线更好。"
+
+#: src/views/GameView.tsx
+msgid "No song with that name."
+msgstr "没有叫这个名字的歌曲。"
+
+#: src/views/GameView.tsx
+msgid "Add songs in the Library first."
+msgstr "请先在音乐库中添加歌曲。"
+
+#: src/views/GameView.tsx
+msgid "Ready to play"
+msgstr "可以开始玩"
+
+#: src/views/GameView.tsx
+msgid "Needs preparing first"
+msgstr "需要先准备"
+
+#: src/views/GameView.tsx
+msgid "What to play"
+msgstr "选择声部"
+
+#: src/views/GameView.tsx
+msgid "Without drums, all instruments."
+msgstr "除鼓以外的所有乐器。"
+
+#: src/views/GameView.tsx
+msgid "Difficulty"
+msgstr "难度"
+
+#: src/views/GameView.tsx
+msgid "Best: {points} points, {right}"
+msgstr "最佳：{points} 分，{right}"
+
+#: src/views/GameView.tsx
+msgid "Played on the keyboard with"
+msgstr "键盘按键："
+
+#: src/views/GameView.tsx
+#: src/views/SongControls.tsx
+msgid "Getting ready"
+msgstr "正在准备"
+
+#. {step} is what's being done, such as “Reading the file”.
+#: src/views/GameView.tsx
+msgid "{step}. This happens once per song."
+msgstr "{step}。每首歌只需一次。"
+
+#: src/views/LibraryView.tsx
+msgid "{n} album"
+msgid_plural "{n} albums"
+msgstr[0] "{n} 张专辑"
+
+#: src/views/LibraryView.tsx
+msgid "Change the album's name, artist, year or cover"
+msgstr "更改专辑的名称、艺人、年份或封面"
+
+#: src/views/LibraryView.tsx
+msgid "Stopped watching {folder}. Its songs stay in the library."
+msgstr "已停止监视 {folder}。其中的歌曲仍保留在音乐库中。"
+
+#: src/views/LibraryView.tsx
+msgid "New songs here are added automatically."
+msgstr "这里的新歌曲会自动添加。"
+
+#. Before a list of folders: new songs in them are added automatically.
+#: src/views/LibraryView.tsx
+msgid "Watching"
+msgstr "正在监视"
+
+#: src/views/LibraryView.tsx
+msgid "Stop watching {folder}"
+msgstr "停止监视 {folder}"
+
+#: src/views/LibraryView.tsx
+msgid "Stop watching (its songs stay in the library)"
+msgstr "停止监视（其中的歌曲仍保留在音乐库中）"
+
+#: src/views/LibraryView.tsx
+msgid "Looking for new songs…"
+msgstr "正在查找新歌曲…"
+
+#: src/views/LibraryView.tsx
+#: src/views/SettingsView.tsx
+msgid "Check now"
+msgstr "立即检查"
+
+#: src/views/LibraryView.tsx
+msgid "{n} artist"
+msgid_plural "{n} artists"
+msgstr[0] "{n} 位艺人"
+
+#: src/views/LibraryView.tsx
+msgid "{n} ready for Song mode"
+msgid_plural "{n} ready for Song mode"
+msgstr[0] "{n} 首已准备好歌曲模式"
+
+#: src/views/LibraryView.tsx
+msgid "See the copies and keep the best one"
+msgstr "查看副本并保留最好的一份"
+
+#: src/views/LibraryView.tsx
+msgid "{n} extra copy"
+msgid_plural "{n} extra copies"
+msgstr[0] "{n} 份多余副本"
+
+#: src/views/LibraryView.tsx
+msgid "{n} can't be played"
+msgid_plural "{n} can't be played"
+msgstr[0] "{n} 首无法播放"
+
+#: src/views/LibraryView.tsx
+msgid "Files"
+msgstr "文件"
+
+#: src/views/LibraryView.tsx
+msgid "Add a folder and keep it up to date"
+msgstr "添加文件夹并保持同步更新"
+
+#: src/views/LibraryView.tsx
+msgid "Folder"
+msgstr "文件夹"
+
+#: src/views/LibraryView.tsx
+msgid "Search songs, artists, albums or lyrics ({shortcut})"
+msgstr "搜索歌曲、艺人、专辑或歌词（{shortcut}）"
+
+#: src/views/LibraryView.tsx
+msgid "Play all"
+msgstr "全部播放"
+
+#: src/views/LibraryView.tsx
+msgid "Your library is empty"
+msgstr "你的音乐库是空的"
+
+#: src/views/LibraryView.tsx
+msgid "Drag in files or folders. Your files stay where they are."
+msgstr "拖入文件或文件夹。你的文件会留在原处。"
+
+#: src/views/LibraryView.tsx
+msgid "No album matches “{q}”."
+msgstr "没有与“{q}”匹配的专辑。"
+
+#: src/views/LibraryView.tsx
+msgid "No songs have an album in their tags."
+msgstr "没有歌曲的标签中包含专辑。"
+
+#: src/views/LibraryView.tsx
+msgid "No artist matches “{q}”."
+msgstr "没有与“{q}”匹配的艺人。"
+
+#. The main colour of a theme, for buttons and what's selected.
+#: src/views/LookTab.tsx
+msgid "Highlight"
+msgstr "主色"
+
+#: src/views/LookTab.tsx
+msgid "Buttons and active items"
+msgstr "按钮和激活的项目"
+
+#. The second colour of a theme: the name of a colour's place, not a number of seconds.
+#: src/views/LookTab.tsx
+msgid "Second"
+msgstr "辅色"
+
+#: src/views/LookTab.tsx
+msgid "Sliders, the song's position and the page you're on"
+msgstr "滑块、播放进度和当前页面"
+
+#: src/views/LookTab.tsx
+msgid "Background"
+msgstr "背景"
+
+#: src/views/LookTab.tsx
+msgid "Background, cards and lines"
+msgstr "背景、卡片和线条"
+
+#: src/views/LookTab.tsx
+msgid "Words and icons"
+msgstr "文字和图标"
+
+#: src/views/LookTab.tsx
+msgid "The voice on the controller, the Score and the Glow"
+msgstr "手柄、乐谱和光晕中的人声"
+
+#: src/views/LookTab.tsx
+msgid "The instruments on the controller, the Score and the Glow"
+msgstr "手柄、乐谱和光晕中的乐器"
+
+#: src/views/LookTab.tsx
+msgid "The bass on the controller, the Score and the Glow"
+msgstr "手柄、乐谱和光晕中的贝斯"
+
+#: src/views/LookTab.tsx
+msgid "The drums on the controller, the Score and the Glow"
+msgstr "手柄、乐谱和光晕中的鼓"
+
+#: src/views/LookTab.tsx
+msgid "The words of a song, up to the one being sung"
+msgstr "歌曲的歌词，直到正在演唱的字词"
+
+#: src/views/LookTab.tsx
+msgid "Singer 2"
+msgstr "歌手 2"
+
+#: src/views/LookTab.tsx
+msgid "The second singer's lines. The first singer has the highlight"
+msgstr "第二位歌手的行。第一位歌手使用主色"
+
+#: src/views/LookTab.tsx
+msgid "Singer 3"
+msgstr "歌手 3"
+
+#: src/views/LookTab.tsx
+msgid "The third singer's lines"
+msgstr "第三位歌手的行"
+
+#: src/views/LookTab.tsx
+msgid "Singer 4"
+msgstr "歌手 4"
+
+#: src/views/LookTab.tsx
+msgid "The fourth singer's lines"
+msgstr "第四位歌手的行"
+
+#: src/views/LookTab.tsx
+msgid "Appearance"
+msgstr "外观模式"
+
+#: src/views/LookTab.tsx
+msgid "System follows your Mac's light or dark mode."
+msgstr "“系统”会跟随 Mac 的浅色或深色模式。"
+
+#: src/views/LookTab.tsx
+msgid "System follows your computer's light or dark mode."
+msgstr "“系统”会跟随电脑的浅色或深色模式。"
+
+#. On a small button: keep it short.
+#: src/views/LookTab.tsx
+msgctxt "appearance"
+msgid "Dark"
+msgstr "深色"
+
+#. On a small button: keep it short.
+#: src/views/LookTab.tsx
+msgctxt "appearance"
+msgid "Light"
+msgstr "浅色"
+
+#: src/views/LookTab.tsx
+msgid "System"
+msgstr "系统"
+
+#: src/views/LookTab.tsx
+msgid "Corners"
+msgstr "边角"
+
+#: src/views/LookTab.tsx
+msgid "Corner roundness."
+msgstr "边角的圆润程度。"
+
+#. “Reduce transparency” is a setting of macOS: use its exact name in your language.
+#: src/views/LookTab.tsx
+msgid "Your Mac turns see-through windows off. To use Frosted, turn off “Reduce transparency”."
+msgstr "你的 Mac 关闭了透明窗口。要使用“磨砂”，请关闭“降低透明度”。"
+
+#. “Transparency effects” is a setting of Windows 11 (Personalization > Colors): use its exact name in your language.
+#: src/views/LookTab.tsx
+msgid "Windows has see-through windows turned off. To use Frosted, turn on “Transparency effects”."
+msgstr "Windows 关闭了透明窗口。要使用“磨砂”，请打开“透明效果”。"
+
+#. The settings of Windows, not of PalmSong.
+#: src/views/LookTab.tsx
+msgid "Open Settings"
+msgstr "打开设置"
+
+#: src/views/LookTab.tsx
+msgid "What's behind the window shows through, blurred."
+msgstr "窗口后面的内容会模糊地透出来。"
+
+#: src/views/LookTab.tsx
+msgid "Frosted is see-through and blurred."
+msgstr "“磨砂”是半透明的模糊效果。"
+
+#. The window isn't see-through. The other choice is “Frosted”.
+#: src/views/LookTab.tsx
+msgid "Solid"
+msgstr "不透明"
+
+#. The window is see-through and blurred, like frosted glass.
+#: src/views/LookTab.tsx
+msgid "Frosted"
+msgstr "磨砂"
+
+#: src/views/LookTab.tsx
+msgid "Window transparency"
+msgstr "窗口透明度"
+
+#: src/views/LookTab.tsx
+msgid "Higher shows more of what's behind the window"
+msgstr "数值越高，窗口后面的内容越清楚"
+
+#: src/views/LookTab.tsx
+msgid "Card transparency"
+msgstr "卡片透明度"
+
+#: src/views/LookTab.tsx
+msgid "Cards are the boxes the settings are in"
+msgstr "卡片就是放置各项设置的方框"
+
+#: src/views/LookTab.tsx
+msgid "Colour tint"
+msgstr "色调"
+
+#: src/views/LookTab.tsx
+msgid "How much of the highlight colour is in the window"
+msgstr "窗口中主色的多少"
+
+#: src/views/LookTab.tsx
+msgid "{name}: PalmSong's own colours"
+msgstr "{name}：PalmSong 自带的配色"
+
+#: src/views/LookTab.tsx
+msgid "The colours of the cover of what plays"
+msgstr "正在播放的封面的颜色"
+
+#: src/views/LookTab.tsx
+msgid "Default"
+msgstr "默认"
+
+#: src/views/LookTab.tsx
+msgid "Colours"
+msgstr "配色"
+
+#: src/views/LookTab.tsx
+msgid "Make your own, starting from {name}"
+msgstr "以 {name} 为起点制作你自己的配色"
+
+#: src/views/LookTab.tsx
+msgid "New"
+msgstr "新建"
+
+#: src/views/LookTab.tsx
+msgid "The text is hard to read on this background."
+msgstr "文字在此背景上难以看清。"
+
+#: src/views/LookTab.tsx
+msgid "The highlight hardly shows on this background."
+msgstr "主色在此背景上几乎看不出来。"
+
+#: src/views/LookTab.tsx
+msgid "Name of these colours"
+msgstr "此配色的名称"
+
+#: src/views/LookTab.tsx
+msgid "Your own colours"
+msgstr "你自己的配色"
+
+#: src/views/LookTab.tsx
+msgid "Delete “{name}”"
+msgstr "删除“{name}”"
+
+#: src/views/LookTab.tsx
+msgid "Starting from {name}"
+msgstr "以 {name} 为起点"
+
+#: src/views/LookTab.tsx
+msgid "Set all colours from the highlight"
+msgstr "根据主色设置所有颜色"
+
+#: src/views/LookTab.tsx
+msgid "Match everything to the highlight"
+msgstr "全部与主色搭配"
+
+#: src/views/LookTab.tsx
+msgid "A look from a random colour"
+msgstr "由随机颜色生成的配色"
+
+#: src/views/LookTab.tsx
+msgid "Surprise me"
+msgstr "给我惊喜"
+
+#: src/views/LookTab.tsx
+#: src/views/TextTab.tsx
+msgid "Reset to automatic"
+msgstr "恢复为自动"
+
+#: src/views/LyricsView.tsx
+msgid "Follow along with lyrics and translations, all on this computer."
+msgstr "跟着歌词和翻译一起听，全部在这台电脑上完成。"
+
+#: src/views/PlaylistsView.tsx
+msgid "Search {name}"
+msgstr "搜索 {name}"
+
+#: src/views/PlaylistsView.tsx
+msgid "Nothing here yet. Use Add songs above, or right-click songs anywhere and pick Add to a playlist."
+msgstr "这里还没有内容。使用上方的“添加歌曲”，或在任意位置右键点击歌曲并选择“添加到歌单”。"
+
+#: src/views/PlaylistsView.tsx
+msgid "Nothing here yet."
+msgstr "这里还没有内容。"
+
+#: src/views/PlaylistsView.tsx
+msgid "{n} of yours"
+msgid_plural "{n} of yours"
+msgstr[0] "你有 {n} 个歌单"
+
+#: src/views/PlaylistsView.tsx
+msgid "Make your own, or one that fills automatically"
+msgstr "自己创建，或创建会自动填充的歌单"
+
+#: src/views/PlaylistsView.tsx
+msgid "Import .m3u"
+msgstr "导入 .m3u"
+
+#. A heading over the playlists that fill themselves.
+#: src/views/PlaylistsView.tsx
+msgctxt "playlists"
+msgid "Automatic"
+msgstr "自动"
+
+#: src/views/PlaylistsView.tsx
+msgid "Updated automatically"
+msgstr "自动更新"
+
+#: src/views/PlaylistsView.tsx
+msgid "Your playlists"
+msgstr "你的歌单"
+
+#: src/views/PlaylistsView.tsx
+msgid "Make your first playlist"
+msgstr "创建你的第一个歌单"
+
+#. One of 8 tabs in a row at the top of Settings: one short word if possible.
+#: src/views/SettingsView.tsx
+msgid "General"
+msgstr "通用"
+
+#. One of 8 tabs in a row at the top of Settings: one short word if possible. Testing whether the controller works.
+#: src/views/SettingsView.tsx
+msgid "Check"
+msgstr "检查"
+
+#. One of 8 tabs in a row at the top of Settings: one short word if possible. Technical details.
+#: src/views/SettingsView.tsx
+msgid "Details"
+msgstr "详情"
+
+#: src/views/SettingsView.tsx
+msgid "Hide Dock icon"
+msgstr "隐藏程序坞图标"
+
+#: src/views/SettingsView.tsx
+msgid "Run from the menu bar only."
+msgstr "仅在菜单栏中运行。"
+
+#: src/views/SettingsView.tsx
+msgid "Welcome"
+msgstr "欢迎"
+
+#: src/views/SettingsView.tsx
+msgid "Replay the introduction."
+msgstr "重新播放介绍。"
+
+#: src/views/SettingsView.tsx
+msgid "Show it again"
+msgstr "再次显示"
+
+#: src/views/SettingsView.tsx
+msgid "Language"
+msgstr "语言"
+
+#. {language} is the name of a language in that language, such as Türkçe.
+#: src/views/SettingsView.tsx
+msgid "System language ({language})"
+msgstr "系统语言（{language}）"
+
+#: src/views/SettingsView.tsx
+msgid "Adaptive triggers"
+msgstr "自适应扳机"
+
+#: src/views/SettingsView.tsx
+msgid "Effect"
+msgstr "效果"
+
+#: src/views/SettingsView.tsx
+msgid "Pulse: kicks on each bar. Build: tightens before a drop."
+msgstr "脉冲：每小节随底鼓跳动。渐强：在高潮爆发前逐渐变紧。"
+
+#: src/views/SettingsView.tsx
+msgid "Controller as a remote"
+msgstr "手柄用作遥控器"
+
+#: src/views/SettingsView.tsx
+msgid "Use the controller as a remote"
+msgstr "将手柄用作遥控器"
+
+#: src/views/SettingsView.tsx
+msgid "Use the touchpad"
+msgstr "使用触摸板"
+
+#: src/views/SettingsView.tsx
+msgid "One finger moves around, two fingers control the music."
+msgstr "单指移动，双指控制音乐。"
+
+#: src/views/SettingsView.tsx
+msgid "Scroll like a phone"
+msgstr "像手机一样滚动"
+
+#: src/views/SettingsView.tsx
+msgid "The page moves with your finger: slide up to go further down."
+msgstr "页面跟随手指移动：向上滑可往下浏览。"
+
+#: src/views/SettingsView.tsx
+msgid "The highlight moves with your finger: slide down to go further down."
+msgstr "高亮跟随手指移动：向下滑可往下浏览。"
+
+#: src/views/SettingsView.tsx
+msgid "Buttons and touchpad"
+msgstr "按键和触摸板"
+
+#: src/views/SettingsView.tsx
+msgid "Even out loudness"
+msgstr "均衡音量"
+
+#: src/views/SettingsView.tsx
+msgid "Turns loud songs down to match quieter ones. Never turns anything up."
+msgstr "把较响的歌曲调低，与较安静的歌曲一致。绝不会调高任何内容。"
+
+#: src/views/SettingsView.tsx
+msgid "This song: {db}."
+msgstr "这首歌：{db}。"
+
+#: src/views/SettingsView.tsx
+msgid "Last checked {when}."
+msgstr "上次检查：{when}。"
+
+#: src/views/SettingsView.tsx
+msgid "Not checked yet."
+msgstr "尚未检查。"
+
+#: src/views/SettingsView.tsx
+msgid "Updates"
+msgstr "更新"
+
+#: src/views/SettingsView.tsx
+msgid "PalmSong {version} is out"
+msgstr "PalmSong {version} 已发布"
+
+#: src/views/SettingsView.tsx
+msgid "It's an early version."
+msgstr "这是抢先版。"
+
+#: src/views/SettingsView.tsx
+msgid "See what's in it"
+msgstr "看看有哪些内容"
+
+#: src/views/SettingsView.tsx
+msgid "Checking…"
+msgstr "正在检查…"
+
+#: src/views/SettingsView.tsx
+msgid "Look for updates"
+msgstr "检查更新"
+
+#: src/views/SettingsView.tsx
+msgid "Checks GitHub once a day. You choose when to install."
+msgstr "每天在 GitHub 上检查一次。何时安装由你决定。"
+
+#: src/views/SettingsView.tsx
+msgid "Early versions"
+msgstr "抢先版"
+
+#: src/views/SettingsView.tsx
+msgid "Get test versions before they're finished."
+msgstr "在正式完成前获取测试版。"
+
+#: src/views/SettingsView.tsx
+msgid "Smaller cover art"
+msgstr "缩小封面图片"
+
+#: src/views/SettingsView.tsx
+msgid "Shrinking covers… {done} of {total}"
+msgstr "正在缩小封面… {done} / {total}"
+
+#: src/views/SettingsView.tsx
+msgid "Bringing back full-size covers… {done} of {total}"
+msgstr "正在恢复原尺寸封面… {done} / {total}"
+
+#: src/views/SettingsView.tsx
+msgid "Covers are shrunk to save space. Turn off to restore them."
+msgstr "封面已缩小以节省空间。关闭即可恢复。"
+
+#: src/views/SettingsView.tsx
+msgid "Keeps cover art at 600 px to save space. Your song files are never changed."
+msgstr "将封面图片保持在 600 像素以节省空间。绝不会更改你的歌曲文件。"
+
+#: src/views/SettingsView.tsx
+msgid "Covers use {size} now."
+msgstr "封面目前占用 {size}。"
+
+#: src/views/SettingsView.tsx
+msgid "{n} cover stays small: its song couldn't be read (moved, or on a drive that isn't connected)."
+msgid_plural "{n} covers stay small: their songs couldn't be read (moved, or on a drive that isn't connected)."
+msgstr[0] "{n} 张封面仍为小图：无法读取对应的歌曲（已移动，或位于未连接的硬盘上）。"
+
+#: src/views/SongControls.tsx
+msgid "Reading the file"
+msgstr "正在读取文件"
+
+#: src/views/SongControls.tsx
+msgid "Separating voice, instruments, bass and drums"
+msgstr "正在分离人声、乐器、贝斯和鼓"
+
+#: src/views/SongControls.tsx
+msgid "Following the voice"
+msgstr "正在跟踪人声"
+
+#: src/views/SongControls.tsx
+msgid "Following the instruments"
+msgstr "正在跟踪乐器"
+
+#: src/views/SongControls.tsx
+msgid "Writing the lyrics"
+msgstr "正在写歌词"
+
+#: src/views/SongControls.tsx
+msgid "Translating the lyrics"
+msgstr "正在翻译歌词"
+
+#: src/views/SongControls.tsx
+msgid "Telling the singers apart"
+msgstr "正在区分歌手"
+
+#: src/views/SongControls.tsx
+msgid "One-time setup"
+msgstr "一次性设置"
+
+#: src/views/SongControls.tsx
+msgid "To find the notes, Play along uses a {size} MB download to split songs into parts. Nothing is uploaded."
+msgstr "为了找到音符，节奏游戏需要下载 {size} MB 的数据，用来将歌曲拆分成各个声部。不会上传任何内容。"
+
+#: src/views/SongControls.tsx
+msgid "Song mode uses a {size} MB download to split songs into parts. Nothing is uploaded."
+msgstr "歌曲模式需要下载 {size} MB 的数据，用来将歌曲拆分成各个声部。不会上传任何内容。"
+
+#: src/views/SongControls.tsx
+msgid "Download ({size} MB)"
+msgstr "下载（{size} MB）"
+
+#: src/views/SongControls.tsx
+msgid "Pick a song. Voice in one hand, bass in the other, drums in both."
+msgstr "选一首歌。一手感受人声，另一手感受贝斯，双手感受鼓。"
+
+#: src/views/SongControls.tsx
+msgid "Preparing this song"
+msgstr "正在准备这首歌"
+
+#. {step} is what's being done, such as “Reading the file”.
+#: src/views/SongControls.tsx
+msgid "{step}. Takes about a third of the song's length, once per song."
+msgstr "{step}。大约需要歌曲时长的三分之一，每首歌只需一次。"
+
+#: src/views/SongControls.tsx
+msgid "The song starts by itself when it's ready."
+msgstr "准备好后，歌曲会自动开始。"
+
+#: src/views/SongControls.tsx
+msgid "Until it's ready it feels like Hybrid."
+msgstr "准备好之前，感受与混合模式相同。"
+
+#: src/views/SongControls.tsx
+msgid "Couldn't prepare this song"
+msgstr "无法准备这首歌"
+
+#: src/views/SongControls.tsx
+msgid "Waiting to prepare"
+msgstr "等待准备"
+
+#: src/views/SongControls.tsx
+msgid "This song hasn't been prepared for Song mode yet."
+msgstr "这首歌还没有为歌曲模式做准备。"
+
+#: src/views/SongControls.tsx
+msgid "Prepare now"
+msgstr "立即准备"
+
+#: src/views/SongControls.tsx
+msgid "Splitting songs"
+msgstr "拆分歌曲"
+
+#: src/views/SongControls.tsx
+msgid "Fast and free to share. Separates a little less cleanly. 157 MB."
+msgstr "速度快，可自由分发。分离得稍微不那么干净。157 MB。"
+
+#: src/views/SongControls.tsx
+msgid "Cleaner, but slower, and only for testing: its licence doesn't allow sharing PalmSong with it. 166 MB."
+msgstr "更干净，但更慢，且仅供测试：其许可证不允许随 PalmSong 一起分发。166 MB。"
+
+#: src/views/SongControls.tsx
+msgid "Songs prepared with one stay prepared when you switch back."
+msgstr "用其中一种准备过的歌曲，切换回来后仍是已准备好的状态。"
+
+#: src/views/SongControls.tsx
+msgid "Wait until a song is ready"
+msgstr "等歌曲准备好再播放"
+
+#: src/views/SongControls.tsx
+msgid "A new song starts once Song mode has prepared it."
+msgstr "新歌曲会在歌曲模式准备好之后开始。"
+
+#: src/views/SongControls.tsx
+msgid "A new song starts right away and feels like Hybrid until it's prepared."
+msgstr "新歌曲会立即开始，准备好之前以混合模式感受。"
+
+#: src/views/SongControls.tsx
+msgid "Wait for its lyrics too"
+msgstr "也等待歌词"
+
+#: src/views/SongControls.tsx
+msgid "It starts with its lyrics in time."
+msgstr "开始时歌词已经同步。"
+
+#: src/views/SongControls.tsx
+msgid "It starts without them; they appear when they're done. Best on a slower computer."
+msgstr "先不带歌词开始，歌词完成后会显示。最适合较慢的电脑。"
+
+#: src/views/SongControls.tsx
+msgid "Only the voice, in both hands."
+msgstr "只有人声，双手感受。"
+
+#: src/views/SongControls.tsx
+msgid "Only the instruments, in both hands."
+msgstr "只有乐器，双手感受。"
+
+#: src/views/SongControls.tsx
+msgid "Only the bass, in both hands."
+msgstr "只有贝斯，双手感受。"
+
+#: src/views/SongControls.tsx
+msgid "Only the drums, in both hands."
+msgstr "只有鼓，双手感受。"
+
+#: src/views/SongControls.tsx
+msgid "What you feel"
+msgstr "你感受到的内容"
+
+#. Richer, with more detail in what one feels. The other choice is “Simple”.
+#: src/views/SongControls.tsx
+msgid "Rich"
+msgstr "丰富"
+
+#: src/views/SongControls.tsx
+msgid "Simple"
+msgstr "简洁"
+
+#. Feeling only one part of the song, such as the voice.
+#: src/views/SongControls.tsx
+msgid "Focus"
+msgstr "专注"
+
+#: src/views/SongControls.tsx
+msgid "Pick one part to feel it on its own."
+msgstr "选择一个声部，单独感受它。"
+
+#: src/views/SongControls.tsx
+msgid "Style"
+msgstr "风格"
+
+#: src/views/SongControls.tsx
+msgid "Melody hand"
+msgstr "旋律手"
+
+#: src/views/SongControls.tsx
+msgid "Left"
+msgstr "左"
+
+#: src/views/SongControls.tsx
+msgid "Right"
+msgstr "右"
+
+#. How strong each part of the song is.
+#: src/views/SongControls.tsx
+msgid "Layers"
+msgstr "层次"
+
+#: src/views/SongControls.tsx
+msgid "The singing melody, in the melody hand"
+msgstr "歌声的旋律，在旋律手"
+
+#: src/views/SongControls.tsx
+msgid "Brass, strings, guitar and synths, in the melody hand when nobody sings"
+msgstr "铜管、弦乐、吉他和合成器，没有人声时在旋律手"
+
+#: src/views/SongControls.tsx
+msgid "The bass line, in the other hand"
+msgstr "贝斯线，在另一只手"
+
+#: src/views/SongControls.tsx
+msgid "Drum hits as short taps, in both hands"
+msgstr "鼓点化为短促的轻敲，在双手"
+
+#. Settings for the details of what one feels.
+#: src/views/SongControls.tsx
+msgid "Detail"
+msgstr "细节"
+
+#. The other parts get quieter when a drum hits.
+#: src/views/SongControls.tsx
+msgid "Room for the drums"
+msgstr "为鼓留出空间"
+
+#: src/views/SongControls.tsx
+msgid "How much other parts quieten on drum hits"
+msgstr "鼓点响起时，其他声部减弱多少"
+
+#: src/views/SongControls.tsx
+msgid "Drum sound"
+msgstr "鼓的音色"
+
+#. Drums feel like plain taps.
+#: src/views/SongControls.tsx
+msgid "Taps"
+msgstr "轻敲"
+
+#. Drums feel like the drum sounds of the song itself.
+#: src/views/SongControls.tsx
+msgid "The song's own"
+msgstr "歌曲原声"
+
+#: src/views/SongControls.tsx
+msgid "Same tap for every drum, or match each one"
+msgstr "所有鼓都用同样的轻敲，或各自匹配原声"
+
+#: src/views/SongControls.tsx
+msgid "Syllables"
+msgstr "音节"
+
+#: src/views/SongControls.tsx
+msgid "How clearly each note starts"
+msgstr "每个音符开头的清晰程度"
+
+#: src/views/SongControls.tsx
+msgid "Quiet and loud"
+msgstr "强弱"
+
+#: src/views/SongControls.tsx
+msgid "Difference between quiet and loud parts"
+msgstr "安静与响亮部分之间的差别"
+
+#: src/views/SongControls.tsx
+msgid "Melody"
+msgstr "旋律"
+
+#: src/views/SongControls.tsx
+msgid "Exact pitch"
+msgstr "精确音高"
+
+#: src/views/SongControls.tsx
+msgid "Note steps"
+msgstr "逐个音符"
+
+#: src/views/SongControls.tsx
+msgid "Balanced"
+msgstr "均衡"
+
+#: src/views/SongControls.tsx
+msgid "Follow the voice smoothly or note by note"
+msgstr "平滑地跟随人声，或逐个音符跟随"
+
+#: src/views/SongControls.tsx
+msgid "Instrument texture"
+msgstr "乐器质感"
+
+#: src/views/SongControls.tsx
+msgid "Smooth"
+msgstr "平滑"
+
+#: src/views/SongControls.tsx
+msgid "Rough"
+msgstr "粗糙"
+
+#: src/views/SongControls.tsx
+msgid "Grainy"
+msgstr "颗粒"
+
+#: src/views/SongControls.tsx
+msgid "Rough makes instruments easier to tell from the voice"
+msgstr "粗糙的质感让乐器更容易与人声区分"
+
+#: src/views/SyncTab.tsx
+msgid "{n} ms"
+msgstr "{n} ms"
+
+#: src/views/SyncTab.tsx
+msgid "These values are for {name}"
+msgstr "这些数值适用于 {name}"
+
+#: src/views/SyncTab.tsx
+msgid "Saved separately for each speaker or headphones."
+msgstr "为每个扬声器或耳机分别保存。"
+
+#: src/views/SyncTab.tsx
+msgid "Also remembered: {list}."
+msgstr "还记住了：{list}。"
+
+#: src/views/SyncTab.tsx
+msgid "Haptic sync"
+msgstr "触感同步"
+
+#: src/views/SyncTab.tsx
+msgid "Start the clicks and move the slider until each thump matches its click. Thump too early: move right. Too late: move left."
+msgstr "开始播放节拍声，移动滑块，直到每次敲击与节拍声重合。敲击太早：向右移。太晚：向左移。"
+
+#: src/views/SyncTab.tsx
+msgid "Stop click track"
+msgstr "停止节拍声"
+
+#: src/views/SyncTab.tsx
+msgid "Start click track"
+msgstr "开始节拍声"
+
+#: src/views/SyncTab.tsx
+msgid "Haptic offset"
+msgstr "触感偏移"
+
+#: src/views/SyncTab.tsx
+msgid "No setup needed. PalmSong learns your timing as you play."
+msgstr "无需设置。PalmSong 会在你玩的过程中学习你的节奏。"
+
+#: src/views/SyncTab.tsx
+msgid "You usually press {ms} ms late with this sound output. PalmSong adjusts for this."
+msgstr "使用此声音输出时，你通常会晚按 {ms} ms。PalmSong 会据此调整。"
+
+#: src/views/SyncTab.tsx
+msgid "You usually press {ms} ms early with this sound output. PalmSong adjusts for this."
+msgstr "使用此声音输出时，你通常会早按 {ms} ms。PalmSong 会据此调整。"
+
+#: src/views/SyncTab.tsx
+msgid "Forget it"
+msgstr "清除记录"
+
+#: src/views/SyncTab.tsx
+msgid "Speed of the notes"
+msgstr "音符速度"
+
+#: src/views/TextTab.tsx
+msgid "Huge"
+msgstr "超大"
+
+#: src/views/TextTab.tsx
+msgid "Everything but the menu-bar panel."
+msgstr "除菜单栏面板以外的所有内容。"
+
+#: src/views/TextTab.tsx
+msgid "Long lines wrap."
+msgstr "较长的行会换行。"
+
+#: src/views/TextTab.tsx
+msgid "Fonts"
+msgstr "字体"
+
+#. PalmSong's own font. On a small button.
+#: src/views/TextTab.tsx
+msgid "PalmSong's"
+msgstr "自带字体"
+
+#: src/views/TextTab.tsx
+msgid "Any other font on this computer"
+msgstr "这台电脑上的任意其他字体"
+
+#: src/views/TextTab.tsx
+msgid "Name of a font"
+msgstr "字体名称"
+
+#: src/views/TextTab.tsx
+msgid "“{font}” isn't on this computer."
+msgstr "这台电脑上没有“{font}”。"
+
+#: src/views/TextTab.tsx
+msgid "Your music, in your hands"
+msgstr "你的音乐，在你手中"
+
+#: src/views/TextTab.tsx
+msgid "Every beat, bass line and word."
+msgstr "每一个节拍、每一段低音、每一句歌词。"
+
+#: src/views/TextTab.tsx
+msgid "The words light up as they're sung"
+msgstr "歌词随演唱逐字亮起"
+
+#. macOS shows it when it asks whether PalmSong may hear other apps.
+#: src-tauri/Info.plist
+msgid "PalmSong turns the sound of your other apps into haptics in your controller. It isn't recorded or sent anywhere."
+msgstr "PalmSong 会将其他应用的声音转化为手柄的触感。声音不会被录制，也不会发送到任何地方。"

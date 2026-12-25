@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type ReactNode, type RefObject } from "rea
 import { useFrame } from "../lib/frames";
 import { useStore } from "../lib/store";
 import type { Scene } from "./controller/scene";
+import { tx } from "../i18n";
 
 const STILL_KEY = "palmsong.controllerStill";
 
@@ -44,7 +45,7 @@ export function useController(host: RefObject<HTMLElement | null>): Shown | "fai
   return shown;
 }
 
-export const No3D = () => <div className="controller-3d-none muted">The controller can't be drawn in 3D on this computer.</div>;
+export const No3D = () => <div className="controller-3d-none muted">{tx("The controller can't be drawn in 3D on this computer.")}</div>;
 
 export function Controller3D({ live = false, bodyColour = null, head = null }: { live?: boolean; bodyColour?: string | null; head?: ReactNode }) {
   const host = useRef<HTMLDivElement>(null);
@@ -85,14 +86,10 @@ export function Controller3D({ live = false, bodyColour = null, head = null }: {
           className={still ? "on" : ""}
           aria-pressed={still}
           onClick={() => setStill((v) => !v)}
-          title="Stop the model moving with your controller"
-        >
-          Hold still
-        </button>
+          title={tx("Stop the model moving with your controller")}
+        >{tx("Hold still")}</button>
         {connected && !still && (
-          <button onClick={() => scene?.recentre(scene.s)} title="Face the controller straight ahead (or double-click it)">
-            Re-centre
-          </button>
+          <button onClick={() => scene?.recentre(scene.s)} title={tx("Face the controller straight ahead (or double-click it)")}>{tx("Re-centre")}</button>
         )}
       </div>
     </div>

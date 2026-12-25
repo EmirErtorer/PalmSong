@@ -1,4 +1,5 @@
 // Play along: what the engine sends while a game runs.
+import { tx } from "../i18n";
 export type Difficulty = "easy" | "medium" | "hard" | "expert";
 /** What to play: the drums, the drums and the instruments, the instruments or the voice. */
 export type Parts = "drums" | "band" | "instruments" | "voice";
@@ -81,17 +82,17 @@ export type GameEvent =
   | { type: "error"; message: string };
 
 export const DIFFICULTIES: { id: Difficulty; label: string; about: string }[] = [
-  { id: "easy", label: "Easy", about: "The main notes. One button at a time." },
-  { id: "medium", label: "Medium", about: "More notes, closer together." },
-  { id: "hard", label: "Hard", about: "Nearly every note, often close together." },
-  { id: "expert", label: "Expert", about: "Every clear note, as fast as the song." },
+  { id: "easy", label: tx("Easy"), about: tx("The main notes. One button at a time.") },
+  { id: "medium", label: tx("Medium"), about: tx("More notes, closer together.") },
+  { id: "hard", label: tx("Hard"), about: tx("Nearly every note, often close together.") },
+  { id: "expert", label: tx("Expert"), about: tx("Every clear note, as fast as the song.") },
 ];
 
 export const PARTS: { id: Parts; label: string; about: string }[] = [
-  { id: "drums", label: "Drums", about: "Kick and snare, with hi-hats and cymbals between them." },
-  { id: "band", label: "Drums + instruments", about: "Kick and snare, with the instruments between them." },
-  { id: "instruments", label: "Instruments", about: "Guitars, keys and strings on all four, from low to high." },
-  { id: "voice", label: "Voice", about: "The singing on all four, from low to high." },
+  { id: "drums", label: tx("Drums"), about: tx("Kick and snare, with hi-hats and cymbals between them.") },
+  { id: "band", label: tx("Drums + instruments"), about: tx("Kick and snare, with the instruments between them.") },
+  { id: "instruments", label: tx("Instruments"), about: tx("Guitars, keys and strings on all four, from low to high.") },
+  { id: "voice", label: tx("Voice"), about: tx("The singing on all four, from low to high.") },
 ];
 
 export const partsName = (p: Parts) => PARTS.find((x) => x.id === p)!.label;

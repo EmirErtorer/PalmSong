@@ -7,6 +7,7 @@ import { TOGETHER, type Lyrics } from "../../lib/types";
 import { useFrame } from "../../lib/frames";
 import { IconPlus, IconX } from "../Icons";
 import { EditFoot, showLine, useStayOnSong, type EditorProps } from "./Editing";
+import { fromRust, tx } from "../../i18n";
 
 /** Singers a song can have, each with a colour (--singer-0..3). */
 const MOST_SINGERS = 4;
@@ -115,7 +116,7 @@ export function SingersEdit({ id, path, lyrics, delay, lineNow, onDone, children
     change({ names: left, who: who.map((x) => (left.length < 2 || x === v ? 0 : x !== TOGETHER && x > v ? x - 1 : x)) });
     setBrush(left.length > 1 ? 1 : 0);
   };
-  const nameOf = (v: number) => (v === TOGETHER ? "Together" : names[v].trim() || `Singer ${v + 1}`);
+  const nameOf = (v: number) => (v === TOGETHER ? tx("Together") : names[v].trim() || tx("Singer {n}", { n: v + 1 }));
   const linesOf = (v: number) => who.filter((x) => x === v).length;
 
   const store = async (byHand: boolean) => {
@@ -126,10 +127,10 @@ export function SingersEdit({ id, path, lyrics, delay, lineNow, onDone, children
       const lines = lyrics.lines.map((l, k) => ({ ...l, voice: several ? who[k] : undefined }));
       await api.lyricsSave(id, lines, several ? names.map((n) => n.trim()) : [], byHand);
       drafts.delete(path);
-      toast(byHand ? "Saved who sings what next to the song" : "PalmSong tells the singers apart in this song");
+      toast(byHand ? tx("Saved who sings what next to the song") : tx("PalmSong tells the singers apart in this song"));
       onDone(true);
     } catch (e) {
-      toast(String(e), "error");
+      toast(fromRust(e), "error");
       setSaving(false);
     }
   };
@@ -141,29 +142,29 @@ export function SingersEdit({ id, path, lyrics, delay, lineNow, onDone, children
   return (
     <>
       <div className="tap-how muted">
-        {names.length > 1 ? "Choose a singer, then click their lines, or drag over several." : "Add a singer to mark the lines they sing."}
-        {names.length > 1 && ` While the song plays, ${names.length > 2 ? `1 to ${names.length}` : "1 and 2"} mark the line being sung, and 0 marks one sung together.`}
+        {names.length > 1 ? tx("Choose a singer, then click their lines, or drag over several.") : tx("Add a singer to mark the lines they sing.")}
+        {names.length > 1 && " " + (names.length > 2 ? tx("While the song plays, 1 to {n} mark the line being sung, and 0 marks one sung together.", { n: names.length }) : tx("While the song plays, 1 and 2 mark the line being sung, and 0 marks one sung together."))}
       </div>
-      <div className="singers-pick" role="radiogroup" aria-label="Singer">
+      <div className="singers-pick" role="radiogroup" aria-label={tx("Singer")}>
         {names.map((n, v) => (
           <div key={v} className={`singers-one ${singerClass(v)} ${brush === v ? "on" : ""}`} onClick={() => setBrush(v)}>
-            <button role="radio" aria-checked={brush === v} aria-label={`Mark lines of ${nameOf(v)}`} className="singers-dot" />
+            <button role="radio" aria-checked={brush === v} aria-label={tx("Mark lines of {singer}", { singer: nameOf(v) })} className="singers-dot" />
             <input
               value={n}
               maxLength={40}
-              placeholder={`Singer ${v + 1}`}
-              aria-label={`Name of singer ${v + 1}`}
+              placeholder={tx("Singer {n}", { n: v + 1 })}
+              aria-label={tx("Name of singer {n}", { n: v + 1 })}
               onFocus={() => setBrush(v)}
               onChange={(e) => change({ names: names.map((x, j) => (j === v ? e.target.value : x)) })}
             />
-            <span className="faint tabular" title="Lines">
+            <span className="faint tabular" title={tx("Lines")}>
               {linesOf(v)}
             </span>
             {names.length > 1 && (
               <button
                 className="singers-x"
-                aria-label={`Remove ${nameOf(v)}`}
-                title={`Remove ${nameOf(v)}. Their lines go to ${nameOf(v === 0 ? 1 : 0)}`}
+                aria-label={tx("Remove {name}", { name: nameOf(v) })}
+                title={tx("Remove {singer}. Their lines go to {other}", { singer: nameOf(v), other: nameOf(v === 0 ? 1 : 0) })}
                 onClick={(e) => (e.stopPropagation(), remove(v))}
               >
                 <IconX />
@@ -172,17 +173,15 @@ export function SingersEdit({ id, path, lyrics, delay, lineNow, onDone, children
           </div>
         ))}
         {names.length > 1 && (
-          <div className={`singers-one singer all ${brush === TOGETHER ? "on" : ""}`} onClick={() => setBrush(TOGETHER)} title="Lines they sing at the same time">
-            <button role="radio" aria-checked={brush === TOGETHER} aria-label="Mark lines sung together" className="singers-dot" />
-            <span>Together</span>
+          <div className={`singers-one singer all ${brush === TOGETHER ? "on" : ""}`} onClick={() => setBrush(TOGETHER)} title={tx("Lines they sing at the same time")}>
+            <button role="radio" aria-checked={brush === TOGETHER} aria-label={tx("Mark lines sung together")} className="singers-dot" />
+            <span>{tx("Together")}</span>
             <span className="faint tabular">{linesOf(TOGETHER)}</span>
           </div>
         )}
         {names.length < MOST_SINGERS && (
           <button className="btn small" onClick={add}>
-            <IconPlus />
-            Add a singer
-          </button>
+            <IconPlus />{tx("Add a singer")}</button>
         )}
       </div>
       <div
@@ -193,7 +192,7 @@ export function SingersEdit({ id, path, lyrics, delay, lineNow, onDone, children
       >
         {lyrics.lines.map((l, k) => (
           <div key={k} data-line={k} className={`singers-line ${names.length > 1 ? singerClass(who[k]) : ""} ${k === sung ? "on" : ""}`}>
-            <button className="tabular tap-time" title="Play from this line" onClick={() => playFrom(l.start + delay)}>
+            <button className="tabular tap-time" title={tx("Play from this line")} onClick={() => playFrom(l.start + delay)}>
               {fmtTime(l.start)}
             </button>
             <button
@@ -221,8 +220,8 @@ export function SingersEdit({ id, path, lyrics, delay, lineNow, onDone, children
         ))}
       </div>
       <EditFoot
-        hint={names.length < 2 ? "One singer uses one colour." : ""}
-        saveTitle="Saved in the .lrc file next to the song"
+        hint={names.length < 2 ? tx("One singer uses one colour.") : ""}
+        saveTitle={tx("Saved in the .lrc file next to the song")}
         canSave={!saving}
         onCancel={() => {
           drafts.delete(path);
@@ -231,9 +230,7 @@ export function SingersEdit({ id, path, lyrics, delay, lineNow, onDone, children
         onSave={() => store(true)}
         more={
           lyrics.singersSet && (
-            <button className="btn small" disabled={saving} onClick={() => store(false)} title="Detect singers automatically">
-              Let PalmSong decide
-            </button>
+            <button className="btn small" disabled={saving} onClick={() => store(false)} title={tx("Detect singers automatically")}>{tx("Let PalmSong decide")}</button>
           )
         }
       >

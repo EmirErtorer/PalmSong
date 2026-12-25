@@ -1,13 +1,14 @@
 // The Corners setting: how round every corner is. Kept in this computer's local storage so it
 // applies before the first paint; other windows follow live.
 import { useEffect, useState } from "react";
+import { tx } from "../i18n";
 
 const KEY = "palmsong.corners";
 export const CORNERS = [
-  { value: "4", label: "Sharp" },
-  { value: "10", label: "Soft" },
-  { value: "14", label: "Round" },
-  { value: "20", label: "Extra round" },
+  { value: "4", label: tx("Sharp") },
+  { value: "10", label: tx("Soft") },
+  { value: "14", label: tx("Round") },
+  { value: "20", label: tx("Extra round") },
 ];
 const DEFAULT = "14";
 

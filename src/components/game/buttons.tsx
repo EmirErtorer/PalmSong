@@ -3,6 +3,7 @@
 // button to press.
 import { useStore } from "../../lib/store";
 import type { Parts } from "../../lib/game";
+import { tx, txc } from "../../i18n";
 import { os } from "../../lib/os";
 
 const metaName = os === "mac" ? "⌘" : os === "windows" ? "Win" : "Super";
@@ -20,11 +21,11 @@ export const LANES: Lane[] = [
   { color: "--c-drums", ink: "--bg" },
 ];
 
-const TUNE = ["Low", "Lower middle", "Upper middle", "High"];
+const TUNE = [tx("Low"), tx("Lower middle"), tx("Upper middle"), tx("High")];
 /** What each lane is in the song, by what's played. */
 export const LANE_PARTS: Record<Parts, string[]> = {
-  drums: ["Kick", "Hi-hat after kick", "Hi-hat after snare", "Snare"],
-  band: ["Kick", "Tune goes down", "Tune goes up", "Snare"],
+  drums: [tx("Kick"), tx("Hi-hat after kick"), tx("Hi-hat after snare"), tx("Snare")],
+  band: [tx("Kick"), tx("Tune goes down"), tx("Tune goes up"), tx("Snare")],
   instruments: TUNE,
   voice: TUNE,
 };
@@ -38,14 +39,14 @@ export const PAD: Record<PadButton, { label: string; bit?: number; hat?: number[
   r2: { label: "R2", bit: 7 },
   l1: { label: "L1", bit: 4 },
   r1: { label: "R1", bit: 5 },
-  square: { label: "Square", bit: 0 },
-  cross: { label: "Cross", bit: 1 },
-  circle: { label: "Circle", bit: 2 },
-  triangle: { label: "Triangle", bit: 3 },
-  up: { label: "Up", hat: [0] },
-  right: { label: "Right", hat: [2] },
-  down: { label: "Down", hat: [4] },
-  left: { label: "Left", hat: [6] },
+  square: { label: txc("PlayStation button", "Square"), bit: 0 },
+  cross: { label: txc("PlayStation button", "Cross"), bit: 1 },
+  circle: { label: txc("PlayStation button", "Circle"), bit: 2 },
+  triangle: { label: txc("PlayStation button", "Triangle"), bit: 3 },
+  up: { label: txc("D-pad", "Up"), hat: [0] },
+  right: { label: txc("D-pad", "Right"), hat: [2] },
+  down: { label: txc("D-pad", "Down"), hat: [4] },
+  left: { label: txc("D-pad", "Left"), hat: [6] },
   l3: { label: "L3", bit: 10 },
   r3: { label: "R3", bit: 11 },
 };
@@ -67,7 +68,7 @@ export function padPressed(now: number, before: number): PadButton | null {
 export function keyName(code: string): string {
   if (code.startsWith("Key")) return code.slice(3);
   if (code.startsWith("Digit")) return code.slice(5);
-  if (code.startsWith("Numpad")) return `Num ${code.slice(6)}`;
+  if (code.startsWith("Numpad")) return tx("Num {key}", { key: code.slice(6) });
   const names: Record<string, string> = {
     ArrowLeft: "←",
     ArrowRight: "→",
@@ -84,17 +85,17 @@ export function keyName(code: string): string {
     Minus: "-",
     Equal: "=",
     Backquote: "`",
-    ShiftLeft: "Left Shift",
-    ShiftRight: "Right Shift",
-    ControlLeft: "Left Ctrl",
-    ControlRight: "Right Ctrl",
-    AltLeft: "Left Alt",
-    AltRight: "Right Alt",
-    MetaLeft: `Left ${metaName}`,
-    MetaRight: `Right ${metaName}`,
-    Enter: "Return",
-    Tab: "Tab",
-    CapsLock: "Caps",
+    ShiftLeft: tx("Left Shift"),
+    ShiftRight: tx("Right Shift"),
+    ControlLeft: tx("Left Ctrl"),
+    ControlRight: tx("Right Ctrl"),
+    AltLeft: tx("Left Alt"),
+    AltRight: tx("Right Alt"),
+    MetaLeft: tx("Left {key}", { key: metaName }),
+    MetaRight: tx("Right {key}", { key: metaName }),
+    Enter: tx("Return"),
+    Tab: tx("Tab"),
+    CapsLock: tx("Caps"),
   };
   return names[code] ?? code;
 }
@@ -189,9 +190,9 @@ export function symbol(look: Look, h: number): { d: string; fill: boolean } | nu
 
 /** What a look says in words, for screen readers and titles. */
 function lookName(look: Look) {
-  if (look.kind === "dpad") return `D-pad ${look.dir}`;
+  if (look.kind === "dpad") return tx("D-pad {dir}", { dir: PAD[look.dir].label });
   if (look.kind === "trigger" || look.kind === "cap") return look.label;
-  return look.face[0].toUpperCase() + look.face.slice(1);
+  return PAD[look.face].label;
 }
 
 /** A lane's button as a small picture. */

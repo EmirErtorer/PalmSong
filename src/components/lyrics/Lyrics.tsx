@@ -15,6 +15,7 @@ import { Roll } from "./Roll";
 import { SingersEdit } from "./SingersEdit";
 import { TapTiming } from "./TapTiming";
 import { WordsEdit } from "./WordsEdit";
+import { tx } from "../../i18n";
 
 export type Editor = "words" | "timing" | "singers" | "translation";
 
@@ -103,7 +104,7 @@ export function Lyrics({ page = false }: { page?: boolean }) {
   if (hide && (lyrics || writing)) {
     return (
       <div className="lyrics hidden">
-        <HideButton hidden onToggle={toggle} name={<IconLyrics />} title="Show the lyrics" />
+        <HideButton hidden onToggle={toggle} name={<IconLyrics />} title={tx("Show the lyrics")} />
       </div>
     );
   }
@@ -122,10 +123,10 @@ export function Lyrics({ page = false }: { page?: boolean }) {
   if (editing && id) {
     const now = () => lineAt(lyrics, livePosition() - delay);
     const kinds: { value: Editor; label: string }[] = [
-      { value: "words", label: "Words" },
-      { value: "timing", label: "Tap timing" },
-      { value: "singers", label: "Singers" },
-      ...(lyrics.translation ? [{ value: "translation" as const, label: "Translation" }] : []),
+      { value: "words", label: tx("Words") },
+      { value: "timing", label: tx("Tap timing") },
+      { value: "singers", label: tx("Singers") },
+      ...(lyrics.translation ? [{ value: "translation" as const, label: tx("Translation") }] : []),
     ];
     const common = {
       id,
@@ -167,11 +168,9 @@ export function Lyrics({ page = false }: { page?: boolean }) {
         )}
         {page ? (
           <button className="btn" onClick={() => edit("timing")} title={TAP}>
-            <IconTap />
-            Tap the timing yourself
-          </button>
+            <IconTap />{tx("Tap the timing yourself")}</button>
         ) : (
-          <BandTools settings={settings} onHide={toggle} title="Hide the words" />
+          <BandTools settings={settings} onHide={toggle} title={tx("Hide the words")} />
         )}
       </div>,
     );

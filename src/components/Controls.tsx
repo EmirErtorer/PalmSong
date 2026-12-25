@@ -3,6 +3,7 @@ import { motion, useReducedMotion, useSpring } from "motion/react";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { coverUrl, smallCoverUrl } from "../lib/api";
 import { IconBack, IconEyeOff, IconNote } from "./Icons";
+import { percent, tx } from "../i18n";
 
 /** Makes a plain element work like a button, with the keyboard too. */
 export const clickable = (f: () => void) => ({
@@ -59,7 +60,7 @@ export function Slider(props: {
     onChange(Math.min(max, Math.max(min, Number(v.toFixed(4)))));
   };
 
-  const text = format ? format(value) : `${Math.round(frac * 100)}%`;
+  const text = format ? format(value) : percent(frac);
   return (
     <div className="slider" title={hint}>
       <div className="slider-label">{label}</div>
@@ -182,7 +183,7 @@ export function HideButton({ hidden, onToggle, name, title }: { hidden: boolean;
       ) : (
         <>
           <IconEyeOff />
-          <span>Hide</span>
+          <span>{tx("Hide")}</span>
         </>
       )}
     </button>
@@ -195,7 +196,7 @@ export const Key = ({ children }: { children: ReactNode }) => <kbd>{children}</k
 /** Back to the page above (an album to Albums, a playlist to Playlists). */
 export function BackButton({ to, onClick }: { to: string; onClick: () => void }) {
   return (
-    <button className="btn back-btn" onClick={onClick} title={`Back to ${to}`}>
+    <button className="btn back-btn" onClick={onClick} title={tx("Back to {to}", { to })}>
       <IconBack /> {to}
     </button>
   );

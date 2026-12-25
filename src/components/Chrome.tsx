@@ -6,7 +6,6 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { AUDIO_EXTENSIONS, api, fmtTime } from "../lib/api";
 import { listenLine, listenTitle, startListening } from "../lib/listen";
-import { os, shortcut, thisComputer } from "../lib/os";
 import { livePosition, openPicker, setState, songPlaying, toast, updateSettings, useStore } from "../lib/store";
 import { Cover, clickable, useDismiss } from "./Controls";
 import { useFrame } from "../lib/frames";
@@ -16,6 +15,8 @@ import { setSleep, useSleep } from "../lib/sleep";
 import { LRMeter } from "./Visualizer";
 import { NowLyricLine } from "./lyrics/NowLyricLine";
 import { BarCaption, MiniScore } from "./Stage";
+import { percent, tx, txn } from "../i18n";
+import { isMac, os, shortcut } from "../lib/os";
 
 function seekTo(t: number) {
   api.seek(t);
@@ -85,7 +86,7 @@ function SeekBar() {
         className={`seek-track ${drag.current != null ? "dragging" : ""}`}
         style={canSeek ? undefined : { cursor: "default" }}
         role="slider"
-        aria-label="Position"
+        aria-label={tx("Position")}
         aria-valuemin={0}
         aria-valuemax={Math.round(duration)}
         aria-valuenow={Math.round(livePosition())}
@@ -160,7 +161,7 @@ function ShuffleButton() {
     <button
       className={`icon-btn switch ${on ? "on" : ""}`}
       aria-pressed={on}
-      title={on ? "Shuffle is on: click to play in order" : "Shuffle: artists and albums spread out, favourites a little sooner"}
+      title={on ? tx("Shuffle is on: click to play in order") : tx("Shuffle: artists and albums spread out, favourites a little sooner")}
       onClick={() => updateSettings((s) => ({ ...s, shuffle: !s.shuffle }))}
     >
       <IconShuffle />
@@ -168,7 +169,7 @@ function ShuffleButton() {
   );
 }
 
-const REPEAT = { off: ["Repeat", "all"], all: ["Repeating all songs", "one"], one: ["Repeating this song", "off"] } as const;
+const REPEAT = { off: [tx("Repeat"), "all"], all: [tx("Repeating all songs"), "one"], one: [tx("Repeating this song"), "off"] } as const;
 
 function RepeatButton() {
   const now = useStore((s) => s.settings?.repeat ?? "off");
@@ -186,23 +187,24 @@ export function TransportButtons() {
   const live = useStore((s) => !!s.player?.listening);
   const other = useStore((s) => s.other);
   const playing = useStore((s) => (s.other ? s.other.playing : songPlaying(s.player)));
-  const where = other ? ` in ${other.app}` : "";
+  const app = other?.app;
+  const named = (alone: string, there: string) => (app ? there : alone);
   if (live && !other)
     return (
-      <button className="play-btn" onClick={() => api.listenStop()} title="Stop listening (Space)">
+      <button className="play-btn" onClick={() => api.listenStop()} title={tx("Stop listening (Space)")}>
         <IconStop />
       </button>
     );
   return (
     <>
       {!live && <ShuffleButton />}
-      <button className="icon-btn" onClick={() => api.transport("prev")} disabled={other?.canPrev === false} title={`Previous${where}`}>
+      <button className="icon-btn" onClick={() => api.transport("prev")} disabled={other?.canPrev === false} title={named(tx("Previous"), tx("Previous in {app}", { app }))}>
         <IconPrev />
       </button>
-      <button className="play-btn" onClick={() => api.transport("toggle")} title={`${playing ? "Pause" : "Play"}${where} (Space)`}>
+      <button className="play-btn" onClick={() => api.transport("toggle")} title={playing ? named(tx("Pause (Space)"), tx("Pause in {app} (Space)", { app })) : named(tx("Play (Space)"), tx("Play in {app} (Space)", { app }))}>
         {playing ? <IconPause /> : <IconPlay />}
       </button>
-      <button className="icon-btn" onClick={() => api.transport("next")} disabled={other?.canNext === false} title={`Next${where}`}>
+      <button className="icon-btn" onClick={() => api.transport("next")} disabled={other?.canNext === false} title={named(tx("Next"), tx("Next in {app}", { app }))}>
         <IconNext />
       </button>
       {!live && <RepeatButton />}
@@ -216,7 +218,7 @@ export function TimeLine() {
   const seekable = useStore((s) => !!s.other?.duration);
   const track = useStore((s) => s.player?.track);
   if (!live || seekable) return <SeekBar />;
-  return <div className="live-line faint ellipsis">{track ? `Live · ${track.title} is paused` : "Live"}</div>;
+  return <div className="live-line faint ellipsis">{track ? tx("Live · {title} is paused", { title: track.title }) : tx("Live")}</div>;
 }
 
 export function NowPlayingBar({ inert }: { inert?: boolean }) {
@@ -232,11 +234,11 @@ export function NowPlayingBar({ inert }: { inert?: boolean }) {
   const queueOpen = useStore((s) => s.queueOpen);
   return (
     <div className="npbar" inert={inert}>
-      <div className="np-track clickable" {...clickable(() => openPicker(true))} title={`Choose a song (${shortcut("K")})`}>
+      <div className="np-track clickable" {...clickable(() => openPicker(true))} title={tx("Choose a song ({shortcut})", { shortcut: shortcut("K") })}>
         <NowCover />
         <div style={{ minWidth: 0 }}>
           <div className="np-title-row">
-            <div className="np-title">{live ? listenTitle(live, other) : t ? t.title : "Nothing playing"}</div>
+            <div className="np-title">{live ? listenTitle(live, other) : t ? t.title : tx("Nothing playing")}</div>
             {t && !live && <BarCaption />}
           </div>
           <div className="np-artist">
@@ -244,16 +246,16 @@ export function NowPlayingBar({ inert }: { inert?: boolean }) {
               ? listenLine(live, other)
               : t
               ? songMode && building && (!player?.song || player.waiting_for_song)
-                ? `${player?.song ? "Getting its lyrics" : "Preparing Song mode"} · ${Math.round(building.progress * 100)}%`
-                : <NowLyricLine fallback={t.artist ?? "Unknown artist"} />
-              : "Click to choose a song"}
+                ? `${player?.song ? tx("Getting its lyrics") : tx("Preparing Song mode")} · ${percent(building.progress)}`
+                : <NowLyricLine fallback={t.artist ?? tx("Unknown artist")} />
+              : tx("Click to choose a song")}
           </div>
         </div>
         {!live && <MiniScore />}
       </div>
       <div className="np-center">
         <div className="transport">
-          <button className="icon-btn" onClick={() => openPicker(true)} title={`Songs (${shortcut("K")})`}>
+          <button className="icon-btn" onClick={() => openPicker(true)} title={tx("Songs ({shortcut})", { shortcut: shortcut("K") })}>
             <IconLibrary />
           </button>
           <TransportButtons />
@@ -263,20 +265,20 @@ export function NowPlayingBar({ inert }: { inert?: boolean }) {
       <div className="np-right">
         {t && !live && <NowHeart id={t.id} />}
         <SleepButton />
-        <button className={`icon-btn queue-toggle ${queueOpen ? "on-soft" : ""}`} aria-pressed={queueOpen} onClick={() => setState({ queueOpen: !queueOpen })} title="Queue: what's next, and what played">
+        <button className={`icon-btn queue-toggle ${queueOpen ? "on-soft" : ""}`} aria-pressed={queueOpen} onClick={() => setState({ queueOpen: !queueOpen })} title={tx("Queue: what's next, and what played")}>
           <IconQueue />
         </button>
         {canListen && (
           <button
             className={`listen-pill ${live ? "on" : ""}`}
             onClick={() => (live ? api.listenStop() : startListening())}
-            title={live ? "Stop feeling other apps' sound" : `Feel any sound from ${thisComputer}`}
+            title={live ? tx("Stop feeling other apps' sound") : isMac ? tx("Feel any sound from this Mac") : tx("Feel any sound from this computer")}
           >
             <IconListen />
-            <span>{live ? "Listening" : "Any sound"}</span>
+            <span>{live ? tx("Listening") : tx("Any sound")}</span>
           </button>
         )}
-        <div className="lr-meter" title="Vibration level, left and right">
+        <div className="lr-meter" title={tx("Vibration level, left and right")}>
           <LRMeter />
         </div>
         <IconSpeaker style={{ width: 16, height: 16, color: "var(--text-3)" }} />
@@ -292,7 +294,7 @@ export function NowPlayingBar({ inert }: { inert?: boolean }) {
           }}
           disabled={!!live && !live.hold}
           style={{ width: 90, accentColor: "var(--accent)" }}
-          title={live && !live.hold ? "The app you're listening to sets its own volume" : "Music volume (haptics are set separately)"}
+          title={live && !live.hold ? tx("The app you're listening to sets its own volume") : tx("Music volume (haptics are set separately)")}
         />
       </div>
     </div>
@@ -304,7 +306,7 @@ function NowHeart({ id }: { id: string }) {
   useMusic();
   const on = isFav(id);
   return (
-    <button className={`icon-btn heart ${on ? "on" : ""}`} aria-pressed={on} onClick={() => setFav([id], !on)} title={on ? "Remove from Favourites" : "Add to Favourites"}>
+    <button className={`icon-btn heart ${on ? "on" : ""}`} aria-pressed={on} onClick={() => setFav([id], !on)} title={on ? tx("Remove from Favourites") : tx("Add to Favourites")}>
       <IconHeart filled={on} />
     </button>
   );
@@ -325,7 +327,7 @@ function SleepButton() {
       <button
         className={`icon-btn sleep-btn ${s.on ? "on-soft" : ""}`}
         onClick={() => setOpen(!open)}
-        title={s.on ? (s.song ? "Sleep timer: stops at the end of this song" : `Sleep timer: stops in ${s.left} min`) : "Sleep timer"}
+        title={s.on ? (s.song ? tx("Sleep timer: stops at the end of this song") : tx("Sleep timer: stops in {n} min", { n: s.left })) : tx("Sleep timer")}
         aria-expanded={open}
       >
         <IconMoon />
@@ -333,17 +335,13 @@ function SleepButton() {
       </button>
       {open && (
         <div className="menu right up">
-          <div className="menu-label">Stop the music</div>
+          <div className="menu-label">{tx("Stop the music")}</div>
           {[15, 30, 45, 60, 90].map((m) => (
-            <button key={m} onClick={() => pick(m)}>
-              In {m} minutes
-            </button>
+            <button key={m} onClick={() => pick(m)}>{txn(m, "In {n} minute", "In {n} minutes")}</button>
           ))}
-          <button onClick={() => pick("song")}>At the end of this song</button>
+          <button onClick={() => pick("song")}>{tx("At the end of this song")}</button>
           {s.on && (
-            <button className="danger" onClick={() => pick(null)}>
-              Turn the timer off
-            </button>
+            <button className="danger" onClick={() => pick(null)}>{tx("Turn the timer off")}</button>
           )}
         </div>
       )}
@@ -394,14 +392,14 @@ export function DropTarget() {
         if (p.paths.length === 1 && isPicture(p.paths[0])) {
           const key = under(p.position, "[data-album]")?.getAttribute("data-album");
           if (key) dropCover(key, p.paths[0]);
-          else toast("Drop a picture on an album in the Library to make it the cover");
+          else toast(tx("Drop a picture on an album in the Library to make it the cover"));
           return;
         }
         if (p.paths.length) {
           // One song dropped here is meant to be heard; more, or a folder, are only added.
           const one = p.paths.length === 1 && AUDIO_EXTENSIONS.some((x) => p.paths[0].toLowerCase().endsWith(`.${x}`));
           api.libraryAdd(p.paths, one);
-          toast(`Adding ${p.paths.length === 1 ? "1 item" : `${p.paths.length} items`}…`);
+          toast(txn(p.paths.length, "Adding {n} item…", "Adding {n} items…"));
         }
       }
     });
@@ -420,8 +418,8 @@ export function DropTarget() {
           transition={{ duration: 0.15 }}
         >
           <div style={{ textAlign: "center" }}>
-            <div className="big">Drop to feel it</div>
-            <div style={{ color: "rgba(255,255,255,0.7)", marginTop: 6 }}>MP3, FLAC, WAV, AIFF, M4A, OGG, or whole folders</div>
+            <div className="big">{tx("Drop to feel it")}</div>
+            <div style={{ color: "rgba(255,255,255,0.7)", marginTop: 6 }}>{tx("MP3, FLAC, WAV, AIFF, M4A, OGG, or whole folders")}</div>
           </div>
         </motion.div>
       )}
@@ -436,9 +434,7 @@ export function Toasts() {
     <div className="toasts">
       <AnimatePresence>
         {scan && (
-          <motion.div key="scan" className="toast" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-            Scanning {scan.done} / {scan.total}…
-          </motion.div>
+          <motion.div key="scan" className="toast" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>{tx("Scanning {done} / {total}…", { done: scan.done, total: scan.total })}</motion.div>
         )}
         {toasts.map((t) => (
           <motion.div

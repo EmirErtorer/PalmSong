@@ -14,6 +14,7 @@ mod keep;
 mod library;
 mod looks;
 mod media;
+mod menus;
 mod nowplaying;
 mod playlists;
 mod remote;
@@ -88,6 +89,7 @@ pub fn run() {
             thumbs::serve(ctx.app_handle(), &request, answer)
         })
         .manage(updates::Updates::default())
+        .manage(menus::Menus::default())
         .setup(|app| {
             report::keep_log(&app.path().app_log_dir()?);
             let cache = app.path().app_cache_dir()?;
@@ -131,6 +133,10 @@ pub fn run() {
             open_windows(app, settings.theme)?;
             if settings.hide_dock {
                 show_in_dock(app.handle(), false);
+            }
+            #[cfg(target_os = "macos")]
+            if let Some(menu) = app.menu() {
+                menus::remember(app.handle(), &menu);
             }
             tray::build(app.handle())?;
             #[cfg(any(target_os = "macos", windows))]
@@ -265,6 +271,7 @@ pub fn run() {
             commands::window::open_transparency,
             #[cfg(windows)]
             commands::window::frost_window,
+            menus::menu_texts,
             commands::data::backup_make,
             commands::data::backup_look,
             commands::data::backup_restore,

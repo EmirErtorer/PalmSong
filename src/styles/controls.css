@@ -7,6 +7,7 @@
   background: transparent;
   border: 1px solid var(--line-strong);
   gap: 2px;
+  max-width: 100%;
 }
 
 .seg button {
@@ -17,6 +18,7 @@
   font-weight: 560;
   color: var(--text-2);
   transition: color 0.15s;
+  min-width: 0;
 }
 
 .seg button.on {
@@ -213,7 +215,24 @@
   background: var(--blood);
 }
 
+/* Long words go on a second line instead of being cut. */
+.trigger-row .seg {
+  flex-wrap: wrap;
+}
+
+.trigger-row .seg button {
+  flex: 1 0 auto;
+}
+
 @media (max-width: 1140px) {
+  .seg button {
+    padding: 0 8px;
+  }
+
+  :is(.seg-full, .feel-for) .seg button {
+    padding: 0 4px;
+    font-size: 12px;
+  }
 
   .seg.big button {
     padding: 0 13px;
@@ -264,7 +283,7 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   padding: 5px 8px;
-  max-width: 200px;
+  max-width: 290px;
   flex-shrink: 0;
 }
 

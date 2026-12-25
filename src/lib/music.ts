@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import { api } from "./api";
 import { getState, subscribe } from "./store";
 import type { Track } from "./types";
+import { tx } from "../i18n";
 
 const FAV_KEY = "palmsong.favourites";
 const PLAYS_KEY = "palmsong.plays";
@@ -128,7 +129,7 @@ export interface Album {
 }
 
 /** Who an album is by: its album artist, else the artist most of its songs have. */
-const albumArtist = (t: Track) => t.album_artist ?? t.artist ?? "Unknown artist";
+const albumArtist = (t: Track) => t.album_artist ?? t.artist ?? tx("Unknown artist");
 
 /** The people in an artist tag: "Tom Odell, AURORA" and "A; B" are two,
  *  while "Tyler, The Creator" and "Captain & Tennille" stay one. */
@@ -141,13 +142,13 @@ export function splitArtists(tag: string): string[] {
 }
 
 /** Everyone a song is by: its artists, else its album artist. */
-const artistNames = (t: Track) => splitArtists(t.artist ?? t.album_artist ?? "Unknown artist");
+const artistNames = (t: Track) => splitArtists(t.artist ?? t.album_artist ?? tx("Unknown artist"));
 
 /** Whether `name` is among the song's artists or its album's. */
 export function byArtist(t: Track, name: string) {
   const k = name.toLowerCase();
   const has = (tag?: string | null) => !!tag && splitArtists(tag).some((n) => n.toLowerCase() === k);
-  return has(t.artist ?? "Unknown artist") || has(t.album_artist);
+  return has(t.artist ?? tx("Unknown artist")) || has(t.album_artist);
 }
 
 const plain = (s: string) => s.normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
@@ -253,5 +254,5 @@ export function totalTime(songs: Track[]) {
   const s = songs.reduce((n, t) => n + (t.duration ?? 0), 0);
   const h = Math.floor(s / 3600);
   const m = Math.round((s % 3600) / 60);
-  return h ? `${h} h ${m} min` : `${m} min`;
+  return h ? tx("{h} h {m} min", { h, m }) : tx("{m} min", { m });
 }

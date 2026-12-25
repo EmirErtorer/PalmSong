@@ -3,6 +3,7 @@ import { motion } from "motion/react";
 import { useEffect } from "react";
 import { useStore } from "../lib/store";
 import { Overlay, rise } from "./Sheet";
+import { tx } from "../i18n";
 
 export function ConfirmBox() {
   const q = useStore((s) => s.confirm);
@@ -33,9 +34,7 @@ export function ConfirmBox() {
             {q.text}
           </div>
           <div className="row" style={{ justifyContent: "flex-end" }}>
-            <button className="btn" autoFocus onClick={() => q.answer(false)}>
-              Cancel
-            </button>
+            <button className="btn" autoFocus onClick={() => q.answer(false)}>{tx("Cancel")}</button>
             <button className={q.danger ? "btn danger-solid" : "btn primary"} onClick={() => q.answer(true)}>
               {q.yes}
             </button>

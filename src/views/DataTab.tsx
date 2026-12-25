@@ -4,11 +4,11 @@ import { open, save } from "@tauri-apps/plugin-dialog";
 import { useCallback, useEffect, useState } from "react";
 import { Row } from "../components/Controls";
 import { api } from "../lib/api";
-import { thisComputer } from "../lib/os";
 import { askConfirm, loadPrepared, toast } from "../lib/store";
 import { kept } from "../lib/updates";
 import type { BackupContents, BugReport, Space } from "../lib/types";
 import { size } from "../lib/size";
+import { fromRust, lower, tx, txn } from "../i18n";
 
 export function DataTab() {
   return (
@@ -25,41 +25,41 @@ export function DataTab() {
 }
 
 const KINDS: Record<Space["kind"], { name: string; about: string; colour: string; lose?: string }> = {
-  models: { name: "Downloaded models", about: "For Song mode, writing lyrics and translating them.", colour: "var(--accent)" },
+  models: { name: tx("Downloaded models"), about: tx("For Song mode, writing lyrics and translating them."), colour: "var(--accent)" },
   prepared: {
-    name: "Prepared songs",
-    about: "The beats, melody and drums found in your songs.",
+    name: tx("Prepared songs"),
+    about: tx("The beats, melody and drums found in your songs."),
     colour: "#ffb547",
-    lose: "Songs have to be prepared again before Song mode works for them, which takes a while for a big library.",
+    lose: tx("Songs have to be prepared again before Song mode works for them, which takes a while for a big library."),
   },
-  covers: { name: "Cover art", about: "Copies of the covers in your songs. “Smaller cover art” in General shrinks them.", colour: "#7a63ff" },
+  covers: { name: tx("Cover art"), about: tx("Copies of the covers in your songs. “Smaller cover art” in General shrinks them."), colour: "#7a63ff" },
   words: {
-    name: "Written lyrics and translations",
-    about: "Made by PalmSong. Your edits are kept.",
+    name: tx("Written lyrics and translations"),
+    about: tx("Made by PalmSong. Your edits are kept."),
     colour: "#57c7a3",
-    lose: "PalmSong writes and translates them again when the songs play.",
+    lose: tx("PalmSong writes and translates them again when the songs play."),
   },
-  leftovers: { name: "Leftovers", about: "Old and unused files. Safe to clear.", colour: "#9a8f92", lose: "" },
+  leftovers: { name: tx("Leftovers"), about: tx("Old and unused files. Safe to clear."), colour: "#9a8f92", lose: "" },
 };
 
 function StorageCard() {
   const [all, setAll] = useState<Space[] | null>(null);
   const [busy, setBusy] = useState<Space["kind"] | null>(null);
   useEffect(() => {
-    api.storageInfo().then(setAll, (e) => toast(String(e), "error"));
+    api.storageInfo().then(setAll, (e) => toast(fromRust(e), "error"));
   }, []);
   const total = all?.reduce((n, s) => n + s.bytes, 0) ?? 0;
   const clear = async (s: Space) => {
     const k = KINDS[s.kind];
-    if (k.lose && !(await askConfirm({ title: `Clear ${k.name.toLowerCase()}?`, text: `This frees ${size(s.bytes)}. ${k.lose}`, yes: "Clear", danger: true }))) return;
+    if (k.lose && !(await askConfirm({ title: tx("Clear {what}?", { what: lower(k.name) }), text: `${tx("This frees {size}.", { size: size(s.bytes) })} ${k.lose}`, yes: tx("Clear"), danger: true }))) return;
     setBusy(s.kind);
     try {
       const now = await api.storageClear(s.kind);
       setAll(now);
-      toast(`Freed ${size(s.bytes - (now.find((x) => x.kind === s.kind)?.bytes ?? 0))}`);
+      toast(tx("Freed {size}", { size: size(s.bytes - (now.find((x) => x.kind === s.kind)?.bytes ?? 0)) }));
       loadPrepared();
     } catch (e) {
-      toast(String(e), "error");
+      toast(fromRust(e), "error");
     } finally {
       setBusy(null);
     }
@@ -67,8 +67,8 @@ function StorageCard() {
   return (
     <div className="card">
       <div className="card-head">
-        <h3>Storage</h3>
-        <span className="muted">{all ? size(total) : "Counting…"}</span>
+        <h3>{tx("Storage")}</h3>
+        <span className="muted">{all ? size(total) : tx("Counting…")}</span>
       </div>
       <div className="space-bar" aria-hidden="true">
         {all?.filter((s) => s.bytes > 0).map((s) => <i key={s.kind} style={{ flexGrow: s.bytes, background: KINDS[s.kind].colour }} />)}
@@ -84,24 +84,21 @@ function StorageCard() {
           }
           sub={KINDS[s.kind].about}
         >
-          <span className="muted tabular space-size">{s.bytes ? size(s.bytes) : "Empty"}</span>
+          <span className="muted tabular space-size">{s.bytes ? size(s.bytes) : tx("Empty")}</span>
           {KINDS[s.kind].lose != null && (
             <button className="btn" disabled={!s.bytes || busy != null} onClick={() => clear(s)}>
-              {busy === s.kind ? "Clearing…" : "Clear"}
+              {busy === s.kind ? tx("Clearing…") : tx("Clear")}
             </button>
           )}
         </Row>
       ))}
-      <div className="muted" style={{ fontSize: 12.5 }}>
-        Your songs stay where they are and aren't counted here.
-      </div>
+      <div className="muted" style={{ fontSize: 12.5 }}>{tx("Your songs stay where they are and aren't counted here.")}</div>
     </div>
   );
 }
 
-const FILTERS = [{ name: "PalmSong backup", extensions: ["palmsong"] }];
-const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
-const listed = (c: BackupContents) => `${count(c.songs, "song")} and ${count(c.playlists, "playlist")}`;
+const FILTERS = [{ name: tx("PalmSong backup"), extensions: ["palmsong"] }];
+const listed = (c: BackupContents) => tx("{songs} and {playlists}", { songs: txn(c.songs, "{n} song", "{n} songs"), playlists: txn(c.playlists, "{n} playlist", "{n} playlists") });
 
 function BackupCard() {
   const [busy, setBusy] = useState(false);
@@ -110,14 +107,14 @@ function BackupCard() {
     try {
       await work();
     } catch (e) {
-      toast(String(e), "error");
+      toast(fromRust(e), "error");
     } finally {
       setBusy(false);
     }
   };
   const make = during(async () => {
     const path = await save({ defaultPath: `PalmSong ${new Date().toLocaleDateString("sv")}.palmsong`, filters: FILTERS });
-    if (path) toast(`Backed up ${listed(await api.backupMake(path, kept()))}`);
+    if (path) toast(tx("Backed up {what}", { what: listed(await api.backupMake(path, kept())) }));
   });
   const restore = during(async () => {
     const path = await open({ multiple: false, filters: FILTERS });
@@ -125,11 +122,15 @@ function BackupCard() {
     const c = await api.backupLook(path);
     const away = c.songs - c.here;
     const ok = await askConfirm({
-      title: "Use this backup?",
-      text: `It has ${listed(c)}, and takes the place of the library, playlists and settings here. ${
-        away ? `${count(away, "song")} in it missing on ${thisComputer}. Add their folder to restore them. ` : ""
-      }PalmSong starts again afterwards.`,
-      yes: "Use it",
+      title: tx("Use this backup?"),
+      text: [
+        tx("It has {what}, and takes the place of the library, playlists and settings here.", { what: listed(c) }),
+        away > 0 && txn(away, "{n} song in it is missing here. Add its folder to restore it.", "{n} songs in it are missing here. Add their folder to restore them."),
+        tx("PalmSong starts again afterwards."),
+      ]
+        .filter(Boolean)
+        .join(" "),
+      yes: tx("Use it"),
       danger: true,
     });
     if (!ok) return;
@@ -141,17 +142,13 @@ function BackupCard() {
   return (
     <div className="card">
       <div className="card-head">
-        <h3>Backup</h3>
+        <h3>{tx("Backup")}</h3>
       </div>
-      <Row title="Save a backup" sub="One file with your library and its details, playlists, favourites, plays, scores, lyrics and settings. Your songs aren't in it.">
-        <button className="btn" disabled={busy} onClick={make}>
-          Save…
-        </button>
+      <Row title={tx("Save a backup")} sub={tx("One file with your library and its details, playlists, favourites, plays, scores, lyrics and settings. Your songs aren't in it.")}>
+        <button className="btn" disabled={busy} onClick={make}>{tx("Save…")}</button>
       </Row>
-      <Row title="Use a backup" sub="Your current data is backed up first.">
-        <button className="btn" disabled={busy} onClick={restore}>
-          Choose…
-        </button>
+      <Row title={tx("Use a backup")} sub={tx("Your current data is backed up first.")}>
+        <button className="btn" disabled={busy} onClick={restore}>{tx("Choose…")}</button>
       </Row>
     </div>
   );
@@ -159,29 +156,25 @@ function BackupCard() {
 
 function ReportCard() {
   const [r, setR] = useState<BugReport | null>(null);
-  const load = useCallback(() => api.bugReport().then(setR, (e) => toast(String(e), "error")), []);
+  const load = useCallback(() => api.bugReport().then(setR, (e) => toast(fromRust(e), "error")), []);
   const copy = async () => {
     try {
       await api.copyText(r!.text);
-      toast("Copied. Paste it into your bug report.");
+      toast(tx("Copied. Paste it into your bug report."));
     } catch (e) {
-      toast(String(e), "error");
+      toast(fromRust(e), "error");
     }
   };
   return (
     <div className="card">
       <div className="card-head">
-        <h3>Something went wrong?</h3>
+        <h3>{tx("Something went wrong?")}</h3>
       </div>
-      <Row title="For a bug report" sub="Version, controller and recent logs. Nothing is sent.">
+      <Row title={tx("For a bug report")} sub={tx("Version, controller and recent logs. Nothing is sent.")}>
         {r ? (
-          <button className="btn primary" onClick={copy}>
-            Copy
-          </button>
+          <button className="btn primary" onClick={copy}>{tx("Copy")}</button>
         ) : (
-          <button className="btn" onClick={load}>
-            Show it
-          </button>
+          <button className="btn" onClick={load}>{tx("Show it")}</button>
         )}
       </Row>
       {r && (
@@ -190,13 +183,9 @@ function ReportCard() {
             {r.text}
           </pre>
           <div className="row" style={{ justifyContent: "space-between", gap: 12 }}>
-            <span className="muted" style={{ fontSize: 12.5 }}>
-              May include song names. Check before sharing.
-            </span>
+            <span className="muted" style={{ fontSize: 12.5 }}>{tx("May include song names. Check before sharing.")}</span>
             {r.folder && (
-              <button className="btn ghost" onClick={() => api.revealFile(r.folder!).catch((e) => toast(String(e), "error"))}>
-                Show the files
-              </button>
+              <button className="btn ghost" onClick={() => api.revealFile(r.folder!).catch((e) => toast(fromRust(e), "error"))}>{tx("Show the files")}</button>
             )}
           </div>
         </>

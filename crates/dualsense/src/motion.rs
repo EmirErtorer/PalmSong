@@ -1,5 +1,6 @@
 //! Gyro and accelerometer readings as degrees per second and g, with the controller's own factory
-//! calibration (feature report 0x05), as Linux `hid-playstation` does.
+//! calibration (feature report 0x05), as Linux `hid-playstation` does
+//! (Copyright (c) 2020 Sony Interactive Entertainment, GPL-2.0-or-later).
 
 /// Feature report with the motion calibration.
 pub const FEATURE_CALIBRATION: u8 = 0x05;

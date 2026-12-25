@@ -7,6 +7,7 @@ import { GlowScene, MusicLegend } from "./music/GlowScene";
 import { ScoreScene } from "./music/ScoreScene";
 import { usePicture } from "./music/usePicture";
 import { SoundCaption } from "./SoundCaption";
+import { tx } from "../i18n";
 
 type StageView = "controller" | "score" | "glow";
 const STAGE_KEY = "palmsong.stageView";
@@ -57,8 +58,8 @@ export function MiniScore() {
   return (
     <button
       className="mini-score"
-      title="The song's Score: open it on Feel"
-      aria-label="Open the song's Score"
+      title={tx("The song's Score: open it on Feel")}
+      aria-label={tx("Open the song's Score")}
       onClick={(e) => {
         e.stopPropagation();
         pickStageView("score");
@@ -107,32 +108,26 @@ export function Stage({
       <div
         className="stage-view-switch"
         role="group"
-        aria-label="What the stage shows"
+        aria-label={tx("What the stage shows")}
       >
         <button
           className={!music ? "on" : ""}
           aria-pressed={!music}
           onClick={() => setView("controller")}
-          title="Show the controller and what each hand feels"
-        >
-          Controller
-        </button>
+          title={tx("Show the controller and what each hand feels")}
+        >{tx("Controller")}</button>
         <button
           className={view === "score" ? "on" : ""}
           aria-pressed={view === "score"}
           onClick={() => setView("score")}
-          title="The song's notes, drums and bass scrolling past a line, so you see what's coming"
-        >
-          Score
-        </button>
+          title={tx("The song's notes, drums and bass scrolling past a line, so you see what's coming")}
+        >{tx("Score")}</button>
         <button
           className={view === "glow" ? "on" : ""}
           aria-pressed={view === "glow"}
           onClick={() => setView("glow")}
-          title="Calm lights that move with the song"
-        >
-          Glow
-        </button>
+          title={tx("Calm lights that move with the song")}
+        >{tx("Glow")}</button>
       </div>
       {children?.(music)}
     </div>

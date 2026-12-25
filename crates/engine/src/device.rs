@@ -848,9 +848,9 @@ mod tests {
 
     #[test]
     fn one_controller_has_one_id() {
-        let id = id_of("A0:AB:51:0C:22:9F").unwrap();
-        assert_eq!(id_of("a0-ab-51-0c-22-9f"), Some(id.clone()));
-        assert_ne!(id_of("A0:AB:51:0C:22:9E"), Some(id));
+        let id = id_of("02:00:5E:10:00:01").unwrap();
+        assert_eq!(id_of("02-00-5e-10-00-01"), Some(id.clone()));
+        assert_ne!(id_of("02:00:5E:10:00:02"), Some(id));
         assert_eq!((id_of(""), id_of("00:00:00:00:00:00")), (None, None));
     }
 }

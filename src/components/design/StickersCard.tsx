@@ -8,6 +8,7 @@ import type { Editor } from "../controller/editor";
 import { RowButton, clickable } from "../Controls";
 import { IconChevron, IconCrown, IconPlus, IconX } from "../Icons";
 import { pickStickers } from "../PlaylistCover";
+import { fromRust, tx, txn } from "../../i18n";
 
 /** How big a sticker starts (mm). */
 const SIZE = 26;
@@ -17,7 +18,7 @@ const QUEEN_SIZE = 36;
 const fresh = (art: string): Omit<Sticker, "side" | "x" | "z"> => ({ id: newId(), art, size: isYuzsuz(art) ? QUEEN_SIZE : SIZE, turn: 0, cut: "cut", border: true });
 
 const full = () => lookOn().stickers.length >= MOST;
-const sayFull = () => toast(`${MOST} stickers fit on one look. Take one off to add another.`);
+const sayFull = () => toast(tx("{n} stickers fit on one look. Take one off to add another.", { n: MOST }));
 
 /** How far adding pictures is, and the batches waiting for their turn. */
 let adding: { done: number; of: number } | null = null;
@@ -61,19 +62,19 @@ async function addBatch(editor: Editor | null, pictures: (() => Promise<Blob>)[]
       const name = await api.stickerSave(await trimPicture(await read()));
       keepPicture(name);
       added++;
-      if (one && full()) toast(`It's in the tray. ${MOST} stickers fit on one look, so take one off to put it on.`);
+      if (one && full()) toast(tx("It's in the tray. {n} stickers fit on one look, so take one off to put it on.", { n: MOST }));
       else if (one) editor?.add(fresh(name), at);
     } catch (e) {
       failed++;
-      if (one) toast(e instanceof Error ? e.message : String(e), "error");
+      if (one) toast(fromRust(e), "error");
     }
     step();
   }
   if (one && !left) return;
   const said = [
-    added && `Added ${added} ${added === 1 ? "picture" : "pictures"} to the tray.`,
-    failed && `${failed} couldn't be read.`,
-    left && `The tray holds ${TRAY} of your pictures. Take some out to add more.`,
+    added && txn(added, "Added {n} picture to the tray.", "Added {n} pictures to the tray."),
+    failed && txn(failed, "{n} couldn't be read.", "{n} couldn't be read."),
+    left && tx("The tray holds {n} of your pictures. Take some out to add more.", { n: TRAY }),
   ];
   toast(said.filter(Boolean).join(" "), added ? undefined : "error");
 }
@@ -107,8 +108,8 @@ function Tile({ art, editor, wide }: { art: string; editor: Editor | null; wide?
       {...clickable(put)}
       className={wide ? "tile yuzsuz" : "tile"}
       style={wide ? { flexGrow: wide, aspectRatio: wide } : undefined}
-      aria-label={`Add ${name}`}
-      title={`${name}: click, or drag it onto the controller`}
+      aria-label={tx("Add {name}", { name })}
+      title={tx("{name}: click, or drag it onto the controller", { name })}
       onPointerDown={(e) => {
         carried.current = false;
         if (e.button !== 0) return;
@@ -121,7 +122,7 @@ function Tile({ art, editor, wide }: { art: string; editor: Editor | null; wide?
     >
       {gone ? <span className="faint">?</span> : <img src={artUrl(art)} alt="" draggable={false} loading="lazy" decoding="async" onError={() => setGone(true)} />}
       {!isReadyMade(art) && (
-        <RowButton className="tile-x" title="Take it out of the tray" onClick={() => dropPicture(art)}>
+        <RowButton className="tile-x" title={tx("Take it out of the tray")} onClick={() => dropPicture(art)}>
           <IconX />
         </RowButton>
       )}
@@ -144,17 +145,14 @@ export function StickersCard({ editor, picked }: { editor: Editor | null; picked
   return (
     <div className="card">
       <div className="card-head">
-        <h3>Stickers</h3>
+        <h3>{tx("Stickers")}</h3>
         {on.length > 0 && (
-          <span className="faint tabular">
-            {on.length} of {MOST}
-          </span>
+          <span className="faint tabular">{tx("{n} of {most}", { n: on.length, most: MOST })}</span>
         )}
       </div>
       <div className={`queen ${editor ? "" : "off"}`} inert={!editor} role="group" aria-labelledby="queen-name">
         <div className="queen-name" id="queen-name">
-          <IconCrown /> Yüzsüz The Magnificent
-        </div>
+          <IconCrown />{" "}{tx("Yüzsüz The Magnificent")}</div>
         <div className="queen-row">
           {YUZSUZ_ART.map(({ art, wide }) => (
             <Tile key={art} art={art} editor={editor} wide={wide} />
@@ -165,7 +163,7 @@ export function StickersCard({ editor, picked }: { editor: Editor | null; picked
         {READY_MADE.map((art) => (
           <Tile key={art} art={art} editor={editor} />
         ))}
-        <button className="tile add" onClick={choose} disabled={!!busy} title="Make stickers of your pictures: PNG, JPEG or WebP" aria-label="Add your pictures">
+        <button className="tile add" onClick={choose} disabled={!!busy} title={tx("Make stickers of your pictures: PNG, JPEG or WebP")} aria-label={tx("Add your pictures")}>
           <IconPlus />
         </button>
         {(open ? pictures : pictures.slice(0, SHOWN)).map((art) => (
@@ -173,23 +171,21 @@ export function StickersCard({ editor, picked }: { editor: Editor | null; picked
         ))}
       </div>
       {busy && busy.of > 1 && (
-        <div className="faint tabular stickers-about" role="status">
-          Adding {Math.min(busy.done + 1, busy.of)} of {busy.of}
-        </div>
+        <div className="faint tabular stickers-about" role="status">{tx("Adding {n} of {total}", { n: Math.min(busy.done + 1, busy.of), total: busy.of })}</div>
       )}
       {more && (
         <button className="tiles-more" aria-expanded={open} onClick={() => setAll(!open)}>
-          {open ? "Show fewer" : `Show all ${READY_MADE.length + pictures.length}`}
+          {open ? tx("Show fewer") : tx("Show all {n}", { n: READY_MADE.length + pictures.length })}
           <IconChevron className={open ? "up" : ""} />
         </button>
       )}
       <div className="faint stickers-about">
-        {on.length ? "On the controller, the top one first. Click one to change it." : "Click one or drag it onto the controller. Your own pictures work too: choose, drop or paste them."}
+        {on.length ? tx("On the controller, the top one first. Click one to change it.") : tx("Click one or drag it onto the controller. Your own pictures work too: choose, drop or paste them.")}
       </div>
       {on.length > 0 && (
         <div className="stuck">
           {[...on].reverse().map((s) => (
-            <button key={s.id} className={s.id === picked ? "on" : ""} aria-pressed={s.id === picked} title={`${artName(s.art)}, on the ${s.side}`} aria-label={`${artName(s.art)}, on the ${s.side}`} onClick={() => editor?.pick(s.id, true)}>
+            <button key={s.id} className={s.id === picked ? "on" : ""} aria-pressed={s.id === picked} title={s.side === "front" ? tx("{sticker}, on the front", { sticker: artName(s.art) }) : tx("{sticker}, on the back", { sticker: artName(s.art) })} aria-label={s.side === "front" ? tx("{sticker}, on the front", { sticker: artName(s.art) }) : tx("{sticker}, on the back", { sticker: artName(s.art) })} onClick={() => editor?.pick(s.id, true)}>
               <img src={artUrl(s.art)} alt="" draggable={false} onError={(e) => (e.currentTarget.style.visibility = "hidden")} />
             </button>
           ))}

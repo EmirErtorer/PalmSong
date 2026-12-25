@@ -7,6 +7,7 @@ import type { Parts } from "../../lib/game";
 import { useDismiss } from "../Controls";
 import { useFrame } from "../../lib/frames";
 import { ButtonCap, DEFAULT_KEYS, DEFAULT_PAD, LANE_PARTS, PAD, RESERVED_KEYS, keyName, padPressed, useBindings, useLooks, type PadButton } from "./buttons";
+import { tx, capsLang } from "../../i18n";
 
 type Waiting = { lane: number; what: "pad" | "key" } | null;
 
@@ -73,23 +74,21 @@ export function LaneBindings({ parts }: { parts: Parts }) {
       {LANE_PARTS[parts].map((part, i) => (
         <div key={i} className="lane-binding">
           <ButtonCap lane={i} look={looks[i]} size={74} />
-          <span className="stage-label">{part}</span>
+          <span className="stage-label" lang={capsLang(part)}>{part}</span>
           <div className="lane-keys">
-            <button className={`bind-chip ${is(i, "pad") ? "waiting" : ""}`} onClick={() => setWaiting(is(i, "pad") ? null : { lane: i, what: "pad" })} title={`Controller button for ${part}`} aria-label={`Controller button for ${part}: ${PAD[pad[i]].label}`}>
-              {is(i, "pad") ? (connected ? "Press one" : "Connect it") : PAD[pad[i]].label}
+            <button className={`bind-chip ${is(i, "pad") ? "waiting" : ""}`} onClick={() => setWaiting(is(i, "pad") ? null : { lane: i, what: "pad" })} title={tx("Controller button for {part}", { part })} aria-label={tx("Controller button for {part}: {button}", { part, button: PAD[pad[i]].label })}>
+              {is(i, "pad") ? (connected ? tx("Press one") : tx("Connect it")) : PAD[pad[i]].label}
             </button>
-            <button className={`bind-chip ${is(i, "key") ? "waiting" : ""}`} onClick={() => setWaiting(is(i, "key") ? null : { lane: i, what: "key" })} title={`Key for ${part}`} aria-label={`Key for ${part}: ${keyName(keys[i])}`}>
-              {is(i, "key") ? "Press a key" : <kbd>{keyName(keys[i])}</kbd>}
+            <button className={`bind-chip ${is(i, "key") ? "waiting" : ""}`} onClick={() => setWaiting(is(i, "key") ? null : { lane: i, what: "key" })} title={tx("Key for {part}", { part })} aria-label={tx("Key for {part}: {key}", { part, key: keyName(keys[i]) })}>
+              {is(i, "key") ? tx("Press a key") : <kbd>{keyName(keys[i])}</kbd>}
             </button>
           </div>
         </div>
       ))}
       <div className="faint play-buttons-foot">
-        <span>Click a button or key to change it.</span>
+        <span>{tx("Click a button or key to change it.")}</span>
         {changed && (
-          <button className="btn small" onClick={() => save(DEFAULT_PAD, DEFAULT_KEYS)}>
-            Reset
-          </button>
+          <button className="btn small" onClick={() => save(DEFAULT_PAD, DEFAULT_KEYS)}>{tx("Reset")}</button>
         )}
       </div>
     </div>

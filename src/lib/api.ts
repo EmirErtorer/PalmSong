@@ -83,6 +83,8 @@ export const api = {
   listenStop: () => invoke<void>("listen_stop"),
   openListenPermission: () => invoke<void>("open_listen_permission"),
   openSupport: () => invoke<void>("open_support"),
+  /** The system menus' English texts, each with what it says in the app's language. */
+  menuTexts: (texts: Record<string, string>) => invoke<void>("menu_texts", { texts }),
   openTransparency: () => invoke<void>("open_transparency"),
   openGithub: () => invoke<void>("open_github"),
   /** Whether there's a newer version. `now`: ask GitHub whatever the setting. */

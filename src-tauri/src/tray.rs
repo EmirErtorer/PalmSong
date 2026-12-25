@@ -69,6 +69,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<TrayIcon> {
     // A click on the icon only ever opens the menu there.
     #[cfg(target_os = "linux")]
     menu.insert(&MenuItem::with_id(app, "panel", "Small player", true, None::<&str>)?, 1)?;
+    crate::menus::remember(app, &menu);
     TrayIconBuilder::with_id(TRAY_ID)
         .icon(icon())
         .icon_as_template(true)

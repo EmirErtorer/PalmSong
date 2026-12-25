@@ -5,8 +5,9 @@ import { api } from "../lib/api";
 import { songPlaying, updateSettings, useStore } from "../lib/store";
 import { Slider } from "../components/Controls";
 import { IconPause, IconPlay, IconSpeaker } from "../components/Icons";
+import { num, tx } from "../i18n";
 
-const ms = (v: number) => `${v > 0 ? "+" : ""}${Math.round(v)} ms`;
+const ms = (v: number) => tx("{n} ms", { n: `${v > 0 ? "+" : ""}${Math.round(v)}` });
 
 function Outputs() {
   const outputs = useStore((s) => s.settings!.outputs);
@@ -19,10 +20,8 @@ function Outputs() {
     <div className="card outputs">
       <IconSpeaker />
       <div>
-        <div className="setting-title">These values are for {outputs[now].name}</div>
-        <div className="setting-sub">
-          Saved separately for each speaker or headphones.
-          {others.length > 0 && ` Also remembered: ${others.map(([, o]) => `${o.name} (${ms(o.offsetMs)})`).join(", ")}.`}
+        <div className="setting-title">{tx("These values are for {name}", { name: outputs[now].name })}</div>
+        <div className="setting-sub">{tx("Saved separately for each speaker or headphones.")}{others.length > 0 && " " + tx("Also remembered: {list}.", { list: others.map(([, o]) => `${o.name} (${ms(o.offsetMs)})`).join(", ") })}
         </div>
       </div>
     </div>
@@ -48,13 +47,11 @@ export function SyncTab() {
       <Outputs />
       <div className="card">
         <div className="card-head">
-          <h3>Haptic sync</h3>
+          <h3>{tx("Haptic sync")}</h3>
           <span className="badge hot tabular">{ms(s.offsetMs)}</span>
         </div>
         <div className="col" style={{ gap: 14 }}>
-          <div className="muted" style={{ lineHeight: 1.5 }}>
-            Start the clicks and move the slider until each thump matches its click. Thump too early: move right. Too late: move left.
-          </div>
+          <div className="muted" style={{ lineHeight: 1.5 }}>{tx("Start the clicks and move the slider until each thump matches its click. Thump too early: move right. Too late: move left.")}</div>
           <div className="row">
             <button
               className="btn primary"
@@ -63,44 +60,38 @@ export function SyncTab() {
                 setRunning(!clicks);
               }}
             >
-              {clicks ? <IconPause /> : <IconPlay />} {clicks ? "Stop click track" : "Start click track"}
+              {clicks ? <IconPause /> : <IconPlay />} {clicks ? tx("Stop click track") : tx("Start click track")}
             </button>
-            <button className="btn" onClick={() => setOffset(s.offsetMs - 5)}>
-              −5 ms
-            </button>
-            <button className="btn" onClick={() => setOffset(s.offsetMs + 5)}>
-              +5 ms
-            </button>
-            <button className="btn" onClick={() => setOffset(0)}>
-              Reset
-            </button>
+            <button className="btn" onClick={() => setOffset(s.offsetMs - 5)}>{ms(-5)}</button>
+            <button className="btn" onClick={() => setOffset(s.offsetMs + 5)}>{ms(5)}</button>
+            <button className="btn" onClick={() => setOffset(0)}>{tx("Reset")}</button>
           </div>
-          <Slider label="Haptic offset" value={s.offsetMs} min={-300} max={300} step={1} format={ms} onChange={setOffset} />
+          <Slider label={tx("Haptic offset")} value={s.offsetMs} min={-300} max={300} step={1} format={ms} onChange={setOffset} />
         </div>
       </div>
       <div className="card">
         <div className="card-head">
-          <h3>Play along</h3>
+          <h3>{tx("Play along")}</h3>
           <span className="badge hot tabular">{ms(s.game.timingMs)}</span>
         </div>
         <div className="col" style={{ gap: 14 }}>
           <div className="muted" style={{ lineHeight: 1.5 }}>
             {Math.abs(s.game.timingMs) < 1
-              ? "No setup needed. PalmSong learns your timing as you play."
-              : `You usually press ${Math.abs(Math.round(s.game.timingMs))} ms ${s.game.timingMs > 0 ? "late" : "early"} with this sound output. PalmSong adjusts for this.`}
+              ? tx("No setup needed. PalmSong learns your timing as you play.")
+              : s.game.timingMs > 0
+                ? tx("You usually press {ms} ms late with this sound output. PalmSong adjusts for this.", { ms: Math.round(s.game.timingMs) })
+                : tx("You usually press {ms} ms early with this sound output. PalmSong adjusts for this.", { ms: Math.round(-s.game.timingMs) })}
           </div>
           <div className="row">
-            <button className="btn" disabled={s.game.timingMs === 0} onClick={() => updateSettings((x) => ({ ...x, game: { ...x.game, timingMs: 0 } }))}>
-              Forget it
-            </button>
+            <button className="btn" disabled={s.game.timingMs === 0} onClick={() => updateSettings((x) => ({ ...x, game: { ...x.game, timingMs: 0 } }))}>{tx("Forget it")}</button>
           </div>
           <Slider
-            label="Speed of the notes"
+            label={tx("Speed of the notes")}
             value={s.game.scrollSpeed}
             min={0.6}
             max={1.8}
             step={0.1}
-            format={(v) => `${v.toFixed(1)}×`}
+            format={(v) => `${num(v, 1)}×`}
             onChange={(v) => updateSettings((x) => ({ ...x, game: { ...x.game, scrollSpeed: Math.round(v * 10) / 10 } }))}
           />
         </div>

@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { api } from "./api";
+import { langTag } from "../i18n";
 
 export interface Facts {
   tempo: number | null;
@@ -111,7 +112,7 @@ export function energyOf(path: string): number | null {
 /** Language names for the codes facts use. */
 export function langName(code: string): string {
   try {
-    return new Intl.DisplayNames(["en"], { type: "language" }).of(code) ?? code;
+    return new Intl.DisplayNames([langTag()], { type: "language" }).of(code) ?? code;
   } catch {
     return code;
   }

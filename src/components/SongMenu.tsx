@@ -8,7 +8,6 @@ import { albumKey, isFav, setFav, splitArtists } from "../lib/music";
 import { addToPlaylist, createPlaylist, removeIndexes } from "../lib/playlists";
 import { askConfirm, getState, playTrack, prepareSongs, setState, toast, useStore } from "../lib/store";
 import type { Playlist, Track } from "../lib/types";
-import { isMac, os, yourComputer } from "../lib/os";
 import { shareLyric } from "./ShareCard";
 import { editDetails } from "./EditDetails";
 import { canFindAlike, closest } from "../lib/alike";
@@ -32,6 +31,8 @@ import {
   IconTrash,
   IconX,
 } from "./Icons";
+import { fromRust, tx, txn } from "../i18n";
+import { isMac, os } from "../lib/os";
 
 /** Where the songs came from, for the "remove" item. */
 export type SongPlace =
@@ -66,27 +67,25 @@ function PrepareItem({ songs, act }: { songs: Track[]; act: (f: () => void) => (
   if (todo.length)
     return (
       <button
-        title={"Prepares in the background. You can keep listening."}
+        title={tx("Prepares in the background. You can keep listening.")}
         onClick={act(() => {
           prepareSongs(todo.map((t) => t.id));
-          if (getState().model?.installed) toast(todo.length === 1 ? `Preparing ${todo[0].title} in the background` : `Preparing ${todo.length} songs in the background`);
+          if (getState().model?.installed) toast(todo.length === 1 ? tx("Preparing {title} in the background", { title: todo[0].title }) : txn(todo.length, "Preparing {n} song in the background", "Preparing {n} songs in the background"));
         })}
       >
         <IconBolt />
-        {songs.length === 1 ? "Prepare for Song mode" : todo.length === songs.length ? `Prepare ${todo.length} songs for Song mode` : `Prepare ${todo.length} more for Song mode`}
+        {songs.length === 1 ? tx("Prepare for Song mode") : todo.length === songs.length ? txn(todo.length, "Prepare {n} song for Song mode", "Prepare {n} songs for Song mode") : txn(todo.length, "Prepare {n} more for Song mode", "Prepare {n} more for Song mode")}
       </button>
     );
   if (listed.length)
     return (
       <button onClick={act(() => api.prepareSkip(listed.map((t) => t.id)))}>
-        <IconX />
-        Stop preparing for Song mode
-      </button>
+        <IconX />{tx("Stop preparing for Song mode")}</button>
     );
   return (
     <button disabled>
       {missing.length ? <IconBolt /> : <IconCheck />}
-      {missing.length ? "Preparing for Song mode" : "Ready for Song mode"}
+      {missing.length ? tx("Preparing for Song mode") : tx("Ready for Song mode")}
     </button>
   );
 }
@@ -120,7 +119,7 @@ export function SongMenuHost() {
   const one = songs.length === 1 ? songs[0] : null;
   const ok = songs.filter((t) => !t.error);
   const ids = ok.map((t) => t.id);
-  const name = one ? `“${one.title}”` : `${songs.length} songs`;
+  const name = one ? `“${one.title}”` : txn(songs.length, "{n} song", "{n} songs");
   const allFav = ok.length > 0 && ok.every((t) => isFav(t.id));
   const close = () => setOpen(null);
   const act = (f: () => void) => () => {
@@ -133,15 +132,13 @@ export function SongMenuHost() {
       return (
         <button onClick={act(() => removeIndexes(place.list, place.indexes))}>
           <IconListMinus />
-          <span className="ellipsis">Remove from {place.list.name}</span>
+          <span className="ellipsis">{tx("Remove from {name}", { name: place.list.name })}</span>
         </button>
       );
     if (place.kind === "queue")
       return (
         <button onClick={act(() => api.queueRemove(place.index))}>
-          <IconListMinus />
-          Remove from the queue
-        </button>
+          <IconListMinus />{tx("Remove from the queue")}</button>
       );
     if (place.kind === "library")
       return (
@@ -151,19 +148,17 @@ export function SongMenuHost() {
             const sure =
               songs.length === 1 ||
               (await askConfirm({
-                title: `Remove ${songs.length} songs from the library?`,
-                text: `The files stay on ${yourComputer}. Playlists keep them as missing songs.`,
-                yes: "Remove",
+                title: txn(songs.length, "Remove {n} song from the library?", "Remove {n} songs from the library?"),
+                text: isMac ? tx("The files stay on your Mac. Playlists keep them as missing songs.") : tx("The files stay on your computer. Playlists keep them as missing songs."),
+                yes: tx("Remove"),
                 danger: true,
               }));
             if (!sure) return;
             await api.libraryRemove(songs.map((t) => t.id));
-            toast(one ? `Removed ${one.title} from the library` : `Removed ${songs.length} songs from the library`);
+            toast(one ? tx("Removed {title} from the library", { title: one.title }) : txn(songs.length, "Removed {n} song from the library", "Removed {n} songs from the library"));
           })}
         >
-          <IconTrash />
-          Remove from the library…
-        </button>
+          <IconTrash />{tx("Remove from the library…")}</button>
       );
     return null;
   };
@@ -180,39 +175,30 @@ export function SongMenuHost() {
       {ok.length > 0 && (
         <>
           <button onClick={act(() => playTrack(ok[0], ok))}>
-            <IconPlay />
-            Play
-          </button>
-          <button onClick={act(() => (api.queueAdd(ids), toast(one ? `${one.title} plays next` : `${ok.length} songs play next`)))}>
-            <IconPlayNext />
-            Play next
-          </button>
-          <button onClick={act(() => (api.queueAddEnd(ids), toast(one ? `Added ${one.title} to the queue` : `Added ${ok.length} songs to the queue`)))}>
-            <IconQueue />
-            Add to the queue
-          </button>
+            <IconPlay />{tx("Play")}</button>
+          <button onClick={act(() => (api.queueAdd(ids), toast(one ? tx("{title} plays next", { title: one.title }) : txn(ok.length, "{n} song plays next", "{n} songs play next"))))}>
+            <IconPlayNext />{tx("Play next")}</button>
+          <button onClick={act(() => (api.queueAddEnd(ids), toast(one ? tx("Added {title} to the queue", { title: one.title }) : txn(ok.length, "Added {n} song to the queue", "Added {n} songs to the queue"))))}>
+            <IconQueue />{tx("Add to the queue")}</button>
           {one && !one.error && (
             <button
               disabled={!canFindAlike(one)}
-              title={canFindAlike(one) ? undefined : "Play this song once first"}
+              title={canFindAlike(one) ? undefined : tx("Play this song once first")}
               onClick={act(() => {
                 const like = closest(one, library, getState().player?.track?.id);
-                if (!like) return toast("No similar song yet. Play more songs first, so PalmSong can compare them.");
+                if (!like) return toast(tx("No similar song yet. Play more songs first, so PalmSong can compare them."));
                 api.playNow(like.id);
-                toast(`${like.title} is the closest to ${one.title}`);
+                toast(tx("{title} is the closest to {other}", { title: like.title, other: one.title }));
               })}
             >
-              <IconSimilar />
-              Play a similar song
-            </button>
+              <IconSimilar />{tx("Play a similar song")}</button>
           )}
           <i className="menu-sep" />
           <PrepareItem songs={ok} act={act} />
           <i className="menu-sep" />
           <div className="song-menu-sub" onMouseEnter={() => setSub(true)} onMouseLeave={() => setSub(false)}>
             <button onClick={() => setSub(!sub)} aria-expanded={sub}>
-              <IconList />
-              Add to a playlist <span className="menu-more">›</span>
+              <IconList />{tx("Add to a playlist")}{" "}<span className="menu-more">›</span>
             </button>
             {sub && (
               <div className="menu song-menu-list">
@@ -229,49 +215,39 @@ export function SongMenuHost() {
                     setState({ view: "playlists", playlistOpen: p.id });
                   })}
                 >
-                  <IconPlus />
-                  New playlist…
-                </button>
+                  <IconPlus />{tx("New playlist…")}</button>
               </div>
             )}
           </div>
           <button onClick={act(() => setFav(ids, !allFav))}>
             <IconHeart filled={allFav} />
-            {allFav ? "Remove from Favourites" : "Add to Favourites"}
+            {allFav ? tx("Remove from Favourites") : tx("Add to Favourites")}
           </button>
         </>
       )}
       {one && (one.album || one.artist) && <i className="menu-sep" />}
       {one?.album && (
         <button onClick={act(() => setState({ view: "library", libraryAt: { tab: "album", key: albumKey(one) } }))}>
-          <IconAlbum />
-          Go to the album
-        </button>
+          <IconAlbum />{tx("Go to the album")}</button>
       )}
       {one?.artist &&
         splitArtists(one.artist).map((name, _, all) => (
           <button key={name} onClick={act(() => setState({ view: "library", libraryAt: { tab: "artist", name } }))}>
             <IconPerson />
-            {all.length > 1 ? `Go to ${name}` : "Go to the artist"}
+            {all.length > 1 ? tx("Go to {name}", { name }) : tx("Go to the artist")}
           </button>
         ))}
       {one && (
-        <button onClick={act(() => api.revealFile(one.path).catch((e) => toast(String(e), "error")))}>
-          <IconFolder />
-          Show in {isMac ? "Finder" : os === "windows" ? "File Explorer" : "the file manager"}
-        </button>
+        <button onClick={act(() => api.revealFile(one.path).catch((e) => toast(fromRust(e), "error")))}>
+          <IconFolder />{isMac ? tx("Show in Finder") : os === "windows" ? tx("Show in File Explorer") : tx("Show in the file manager")}</button>
       )}
       {ok.length === 1 && (
         <button onClick={act(() => shareLyric(ok[0]))}>
-          <IconShare />
-          Share a lyric…
-        </button>
+          <IconShare />{tx("Share a lyric…")}</button>
       )}
       {ok.length > 0 && (
         <button onClick={act(() => editDetails(ok))}>
-          <IconPencil />
-          Edit details…
-        </button>
+          <IconPencil />{tx("Edit details…")}</button>
       )}
       {place.kind !== "other" && <i className="menu-sep" />}
       {removeItem()}

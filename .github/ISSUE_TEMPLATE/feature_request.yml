@@ -1,0 +1,22 @@
+name: Feature request
+description: An idea for something new or better.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What would you like?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why?
+      description: What are you trying to do that is hard or impossible now?
+    validations:
+      required: true
+  - type: textarea
+    id: you
+    attributes:
+      label: Anything about you that helps?
+      description: Optional. For example, whether you are deaf or hard of hearing, or how you listen to music. This is public, so share only what you want to.

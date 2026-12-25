@@ -1,0 +1,7111 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"X-Language-Name: 日本語\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#. In the narrow menu on the left, under an icon (72 px wide, about 10 letters): keep it very short. The page where one feels the music with the controller. The app's main verb: feeling music with one's hands.
+#: src/App.tsx
+#: src/lib/commands.tsx
+msgid "Feel"
+msgstr "体感"
+
+#. In the narrow menu on the left, under an icon (72 px wide, about 10 letters): keep it very short.
+#: src/App.tsx
+#: src/components/SongTable.tsx
+#: src/components/TranslationWindow.tsx
+#: src/components/lyrics/LyricsBar.tsx
+#: src/components/lyrics/LyricsSettings.tsx
+#: src/lib/commands.tsx
+#: src/lib/text.ts
+#: src/views/FeelView.tsx
+#: src/views/LookTab.tsx
+#: src/views/LyricsView.tsx
+#: src/views/TextTab.tsx
+msgid "Lyrics"
+msgstr "歌詞"
+
+#. In the narrow menu on the left, under an icon (72 px wide, about 10 letters): keep it very short.
+#: src/App.tsx
+#: src/lib/commands.tsx
+#: src/views/LibraryView.tsx
+#: src/views/SettingsView.tsx
+msgid "Library"
+msgstr "ライブラリ"
+
+#. In the narrow menu on the left, under an icon (72 px wide, about 10 letters): keep it very short.
+#: src/App.tsx
+#: src/lib/commands.tsx
+#: src/views/PlaylistsView.tsx
+msgid "Playlists"
+msgstr "プレイリスト"
+
+#. In the narrow menu on the left, under an icon (72 px wide, about 10 letters): keep it very short. The page with the game: pressing buttons along with the music. Not the play button of the player.
+#: src/App.tsx
+msgctxt "page: play along with a song as a game"
+msgid "Play"
+msgstr "ゲーム"
+
+#. In the narrow menu on the left, under an icon (72 px wide, about 10 letters): keep it very short. The game controller (PS5 DualSense).
+#: src/App.tsx
+#: src/components/Stage.tsx
+#: src/lib/commands.tsx
+#: src/views/CheckTab.tsx
+#: src/views/ControllerView.tsx
+#: src/views/SettingsView.tsx
+msgid "Controller"
+msgstr "コントローラー"
+
+#. In the narrow menu on the left, under an icon (72 px wide, about 10 letters): keep it very short.
+#: src/App.tsx
+#: src/components/lyrics/LyricsPage.tsx
+#: src/lib/commands.tsx
+#: src/views/SettingsView.tsx
+msgid "Settings"
+msgstr "設定"
+
+#. {controller} is a name such as DualSense, {link} is USB or Bluetooth, {state} is such as “Haptics live”.
+#: src/App.tsx
+msgid "{controller} on {link}: {state}"
+msgstr "{controller}（{link}）：{state}"
+
+#: src/App.tsx
+#: src/components/LinkStatus.tsx
+#: src/panel.tsx
+#: src/views/CheckTab.tsx
+msgid "No controller"
+msgstr "コントローラーなし"
+
+#: src/App.tsx
+msgid "PalmSong {version} is downloaded: restart to use it"
+msgstr "PalmSong {version}をダウンロードしました。再起動すると使えます"
+
+#: src/App.tsx
+msgid "PalmSong {version} is out: see what's in it"
+msgstr "PalmSong {version}が公開されました。内容を見る"
+
+#. In the narrow menu on the left, under an icon (72 px wide, about 10 letters): keep it very short.
+#: src/App.tsx
+msgid "Restart"
+msgstr "再起動"
+
+#. In the narrow menu on the left, under an icon (72 px wide, about 10 letters): keep it very short.
+#: src/App.tsx
+#: src/components/UpdateWindow.tsx
+msgid "Update"
+msgstr "アップデート"
+
+#: src/App.tsx
+msgid "Support PalmSong with a coffee or a star"
+msgstr "コーヒーやスターでPalmSongを応援"
+
+#. In the narrow menu on the left, under an icon (72 px wide, about 10 letters): keep it very short. Supporting the maker with a coffee or a star.
+#: src/App.tsx
+msgid "Support"
+msgstr "応援"
+
+#: src/components/AddSongs.tsx
+msgid "Add songs to {name}"
+msgstr "{name}に曲を追加"
+
+#: src/components/AddSongs.tsx
+msgid "Search title, artist, album"
+msgstr "タイトル、アーティスト、アルバムを検索"
+
+#: src/components/AddSongs.tsx
+msgid "already in the list"
+msgstr "追加済み"
+
+#: src/components/AddSongs.tsx
+msgid "{n} more: search to find it."
+msgid_plural "{n} more: search to find them."
+msgstr[0] "ほかに{n}曲あります。検索して探せます。"
+
+#: src/components/AddSongs.tsx
+#: src/components/SongPicker.tsx
+msgid "Nothing matches “{q}”."
+msgstr "「{q}」に一致する曲はありません。"
+
+#: src/components/AddSongs.tsx
+msgid "{n} picked"
+msgid_plural "{n} picked"
+msgstr[0] "{n}曲を選択中"
+
+#: src/components/AddSongs.tsx
+msgid "Click songs to pick them"
+msgstr "クリックして曲を選択"
+
+#: src/components/AddSongs.tsx
+#: src/components/ConfirmBox.tsx
+#: src/components/Duplicates.tsx
+#: src/components/EditDetails.tsx
+#: src/components/UpdateWindow.tsx
+#: src/components/lyrics/Editing.tsx
+#: src/views/GameView.tsx
+msgid "Cancel"
+msgstr "キャンセル"
+
+#: src/components/AddSongs.tsx
+msgid "Add {n} song"
+msgid_plural "Add {n} songs"
+msgstr[0] "{n}曲を追加"
+
+#: src/components/AddSongs.tsx
+#: src/components/Playlists.tsx
+#: src/components/Welcome.tsx
+msgid "Add songs"
+msgstr "曲を追加"
+
+#. Where the song is: the bar one drags to seek.
+#: src/components/Chrome.tsx
+msgid "Position"
+msgstr "再生位置"
+
+#: src/components/Chrome.tsx
+msgid "Shuffle is on: click to play in order"
+msgstr "シャッフルはオンです。クリックすると順番どおりに再生します"
+
+#: src/components/Chrome.tsx
+msgid "Shuffle: artists and albums spread out, favourites a little sooner"
+msgstr "シャッフル：同じアーティストやアルバムが続かないようにし、お気に入りを少し早めに再生します"
+
+#: src/components/Chrome.tsx
+msgid "Repeat"
+msgstr "リピート"
+
+#: src/components/Chrome.tsx
+msgid "Repeating all songs"
+msgstr "全曲をリピート中"
+
+#: src/components/Chrome.tsx
+msgid "Repeating this song"
+msgstr "この曲をリピート中"
+
+#: src/components/Chrome.tsx
+msgid "Stop listening (Space)"
+msgstr "聞き取りを停止（スペース）"
+
+#: src/components/Chrome.tsx
+msgid "Previous"
+msgstr "前へ"
+
+#: src/components/Chrome.tsx
+msgid "Previous in {app}"
+msgstr "{app}で前の曲へ"
+
+#: src/components/Chrome.tsx
+msgid "Pause (Space)"
+msgstr "一時停止（スペース）"
+
+#: src/components/Chrome.tsx
+msgid "Pause in {app} (Space)"
+msgstr "{app}を一時停止（スペース）"
+
+#. {app} and Space: Space is the space bar.
+#: src/components/Chrome.tsx
+msgid "Play (Space)"
+msgstr "再生（スペース）"
+
+#: src/components/Chrome.tsx
+msgid "Play in {app} (Space)"
+msgstr "{app}で再生（スペース）"
+
+#: src/components/Chrome.tsx
+#: src/components/QueuePanel.tsx
+msgid "Next"
+msgstr "次へ"
+
+#: src/components/Chrome.tsx
+msgid "Next in {app}"
+msgstr "{app}で次の曲へ"
+
+#: src/components/Chrome.tsx
+msgid "Live · {title} is paused"
+msgstr "ライブ · {title}は一時停止中"
+
+#. What another app plays is felt as it plays.
+#: src/components/Chrome.tsx
+msgid "Live"
+msgstr "ライブ"
+
+#: src/components/Chrome.tsx
+msgid "Choose a song ({shortcut})"
+msgstr "曲を選ぶ（{shortcut}）"
+
+#: src/components/Chrome.tsx
+#: src/panel.tsx
+#: src/views/FeelView.tsx
+msgid "Nothing playing"
+msgstr "再生していません"
+
+#: src/components/Chrome.tsx
+msgid "Getting its lyrics"
+msgstr "歌詞を準備中"
+
+#: src/components/Chrome.tsx
+msgid "Preparing Song mode"
+msgstr "ソングモードを準備中"
+
+#: src/components/Chrome.tsx
+#: src/components/QueuePanel.tsx
+#: src/components/SongPicker.tsx
+#: src/lib/music.ts
+#: src/panel.tsx
+msgid "Unknown artist"
+msgstr "不明なアーティスト"
+
+#: src/components/Chrome.tsx
+msgid "Click to choose a song"
+msgstr "クリックして曲を選択"
+
+#: src/components/Chrome.tsx
+msgid "Songs ({shortcut})"
+msgstr "曲（{shortcut}）"
+
+#: src/components/Chrome.tsx
+msgid "Queue: what's next, and what played"
+msgstr "キュー：次の曲と再生した曲"
+
+#: src/components/Chrome.tsx
+msgid "Stop feeling other apps' sound"
+msgstr "ほかのアプリの音の体感を停止"
+
+#: src/components/Chrome.tsx
+msgid "Feel any sound from this Mac"
+msgstr "このMacで鳴る音を何でも体感"
+
+#: src/components/Chrome.tsx
+msgid "Feel any sound from this computer"
+msgstr "このコンピューターで鳴る音を何でも体感"
+
+#. PalmSong listens to what other apps play.
+#: src/components/Chrome.tsx
+#: src/components/SongFacts.tsx
+msgid "Listening"
+msgstr "聞き取り中"
+
+#. Feel whatever the computer plays, from any app.
+#: src/components/Chrome.tsx
+#: src/components/Listen.tsx
+msgid "Any sound"
+msgstr "すべての音"
+
+#: src/components/Chrome.tsx
+msgid "Vibration level, left and right"
+msgstr "振動の強さ（左右）"
+
+#: src/components/Chrome.tsx
+msgid "The app you're listening to sets its own volume"
+msgstr "音量は、聞き取っているアプリ側で調整します"
+
+#: src/components/Chrome.tsx
+msgid "Music volume (haptics are set separately)"
+msgstr "音楽の音量（ハプティクスは別に設定）"
+
+#: src/components/Chrome.tsx
+#: src/components/SongMenu.tsx
+#: src/components/SongTable.tsx
+#: src/lib/commands.tsx
+msgid "Remove from Favourites"
+msgstr "お気に入りから削除"
+
+#: src/components/Chrome.tsx
+#: src/components/SongMenu.tsx
+#: src/components/SongTable.tsx
+#: src/lib/commands.tsx
+msgid "Add to Favourites"
+msgstr "お気に入りに追加"
+
+#: src/components/Chrome.tsx
+msgid "Sleep timer: stops at the end of this song"
+msgstr "スリープタイマー：この曲の終わりで停止"
+
+#: src/components/Chrome.tsx
+msgid "Sleep timer: stops in {n} min"
+msgstr "スリープタイマー：{n}分後に停止"
+
+#: src/components/Chrome.tsx
+msgid "Sleep timer"
+msgstr "スリープタイマー"
+
+#: src/components/Chrome.tsx
+msgid "Stop the music"
+msgstr "音楽を停止"
+
+#: src/components/Chrome.tsx
+msgid "In {n} minute"
+msgid_plural "In {n} minutes"
+msgstr[0] "{n}分後"
+
+#: src/components/Chrome.tsx
+msgid "At the end of this song"
+msgstr "この曲の終わり"
+
+#: src/components/Chrome.tsx
+msgid "Turn the timer off"
+msgstr "タイマーをオフにする"
+
+#: src/components/Chrome.tsx
+msgid "Drop a picture on an album in the Library to make it the cover"
+msgstr "画像をカバーにするには、ライブラリのアルバムにドロップしてください"
+
+#: src/components/Chrome.tsx
+msgid "Adding {n} item…"
+msgid_plural "Adding {n} items…"
+msgstr[0] "{n}項目を追加中…"
+
+#: src/components/Chrome.tsx
+msgid "Drop to feel it"
+msgstr "ドロップして体感"
+
+#: src/components/Chrome.tsx
+msgid "MP3, FLAC, WAV, AIFF, M4A, OGG, or whole folders"
+msgstr "MP3、FLAC、WAV、AIFF、M4A、OGG、またはフォルダごと"
+
+#: src/components/Chrome.tsx
+msgid "Scanning {done} / {total}…"
+msgstr "スキャン中 {done} / {total}…"
+
+#: src/components/Controller3D.tsx
+msgid "The controller can't be drawn in 3D on this computer."
+msgstr "このコンピューターではコントローラーを3D表示できません。"
+
+#: src/components/Controller3D.tsx
+msgid "Stop the model moving with your controller"
+msgstr "画面のモデルがコントローラーに合わせて動かないようにします"
+
+#. On a small button: keep it short. Stops the 3D controller on the screen from moving with the real one.
+#: src/components/Controller3D.tsx
+msgid "Hold still"
+msgstr "固定"
+
+#: src/components/Controller3D.tsx
+msgid "Face the controller straight ahead (or double-click it)"
+msgstr "コントローラーを正面に向けます（ダブルクリックでも可）"
+
+#. On a small button: keep it short. The 3D controller faces the front again.
+#: src/components/Controller3D.tsx
+msgid "Re-centre"
+msgstr "正面に戻す"
+
+#: src/components/Controls.tsx
+msgid "Hide"
+msgstr "隠す"
+
+#. {to} is the name of a page, such as Albums or Playlists.
+#: src/components/Controls.tsx
+msgid "Back to {to}"
+msgstr "{to}に戻る"
+
+#: src/components/Downloads.tsx
+msgid "Optional downloads"
+msgstr "追加ダウンロード（任意）"
+
+#: src/components/Downloads.tsx
+msgid "One-time download. Your music is never uploaded."
+msgstr "ダウンロードは一度だけ。音楽がアップロードされることはありません。"
+
+#: src/components/Downloads.tsx
+msgid "Song mode · {songMb} MB"
+msgstr "ソングモード · {songMb} MB"
+
+#: src/components/Downloads.tsx
+msgid "Feel each part of a song. Without it, you get Hybrid."
+msgstr "曲をパートごとに体感できます。ない場合はハイブリッドになります。"
+
+#: src/components/Downloads.tsx
+msgid "Download Song mode"
+msgstr "ソングモードをダウンロード"
+
+#: src/components/Downloads.tsx
+msgid "Lyrics · {mb} MB"
+msgstr "歌詞 · {mb} MB"
+
+#: src/components/Downloads.tsx
+msgid "Adds lyrics to songs that have none."
+msgstr "歌詞のない曲に歌詞を付けます。"
+
+#: src/components/Downloads.tsx
+msgid "Download lyrics"
+msgstr "歌詞機能をダウンロード"
+
+#: src/components/Downloads.tsx
+msgid "Can be slow on older computers."
+msgstr "古いコンピューターでは遅くなることがあります。"
+
+#: src/components/Downloads.tsx
+msgid "You can change this or download later: lyrics in Settings on the Lyrics page, Song mode on the Feel page."
+msgstr "あとから変更やダウンロードもできます。歌詞は「歌詞」ページの設定、ソングモードは「体感」ページにあります。"
+
+#: src/components/Downloads.tsx
+#: src/components/Prepare.tsx
+msgid "Not now"
+msgstr "今はしない"
+
+#: src/components/Downloads.tsx
+msgid "Download {total} MB"
+msgstr "{total} MBをダウンロード"
+
+#: src/components/Downloads.tsx
+#: src/components/lyrics/LyricsPage.tsx
+#: src/components/lyrics/LyricsSettings.tsx
+#: src/views/FeelView.tsx
+msgid "Download"
+msgstr "ダウンロード"
+
+#: src/components/Duplicates.tsx
+msgid "One copy has to stay. Keep another one first."
+msgstr "1つは残す必要があります。先に別のコピーを残してください。"
+
+#: src/components/Duplicates.tsx
+msgid "Took {n} extra copy out of the library"
+msgid_plural "Took {n} extra copies out of the library"
+msgstr[0] "重複した{n}曲をライブラリから外しました"
+
+#: src/components/Duplicates.tsx
+#: src/lib/commands.tsx
+msgid "Songs you have more than once"
+msgstr "重複している曲"
+
+#: src/components/Duplicates.tsx
+msgid "Every song is in your library once."
+msgstr "ライブラリに重複した曲はありません。"
+
+#: src/components/Duplicates.tsx
+msgid "Keeps the best-sounding copy. Other albums' copies stay unless picked."
+msgstr "いちばん音質の良いコピーを残します。別のアルバムのコピーは、選ばないかぎり残ります。"
+
+#: src/components/Duplicates.tsx
+msgid "No album"
+msgstr "アルバムなし"
+
+#. This copy of the song leaves the library. The other one “Stays”.
+#: src/components/Duplicates.tsx
+msgid "Goes"
+msgstr "外す"
+
+#. This copy of the song stays in the library.
+#: src/components/Duplicates.tsx
+msgid "Stays"
+msgstr "残す"
+
+#: src/components/Duplicates.tsx
+msgid "The files stay on your disk. Playlists and favourites use the copy that stays."
+msgstr "ファイルはディスクに残ります。プレイリストとお気に入りでは、残したコピーが使われます。"
+
+#: src/components/Duplicates.tsx
+msgid "Take out {n} copy"
+msgid_plural "Take out {n} copies"
+msgstr[0] "{n}個のコピーを外す"
+
+#: src/components/EditDetails.tsx
+#: src/components/SongTable.tsx
+msgid "Title"
+msgstr "タイトル"
+
+#: src/components/EditDetails.tsx
+#: src/components/SongTable.tsx
+#: src/lib/commands.tsx
+#: src/views/LibraryView.tsx
+msgid "Artist"
+msgstr "アーティスト"
+
+#: src/components/EditDetails.tsx
+#: src/components/SongTable.tsx
+#: src/views/LibraryView.tsx
+msgid "Album"
+msgstr "アルバム"
+
+#: src/components/EditDetails.tsx
+msgid "Album artist"
+msgstr "アルバムアーティスト"
+
+#: src/components/EditDetails.tsx
+msgid "Genre"
+msgstr "ジャンル"
+
+#: src/components/EditDetails.tsx
+#: src/components/SongTable.tsx
+msgid "Year"
+msgstr "年"
+
+#. The song's number on the album.
+#: src/components/EditDetails.tsx
+msgid "Track"
+msgstr "トラック"
+
+#. The number of the disc.
+#: src/components/EditDetails.tsx
+msgid "Disc"
+msgstr "ディスク"
+
+#: src/components/EditDetails.tsx
+msgid "Changed {title}"
+msgstr "{title}を変更しました"
+
+#: src/components/EditDetails.tsx
+msgid "Changed {n} song"
+msgid_plural "Changed {n} songs"
+msgstr[0] "{n}曲を変更しました"
+
+#: src/components/EditDetails.tsx
+msgid "Back to the details in the files"
+msgstr "ファイル内の情報に戻しました"
+
+#: src/components/EditDetails.tsx
+msgid "{album}: {n} song"
+msgid_plural "{album}: {n} songs"
+msgstr[0] "{album}：{n}曲"
+
+#: src/components/EditDetails.tsx
+#: src/components/Playlists.tsx
+#: src/components/QueuePanel.tsx
+#: src/components/SearchShowcase.tsx
+#: src/components/SongMenu.tsx
+#: src/lib/commands.tsx
+#: src/views/DataTab.tsx
+#: src/views/LibraryView.tsx
+#: src/views/PlaylistsView.tsx
+msgid "{n} song"
+msgid_plural "{n} songs"
+msgstr[0] "{n}曲"
+
+#: src/components/EditDetails.tsx
+msgid "Several covers"
+msgstr "複数のカバー"
+
+#: src/components/EditDetails.tsx
+msgid "Another picture…"
+msgstr "別の画像…"
+
+#: src/components/EditDetails.tsx
+#: src/components/PlaylistCover.tsx
+msgid "Choose a picture…"
+msgstr "画像を選択…"
+
+#: src/components/EditDetails.tsx
+msgid "Different in each"
+msgstr "曲ごとに異なる"
+
+#: src/components/EditDetails.tsx
+msgid "A song needs a title."
+msgstr "曲にはタイトルが必要です。"
+
+#: src/components/EditDetails.tsx
+msgid "Kept in PalmSong. Your music files stay as they are."
+msgstr "変更はPalmSongに保存されます。音楽ファイルはそのままです。"
+
+#: src/components/EditDetails.tsx
+msgid "Forget the changes made here"
+msgstr "ここでの変更を取り消す"
+
+#: src/components/EditDetails.tsx
+msgid "Use the file's own"
+msgstr "ファイルのものを使う"
+
+#: src/components/EditDetails.tsx
+#: src/components/lyrics/Editing.tsx
+msgid "Save"
+msgstr "保存"
+
+#: src/components/EditDetails.tsx
+msgid "Changed the cover of {title}"
+msgstr "{title}のカバーを変更しました"
+
+#: src/components/FoldCard.tsx
+msgid "Bring back what you had"
+msgstr "元の設定に戻します"
+
+#. {card} is the title of a card. Avoid a form that needs an ending on it.
+#: src/components/FoldCard.tsx
+msgid "Set {card} back to the default"
+msgstr "{card}をデフォルトに戻します"
+
+#: src/components/FoldCard.tsx
+#: src/i18n/native.ts
+#: src/views/ControllerView.tsx
+msgid "Undo"
+msgstr "取り消す"
+
+#: src/components/FoldCard.tsx
+#: src/components/game/Bindings.tsx
+#: src/views/SyncTab.tsx
+msgid "Reset"
+msgstr "リセット"
+
+#. Opens a folded card.
+#: src/components/FoldCard.tsx
+msgid "Open"
+msgstr "開く"
+
+#. Closes a card, so only its title shows.
+#: src/components/FoldCard.tsx
+msgid "Fold up"
+msgstr "折りたたむ"
+
+#: src/components/Licences.tsx
+msgid "Licences"
+msgstr "ライセンス"
+
+#: src/components/Licences.tsx
+msgid "PalmSong is free software under the GNU GPL, version 3 or later."
+msgstr "PalmSongはGNU GPLバージョン3以降で提供される自由ソフトウェアです。"
+
+#. Button beside “Licences”: opens a window with the licence texts.
+#: src/components/Licences.tsx
+msgctxt "licences"
+msgid "Show"
+msgstr "表示"
+
+#: src/components/LinkStatus.tsx
+msgid "Not allowed yet"
+msgstr "まだ許可されていません"
+
+#: src/components/LinkStatus.tsx
+msgid "Haptics live"
+msgstr "ハプティクス作動中"
+
+#: src/components/LinkStatus.tsx
+msgid "Haptics off"
+msgstr "ハプティクスオフ"
+
+#: src/components/LinkStatus.tsx
+msgid "Rumble mode"
+msgstr "振動モード"
+
+#: src/components/LinkStatus.tsx
+#: src/views/CheckTab.tsx
+msgid "Simple rumble"
+msgstr "シンプルな振動"
+
+#: src/components/LinkStatus.tsx
+msgid "Connecting audio…"
+msgstr "オーディオに接続中…"
+
+#: src/components/LinkStatus.tsx
+msgid "Your controller is connected, but this system doesn't let apps use it yet. It asks for your password once."
+msgstr "コントローラーは接続されていますが、このシステムではまだアプリから使えません。パスワードの入力が一度だけ必要です。"
+
+#: src/components/LinkStatus.tsx
+msgid "Allow"
+msgstr "許可"
+
+#: src/components/LinkStatus.tsx
+msgid "Couldn't change full screen: {error}"
+msgstr "フルスクリーンを切り替えられませんでした：{error}"
+
+#: src/components/LinkStatus.tsx
+msgid "You're on Bluetooth: simple rumble in a window, full haptics in full screen."
+msgstr "Bluetooth接続中：ウインドウ表示ではシンプルな振動、フルスクリーンではフルハプティクスになります。"
+
+#: src/components/LinkStatus.tsx
+msgid "Game Mode isn't on, so Bluetooth stays slow. Click the game controller icon in the menu bar, or plug in the cable."
+msgstr "ゲームモードがオンになっていないため、Bluetoothの通信が遅いままです。メニューバーのゲームコントローラーのアイコンをクリックするか、ケーブルをつないでください。"
+
+#: src/components/LinkStatus.tsx
+msgid "Bluetooth stays slow here. Plug in the cable for full haptics."
+msgstr "この環境ではBluetoothの通信が遅いままです。フルハプティクスにはケーブルをつないでください。"
+
+#: src/components/LinkStatus.tsx
+msgid "Waiting for Game Mode…"
+msgstr "ゲームモードを待っています…"
+
+#: src/components/LinkStatus.tsx
+msgid "Waiting for the link to speed up…"
+msgstr "通信が速くなるのを待っています…"
+
+#: src/components/LinkStatus.tsx
+msgid "Leave full screen"
+msgstr "フルスクリーンを終了"
+
+#: src/components/LinkStatus.tsx
+msgid "Full screen"
+msgstr "フルスクリーン"
+
+#. “System Audio Recording” is in the macOS settings, under Privacy & Security: use its name in your language.
+#: src/components/Listen.tsx
+msgid "Something is playing, but PalmSong only gets silence. macOS may not let it listen yet: turn on PalmSong under <b>System Audio Recording</b>."
+msgstr "何か再生されていますが、PalmSongには無音しか届いていません。macOSで聞き取りがまだ許可されていない可能性があります。<b>システムオーディオ録音</b>でPalmSongをオンにしてください。"
+
+#: src/components/Listen.tsx
+#: src/views/LookTab.tsx
+msgid "Open System Settings"
+msgstr "システム設定を開く"
+
+#: src/components/Listen.tsx
+msgid "Something is playing, but PalmSong only gets silence. Is it paused, or playing on another output?"
+msgstr "何か再生されていますが、PalmSongには無音しか届いていません。一時停止中か、別の出力先で再生していませんか？"
+
+#: src/components/Listen.tsx
+msgid "Can't listen: {message}. Trying again…"
+msgstr "聞き取れません：{message}。再試行しています…"
+
+#: src/components/Listen.tsx
+msgid "unknown problem"
+msgstr "不明な問題"
+
+#: src/components/Listen.tsx
+msgid "Listening to"
+msgstr "聞き取り元"
+
+#: src/components/Listen.tsx
+#: src/components/Prepare.tsx
+msgid "Stop"
+msgstr "停止"
+
+#: src/components/Listen.tsx
+msgid "What to listen to"
+msgstr "何を聞き取るか"
+
+#: src/components/Listen.tsx
+msgid "not open"
+msgstr "未起動"
+
+#: src/components/Listen.tsx
+msgid "Song mode only works with library songs. Using Hybrid."
+msgstr "ソングモードはライブラリの曲でのみ使えます。ハイブリッドを使用中です。"
+
+#. Delays the sound a little, so it matches the vibration over Bluetooth.
+#: src/components/Listen.tsx
+msgid "Hold the sound back"
+msgstr "音を遅らせる"
+
+#: src/components/Listen.tsx
+msgid "Sound and feel match. Video may look slightly ahead."
+msgstr "音と体感が合います。映像が少し先に見えることがあります。"
+
+#: src/components/Listen.tsx
+msgid "Delays sound to match Bluetooth vibration."
+msgstr "Bluetoothの振動に合わせて音を遅らせます。"
+
+#. A small badge: the lyrics come from the song file's own tags.
+#: src/components/LyricsBadge.tsx
+msgid "Tags"
+msgstr "タグ"
+
+#: src/components/LyricsBadge.tsx
+msgid "From the .lrc file next to the song."
+msgstr "曲の隣にある.lrcファイルの歌詞です。"
+
+#: src/components/LyricsBadge.tsx
+msgid "From the song's own tags."
+msgstr "曲のタグに入っている歌詞です。"
+
+#: src/components/LyricsBadge.tsx
+msgid "Written by PalmSong from the singing."
+msgstr "PalmSongが歌声から書き起こした歌詞です。"
+
+#: src/components/LyricsBadge.tsx
+msgid "Not timed: PalmSong times them from the singing once the song is prepared."
+msgstr "タイミング情報がありません。曲の準備ができると、PalmSongが歌声に合わせます。"
+
+#: src/components/LyricsBadge.tsx
+msgid "Translation file: {languages}."
+msgid_plural "Translation files: {languages}."
+msgstr[0] "翻訳ファイル：{languages}。"
+
+#: src/components/Overlays.tsx
+msgid "Flashing light can cause seizures"
+msgstr "光の点滅は発作を引き起こすことがあります"
+
+#: src/components/Overlays.tsx
+msgid "The controller's lightbar will flash white on every beat, often more than twice a second, and on hits in the game. In people with photosensitive epilepsy, flashing light can trigger a seizure. Keep it off if that could be you or someone who can see the controller."
+msgstr "コントローラーのライトバーが、ビートのたびに（1秒に2回を超えることも多くあります）、またゲームでヒットするたびに白く点滅します。光感受性てんかんのある人は、光の点滅で発作を起こすことがあります。自分や、コントローラーが見える人に心当たりがある場合は、オフのままにしてください。"
+
+#: src/components/Overlays.tsx
+msgid "Turn on flashes"
+msgstr "点滅をオンにする"
+
+#: src/components/Overlays.tsx
+msgid "Keep it off"
+msgstr "オフのままにする"
+
+#. One of the four modes for how music feels: Song, Subwoofer, Beat, Hybrid. On a small button.
+#: src/components/Picks.tsx
+#: src/components/Welcome.tsx
+#: src/views/FeelView.tsx
+msgid "Song"
+msgstr "ソング"
+
+#. One of the four modes for how music feels: Song, Subwoofer, Beat, Hybrid. On a small button.
+#: src/components/Picks.tsx
+#: src/components/Welcome.tsx
+#: src/views/FeelView.tsx
+msgid "Subwoofer"
+msgstr "サブウーファー"
+
+#. One of the four modes for how music feels: Song, Subwoofer, Beat, Hybrid. On a small button.
+#: src/components/Picks.tsx
+#: src/components/Welcome.tsx
+#: src/views/FeelView.tsx
+msgid "Beat"
+msgstr "ビート"
+
+#. One of the four modes for how music feels: Song, Subwoofer, Beat, Hybrid. On a small button.
+#: src/components/Picks.tsx
+#: src/components/Welcome.tsx
+#: src/views/FeelView.tsx
+msgid "Hybrid"
+msgstr "ハイブリッド"
+
+#. On a small button: keep it short.
+#: src/components/Picks.tsx
+msgid "All"
+msgstr "すべて"
+
+#. On a small button: keep it short.
+#: src/components/Picks.tsx
+#: src/components/Playlists.tsx
+#: src/components/Visualizer.tsx
+#: src/components/Welcome.tsx
+#: src/components/music/GlowScene.tsx
+#: src/components/music/ScoreScene.tsx
+#: src/lib/game.ts
+#: src/views/LookTab.tsx
+#: src/views/SongControls.tsx
+msgid "Voice"
+msgstr "ボーカル"
+
+#. Short for Instruments, on a small button and as a lane's name in capitals. At most 8 letters.
+#: src/components/Picks.tsx
+#: src/components/Visualizer.tsx
+#: src/components/music/ScoreScene.tsx
+msgid "Instr."
+msgstr "楽器"
+
+#. Beside a lane of the Score, in small capitals. At most 8 letters; shorten it if it's longer.
+#: src/components/Picks.tsx
+#: src/components/Visualizer.tsx
+#: src/components/Welcome.tsx
+#: src/components/music/GlowScene.tsx
+#: src/components/music/ScoreScene.tsx
+#: src/views/FeelView.tsx
+#: src/views/LookTab.tsx
+#: src/views/SongControls.tsx
+msgid "Bass"
+msgstr "ベース"
+
+#. On a small button: keep it short.
+#: src/components/Picks.tsx
+#: src/components/Visualizer.tsx
+#: src/components/music/GlowScene.tsx
+#: src/lib/game.ts
+#: src/views/FeelView.tsx
+#: src/views/LookTab.tsx
+#: src/views/SongControls.tsx
+msgid "Drums"
+msgstr "ドラム"
+
+#: src/components/Picks.tsx
+#: src/components/TranslationWindow.tsx
+#: src/components/design/LightCard.tsx
+#: src/lib/commands.tsx
+#: src/views/CheckTab.tsx
+#: src/views/FeelView.tsx
+msgid "Off"
+msgstr "オフ"
+
+#. A trigger effect: the controller's triggers pulse on each bar. On a small button.
+#: src/components/Picks.tsx
+msgid "Pulse"
+msgstr "パルス"
+
+#. A trigger effect: the triggers get tighter as the music builds up before a drop. On a small button.
+#: src/components/Picks.tsx
+msgid "Build"
+msgstr "ビルド"
+
+#. On a small button: keep it short.
+#: src/components/Picks.tsx
+#: src/views/SongControls.tsx
+msgid "Both"
+msgstr "両方"
+
+#: src/components/PlaylistCover.tsx
+msgid "Pictures"
+msgstr "画像"
+
+#: src/components/PlaylistCover.tsx
+msgid "Change the cover"
+msgstr "カバーを変更"
+
+#: src/components/PlaylistCover.tsx
+#: src/lib/colours.ts
+msgid "Cover"
+msgstr "カバー"
+
+#: src/components/PlaylistCover.tsx
+msgid "None of its songs has cover art"
+msgstr "カバー画像のある曲がありません"
+
+#: src/components/PlaylistCover.tsx
+msgid "Use a song's cover…"
+msgstr "曲のカバーを使う…"
+
+#: src/components/PlaylistCover.tsx
+msgid "Back to the mosaic"
+msgstr "モザイクに戻す"
+
+#: src/components/PlaylistCover.tsx
+msgid "Use a song's cover"
+msgstr "曲のカバーを使う"
+
+#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
+#: src/components/Playlists.tsx
+msgid "Songs whose"
+msgstr "曲の"
+
+#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
+#: src/components/Playlists.tsx
+msgid "title, artist or album"
+msgstr "タイトル、アーティスト、アルバム"
+
+#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
+#: src/components/Playlists.tsx
+msgid "title"
+msgstr "タイトル"
+
+#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
+#: src/components/Playlists.tsx
+msgid "artist"
+msgstr "アーティスト"
+
+#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
+#: src/components/Playlists.tsx
+msgid "album"
+msgstr "アルバム"
+
+#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
+#: src/components/Playlists.tsx
+msgid "has"
+msgstr "が次を含む"
+
+#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
+#: src/components/Playlists.tsx
+msgid "any text"
+msgstr "任意の文字"
+
+#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
+#: src/components/Playlists.tsx
+msgid "ready for Song mode"
+msgstr "ソングモードの準備済み"
+
+#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in. <n></n> is a box with the number: keep it as it is.
+#: src/components/Playlists.tsx
+msgid "only the last <n></n> added"
+msgstr "最近追加した<n></n>曲だけ"
+
+#. Part of a smart playlist's rule. The row reads: Songs whose [title] has [text] · ready for Song mode · only the last 25 added. The words in [] are boxes to pick or type in.
+#: src/components/Playlists.tsx
+msgid "only the last added"
+msgstr "最近追加した曲だけ"
+
+#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
+#: src/components/Playlists.tsx
+msgid "Music that feels"
+msgstr "曲の感じ："
+
+#. Whether music feels calm, steady or driving.
+#: src/components/Playlists.tsx
+msgctxt "mood of a song"
+msgid "Feel"
+msgstr "曲の感じ"
+
+#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
+#: src/components/Playlists.tsx
+msgid "any way"
+msgstr "指定なし"
+
+#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
+#: src/components/Playlists.tsx
+msgid "calm"
+msgstr "穏やか"
+
+#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
+#: src/components/Playlists.tsx
+msgid "steady"
+msgstr "安定"
+
+#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
+#: src/components/Playlists.tsx
+msgid "driving"
+msgstr "勢いがある"
+
+#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
+#: src/components/Playlists.tsx
+msgid "at"
+msgstr "テンポ："
+
+#: src/components/Playlists.tsx
+msgid "Tempo"
+msgstr "テンポ"
+
+#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
+#: src/components/Playlists.tsx
+msgid "any tempo"
+msgstr "指定なし"
+
+#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
+#: src/components/Playlists.tsx
+msgid "slow tempo, under 90 BPM"
+msgstr "遅め（90 BPM未満）"
+
+#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
+#: src/components/Playlists.tsx
+msgid "medium tempo, 90–120"
+msgstr "ふつう（90〜120）"
+
+#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
+#: src/components/Playlists.tsx
+msgid "fast tempo, over 120"
+msgstr "速め（120超）"
+
+#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
+#: src/components/Playlists.tsx
+msgid "sung or not"
+msgstr "歌あり・なし"
+
+#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
+#: src/components/Playlists.tsx
+msgid "sung"
+msgstr "歌あり"
+
+#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from. It goes with the word for music.
+#: src/components/Playlists.tsx
+msgctxt "music"
+msgid "instrumental"
+msgstr "インスト"
+
+#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
+#: src/components/Playlists.tsx
+msgid "with words in"
+msgstr "歌詞の言語："
+
+#: src/components/Playlists.tsx
+msgid "Language of the words"
+msgstr "歌詞の言語"
+
+#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from.
+#: src/components/Playlists.tsx
+msgid "any language"
+msgstr "すべての言語"
+
+#. Part of a smart playlist's rule. The row reads: Music that feels [calm] at [any tempo] [sung or not] with words in [any language]. The words in [] are boxes to pick from. A box to tick: only songs that have a translation.
+#: src/components/Playlists.tsx
+msgid "translated"
+msgstr "翻訳あり"
+
+#: src/components/Playlists.tsx
+msgid "Feel, tempo and voice are known for songs played or prepared in PalmSong: {known} of {all} so far. Each one played joins in."
+msgstr "曲の感じ、テンポ、ボーカルは、PalmSongで再生または準備した曲だけわかります（現在{all}曲中{known}曲）。再生した曲から順に加わります。"
+
+#: src/components/Playlists.tsx
+msgid "Automatic playlist"
+msgstr "自動プレイリスト"
+
+#: src/components/Playlists.tsx
+#: src/views/PlaylistsView.tsx
+msgid "Smart playlist"
+msgstr "スマートプレイリスト"
+
+#: src/components/Playlists.tsx
+#: src/lib/commands.tsx
+#: src/lib/playlists.ts
+msgid "Playlist"
+msgstr "プレイリスト"
+
+#: src/components/Playlists.tsx
+msgid "Playlist name"
+msgstr "プレイリスト名"
+
+#: src/components/Playlists.tsx
+msgid "Click to rename"
+msgstr "クリックして名前を変更"
+
+#: src/components/Playlists.tsx
+msgid "{missing} not found"
+msgstr "{missing}曲が見つかりません"
+
+#: src/components/Playlists.tsx
+msgid "updates automatically"
+msgstr "自動で更新"
+
+#: src/components/Playlists.tsx
+msgid "drag to reorder"
+msgstr "ドラッグして並べ替え"
+
+#: src/components/Playlists.tsx
+#: src/components/SongMenu.tsx
+#: src/lib/commands.tsx
+#: src/views/LibraryView.tsx
+msgid "Play"
+msgstr "再生"
+
+#: src/components/Playlists.tsx
+#: src/lib/commands.tsx
+#: src/views/LibraryView.tsx
+msgid "Shuffle"
+msgstr "シャッフル"
+
+#: src/components/Playlists.tsx
+msgid "Delete {name}?"
+msgstr "{name}を削除しますか？"
+
+#: src/components/Playlists.tsx
+msgid "Delete this playlist (the songs stay in the library)"
+msgstr "このプレイリストを削除（曲はライブラリに残ります）"
+
+#: src/components/Playlists.tsx
+#: src/components/TranslationWindow.tsx
+#: src/components/design/LooksMenu.tsx
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Delete"
+msgstr "削除"
+
+#: src/components/Playlists.tsx
+msgid "Export"
+msgstr "書き出す"
+
+#: src/components/Playlists.tsx
+msgid "An .m3u8 file other players on this computer can open"
+msgstr "このコンピューターのほかのプレーヤーで開ける.m3u8ファイル"
+
+#: src/components/Playlists.tsx
+msgid "Playlist file…"
+msgstr "プレイリストファイル…"
+
+#: src/components/Playlists.tsx
+msgid "Saves the playlist and lyrics. Songs not included."
+msgstr "プレイリストと歌詞を保存します。曲は含まれません。"
+
+#: src/components/Playlists.tsx
+msgid "Folder with lyrics…"
+msgstr "歌詞付きフォルダ…"
+
+#: src/components/Prepare.tsx
+msgid "Prepare for Song mode now, so there's no wait later"
+msgstr "今のうちにソングモードの準備をして、あとの待ち時間をなくします"
+
+#: src/components/Prepare.tsx
+msgid "Prepare {n} more"
+msgid_plural "Prepare {n} more"
+msgstr[0] "残り{n}曲を準備"
+
+#: src/components/Prepare.tsx
+msgid "Prepare these"
+msgstr "これらの曲を準備"
+
+#: src/components/Prepare.tsx
+msgid "Prepare all"
+msgstr "すべて準備"
+
+#: src/components/Prepare.tsx
+msgid "Preparing: {ready} of {n} ready for Song mode"
+msgstr "準備中：{n}曲中{ready}曲がソングモードの準備済み"
+
+#: src/components/Prepare.tsx
+msgid "Every song is ready for Song mode"
+msgstr "全曲がソングモードの準備済みです"
+
+#: src/components/Prepare.tsx
+msgid "about {min} min left"
+msgstr "残り約{min}分"
+
+#: src/components/Prepare.tsx
+msgid "about {h} h {m} min left"
+msgstr "残り約{h}時間{m}分"
+
+#: src/components/Prepare.tsx
+msgid "about {h} h left"
+msgstr "残り約{h}時間"
+
+#: src/components/Prepare.tsx
+msgid "Download and prepare"
+msgstr "ダウンロードして準備"
+
+#: src/components/Prepare.tsx
+msgid "Song mode needs a one-time download of {size} MB first. It runs on your Mac; nothing is uploaded."
+msgstr "ソングモードには、最初に一度だけ{size} MBのダウンロードが必要です。処理はMac上で行われ、何もアップロードされません。"
+
+#: src/components/Prepare.tsx
+msgid "Song mode needs a one-time download of {size} MB first. It runs on your computer; nothing is uploaded."
+msgstr "ソングモードには、最初に一度だけ{size} MBのダウンロードが必要です。処理はコンピューター上で行われ、何もアップロードされません。"
+
+#: src/components/Prepare.tsx
+msgid "Keeps downloading, but won't prepare songs"
+msgstr "ダウンロードは続けますが、曲の準備はしません"
+
+#: src/components/Prepare.tsx
+msgid "Don't prepare"
+msgstr "準備しない"
+
+#: src/components/Prepare.tsx
+msgid "Downloading what Song mode needs, <part>{done}</part>. Preparing starts after that."
+msgstr "ソングモードに必要なデータをダウンロード中：<part>{done}</part>。終わると準備が始まります。"
+
+#: src/components/Prepare.tsx
+msgid "Finished songs are kept"
+msgstr "完了した曲は保持されます"
+
+#: src/components/Prepare.tsx
+msgid "On hold until your Mac is charging"
+msgstr "Macの充電が始まるまで保留中"
+
+#: src/components/Prepare.tsx
+msgid "On hold until your computer is charging"
+msgstr "コンピューターの充電が始まるまで保留中"
+
+#: src/components/Prepare.tsx
+msgid "Preparing songs for Song mode"
+msgstr "ソングモードの準備中"
+
+#: src/components/Prepare.tsx
+msgid "{done} of {total} done"
+msgstr "{total}曲中{done}曲が完了"
+
+#: src/components/Prepare.tsx
+msgid "The battery is below 30%. Stopping keeps finished songs."
+msgstr "バッテリー残量が30%を下回っています。停止しても、完了した曲は保持されます。"
+
+#: src/components/Prepare.tsx
+msgid "You can keep listening. Stopping keeps finished songs."
+msgstr "そのまま音楽を聴けます。停止しても、完了した曲は保持されます。"
+
+#: src/components/Prepare.tsx
+msgid "Preparing for Song mode: {done}"
+msgstr "ソングモードの準備中：{done}"
+
+#: src/components/Prepare.tsx
+#: src/components/SongMenu.tsx
+#: src/lib/playlists.ts
+msgid "Ready for Song mode"
+msgstr "ソングモードの準備済み"
+
+#: src/components/Prepare.tsx
+msgid "Waiting"
+msgstr "待機中"
+
+#: src/components/Prepare.tsx
+msgid "Couldn't be prepared: {error}"
+msgstr "準備できませんでした：{error}"
+
+#: src/components/Prepare.tsx
+msgid "Failed"
+msgstr "失敗"
+
+#: src/components/QueuePanel.tsx
+msgid "Double-click to play {title}"
+msgstr "ダブルクリックで{title}を再生"
+
+#: src/components/QueuePanel.tsx
+#: src/components/SongPicker.tsx
+#: src/components/SongTable.tsx
+#: src/views/LibraryView.tsx
+msgid "Play {title}"
+msgstr "{title}を再生"
+
+#: src/components/QueuePanel.tsx
+#: src/components/SongMenu.tsx
+msgid "Remove from the queue"
+msgstr "キューから削除"
+
+#: src/components/QueuePanel.tsx
+#: src/lib/commands.tsx
+msgid "Queue"
+msgstr "キュー"
+
+#: src/components/QueuePanel.tsx
+#: src/components/SongPicker.tsx
+msgid "Up next"
+msgstr "次に再生"
+
+#: src/components/QueuePanel.tsx
+msgid "Played"
+msgstr "再生済み"
+
+#: src/components/QueuePanel.tsx
+#: src/components/Sheet.tsx
+#: src/components/SongPicker.tsx
+msgid "Close (Esc)"
+msgstr "閉じる（Esc）"
+
+#: src/components/QueuePanel.tsx
+msgid "Now playing"
+msgstr "再生中"
+
+#: src/components/QueuePanel.tsx
+msgid "Saved queue"
+msgstr "キューを保存しました"
+
+#: src/components/QueuePanel.tsx
+msgid "Saved as {name}"
+msgstr "{name}として保存しました"
+
+#: src/components/QueuePanel.tsx
+msgid "Save as playlist"
+msgstr "プレイリストとして保存"
+
+#. Empties a list, or frees the space something takes.
+#: src/components/QueuePanel.tsx
+#: src/views/DataTab.tsx
+msgid "Clear"
+msgstr "消去"
+
+#: src/components/QueuePanel.tsx
+msgid "and {n} more"
+msgid_plural "and {n} more"
+msgstr[0] "ほか{n}曲"
+
+#: src/components/QueuePanel.tsx
+msgid "Nothing next. Right-click a song and pick Play next or Add to the queue."
+msgstr "次の曲はありません。曲を右クリックして「次に再生」か「キューに追加」を選んでください。"
+
+#: src/components/QueuePanel.tsx
+msgid "Songs show up here after they've played for 30 seconds."
+msgstr "30秒以上再生した曲がここに表示されます。"
+
+#: src/components/SearchShowcase.tsx
+msgid "A line of lyrics"
+msgstr "歌詞の一節"
+
+#: src/components/SearchShowcase.tsx
+msgid "Spelled a bit wrong"
+msgstr "少し違うつづり"
+
+#: src/components/SearchShowcase.tsx
+msgid "Without accents"
+msgstr "アクセント記号なし"
+
+#: src/components/SearchShowcase.tsx
+msgid "A genre or a year"
+msgstr "ジャンルや年"
+
+#: src/components/SearchShowcase.tsx
+msgid "Things to search for"
+msgstr "検索できるもの"
+
+#: src/components/SearchShowcase.tsx
+msgid "Search tips"
+msgstr "検索のヒント"
+
+#. In the search tips: typing this finds that. {finds} is a song's or an artist's name, or “12 songs”.
+#: src/components/SearchShowcase.tsx
+msgid "finds {finds}"
+msgstr "{finds}が見つかる"
+
+#: src/components/SearchShowcase.tsx
+msgid "The words of {n} song are searched too, from its lyrics."
+msgid_plural "The words of {n} songs are searched too, from their lyrics."
+msgstr[0] "{n}曲の歌詞の言葉も検索されます。"
+
+#: src/components/SearchShowcase.tsx
+msgid "Songs with lyrics are found by their words too."
+msgstr "歌詞のある曲は、歌詞の言葉でも見つかります。"
+
+#: src/components/ShareCard.tsx
+#: src/components/controller/picture.ts
+msgid "The picture couldn't be made."
+msgstr "画像を作成できませんでした。"
+
+#: src/components/ShareCard.tsx
+msgid "Copied the picture"
+msgstr "画像をコピーしました"
+
+#: src/components/ShareCard.tsx
+msgid "The picture couldn't be copied. Save it instead."
+msgstr "画像をコピーできませんでした。代わりに保存してください。"
+
+#: src/components/ShareCard.tsx
+msgid "Video"
+msgstr "ビデオ"
+
+#: src/components/ShareCard.tsx
+msgid "Saved the video"
+msgstr "ビデオを保存しました"
+
+#: src/components/ShareCard.tsx
+#: src/lib/commands.tsx
+msgid "Share a lyric"
+msgstr "歌詞をシェア"
+
+#: src/components/ShareCard.tsx
+msgid "The card: {words}"
+msgstr "カード：{words}"
+
+#: src/components/ShareCard.tsx
+msgid "Pick up to {n} lines that follow each other."
+msgstr "連続した行を{n}行まで選べます。"
+
+#: src/components/ShareCard.tsx
+msgid "Finding the words…"
+msgstr "歌詞を探しています…"
+
+#: src/components/ShareCard.tsx
+msgid "This song has no lyrics, so the card shows the song itself."
+msgstr "この曲には歌詞がないため、カードには曲の情報を表示します。"
+
+#. The shape of a picture: 9 by 16.
+#: src/components/ShareCard.tsx
+msgid "Tall"
+msgstr "縦長"
+
+#. The shape of a picture.
+#: src/components/ShareCard.tsx
+msgctxt "shape"
+msgid "Square"
+msgstr "正方形"
+
+#: src/components/ShareCard.tsx
+#: src/components/lyrics/Lyrics.tsx
+msgid "Translation"
+msgstr "翻訳"
+
+#: src/components/ShareCard.tsx
+msgid "Show the translation"
+msgstr "翻訳を表示"
+
+#: src/components/ShareCard.tsx
+#: src/i18n/native.ts
+#: src/views/DataTab.tsx
+msgid "Copy"
+msgstr "コピー"
+
+#: src/components/ShareCard.tsx
+#: src/views/ControllerView.tsx
+msgid "Picture"
+msgstr "画像"
+
+#: src/components/ShareCard.tsx
+#: src/views/ControllerView.tsx
+msgid "Saved the picture"
+msgstr "画像を保存しました"
+
+#: src/components/ShareCard.tsx
+msgid "Save picture…"
+msgstr "画像を保存…"
+
+#: src/components/ShareCard.tsx
+msgid "Filming {done}"
+msgstr "録画中 {done}"
+
+#: src/components/ShareCard.tsx
+msgid "Save {seconds} s video…"
+msgstr "{seconds}秒のビデオを保存…"
+
+#: src/components/ShareCard.tsx
+msgid "The video has no sound: add the song in the app you post it with."
+msgstr "ビデオに音は入りません。投稿するアプリで曲を付けてください。"
+
+#: src/components/SongFacts.tsx
+msgid "Beats per minute: how fast the song's beat is. Beat and Hybrid pulse on it."
+msgstr "1分あたりの拍数（曲の速さ）です。ビートとハイブリッドはこれに合わせて振動します。"
+
+#. How much louder or softer PalmSong makes this song feel.
+#: src/components/SongFacts.tsx
+msgid "Auto gain"
+msgstr "自動ゲイン"
+
+#: src/components/SongFacts.tsx
+msgid "Strength adjustment so all songs feel similar."
+msgstr "どの曲も同じくらいの強さで感じられるように調整した量です。"
+
+#: src/components/SongFacts.tsx
+msgid "With singing"
+msgstr "歌の割合"
+
+#: src/components/SongFacts.tsx
+msgid "How much of the song has singing."
+msgstr "曲のうち、歌が入っている割合です。"
+
+#. The lowest and highest note sung.
+#: src/components/SongFacts.tsx
+msgid "Voice range"
+msgstr "声域"
+
+#: src/components/SongFacts.tsx
+msgid "Lowest to highest note sung."
+msgstr "歌われているいちばん低い音から高い音までです。"
+
+#: src/components/SongFacts.tsx
+msgid "Drum hits"
+msgstr "ドラムの打音"
+
+#: src/components/SongFacts.tsx
+msgid "Drum hits found in the song. You feel each one, in both hands."
+msgstr "曲から検出したドラムの打音です。1打ずつ両手に伝わります。"
+
+#: src/components/SongFacts.tsx
+msgid "Kicks found"
+msgstr "検出したキック"
+
+#: src/components/SongFacts.tsx
+msgid "Kick drum hits found in the song."
+msgstr "曲から検出したキックドラムの打音です。"
+
+#: src/components/SongFacts.tsx
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Ready"
+msgstr "準備完了"
+
+#: src/components/SongFacts.tsx
+#: src/views/FeelView.tsx
+msgid "This song"
+msgstr "この曲"
+
+#: src/components/SongFacts.tsx
+msgid "Prepared earlier"
+msgstr "以前に準備済み"
+
+#: src/components/SongFacts.tsx
+msgid "Prepared in {n} s"
+msgstr "{n}秒で準備"
+
+#: src/components/SongFacts.tsx
+msgid "What's this?"
+msgstr "これは何？"
+
+#: src/components/SongFacts.tsx
+msgid "Tap a number to see what it means."
+msgstr "数字をタップすると意味が表示されます。"
+
+#: src/components/SongMenu.tsx
+msgid "Prepares in the background. You can keep listening."
+msgstr "バックグラウンドで準備します。そのまま音楽を聴けます。"
+
+#: src/components/SongMenu.tsx
+msgid "Preparing {title} in the background"
+msgstr "{title}をバックグラウンドで準備中"
+
+#: src/components/SongMenu.tsx
+msgid "Preparing {n} song in the background"
+msgid_plural "Preparing {n} songs in the background"
+msgstr[0] "{n}曲をバックグラウンドで準備中"
+
+#: src/components/SongMenu.tsx
+msgid "Prepare for Song mode"
+msgstr "ソングモードの準備をする"
+
+#: src/components/SongMenu.tsx
+msgid "Prepare {n} song for Song mode"
+msgid_plural "Prepare {n} songs for Song mode"
+msgstr[0] "{n}曲をソングモード用に準備"
+
+#: src/components/SongMenu.tsx
+msgid "Prepare {n} more for Song mode"
+msgid_plural "Prepare {n} more for Song mode"
+msgstr[0] "残り{n}曲をソングモード用に準備"
+
+#: src/components/SongMenu.tsx
+msgid "Stop preparing for Song mode"
+msgstr "ソングモードの準備を停止"
+
+#: src/components/SongMenu.tsx
+msgid "Preparing for Song mode"
+msgstr "ソングモードの準備中"
+
+#: src/components/SongMenu.tsx
+msgid "Remove from {name}"
+msgstr "{name}から削除"
+
+#: src/components/SongMenu.tsx
+#: src/components/SongTable.tsx
+msgid "Remove {n} song from the library?"
+msgid_plural "Remove {n} songs from the library?"
+msgstr[0] "{n}曲をライブラリから削除しますか？"
+
+#: src/components/SongMenu.tsx
+msgid "The files stay on your Mac. Playlists keep them as missing songs."
+msgstr "ファイルはMacに残ります。プレイリストには、見つからない曲として残ります。"
+
+#: src/components/SongMenu.tsx
+msgid "The files stay on your computer. Playlists keep them as missing songs."
+msgstr "ファイルはコンピューターに残ります。プレイリストには、見つからない曲として残ります。"
+
+#: src/components/SongMenu.tsx
+#: src/components/SongTable.tsx
+msgid "Remove"
+msgstr "削除"
+
+#: src/components/SongMenu.tsx
+#: src/components/SongTable.tsx
+msgid "Removed {title} from the library"
+msgstr "{title}をライブラリから削除しました"
+
+#: src/components/SongMenu.tsx
+#: src/components/SongTable.tsx
+msgid "Removed {n} song from the library"
+msgid_plural "Removed {n} songs from the library"
+msgstr[0] "{n}曲をライブラリから削除しました"
+
+#: src/components/SongMenu.tsx
+msgid "Remove from the library…"
+msgstr "ライブラリから削除…"
+
+#. {title} is a song's name.
+#: src/components/SongMenu.tsx
+#: src/components/SongPicker.tsx
+msgid "{title} plays next"
+msgstr "{title}を次に再生します"
+
+#: src/components/SongMenu.tsx
+msgid "{n} song plays next"
+msgid_plural "{n} songs play next"
+msgstr[0] "{n}曲を次に再生します"
+
+#: src/components/SongMenu.tsx
+#: src/components/SongPicker.tsx
+msgid "Play next"
+msgstr "次に再生"
+
+#: src/components/SongMenu.tsx
+msgid "Added {title} to the queue"
+msgstr "{title}をキューに追加しました"
+
+#: src/components/SongMenu.tsx
+msgid "Added {n} song to the queue"
+msgid_plural "Added {n} songs to the queue"
+msgstr[0] "{n}曲をキューに追加しました"
+
+#: src/components/SongMenu.tsx
+msgid "Add to the queue"
+msgstr "キューに追加"
+
+#: src/components/SongMenu.tsx
+msgid "Play this song once first"
+msgstr "先にこの曲を一度再生してください"
+
+#: src/components/SongMenu.tsx
+msgid "No similar song yet. Play more songs first, so PalmSong can compare them."
+msgstr "似た曲はまだありません。PalmSongが比べられるように、もっと曲を再生してください。"
+
+#: src/components/SongMenu.tsx
+msgid "{title} is the closest to {other}"
+msgstr "{other}にいちばん近い曲は{title}です"
+
+#: src/components/SongMenu.tsx
+msgid "Play a similar song"
+msgstr "似た曲を再生"
+
+#: src/components/SongMenu.tsx
+msgid "Add to a playlist"
+msgstr "プレイリストに追加"
+
+#: src/components/SongMenu.tsx
+msgid "New playlist…"
+msgstr "新規プレイリスト…"
+
+#: src/components/SongMenu.tsx
+msgid "Go to the album"
+msgstr "アルバムへ移動"
+
+#: src/components/SongMenu.tsx
+msgid "Go to {name}"
+msgstr "{name}へ移動"
+
+#: src/components/SongMenu.tsx
+msgid "Go to the artist"
+msgstr "アーティストへ移動"
+
+#: src/components/SongMenu.tsx
+msgid "Show in Finder"
+msgstr "Finderに表示"
+
+#: src/components/SongMenu.tsx
+msgid "Show in File Explorer"
+msgstr "エクスプローラーで表示"
+
+#: src/components/SongMenu.tsx
+msgid "Show in the file manager"
+msgstr "ファイルマネージャーで表示"
+
+#: src/components/SongMenu.tsx
+msgid "Share a lyric…"
+msgstr "歌詞をシェア…"
+
+#: src/components/SongMenu.tsx
+msgid "Edit details…"
+msgstr "情報を編集…"
+
+#: src/components/SongPicker.tsx
+#: src/components/SongTable.tsx
+msgid "Can't play {title}: {error}"
+msgstr "{title}を再生できません：{error}"
+
+#: src/components/SongPicker.tsx
+#: src/components/SongTable.tsx
+msgid "Can't play: {error}"
+msgstr "再生できません：{error}"
+
+#: src/components/SongPicker.tsx
+msgid "Remove from Up Next"
+msgstr "「次に再生」から削除"
+
+#: src/components/SongPicker.tsx
+msgid "Search songs or actions"
+msgstr "曲や操作を検索"
+
+#: src/components/SongPicker.tsx
+msgid "Feel Spotify, YouTube or any other sound"
+msgstr "SpotifyやYouTubeなど、どんな音でも体感"
+
+#: src/components/SongPicker.tsx
+msgid "No songs yet"
+msgstr "曲がまだありません"
+
+#: src/components/SongPicker.tsx
+msgid "Add music files or a folder. They stay where they are on your Mac."
+msgstr "音楽ファイルかフォルダを追加してください。ファイルはMacの元の場所に残ります。"
+
+#: src/components/SongPicker.tsx
+msgid "Add music files or a folder. They stay where they are on your computer."
+msgstr "音楽ファイルかフォルダを追加してください。ファイルはコンピューターの元の場所に残ります。"
+
+#: src/components/SongPicker.tsx
+#: src/lib/commands.tsx
+msgid "Add files"
+msgstr "ファイルを追加"
+
+#: src/components/SongPicker.tsx
+#: src/views/FeelView.tsx
+msgid "Add folder"
+msgstr "フォルダを追加"
+
+#. A heading in the search: actions one can do, such as “Shuffle everything”.
+#: src/components/SongPicker.tsx
+msgid "Do"
+msgstr "操作"
+
+#: src/components/SongPicker.tsx
+msgid "{n} match"
+msgid_plural "{n} matches"
+msgstr[0] "{n}件一致"
+
+#: src/components/SongPicker.tsx
+msgid "All songs · {n}"
+msgstr "すべての曲 · {n}"
+
+#. The words in <key> are drawn as keys. Keep it short: it's one line at the foot of the search.
+#: src/components/SongPicker.tsx
+msgid "<key>↓</key> choose · <key>↩</key> go · <key>esc</key> close"
+msgstr "<key>↓</key> 選択 · <key>↩</key> 決定 · <key>esc</key> 閉じる"
+
+#: src/components/SongPicker.tsx
+msgid "<key>{mod}</key> <key>K</key> opens this anywhere"
+msgstr "<key>{mod}</key> <key>K</key> でどこからでも開けます"
+
+#: src/components/SongTable.tsx
+msgid "The files stay on your Mac."
+msgstr "ファイルはMacに残ります。"
+
+#: src/components/SongTable.tsx
+msgid "The files stay on your computer."
+msgstr "ファイルはコンピューターに残ります。"
+
+#. {column} is the name of a column as it's written there, such as Title or Year.
+#: src/components/SongTable.tsx
+msgid "Sort by {column}"
+msgstr "{column}で並べ替え"
+
+#: src/components/SongTable.tsx
+#: src/views/LibraryView.tsx
+msgid "Songs"
+msgstr "曲"
+
+#: src/components/SongTable.tsx
+msgid "Format"
+msgstr "形式"
+
+#: src/components/SongTable.tsx
+msgid "Ready for Song mode without a wait"
+msgstr "待たずにソングモードで再生できます"
+
+#. The name of the mode that splits a song into voice, instruments, bass and drums and lets each be felt. Use the same name everywhere.
+#: src/components/SongTable.tsx
+#: src/lib/commands.tsx
+#: src/views/FeelView.tsx
+#: src/views/SongControls.tsx
+msgid "Song mode"
+msgstr "ソングモード"
+
+#: src/components/SongTable.tsx
+msgid "Time"
+msgstr "時間"
+
+#: src/components/SongTable.tsx
+msgid "{title}: the file isn't there any more ({path})"
+msgstr "{title}：ファイルが見つかりません（{path}）"
+
+#: src/components/SongTable.tsx
+msgid "Analysing {done}"
+msgstr "解析中 {done}"
+
+#: src/components/SongTable.tsx
+msgid "More"
+msgstr "その他"
+
+#: src/components/SongTable.tsx
+msgid "Nothing matches “{query}”."
+msgstr "「{query}」に一致する曲はありません。"
+
+#: src/components/SongTable.tsx
+msgid "{n} song selected"
+msgid_plural "{n} songs selected"
+msgstr[0] "{n}曲を選択中"
+
+#: src/components/SongTable.tsx
+msgid "Actions…"
+msgstr "操作…"
+
+#: src/components/SongTable.tsx
+msgid "Favourite"
+msgstr "お気に入り"
+
+#. On a small button: keep it short. Unselects the songs that are selected.
+#: src/components/SongTable.tsx
+msgctxt "selected songs"
+msgid "Clear"
+msgstr "選択を解除"
+
+#. A caption for a sound, shown in [brackets] like subtitles for the deaf. Lower case, short.
+#: src/components/SoundCaption.tsx
+msgid "fades in"
+msgstr "フェードイン"
+
+#. A caption for a sound, shown in [brackets] like subtitles for the deaf. Lower case, short.
+#: src/components/SoundCaption.tsx
+msgid "fades out"
+msgstr "フェードアウト"
+
+#. A caption for a sound, shown in [brackets] like subtitles for the deaf. Lower case, short.
+#: src/components/SoundCaption.tsx
+msgid "silence"
+msgstr "無音"
+
+#. A caption for a sound, shown in [brackets] like subtitles for the deaf. Lower case, short.
+#: src/components/SoundCaption.tsx
+msgid "building up"
+msgstr "盛り上がっていく"
+
+#. A caption for a sound, shown in [brackets] like subtitles for the deaf. Lower case, short.
+#: src/components/SoundCaption.tsx
+msgid "beat drops"
+msgstr "ドロップ"
+
+#. A caption for a sound, shown in [brackets] like subtitles for the deaf. Lower case, short.
+#: src/components/SoundCaption.tsx
+msgid "drums come in"
+msgstr "ドラムが入る"
+
+#. A caption for a sound, shown in [brackets] like subtitles for the deaf. Lower case, short.
+#: src/components/SoundCaption.tsx
+msgid "drums stop"
+msgstr "ドラムが止まる"
+
+#. A caption for a sound, shown in [brackets] like subtitles for the deaf. Lower case, short.
+#: src/components/SoundCaption.tsx
+msgid "instrumental"
+msgstr "インスト"
+
+#. A caption for a sound, shown in [brackets] like subtitles for the deaf. Lower case, short.
+#: src/components/SoundCaption.tsx
+msgid "solo"
+msgstr "ソロ"
+
+#. A caption for a sound, shown in [brackets] like subtitles for the deaf. Lower case, short.
+#: src/components/SoundCaption.tsx
+msgid "voice alone"
+msgstr "ボーカルのみ"
+
+#: src/components/Stage.tsx
+msgid "The song's Score: open it on Feel"
+msgstr "この曲の譜面を「体感」ページで開く"
+
+#: src/components/Stage.tsx
+msgid "Open the song's Score"
+msgstr "曲の譜面を開く"
+
+#: src/components/Stage.tsx
+msgid "What the stage shows"
+msgstr "ステージに表示するもの"
+
+#: src/components/Stage.tsx
+msgid "Show the controller and what each hand feels"
+msgstr "コントローラーと、それぞれの手に伝わる感覚を表示"
+
+#: src/components/Stage.tsx
+msgid "The song's notes, drums and bass scrolling past a line, so you see what's coming"
+msgstr "曲の音符、ドラム、ベースがラインに向かって流れるので、次に来る音がわかります"
+
+#. The view with the song's notes, drums and bass scrolling past, like sheet music. Not points in a game.
+#: src/components/Stage.tsx
+msgid "Score"
+msgstr "譜面"
+
+#: src/components/Stage.tsx
+msgid "Calm lights that move with the song"
+msgstr "曲に合わせて動く穏やかな光"
+
+#. The view with calm lights that move with the song. On a small button.
+#: src/components/Stage.tsx
+msgid "Glow"
+msgstr "グロー"
+
+#: src/components/SupportCard.tsx
+msgid "Couldn't open your browser: {error}"
+msgstr "ブラウザを開けませんでした：{error}"
+
+#: src/components/SupportCard.tsx
+msgid "Support PalmSong"
+msgstr "PalmSongを応援"
+
+#: src/components/SupportCard.tsx
+#: src/components/TranslationWindow.tsx
+msgid "Close"
+msgstr "閉じる"
+
+#: src/components/SupportCard.tsx
+msgid "Close and don't ask again"
+msgstr "閉じて今後表示しない"
+
+#. The maker is one person and speaks for themself here: warm and modest.
+#: src/components/SupportCard.tsx
+msgid "Enjoying PalmSong?"
+msgstr "PalmSongを楽しんでいただけていますか？"
+
+#. The maker is one person and speaks for themself here: warm and modest.
+#: src/components/SupportCard.tsx
+msgid "I make it on my own, and it's free. If it means something to you, a coffee or a star on GitHub helps a lot."
+msgstr "このアプリは一人で作っていて、無料です。気に入っていただけたら、コーヒー1杯やGitHubのスターがとても励みになります。"
+
+#: src/components/SupportCard.tsx
+msgid "Buy me a coffee"
+msgstr "コーヒーをおごる"
+
+#: src/components/SupportCard.tsx
+msgid "Star on GitHub"
+msgstr "GitHubでスターを付ける"
+
+#: src/components/SupportCard.tsx
+msgid "Maybe later"
+msgstr "またあとで"
+
+#: src/components/TranslationWindow.tsx
+msgid "Another download is running. Pick this again afterwards."
+msgstr "別のダウンロードが進行中です。終わってからもう一度選んでください。"
+
+#: src/components/TranslationWindow.tsx
+msgid "Delete {ownName}?"
+msgstr "{ownName}を削除しますか？"
+
+#: src/components/TranslationWindow.tsx
+msgid "This frees {size}. Lyrics show as they're sung until you pick a language again. You can download it again any time."
+msgstr "{size}が空きます。もう一度言語を選ぶまで、歌詞は歌われているままの言語で表示されます。いつでも再ダウンロードできます。"
+
+#: src/components/TranslationWindow.tsx
+msgid "This frees {size}. You can download it again any time."
+msgstr "{size}が空きます。いつでも再ダウンロードできます。"
+
+#: src/components/TranslationWindow.tsx
+msgid "This frees {size}. Translations from {language} will be less accurate. You can download it again."
+msgstr "{size}が空きます。{language}からの翻訳の精度が下がります。再ダウンロードできます。"
+
+#: src/components/TranslationWindow.tsx
+msgid "Delete all translation models?"
+msgstr "翻訳モデルをすべて削除しますか？"
+
+#: src/components/TranslationWindow.tsx
+msgid "This frees {size}. Lyrics show as they're sung until you pick a language again. You can download them again any time."
+msgstr "{size}が空きます。もう一度言語を選ぶまで、歌詞は歌われているままの言語で表示されます。いつでも再ダウンロードできます。"
+
+#: src/components/TranslationWindow.tsx
+msgid "Delete all"
+msgstr "すべて削除"
+
+#: src/components/TranslationWindow.tsx
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Lyrics in your language"
+msgstr "歌詞をあなたの言語で"
+
+#: src/components/TranslationWindow.tsx
+msgid "Translated on this computer. Nothing is sent anywhere."
+msgstr "このコンピューター上で翻訳します。どこにも送信されません。"
+
+#: src/components/TranslationWindow.tsx
+msgid "<b>Translations are literal.</b> Slang and wordplay may be wrong. Use Edit to fix them."
+msgstr "<b>翻訳は直訳です。</b>スラングや言葉遊びは正しく訳せないことがあります。「編集」で直せます。"
+
+#: src/components/TranslationWindow.tsx
+msgid "Show lyrics in"
+msgstr "歌詞の表示言語"
+
+#: src/components/TranslationWindow.tsx
+msgid "The translation shows large, with the sung words under it."
+msgstr "翻訳を大きく、その下に元の歌詞を表示します。"
+
+#: src/components/TranslationWindow.tsx
+msgid "As they're sung"
+msgstr "歌われている言語のまま"
+
+#: src/components/TranslationWindow.tsx
+msgid "No download"
+msgstr "ダウンロード不要"
+
+#: src/components/TranslationWindow.tsx
+msgid "Downloaded"
+msgstr "ダウンロード済み"
+
+#: src/components/TranslationWindow.tsx
+msgid "Songs sung in"
+msgstr "曲の言語"
+
+#: src/components/TranslationWindow.tsx
+msgid "optional"
+msgstr "任意"
+
+#: src/components/TranslationWindow.tsx
+msgid "Add the languages you listen to for better translations."
+msgstr "よく聴く言語を追加すると、翻訳の質が上がります。"
+
+#: src/components/TranslationWindow.tsx
+msgid "larger, better"
+msgstr "サイズ大・高品質"
+
+#: src/components/TranslationWindow.tsx
+msgid "<size>{size}</size> on this computer"
+msgstr "このコンピューターで<size>{size}</size>使用"
+
+#: src/components/TranslationWindow.tsx
+msgid "Nothing downloaded yet"
+msgstr "まだ何もダウンロードしていません"
+
+#: src/components/TranslationWindow.tsx
+msgid "Opus-MT models, University of Helsinki, CC BY 4.0. Kept when PalmSong updates."
+msgstr "Opus-MTモデル、ヘルシンキ大学、CC BY 4.0。PalmSongをアップデートしても残ります。"
+
+#. On a small button: keep it short.
+#: src/components/TranslationWindow.tsx
+msgid "Done"
+msgstr "完了"
+
+#: src/components/TranslationWindow.tsx
+#: src/components/lyrics/LyricsSettings.tsx
+#: src/views/SongControls.tsx
+msgid "Downloading {done}"
+msgstr "ダウンロード中 {done}"
+
+#: src/components/TranslationWindow.tsx
+msgid "Didn't work. Try again"
+msgstr "失敗しました。再試行"
+
+#: src/components/TranslationWindow.tsx
+msgid "Delete {title}"
+msgstr "{title}を削除"
+
+#: src/components/UpdateWindow.tsx
+msgid "Opens your browser"
+msgstr "ブラウザが開きます"
+
+#: src/components/UpdateWindow.tsx
+msgid "Download page"
+msgstr "ダウンロードページ"
+
+#: src/components/UpdateWindow.tsx
+msgid "Later"
+msgstr "あとで"
+
+#: src/components/UpdateWindow.tsx
+#: src/views/SettingsView.tsx
+msgid "PalmSong {version}"
+msgstr "PalmSong {version}"
+
+#: src/components/UpdateWindow.tsx
+msgid "This is a test version."
+msgstr "これはテスト版です。"
+
+#: src/components/UpdateWindow.tsx
+#: src/views/SettingsView.tsx
+msgid "You have {version}."
+msgstr "お使いのバージョンは{version}です。"
+
+#: src/components/UpdateWindow.tsx
+msgid "The download is {size} MB."
+msgstr "ダウンロードサイズは{size} MBです。"
+
+#: src/components/UpdateWindow.tsx
+msgid "Songs have to be prepared again in this version: each when it's played, or all at once from the Library."
+msgstr "このバージョンでは曲の準備をやり直す必要があります。再生するときに1曲ずつ、またはライブラリからまとめて準備できます。"
+
+#: src/components/UpdateWindow.tsx
+msgid "Your library, playlists, settings and downloaded models stay. A backup is made first."
+msgstr "ライブラリ、プレイリスト、設定、ダウンロードしたモデルはそのまま残ります。先にバックアップを作成します。"
+
+#: src/components/UpdateWindow.tsx
+msgid "Your library, playlists, settings, prepared songs and downloaded models stay. A backup is made first."
+msgstr "ライブラリ、プレイリスト、設定、準備済みの曲、ダウンロードしたモデルはそのまま残ります。先にバックアップを作成します。"
+
+#: src/components/UpdateWindow.tsx
+msgid "To update from here, PalmSong has to be in your Applications folder. Close it, drag it there in Finder, and open it again."
+msgstr "ここからアップデートするには、PalmSongが「アプリケーション」フォルダに入っている必要があります。PalmSongを閉じ、Finderでドラッグして移してから、もう一度開いてください。"
+
+#: src/components/UpdateWindow.tsx
+msgid "Downloading {got} of {total} MB. You can close this window and keep listening."
+msgstr "{total} MB中{got} MBをダウンロードしました。このウインドウを閉じて、音楽を聴き続けられます。"
+
+#: src/components/UpdateWindow.tsx
+msgid "Ready. PalmSong will restart where you left off."
+msgstr "準備ができました。PalmSongは再起動後、続きから始まります。"
+
+#: src/components/UpdateWindow.tsx
+msgid "Preparing will stop. Finished songs are kept."
+msgstr "曲の準備は停止します。完了した曲は保持されます。"
+
+#: src/components/UpdateWindow.tsx
+msgid "Putting it in place…"
+msgstr "インストール中…"
+
+#: src/components/UpdateWindow.tsx
+msgid "Restart PalmSong"
+msgstr "PalmSongを再起動"
+
+#: src/components/UpdateWindow.tsx
+#: src/components/lyrics/LyricsSettings.tsx
+#: src/views/SongControls.tsx
+msgid "Try again"
+msgstr "再試行"
+
+#. Short for subwoofer: the deepest bass. Beside a lane, in capitals. At most 8 letters.
+#: src/components/Visualizer.tsx
+msgid "Sub"
+msgstr "サブ"
+
+#. The bass drum. Beside a lane of the Score, in small capitals. At most 8 letters; shorten it if it's longer.
+#: src/components/Visualizer.tsx
+#: src/components/Welcome.tsx
+#: src/components/game/buttons.tsx
+#: src/components/music/draw.ts
+msgid "Kick"
+msgstr "キック"
+
+#: src/components/Welcome.tsx
+msgid "Connect"
+msgstr "接続"
+
+#: src/components/Welcome.tsx
+msgid "How it feels"
+msgstr "感じ方"
+
+#: src/components/Welcome.tsx
+msgid "Four ways to feel"
+msgstr "4つの感じ方"
+
+#: src/components/Welcome.tsx
+#: src/views/GameView.tsx
+msgid "Start"
+msgstr "はじめる"
+
+#: src/components/Welcome.tsx
+msgid "in both hands"
+msgstr "両手"
+
+#: src/components/Welcome.tsx
+msgid "in your left hand"
+msgstr "左手"
+
+#: src/components/Welcome.tsx
+msgid "in your right hand"
+msgstr "右手"
+
+#: src/components/Welcome.tsx
+msgid "The big drum that keeps the beat."
+msgstr "拍を刻む大きなドラム。"
+
+#: src/components/Welcome.tsx
+msgid "A deep thump in both hands"
+msgstr "両手にズンと響く低い衝撃"
+
+#. The snare drum. Beside a lane of the Score, in small capitals. At most 8 letters; shorten it if it's longer.
+#: src/components/Welcome.tsx
+#: src/components/game/buttons.tsx
+#: src/components/music/draw.ts
+msgid "Snare"
+msgstr "スネア"
+
+#: src/components/Welcome.tsx
+msgid "The sharp drum that answers the kick."
+msgstr "キックに応える鋭いドラム。"
+
+#: src/components/Welcome.tsx
+msgid "A crisp knock in both hands"
+msgstr "両手にコツッと響く歯切れのよい感触"
+
+#. Beside a lane of the Score, in small capitals. At most 8 letters; shorten it if it's longer.
+#: src/components/Welcome.tsx
+#: src/components/music/draw.ts
+msgid "Hi-hat"
+msgstr "ハイハット"
+
+#: src/components/Welcome.tsx
+msgid "The small cymbals that keep the time."
+msgstr "リズムを刻む小さなシンバル。"
+
+#: src/components/Welcome.tsx
+msgid "Light, quick ticks in both hands"
+msgstr "両手に伝わる軽く素早い刻み"
+
+#: src/components/Welcome.tsx
+msgid "The low notes."
+msgstr "低い音。"
+
+#. {inhand} is “in both hands”, “in your left hand” or “in your right hand”.
+#: src/components/Welcome.tsx
+msgid "A slow, heavy hum, strongest {inhand}"
+msgstr "ゆったりと重い響き。{inhand}に最も強く伝わります"
+
+#: src/components/Welcome.tsx
+msgid "The singing, with its tune."
+msgstr "メロディのある歌声。"
+
+#. {inhand} is “in both hands”, “in your left hand” or “in your right hand”.
+#: src/components/Welcome.tsx
+msgid "A buzz that gets finer as the voice goes up, {inhand}"
+msgstr "声が高くなるほど細かくなる振動。{inhand}に伝わります"
+
+#: src/components/Welcome.tsx
+#: src/components/music/GlowScene.tsx
+#: src/lib/game.ts
+#: src/views/LookTab.tsx
+#: src/views/SongControls.tsx
+msgid "Instruments"
+msgstr "楽器"
+
+#: src/components/Welcome.tsx
+msgid "Guitar, piano, strings, synths."
+msgstr "ギター、ピアノ、ストリングス、シンセ。"
+
+#. {inhand} is “in both hands”, “in your left hand” or “in your right hand”.
+#: src/components/Welcome.tsx
+msgid "Softer, shorter notes, {inhand}"
+msgstr "柔らかく短い音。{inhand}に伝わります"
+
+#: src/components/Welcome.tsx
+msgid "Voice, bass and drums. Library songs take 1–2 minutes first time."
+msgstr "ボーカル、ベース、ドラム。ライブラリの曲は初回のみ1〜2分かかります。"
+
+#: src/components/Welcome.tsx
+msgid "Only the bass."
+msgstr "ベースだけ。"
+
+#: src/components/Welcome.tsx
+msgid "Only the drums: one hit for every kick, snare and hi-hat."
+msgstr "ドラムだけ。キック、スネア、ハイハットの1打ごとに振動します。"
+
+#: src/components/Welcome.tsx
+msgid "The drums, with a soft bass under them."
+msgstr "ドラムの下に柔らかいベース。"
+
+#: src/components/Welcome.tsx
+msgid "Welcome to PalmSong"
+msgstr "PalmSongへようこそ"
+
+#: src/components/Welcome.tsx
+msgid "Skip"
+msgstr "スキップ"
+
+#. Goes to the previous step.
+#: src/components/Welcome.tsx
+msgid "Back"
+msgstr "戻る"
+
+#: src/components/Welcome.tsx
+msgid "Step {n} of {total}"
+msgstr "ステップ {n} / {total}"
+
+#: src/components/Welcome.tsx
+msgid "Look around"
+msgstr "見て回る"
+
+#: src/components/Welcome.tsx
+msgid "Go on without it"
+msgstr "接続せずに続ける"
+
+#: src/components/Welcome.tsx
+#: src/components/game/Stage.tsx
+msgid "Continue"
+msgstr "続ける"
+
+#: src/components/Welcome.tsx
+msgid "Hold a PS5 DualSense controller and feel each part of a song."
+msgstr "PS5のDualSenseコントローラーを持って、曲の一つひとつのパートを感じましょう。"
+
+#: src/components/Welcome.tsx
+msgid "Feel your <hot>music</hot>"
+msgstr "<hot>音楽</hot>を手で感じよう"
+
+#. {link} is USB or Bluetooth.
+#: src/components/Welcome.tsx
+msgid "Connected over {link}"
+msgstr "{link}で接続済み"
+
+#: src/components/Welcome.tsx
+#: src/views/CheckTab.tsx
+msgid "Battery at {left}"
+msgstr "バッテリー {left}"
+
+#: src/components/Welcome.tsx
+msgid "Cable"
+msgstr "ケーブル"
+
+#. Allow is the button macOS shows: use its word in your language.
+#: src/components/Welcome.tsx
+msgid "Use a USB-C data cable for the best feel. If macOS asks, click <b>Allow</b>."
+msgstr "最高の体感には、データ通信対応のUSB-Cケーブルを使ってください。macOSで確認が表示されたら、<b>許可</b>をクリックします。"
+
+#: src/components/Welcome.tsx
+msgid "Use a USB-C data cable for the best feel. If the system asks, click <b>Allow</b>."
+msgstr "最高の体感には、データ通信対応のUSB-Cケーブルを使ってください。システムの確認が表示されたら、<b>許可</b>をクリックします。"
+
+#. {place} is such as “System Settings > Bluetooth”. Avoid a form that needs an ending on it.
+#: src/components/Welcome.tsx
+msgid "Hold <b>Create</b> and the <b>PS button</b> until the light blinks fast. Then pick the controller in {place}."
+msgstr "<b>クリエイトボタン</b>と<b>PSボタン</b>を、ライトが速く点滅するまで長押しします。次に{place}でコントローラーを選びます。"
+
+#: src/components/Welcome.tsx
+#: src/views/CheckTab.tsx
+#: src/views/FeelView.tsx
+msgid "Left hand"
+msgstr "左手"
+
+#: src/components/Welcome.tsx
+#: src/views/CheckTab.tsx
+#: src/views/FeelView.tsx
+msgid "Right hand"
+msgstr "右手"
+
+#: src/components/Welcome.tsx
+msgid "Try each one to learn how it feels."
+msgstr "それぞれ試して、どう感じるか確かめましょう。"
+
+#: src/components/Welcome.tsx
+msgid "Without the controller you can still see what each hand would feel."
+msgstr "コントローラーがなくても、それぞれの手に伝わる感覚を画面で見られます。"
+
+#: src/components/Welcome.tsx
+msgid "Feel the <hot>instruments</hot>"
+msgstr "<hot>楽器</hot>を感じよう"
+
+#: src/components/Welcome.tsx
+#: src/views/FeelView.tsx
+#: src/views/SettingsView.tsx
+msgid "Strength"
+msgstr "強さ"
+
+#. The words in <key> are drawn as buttons. ✕ and R1 stay as they are.
+#: src/components/Welcome.tsx
+msgid "On the controller: <key>D-pad</key> choose · <key>✕</key> feel it · <key>R1</key> continue"
+msgstr "コントローラーで：<key>方向キー</key> 選択 · <key>✕</key> 体感 · <key>R1</key> 続ける"
+
+#: src/components/Welcome.tsx
+msgid "Pick one to start with. You can change it at any time, at the top of the Feel page."
+msgstr "まずは1つ選んでください。「体感」ページの上部でいつでも変更できます。"
+
+#: src/components/Welcome.tsx
+msgid "Four ways to <hot>feel</hot>"
+msgstr "4つの<hot>感じ方</hot>"
+
+#: src/components/Welcome.tsx
+msgid "Mode"
+msgstr "モード"
+
+#: src/components/Welcome.tsx
+msgid "1 finger"
+msgstr "指1本"
+
+#: src/components/Welcome.tsx
+msgid "Scroll and move the highlight"
+msgstr "スクロール、選択の移動"
+
+#: src/components/Welcome.tsx
+msgid "Previous or next page"
+msgstr "前または次のページ"
+
+#: src/components/Welcome.tsx
+msgid "click"
+msgstr "クリック"
+
+#: src/components/Welcome.tsx
+msgid "Choose"
+msgstr "選択"
+
+#: src/components/Welcome.tsx
+msgid "2 fingers"
+msgstr "指2本"
+
+#: src/components/Welcome.tsx
+msgid "Stronger or weaker"
+msgstr "強く、または弱く"
+
+#: src/components/Welcome.tsx
+msgid "Previous or next song"
+msgstr "前または次の曲"
+
+#: src/components/Welcome.tsx
+msgid "Play or pause"
+msgstr "再生または一時停止"
+
+#: src/components/Welcome.tsx
+msgid "Move around (or the left stick)"
+msgstr "移動（左スティックでも可）"
+
+#: src/components/Welcome.tsx
+msgid "Back, or close"
+msgstr "戻る、または閉じる"
+
+#: src/components/Welcome.tsx
+msgid "More for a song"
+msgstr "曲のその他の操作"
+
+#. A button on the PS5 controller. Use the name Sony uses for it in your language, usually Create.
+#: src/components/Welcome.tsx
+msgid "Create"
+msgstr "クリエイト"
+
+#: src/components/Welcome.tsx
+msgid "Change the mode"
+msgstr "モードを変更"
+
+#. A button on the PS5 controller. Use the name Sony uses for it in your language, usually Options.
+#: src/components/Welcome.tsx
+msgid "Options"
+msgstr "オプション"
+
+#: src/components/Welcome.tsx
+msgid "Open the queue"
+msgstr "キューを開く"
+
+#: src/components/Welcome.tsx
+msgid "Use your own music files, or feel what another app plays."
+msgstr "手持ちの音楽ファイルを使うか、ほかのアプリの音を体感します。"
+
+#: src/components/Welcome.tsx
+msgid "What do you want to <hot>feel?</hot>"
+msgstr "何を<hot>体感</hot>しますか？"
+
+#: src/components/Welcome.tsx
+#: src/views/FeelView.tsx
+msgid "Pick a song"
+msgstr "曲を選ぶ"
+
+#: src/components/Welcome.tsx
+#: src/lib/commands.tsx
+msgid "Add a folder"
+msgstr "フォルダを追加"
+
+#: src/components/Welcome.tsx
+msgid "On the controller"
+msgstr "コントローラー"
+
+#: src/components/Welcome.tsx
+#: src/views/SettingsView.tsx
+msgid "Only while PalmSong is in front, so your games aren't affected."
+msgstr "PalmSongが手前にあるときだけ働くので、ゲームには影響しません。"
+
+#: src/components/Welcome.tsx
+msgid "On the touchpad"
+msgstr "タッチパッド"
+
+#: src/components/Welcome.tsx
+msgid "On the keyboard"
+msgstr "キーボード"
+
+#: src/components/Welcome.tsx
+msgid "space"
+msgstr "スペース"
+
+#: src/components/Welcome.tsx
+msgid "Find a song"
+msgstr "曲を検索"
+
+#. The keys 1 to 6.
+#: src/components/Welcome.tsx
+msgid "<key>1</key> to <key>6</key>"
+msgstr "<key>1</key>〜<key>6</key>"
+
+#: src/components/Welcome.tsx
+msgid "Feel, Lyrics, Library, Playlists, Play, Settings"
+msgstr "体感、歌詞、ライブラリ、プレイリスト、ゲーム、設定"
+
+#: src/components/Welcome.tsx
+msgid "The play keys of your Mac work too, also when PalmSong is in the back."
+msgstr "PalmSongが背面にあるときも、Macの再生キーを使えます。"
+
+#: src/components/Welcome.tsx
+msgid "The play keys of your computer work too, also when PalmSong is in the back."
+msgstr "PalmSongが背面にあるときも、コンピューターの再生キーを使えます。"
+
+#. The name of a body colour of the controller. Poetic, short.
+#: src/components/controller/bodyColours.ts
+msgid "Snow"
+msgstr "雪"
+
+#. The name of a body colour of the controller. Poetic, short. A seashell.
+#: src/components/controller/bodyColours.ts
+msgctxt "body colour"
+msgid "Shell"
+msgstr "シェル"
+
+#. The name of a body colour of the controller. Poetic, short.
+#: src/components/controller/bodyColours.ts
+msgid "Moonlight"
+msgstr "月光"
+
+#. The name of a body colour of the controller. Poetic, short.
+#: src/components/controller/bodyColours.ts
+msgid "Pebble"
+msgstr "小石"
+
+#. The name of a body colour of the controller. Poetic, short.
+#: src/components/controller/bodyColours.ts
+msgid "Smoke"
+msgstr "煙"
+
+#. The name of a body colour of the controller. Poetic, short.
+#: src/components/controller/bodyColours.ts
+msgid "Ink"
+msgstr "墨"
+
+#. The name of a colour theme for the app. Short.
+#: src/components/controller/bodyColours.ts
+#: src/lib/colours.ts
+msgid "Cherry"
+msgstr "チェリー"
+
+#. The name of a body colour of the controller. Poetic, short.
+#: src/components/controller/bodyColours.ts
+msgid "Ember"
+msgstr "残り火"
+
+#. The name of a body colour of the controller. Poetic, short.
+#: src/components/controller/bodyColours.ts
+msgid "Blossom"
+msgstr "花びら"
+
+#. The name of a body colour of the controller. Poetic, short.
+#: src/components/controller/bodyColours.ts
+msgid "Plum"
+msgstr "プラム"
+
+#. The name of a body colour of the controller. Poetic, short.
+#: src/components/controller/bodyColours.ts
+msgid "Dusk"
+msgstr "夕暮れ"
+
+#. The name of a body colour of the controller. Poetic, short.
+#: src/components/controller/bodyColours.ts
+msgid "Deep sea"
+msgstr "深海"
+
+#. The name of a body colour of the controller. Poetic, short.
+#: src/components/controller/bodyColours.ts
+msgid "Lagoon"
+msgstr "ラグーン"
+
+#. The name of a body colour of the controller. Poetic, short.
+#: src/components/controller/bodyColours.ts
+msgid "Sky"
+msgstr "空"
+
+#. A palm tree: a colour theme, a controller colour and a sticker. Not the palm of a hand.
+#: src/components/controller/bodyColours.ts
+#: src/lib/colours.ts
+#: src/lib/stickerArt.ts
+msgid "Palm"
+msgstr "ヤシの木"
+
+#: src/components/controller/picture.ts
+msgid "The controller isn't ready yet. Try again in a moment."
+msgstr "コントローラーの準備がまだできていません。少し待ってからもう一度お試しください。"
+
+#. The main part of the controller's body (the white part).
+#: src/components/design/ColourCard.tsx
+msgid "Shell"
+msgstr "ボディ"
+
+#. The dark middle part of the controller's body.
+#: src/components/design/ColourCard.tsx
+msgid "Centre"
+msgstr "中央"
+
+#: src/components/design/ColourCard.tsx
+msgid "Buttons"
+msgstr "ボタン"
+
+#. On a small button: keep it short. The underside of the controller.
+#: src/components/design/ColourCard.tsx
+#: src/views/ControllerView.tsx
+msgctxt "side of the controller"
+msgid "Back"
+msgstr "背面"
+
+#: src/components/design/ColourCard.tsx
+msgid "The last one that was connected."
+msgstr "最後に接続したコントローラーです。"
+
+#: src/components/design/ColourCard.tsx
+msgid "Connect it once, and its colour shows here."
+msgstr "一度接続すると、その色がここに表示されます。"
+
+#: src/components/design/ColourCard.tsx
+msgid "The colour of the one that's connected."
+msgstr "接続中のコントローラーの色です。"
+
+#: src/components/design/ColourCard.tsx
+msgid "Colour unknown. Showing the last one."
+msgstr "色がわかりません。前回の色を表示しています。"
+
+#: src/components/design/ColourCard.tsx
+msgid "This one doesn't say its colour. Pick one below."
+msgstr "このコントローラーの色は取得できません。下から選んでください。"
+
+#: src/components/design/ColourCard.tsx
+msgid "Your controller's own"
+msgstr "お使いのコントローラーの色"
+
+#: src/components/design/ColourCard.tsx
+msgid "Your own"
+msgstr "カスタム"
+
+#: src/components/design/ColourCard.tsx
+#: src/components/design/LightCard.tsx
+#: src/views/FeelView.tsx
+#: src/views/TextTab.tsx
+msgid "Colour"
+msgstr "カラー"
+
+#: src/components/design/ColourCard.tsx
+msgid "Match my controller"
+msgstr "コントローラーに合わせる"
+
+#. {part} is Shell, Centre, Buttons or Back, as those are written. Avoid a form that needs an ending on it.
+#: src/components/design/ColourCard.tsx
+msgid "Change the {part}'s colour"
+msgstr "{part}の色を変更"
+
+#: src/components/design/ColourPicker.tsx
+msgid "{name}: how strong and how bright"
+msgstr "{name}：鮮やかさと明るさ"
+
+#: src/components/design/ColourPicker.tsx
+msgid "{strong} strong, {bright} bright"
+msgstr "鮮やかさ{strong}、明るさ{bright}"
+
+#: src/components/design/ColourPicker.tsx
+msgid "{name}: hue"
+msgstr "{name}：色相"
+
+#: src/components/design/ColourPicker.tsx
+msgid "{name}: colour code"
+msgstr "{name}：カラーコード"
+
+#. The name of a colour theme for the app. Short.
+#: src/components/design/LightCard.tsx
+#: src/lib/colours.ts
+msgid "Violet"
+msgstr "すみれ"
+
+#: src/components/design/LightCard.tsx
+msgid "Pink"
+msgstr "ピンク"
+
+#: src/components/design/LightCard.tsx
+msgid "Orange"
+msgstr "オレンジ"
+
+#: src/components/design/LightCard.tsx
+msgid "Green"
+msgstr "グリーン"
+
+#: src/components/design/LightCard.tsx
+msgid "Blue"
+msgstr "ブルー"
+
+#: src/components/design/LightCard.tsx
+msgid "White"
+msgstr "ホワイト"
+
+#. The controller's light bar.
+#: src/components/design/LightCard.tsx
+#: src/views/CheckTab.tsx
+msgid "Light"
+msgstr "ライト"
+
+#. The light bar follows how strong the music is.
+#: src/components/design/LightCard.tsx
+#: src/views/FeelView.tsx
+msgid "Energy"
+msgstr "エネルギー"
+
+#: src/components/design/LightCard.tsx
+msgid "Follows the music: blue when it's calm, red when it peaks."
+msgstr "音楽に合わせて変わります。穏やかなときは青、最高潮では赤になります。"
+
+#: src/components/design/LightCard.tsx
+msgid "The light bar stays dark."
+msgstr "ライトバーは消灯したままです。"
+
+#: src/components/design/LightCard.tsx
+msgid "Match the shell"
+msgstr "ボディに合わせる"
+
+#: src/components/design/LightCard.tsx
+msgid "Any colour"
+msgstr "好きな色"
+
+#: src/components/design/LightCard.tsx
+msgid "Brightness"
+msgstr "明るさ"
+
+#: src/components/design/LightCard.tsx
+#: src/views/FeelView.tsx
+msgid "Flash on beats"
+msgstr "ビートで点滅"
+
+#: src/components/design/LightCard.tsx
+msgid "Also on hits in the game. Flashing light can cause seizures in some people, so it's off until you turn it on."
+msgstr "ゲームでヒットしたときも点滅します。光の点滅は人によって発作を引き起こすことがあるため、オンにするまではオフです。"
+
+#: src/components/design/LightCard.tsx
+msgid "Player lights as level meter"
+msgstr "プレーヤーランプをレベルメーターにする"
+
+#: src/components/design/LightCard.tsx
+msgid "The five small lights under the touchpad show how strong the music is."
+msgstr "タッチパッドの下にある5つの小さなランプが、音楽の強さを示します。"
+
+#: src/components/design/LooksMenu.tsx
+msgid "Delete “{name}”?"
+msgstr "「{name}」を削除しますか？"
+
+#: src/components/design/LooksMenu.tsx
+msgid "Its colours and stickers go with it. Your pictures stay in the tray."
+msgstr "色とステッカーも一緒に削除されます。自分の画像はトレイに残ります。"
+
+#: src/components/design/LooksMenu.tsx
+msgid "The look's name"
+msgstr "デザインの名前"
+
+#: src/components/design/LooksMenu.tsx
+msgid "Your looks"
+msgstr "マイデザイン"
+
+#. Designs for the controller: a colour with stickers.
+#: src/components/design/LooksMenu.tsx
+msgid "Looks"
+msgstr "デザイン"
+
+#: src/components/design/LooksMenu.tsx
+#: src/lib/looks.ts
+msgid "New look"
+msgstr "新規デザイン"
+
+#: src/components/design/LooksMenu.tsx
+msgid "Copy this look"
+msgstr "このデザインを複製"
+
+#: src/components/design/LooksMenu.tsx
+msgid "Rename…"
+msgstr "名前を変更…"
+
+#: src/components/design/LooksMenu.tsx
+msgid "Delete…"
+msgstr "削除…"
+
+#: src/components/design/StickerBar.tsx
+msgid "Sticker: {name}"
+msgstr "ステッカー：{name}"
+
+#: src/components/design/StickerBar.tsx
+#: src/views/TextTab.tsx
+msgid "Size"
+msgstr "サイズ"
+
+#: src/components/design/StickerBar.tsx
+msgid "{n} mm"
+msgstr "{n} mm"
+
+#. How far a sticker is turned, in degrees.
+#: src/components/design/StickerBar.tsx
+msgid "Turn"
+msgstr "回転"
+
+#. The sticker keeps its own shape.
+#: src/components/design/StickerBar.tsx
+msgid "As is"
+msgstr "元の形"
+
+#: src/components/design/StickerBar.tsx
+#: src/lib/text.ts
+msgid "Rounded"
+msgstr "角丸"
+
+#. A round cut for a sticker.
+#: src/components/design/StickerBar.tsx
+msgid "Circle"
+msgstr "円形"
+
+#: src/components/design/StickerBar.tsx
+msgid "Border"
+msgstr "ふち"
+
+#: src/components/design/StickerBar.tsx
+msgid "White border"
+msgstr "白いふち"
+
+#: src/components/design/StickerBar.tsx
+msgid "Over the others"
+msgstr "最前面へ"
+
+#: src/components/design/StickerBar.tsx
+msgid "Under the others"
+msgstr "最背面へ"
+
+#: src/components/design/StickerBar.tsx
+msgid "Move it to the front"
+msgstr "最前面へ移動"
+
+#: src/components/design/StickerBar.tsx
+msgid "Move it to the back"
+msgstr "最背面へ移動"
+
+#: src/components/design/StickerBar.tsx
+msgid "Copy it ({shortcut})"
+msgstr "複製（{shortcut}）"
+
+#: src/components/design/StickerBar.tsx
+msgid "Take it off (Delete)"
+msgstr "はがす（Delete）"
+
+#: src/components/design/StickerBar.tsx
+msgid "Done (Esc)"
+msgstr "完了（Esc）"
+
+#: src/components/design/StickersCard.tsx
+msgid "{n} stickers fit on one look. Take one off to add another."
+msgstr "1つのデザインに貼れるステッカーは{n}枚までです。追加するには1枚はがしてください。"
+
+#: src/components/design/StickersCard.tsx
+msgid "It's in the tray. {n} stickers fit on one look, so take one off to put it on."
+msgstr "トレイに入れました。1つのデザインに貼れるのは{n}枚までなので、貼るには1枚はがしてください。"
+
+#: src/components/design/StickersCard.tsx
+msgid "Added {n} picture to the tray."
+msgid_plural "Added {n} pictures to the tray."
+msgstr[0] "{n}枚の画像をトレイに追加しました。"
+
+#: src/components/design/StickersCard.tsx
+msgid "{n} couldn't be read."
+msgid_plural "{n} couldn't be read."
+msgstr[0] "{n}枚を読み込めませんでした。"
+
+#: src/components/design/StickersCard.tsx
+msgid "The tray holds {n} of your pictures. Take some out to add more."
+msgstr "トレイに入る自分の画像は{n}枚までです。追加するには何枚か取り出してください。"
+
+#: src/components/design/StickersCard.tsx
+msgid "Add {name}"
+msgstr "{name}を追加"
+
+#: src/components/design/StickersCard.tsx
+msgid "{name}: click, or drag it onto the controller"
+msgstr "{name}：クリックするか、コントローラーにドラッグ"
+
+#: src/components/design/StickersCard.tsx
+msgid "Take it out of the tray"
+msgstr "トレイから取り出す"
+
+#: src/components/design/StickersCard.tsx
+#: src/lib/commands.tsx
+msgid "Stickers"
+msgstr "ステッカー"
+
+#: src/components/design/StickersCard.tsx
+msgid "{n} of {most}"
+msgstr "{n} / {most}"
+
+#. Yüzsüz is a real cat with a gold card of her own among the stickers. Her name never changes. A royal title, as in Suleiman the Magnificent. In Turkish: Muhteşem Yüzsüz. In the other languages it stays exactly as it is.
+#: src/components/design/StickersCard.tsx
+msgid "Yüzsüz The Magnificent"
+msgstr "Yüzsüz The Magnificent"
+
+#: src/components/design/StickersCard.tsx
+msgid "Make stickers of your pictures: PNG, JPEG or WebP"
+msgstr "画像からステッカーを作成：PNG、JPEG、WebP"
+
+#: src/components/design/StickersCard.tsx
+msgid "Add your pictures"
+msgstr "自分の画像を追加"
+
+#: src/components/design/StickersCard.tsx
+msgid "Adding {n} of {total}"
+msgstr "追加中 {n} / {total}"
+
+#: src/components/design/StickersCard.tsx
+msgid "Show fewer"
+msgstr "一部だけ表示"
+
+#: src/components/design/StickersCard.tsx
+msgid "Show all {n}"
+msgstr "{n}枚すべて表示"
+
+#: src/components/design/StickersCard.tsx
+msgid "On the controller, the top one first. Click one to change it."
+msgstr "コントローラーに貼ったステッカーです。上にあるものから順に並んでいます。クリックすると変更できます。"
+
+#: src/components/design/StickersCard.tsx
+msgid "Click one or drag it onto the controller. Your own pictures work too: choose, drop or paste them."
+msgstr "クリックするか、コントローラーにドラッグしてください。自分の画像も、選択、ドロップ、ペーストで使えます。"
+
+#: src/components/design/StickersCard.tsx
+msgid "{sticker}, on the front"
+msgstr "{sticker}、前面"
+
+#: src/components/design/StickersCard.tsx
+msgid "{sticker}, on the back"
+msgstr "{sticker}、背面"
+
+#: src/components/game/Bindings.tsx
+msgid "Controller button for {part}"
+msgstr "{part}のコントローラーボタン"
+
+#: src/components/game/Bindings.tsx
+msgid "Controller button for {part}: {button}"
+msgstr "{part}のコントローラーボタン：{button}"
+
+#: src/components/game/Bindings.tsx
+msgid "Press one"
+msgstr "ボタンを押す"
+
+#: src/components/game/Bindings.tsx
+msgid "Connect it"
+msgstr "要接続"
+
+#: src/components/game/Bindings.tsx
+msgid "Key for {part}"
+msgstr "{part}のキー"
+
+#: src/components/game/Bindings.tsx
+msgid "Key for {part}: {key}"
+msgstr "{part}のキー：{key}"
+
+#: src/components/game/Bindings.tsx
+msgid "Press a key"
+msgstr "キーを押す"
+
+#: src/components/game/Bindings.tsx
+msgid "Click a button or key to change it."
+msgstr "変更するにはボタンやキーをクリックします。"
+
+#. In the game: how well a button press hit its note. Shown for a moment, large.
+#: src/components/game/Results.tsx
+#: src/components/game/highway.ts
+msgid "Perfect"
+msgstr "パーフェクト"
+
+#. In the game: how well a button press hit its note. Shown for a moment, large.
+#: src/components/game/Results.tsx
+#: src/components/game/highway.ts
+msgid "Great"
+msgstr "グレート"
+
+#. In the game: how well a button press hit its note. Shown for a moment, large.
+#: src/components/game/Results.tsx
+#: src/components/game/highway.ts
+msgid "Good"
+msgstr "グッド"
+
+#. In the game: how well a button press hit its note. Shown for a moment, large.
+#: src/components/game/Results.tsx
+#: src/components/game/highway.ts
+msgid "Missed"
+msgstr "ミス"
+
+#: src/components/game/Results.tsx
+msgid "Nearly every note, right on time."
+msgstr "ほぼすべての音符をぴったりのタイミングで押せました。"
+
+#: src/components/game/Results.tsx
+msgid "Brilliant!"
+msgstr "すばらしい！"
+
+#: src/components/game/Results.tsx
+msgid "Nice work."
+msgstr "いい感じです。"
+
+#: src/components/game/Results.tsx
+msgid "Good start. Try again."
+msgstr "いいスタートです。もう一度挑戦しましょう。"
+
+#: src/components/game/Results.tsx
+msgid "Try an easier or slower setting."
+msgstr "もっとやさしい、またはゆっくりな設定を試してみましょう。"
+
+#: src/components/game/Results.tsx
+msgid "How well it went over the song"
+msgstr "曲を通しての出来"
+
+#. The points in the game.
+#: src/components/game/Results.tsx
+msgid "Score, a new best"
+msgstr "スコア（自己ベスト更新）"
+
+#. The points in the game.
+#: src/components/game/Results.tsx
+msgid "Score, best {best}"
+msgstr "スコア（ベスト {best}）"
+
+#. The points one has in the game.
+#: src/components/game/Results.tsx
+#: src/components/game/Stage.tsx
+msgctxt "points"
+msgid "Score"
+msgstr "スコア"
+
+#: src/components/game/Results.tsx
+msgid "Accuracy"
+msgstr "正確さ"
+
+#: src/components/game/Results.tsx
+msgid "Longest streak"
+msgstr "最長コンボ"
+
+#. Under the left end of a chart over the song.
+#: src/components/game/Results.tsx
+msgctxt "beginning of the song"
+msgid "Start"
+msgstr "開始"
+
+#: src/components/game/Results.tsx
+msgid "How it went over the song"
+msgstr "曲を通しての出来"
+
+#. Under the right end of a chart over the song.
+#: src/components/game/Results.tsx
+msgctxt "end of the song"
+msgid "End"
+msgstr "終了"
+
+#: src/components/game/Results.tsx
+msgid "Your presses usually come {ms} ms late with this sound output. PalmSong already counts that in."
+msgstr "この音声出力では、押すタイミングが平均で{ms} ms遅れます。PalmSongが自動で補正しています。"
+
+#: src/components/game/Results.tsx
+msgid "Your presses usually come {ms} ms early with this sound output. PalmSong already counts that in."
+msgstr "この音声出力では、押すタイミングが平均で{ms} ms早くなります。PalmSongが自動で補正しています。"
+
+#: src/components/game/Results.tsx
+msgid "Play again"
+msgstr "もう一度プレイ"
+
+#: src/components/game/Results.tsx
+msgid "Another song"
+msgstr "別の曲"
+
+#. How much of the song is left. <clock></clock> is the time, such as 2:31: keep it as it is.
+#: src/components/game/Stage.tsx
+msgid "<clock></clock> left"
+msgstr "残り<clock></clock>"
+
+#: src/components/game/Stage.tsx
+msgid "The most you can get"
+msgstr "最大倍率です"
+
+#. How many notes in a row are still needed for more points. Very little room: at most 24 letters.
+#: src/components/game/Stage.tsx
+msgid "{n} in a row to ×{times}"
+msgstr "あと{n}コンボで×{times}"
+
+#: src/components/game/Stage.tsx
+msgid "Pause (Space, or Options on the controller)"
+msgstr "一時停止（スペース、またはコントローラーのオプションボタン）"
+
+#: src/components/game/Stage.tsx
+msgid "Paused"
+msgstr "一時停止中"
+
+#: src/components/game/Stage.tsx
+msgid "Controller disconnected"
+msgstr "コントローラーが切断されました"
+
+#: src/components/game/Stage.tsx
+msgid "Reconnect to continue."
+msgstr "続けるには再接続してください。"
+
+#: src/components/game/Stage.tsx
+msgid "The song goes back 2 seconds when you continue."
+msgstr "再開すると、曲が2秒前に戻ります。"
+
+#: src/components/game/Stage.tsx
+msgid "Start over"
+msgstr "最初から"
+
+#: src/components/game/Stage.tsx
+#: src/i18n/native.ts
+msgid "Quit"
+msgstr "やめる"
+
+#. What one of the four lanes of the game stands for. Under a button, short.
+#: src/components/game/buttons.tsx
+msgid "Low"
+msgstr "低"
+
+#. What one of the four lanes of the game stands for. Under a button, short.
+#: src/components/game/buttons.tsx
+msgid "Lower middle"
+msgstr "中低"
+
+#. What one of the four lanes of the game stands for. Under a button, short.
+#: src/components/game/buttons.tsx
+msgid "Upper middle"
+msgstr "中高"
+
+#. What one of the four lanes of the game stands for. Under a button, short.
+#: src/components/game/buttons.tsx
+msgid "High"
+msgstr "高"
+
+#. What one of the four lanes of the game stands for. Under a button, short.
+#: src/components/game/buttons.tsx
+msgid "Hi-hat after kick"
+msgstr "キック後のハット"
+
+#. What one of the four lanes of the game stands for. Under a button, short.
+#: src/components/game/buttons.tsx
+msgid "Hi-hat after snare"
+msgstr "スネア後のハット"
+
+#. What one of the four lanes of the game stands for. Under a button, short.
+#: src/components/game/buttons.tsx
+msgid "Tune goes down"
+msgstr "下がる音"
+
+#. What one of the four lanes of the game stands for. Under a button, short.
+#: src/components/game/buttons.tsx
+msgid "Tune goes up"
+msgstr "上がる音"
+
+#. The □ button, as Sony calls it in your language.
+#: src/components/game/buttons.tsx
+msgctxt "PlayStation button"
+msgid "Square"
+msgstr "□ボタン"
+
+#. The ✕ button, as Sony calls it in your language.
+#: src/components/game/buttons.tsx
+msgctxt "PlayStation button"
+msgid "Cross"
+msgstr "✕ボタン"
+
+#. The ○ button, as Sony calls it in your language.
+#: src/components/game/buttons.tsx
+msgctxt "PlayStation button"
+msgid "Circle"
+msgstr "○ボタン"
+
+#. The △ button, as Sony calls it in your language.
+#: src/components/game/buttons.tsx
+msgctxt "PlayStation button"
+msgid "Triangle"
+msgstr "△ボタン"
+
+#: src/components/game/buttons.tsx
+msgctxt "D-pad"
+msgid "Up"
+msgstr "上"
+
+#: src/components/game/buttons.tsx
+msgctxt "D-pad"
+msgid "Right"
+msgstr "右"
+
+#: src/components/game/buttons.tsx
+msgctxt "D-pad"
+msgid "Down"
+msgstr "下"
+
+#: src/components/game/buttons.tsx
+msgctxt "D-pad"
+msgid "Left"
+msgstr "左"
+
+#: src/components/game/buttons.tsx
+msgid "Num {key}"
+msgstr "テンキー{key}"
+
+#: src/components/game/buttons.tsx
+msgid "Left Shift"
+msgstr "左Shift"
+
+#: src/components/game/buttons.tsx
+msgid "Right Shift"
+msgstr "右Shift"
+
+#: src/components/game/buttons.tsx
+msgid "Left Ctrl"
+msgstr "左Ctrl"
+
+#: src/components/game/buttons.tsx
+msgid "Right Ctrl"
+msgstr "右Ctrl"
+
+#: src/components/game/buttons.tsx
+msgid "Left Alt"
+msgstr "左Alt"
+
+#: src/components/game/buttons.tsx
+msgid "Right Alt"
+msgstr "右Alt"
+
+#: src/components/game/buttons.tsx
+msgid "Left {key}"
+msgstr "左{key}"
+
+#: src/components/game/buttons.tsx
+msgid "Right {key}"
+msgstr "右{key}"
+
+#: src/components/game/buttons.tsx
+msgid "Return"
+msgstr "Return"
+
+#: src/components/game/buttons.tsx
+msgid "Tab"
+msgstr "Tab"
+
+#: src/components/game/buttons.tsx
+msgid "Caps"
+msgstr "Caps"
+
+#. The four arrow buttons of a controller; {dir} is Up, Right, Down or Left.
+#: src/components/game/buttons.tsx
+msgid "D-pad {dir}"
+msgstr "方向キー {dir}"
+
+#. Under “Great”: the press came too late. One short word.
+#: src/components/game/highway.ts
+msgid "late"
+msgstr "遅い"
+
+#. Under “Great”: the press came too early. One short word.
+#: src/components/game/highway.ts
+msgid "early"
+msgstr "早い"
+
+#: src/components/game/highway.ts
+msgid "get ready"
+msgstr "準備"
+
+#: src/components/game/highway.ts
+msgid "until the next note"
+msgstr "次の音符まで"
+
+#: src/components/lyrics/Lyrics.tsx
+msgid "Show the lyrics"
+msgstr "歌詞を表示"
+
+#: src/components/lyrics/Lyrics.tsx
+#: src/views/LookTab.tsx
+msgid "Words"
+msgstr "歌詞"
+
+#: src/components/lyrics/Lyrics.tsx
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Tap timing"
+msgstr "タップで調整"
+
+#: src/components/lyrics/Lyrics.tsx
+msgid "Singers"
+msgstr "歌手"
+
+#: src/components/lyrics/Lyrics.tsx
+msgid "Tap the timing yourself"
+msgstr "タップして自分でタイミングを合わせる"
+
+#: src/components/lyrics/Lyrics.tsx
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Hide the words"
+msgstr "歌詞を隠す"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Lyrics out of time? Press Space as each line starts"
+msgstr "歌詞がずれていますか？各行の歌い出しでスペースを押してください"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Each line in the colour of who sings it. Click to change who sings what"
+msgstr "各行を歌手の色で表示しています。クリックすると、誰がどこを歌うかを変更できます"
+
+#: src/components/lyrics/LyricsBar.tsx
+#: src/components/lyrics/SingersEdit.tsx
+msgid "Together"
+msgstr "一緒に"
+
+#: src/components/lyrics/LyricsBar.tsx
+#: src/components/lyrics/SingersEdit.tsx
+msgid "Singer {n}"
+msgstr "歌手{n}"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Two voices"
+msgstr "2人の声"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "{n} voice"
+msgid_plural "{n} voices"
+msgstr[0] "{n}人の声"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Shift lyrics earlier or later. Hold Shift for 1 s steps."
+msgstr "歌詞を早めたり遅らせたりします。Shiftを押しながらだと1秒単位です。"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Show the words sooner (Shift: a whole second)"
+msgstr "歌詞を早く表示（Shift：1秒ずつ）"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Timing"
+msgstr "タイミング"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Back to no change"
+msgstr "調整なしに戻す"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Show the words later (Shift: a whole second)"
+msgstr "歌詞を遅く表示（Shift：1秒ずつ）"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Written by PalmSong"
+msgstr "PalmSongによる書き起こし"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "From the .lrc file"
+msgstr ".lrcファイルから"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "From the song's tags"
+msgstr "曲のタグから"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Translating {done}"
+msgstr "翻訳中 {done}"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Telling the singers apart {done}"
+msgstr "歌手を聞き分け中 {done}"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Timed from the singing"
+msgstr "歌声に合わせて調整済み"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Roughly timed"
+msgstr "おおよそのタイミング"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Your translation"
+msgstr "自分の翻訳"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Machine translated"
+msgstr "機械翻訳"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Singers set by you"
+msgstr "歌手は自分で設定"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Made by PalmSong on this computer; some words may be wrong"
+msgstr "このコンピューター上でPalmSongが作成しました。間違いが含まれることがあります"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Show the translation large"
+msgstr "翻訳を大きく表示"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Show the original words large"
+msgstr "元の歌詞を大きく表示"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Translation first"
+msgstr "翻訳を優先"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Original first"
+msgstr "原文を優先"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Fix the words, their timing or who sings them"
+msgstr "歌詞、タイミング、歌手を修正"
+
+#: src/components/lyrics/LyricsBar.tsx
+#: src/views/LibraryView.tsx
+msgid "Edit"
+msgstr "編集"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Share a lyric: put a line on the cover, as a picture or a short video"
+msgstr "歌詞をシェア：カバーに一節を載せて、画像や短いビデオにします"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Share"
+msgstr "シェア"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Timed from the singing. Hide the words"
+msgstr "歌声に合わせて調整済み。歌詞を隠す"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Open the Lyrics page"
+msgstr "「歌詞」ページを開く"
+
+#: src/components/lyrics/LyricsBar.tsx
+msgid "Expand"
+msgstr "拡大"
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "Lyrics settings: writing, timing and translating"
+msgstr "歌詞の設定：書き起こし、タイミング、翻訳"
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "Play a song to see its words"
+msgstr "曲を再生すると歌詞が表示されます"
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "Lyrics highlight as they're sung. Translation optional."
+msgstr "歌に合わせて歌詞がハイライトされます。翻訳も表示できます。"
+
+#: src/components/lyrics/LyricsPage.tsx
+#: src/panel.tsx
+#: src/views/SongControls.tsx
+msgid "Choose a song"
+msgstr "曲を選ぶ"
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "Getting the words…"
+msgstr "歌詞を取得中…"
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "This song has no lyrics yet"
+msgstr "この曲にはまだ歌詞がありません"
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "PalmSong writes them down once its download is here: {done}."
+msgstr "ダウンロードが終わるとPalmSongが書き起こします：{done}。"
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "This song has no lyrics"
+msgstr "この曲には歌詞がありません"
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "PalmSong can write them from the singing. It needs a {size} MB download, once."
+msgstr "PalmSongが歌声から歌詞を書き起こせます。一度だけ{size} MBのダウンロードが必要です。"
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "Lyrics settings"
+msgstr "歌詞の設定"
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "Turn on “Listen to the singing for lyrics” to add them."
+msgstr "追加するには「歌声を聞き取って歌詞を作成」をオンにしてください。"
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "Also checking if your graphics card is faster. Only once."
+msgstr "グラフィックカードのほうが速いかどうかも確認しています。初回だけです。"
+
+#. {done} is a percentage, {left} is empty or “, about 5 min left”. Keep them side by side.
+#: src/components/lyrics/LyricsPage.tsx
+msgid "Timing the words… {done}{left}"
+msgstr "歌詞のタイミングを調整中… {done}{left}"
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "Starting to listen to when each word is sung…"
+msgstr "各単語が歌われるタイミングの聞き取りを開始しています…"
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "Separating the voice first… {done}"
+msgstr "先にボーカルを分離中… {done}"
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "Timing these after another song."
+msgstr "別の曲のあとで歌詞のタイミングを合わせます。"
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "Timing these soon."
+msgstr "まもなく歌詞のタイミングを合わせます。"
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "Lyrics will be timed once the song is prepared."
+msgstr "曲の準備ができると、歌詞のタイミングを合わせます。"
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "No words found in this song."
+msgstr "この曲に歌詞は見つかりませんでした。"
+
+#. {done} is a percentage, {left} is empty or “, about 5 min left”. Keep them side by side.
+#: src/components/lyrics/LyricsPage.tsx
+msgid "Writing the lyrics… {done}{left}"
+msgstr "歌詞を書き起こし中… {done}{left}"
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "Starting on the lyrics…"
+msgstr "歌詞の書き起こしを開始しています…"
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "Getting another song ready first. This song's lyrics come right after."
+msgstr "先に別の曲を準備しています。この曲の歌詞はその次です。"
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "Lyrics for this song are waiting their turn."
+msgstr "この曲の歌詞は順番待ちです。"
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "Lyrics will be written when this song is prepared for Song mode."
+msgstr "この曲をソングモード用に準備するときに、歌詞を書き起こします。"
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "Hide this"
+msgstr "これを隠す"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Better"
+msgstr "高精度"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Whisper Large v3 Turbo. Gets more words right."
+msgstr "Whisper Large v3 Turbo。より多くの言葉を正しく聞き取ります。"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Lighter"
+msgstr "軽量"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Whisper Small. Faster and a smaller download, with more mistakes."
+msgstr "Whisper Small。速くてダウンロードも小さめですが、間違いは増えます。"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Delete the “{name}” lyrics model?"
+msgstr "歌詞モデル「{name}」を削除しますか？"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "This frees {size} MB. Lyrics PalmSong already wrote stay. New songs get none until you download it again."
+msgstr "{size} MBが空きます。PalmSongが書き起こした歌詞は残ります。再ダウンロードするまで、新しい曲に歌詞は付きません。"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Listen to the singing for lyrics"
+msgstr "歌声を聞き取って歌詞を作成"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Writes lyrics for songs that have none, and times the ones that aren't timed. Some words will be wrong. Everything stays on this computer."
+msgstr "歌詞のない曲の歌詞を書き起こし、タイミングのない歌詞は歌に合わせます。一部の言葉は間違うことがあります。すべてこのコンピューター内で処理されます。"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Model"
+msgstr "モデル"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Songs without lyrics get them after they're prepared, or the next time you play them. The model stays when PalmSong updates."
+msgstr "歌詞のない曲には、準備のあとか次に再生したときに歌詞が付きます。モデルはPalmSongをアップデートしても残ります。"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Delete model"
+msgstr "モデルを削除"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "One download first"
+msgstr "最初に一度だけダウンロード"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "That didn't work: {error}"
+msgstr "うまくいきませんでした：{error}"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "{size} MB, once. Checked before it's used."
+msgstr "{size} MB、一度だけ。使う前に検証します。"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Slower, but keeps the graphics chip free. Song mode uses the processor too."
+msgstr "遅くなりますが、グラフィックチップに負荷をかけません。ソングモードもプロセッサを使います。"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Slower on most computers, but keeps the graphics card free."
+msgstr "多くのコンピューターで遅くなりますが、グラフィックカードに負荷をかけません。"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Always uses the graphics card. If it fails, the processor takes over."
+msgstr "常にグラフィックカードを使います。失敗した場合はプロセッサに切り替わります。"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Write lyrics with"
+msgstr "歌詞の書き起こしに使用"
+
+#: src/components/lyrics/LyricsSettings.tsx
+#: src/views/LookTab.tsx
+#: src/views/TextTab.tsx
+msgid "Automatic"
+msgstr "自動"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Graphics card"
+msgstr "グラフィックカード"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Processor"
+msgstr "プロセッサ"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Using your Mac's graphics chip, much faster than the processor."
+msgstr "Macのグラフィックチップを使用中。プロセッサよりずっと高速です。"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Using the processor. No graphics card found that can do it."
+msgstr "プロセッサを使用中。対応するグラフィックカードが見つかりません。"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Tries {card} with your next song and keeps what's faster."
+msgstr "次の曲で{card}を試し、速いほうを使います。"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Using {card}, {n}× as fast as the processor."
+msgstr "{card}を使用中。プロセッサの{n}倍の速さです。"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Using the processor. {card} is slower or gets words wrong."
+msgstr "プロセッサを使用中。{card}は遅いか、言葉を間違えます。"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Using the processor, because {card} kept failing."
+msgstr "プロセッサを使用中。{card}で失敗が続いたためです。"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Show each line translated, with the sung words under it. Translated on this computer."
+msgstr "各行の翻訳を表示し、その下に元の歌詞を表示します。翻訳はこのコンピューター上で行います。"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "{language}: downloading {done}"
+msgstr "{language}：ダウンロード中 {done}"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Showing lyrics in {language}. Songs get translated as they're prepared."
+msgstr "歌詞を{language}で表示中。曲は準備のときに翻訳されます。"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "{language} still needs its download."
+msgstr "{language}はまだダウンロードが必要です。"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Change"
+msgstr "変更"
+
+#: src/components/lyrics/LyricsSettings.tsx
+msgid "Set up"
+msgstr "設定する"
+
+#: src/components/lyrics/Roll.tsx
+msgid "Go to this line"
+msgstr "この行へ移動"
+
+#: src/components/lyrics/Roll.tsx
+msgid "Back to the song: follow the words again"
+msgstr "曲に戻る：歌詞の追従を再開"
+
+#: src/components/lyrics/Roll.tsx
+msgid "Back to the song"
+msgstr "曲に戻る"
+
+#: src/components/lyrics/SingersEdit.tsx
+msgid "Saved who sings what next to the song"
+msgstr "歌い分けを曲の隣に保存しました"
+
+#: src/components/lyrics/SingersEdit.tsx
+msgid "PalmSong tells the singers apart in this song"
+msgstr "この曲の歌手をPalmSongが聞き分けます"
+
+#: src/components/lyrics/SingersEdit.tsx
+msgid "Choose a singer, then click their lines, or drag over several."
+msgstr "歌手を選んでから、その人が歌う行をクリックするか、複数行をドラッグしてください。"
+
+#: src/components/lyrics/SingersEdit.tsx
+msgid "Add a singer to mark the lines they sing."
+msgstr "歌手を追加すると、歌う行に印を付けられます。"
+
+#: src/components/lyrics/SingersEdit.tsx
+msgid "While the song plays, 1 to {n} mark the line being sung, and 0 marks one sung together."
+msgstr "曲の再生中に1〜{n}を押すと歌われている行に印が付き、0を押すと一緒に歌う行になります。"
+
+#: src/components/lyrics/SingersEdit.tsx
+msgid "While the song plays, 1 and 2 mark the line being sung, and 0 marks one sung together."
+msgstr "曲の再生中に1か2を押すと歌われている行に印が付き、0を押すと一緒に歌う行になります。"
+
+#: src/components/lyrics/SingersEdit.tsx
+msgid "Singer"
+msgstr "歌手"
+
+#: src/components/lyrics/SingersEdit.tsx
+msgid "Mark lines of {singer}"
+msgstr "{singer}の行に印を付ける"
+
+#: src/components/lyrics/SingersEdit.tsx
+msgid "Name of singer {n}"
+msgstr "歌手{n}の名前"
+
+#: src/components/lyrics/SingersEdit.tsx
+msgid "Lines"
+msgstr "行"
+
+#: src/components/lyrics/SingersEdit.tsx
+msgid "Remove {name}"
+msgstr "{name}を削除"
+
+#: src/components/lyrics/SingersEdit.tsx
+msgid "Remove {singer}. Their lines go to {other}"
+msgstr "{singer}を削除します。その行は{other}に移ります"
+
+#: src/components/lyrics/SingersEdit.tsx
+msgid "Lines they sing at the same time"
+msgstr "同時に歌う行"
+
+#: src/components/lyrics/SingersEdit.tsx
+msgid "Mark lines sung together"
+msgstr "一緒に歌う行に印を付ける"
+
+#: src/components/lyrics/SingersEdit.tsx
+msgid "Add a singer"
+msgstr "歌手を追加"
+
+#: src/components/lyrics/SingersEdit.tsx
+msgid "Play from this line"
+msgstr "この行から再生"
+
+#: src/components/lyrics/SingersEdit.tsx
+msgid "One singer uses one colour."
+msgstr "歌手が1人なら色も1色です。"
+
+#: src/components/lyrics/SingersEdit.tsx
+msgid "Saved in the .lrc file next to the song"
+msgstr "曲の隣の.lrcファイルに保存されます"
+
+#: src/components/lyrics/SingersEdit.tsx
+msgid "Detect singers automatically"
+msgstr "歌手を自動で検出"
+
+#: src/components/lyrics/SingersEdit.tsx
+msgid "Let PalmSong decide"
+msgstr "PalmSongに任せる"
+
+#: src/components/lyrics/TapTiming.tsx
+msgid "Saved the timing of {n} line next to the song"
+msgid_plural "Saved the timing of {n} lines next to the song"
+msgstr[0] "{n}行のタイミングを曲の隣に保存しました"
+
+#: src/components/lyrics/TapTiming.tsx
+msgid "Click a line, then press Space as it starts. You can move the lines after it too."
+msgstr "行をクリックし、歌い出しでスペースを押してください。それ以降の行も一緒に動かせます。"
+
+#: src/components/lyrics/TapTiming.tsx
+msgid "Press Space as each line starts."
+msgstr "各行の歌い出しでスペースを押してください。"
+
+#: src/components/lyrics/TapTiming.tsx
+msgid "Tap from this line on"
+msgstr "この行からタップを始める"
+
+#: src/components/lyrics/TapTiming.tsx
+msgid "Back one line, and a few seconds in the song"
+msgstr "1行戻り、曲も数秒戻します"
+
+#: src/components/lyrics/TapTiming.tsx
+msgid "Back a line"
+msgstr "1行戻る"
+
+#: src/components/lyrics/TapTiming.tsx
+msgid "Every line is done"
+msgstr "すべての行が終わりました"
+
+#: src/components/lyrics/TapTiming.tsx
+msgid "Tap when the line starts"
+msgstr "行の歌い出しでタップ"
+
+#: src/components/lyrics/TapTiming.tsx
+msgid "Play up to this line"
+msgstr "この行まで再生"
+
+#: src/components/lyrics/TapTiming.tsx
+#: src/lib/commands.tsx
+msgid "Space"
+msgstr "スペース"
+
+#: src/components/lyrics/TapTiming.tsx
+msgid "Full speed"
+msgstr "標準の速さ"
+
+#: src/components/lyrics/TapTiming.tsx
+msgid "{n} of {total} lines tapped, {moved} moved along."
+msgstr "{total}行中{n}行をタップ、{moved}行を連動して移動しました。"
+
+#: src/components/lyrics/TapTiming.tsx
+msgid "{n} of {total} lines tapped."
+msgstr "{total}行中{n}行をタップしました。"
+
+#: src/components/lyrics/TapTiming.tsx
+msgid "The other lines keep their times."
+msgstr "ほかの行のタイミングはそのままです。"
+
+#: src/components/lyrics/TapTiming.tsx
+msgid "Skipped lines are timed automatically."
+msgstr "飛ばした行のタイミングは自動で合わせます。"
+
+#: src/components/lyrics/TapTiming.tsx
+msgid "They move by as much as the line you just tapped, up to the next one you've tapped"
+msgstr "直前にタップした行と同じ分だけ、次にタップ済みの行の手前まで動きます"
+
+#: src/components/lyrics/TapTiming.tsx
+msgid "Move the lines after it too"
+msgstr "以降の行も動かす"
+
+#: src/components/lyrics/WordsEdit.tsx
+msgid "Saved the translation next to the song"
+msgstr "翻訳を曲の隣に保存しました"
+
+#: src/components/lyrics/WordsEdit.tsx
+msgid "Saved the lyrics next to the song"
+msgstr "歌詞を曲の隣に保存しました"
+
+#: src/components/lyrics/WordsEdit.tsx
+msgid "Kept next to the song."
+msgstr "曲の隣に保存されます。"
+
+#: src/components/lyrics/WordsEdit.tsx
+msgid "Empty a line to remove it."
+msgstr "行を空にすると削除されます。"
+
+#: src/components/lyrics/WordsEdit.tsx
+msgid "Saved as an .lrc file next to the song"
+msgstr "曲の隣に.lrcファイルとして保存されます"
+
+#: src/components/music/GlowScene.tsx
+msgid "the ribbon, higher for high notes"
+msgstr "リボン。高い音ほど上へ"
+
+#: src/components/music/GlowScene.tsx
+#: src/views/LookTab.tsx
+msgid "Music"
+msgstr "音楽"
+
+#: src/components/music/GlowScene.tsx
+msgid "the drifting light"
+msgstr "漂う光"
+
+#: src/components/music/GlowScene.tsx
+msgid "the glow, on each beat"
+msgstr "ビートごとの輝き"
+
+#: src/components/music/GlowScene.tsx
+msgid "bursts from the middle: a soft flash for kicks, sparks for snares, a twinkle for hi-hats"
+msgstr "中央からはじける光。キックは柔らかな閃光、スネアは火花、ハイハットはきらめき"
+
+#. Beside a lane of the Score: up is a higher note. At most 11 letters.
+#: src/components/music/ScoreScene.tsx
+msgid "↑ higher"
+msgstr "↑ 高い音"
+
+#. Beside a lane of the Score: taller is louder. At most 11 letters.
+#: src/components/music/ScoreScene.tsx
+msgid "↕ louder"
+msgstr "↕ 大きい音"
+
+#: src/components/music/ScoreScene.tsx
+msgid "Prepare this song to see its melody here"
+msgstr "この曲を準備すると、ここにメロディが表示されます"
+
+#: src/components/music/ScoreScene.tsx
+msgid "Play a song from your library to see its parts."
+msgstr "ライブラリの曲を再生すると、パートが表示されます。"
+
+#. In the system's menu. Use exactly the word the Mac uses for it in your language.
+#: src/i18n/native.ts
+#: src/panel.tsx
+msgid "Open app"
+msgstr "アプリを開く"
+
+#. In the system's menu. Use exactly the word the Mac uses for it in your language.
+#: src/i18n/native.ts
+msgid "Play / Pause"
+msgstr "再生/一時停止"
+
+#. In the system's menu. Use exactly the word the Mac uses for it in your language.
+#: src/i18n/native.ts
+msgid "Small player"
+msgstr "ミニプレーヤー"
+
+#. In the system's menu. Use exactly the word the Mac uses for it in your language.
+#: src/i18n/native.ts
+msgid "About PalmSong"
+msgstr "PalmSongについて"
+
+#. In the system's menu. Use exactly the word the Mac uses for it in your language.
+#: src/i18n/native.ts
+msgid "Services"
+msgstr "サービス"
+
+#. In the system's menu. Use exactly the word the Mac uses for it in your language.
+#: src/i18n/native.ts
+msgid "Hide PalmSong"
+msgstr "PalmSongを非表示"
+
+#. In the system's menu. Use exactly the word the Mac uses for it in your language.
+#: src/i18n/native.ts
+msgid "Hide Others"
+msgstr "ほかを非表示"
+
+#. In the system's menu. Use exactly the word the Mac uses for it in your language.
+#: src/i18n/native.ts
+msgid "Quit PalmSong"
+msgstr "PalmSongを終了"
+
+#. In the system's menu. Use exactly the word the Mac uses for it in your language.
+#: src/i18n/native.ts
+msgid "File"
+msgstr "ファイル"
+
+#. In the system's menu. Use exactly the word the Mac uses for it in your language.
+#: src/i18n/native.ts
+msgid "Close Window"
+msgstr "ウインドウを閉じる"
+
+#. In the system's menu. Use exactly the word the Mac uses for it in your language.
+#: src/i18n/native.ts
+msgctxt "menu"
+msgid "Edit"
+msgstr "編集"
+
+#. In the system's menu. Use exactly the word the Mac uses for it in your language.
+#: src/i18n/native.ts
+#: src/views/ControllerView.tsx
+msgid "Redo"
+msgstr "やり直す"
+
+#. In the system's menu. Use exactly the word the Mac uses for it in your language.
+#: src/i18n/native.ts
+msgid "Cut"
+msgstr "カット"
+
+#. In the system's menu. Use exactly the word the Mac uses for it in your language.
+#: src/i18n/native.ts
+msgid "Paste"
+msgstr "ペースト"
+
+#. In the system's menu. Use exactly the word the Mac uses for it in your language.
+#: src/i18n/native.ts
+msgid "Select All"
+msgstr "すべてを選択"
+
+#. In the system's menu. Use exactly the word the Mac uses for it in your language.
+#: src/i18n/native.ts
+msgid "View"
+msgstr "表示"
+
+#. In the system's menu. Use exactly the word the Mac uses for it in your language.
+#: src/i18n/native.ts
+msgid "Toggle Full Screen"
+msgstr "フルスクリーンの切り替え"
+
+#. In the system's menu. Use exactly the word the Mac uses for it in your language.
+#: src/i18n/native.ts
+#: src/views/LookTab.tsx
+msgid "Window"
+msgstr "ウインドウ"
+
+#. In the system's menu. Use exactly the word the Mac uses for it in your language.
+#: src/i18n/native.ts
+msgid "Minimize"
+msgstr "しまう"
+
+#. In the system's menu. Use exactly the word the Mac uses for it in your language.
+#: src/i18n/native.ts
+msgid "Zoom"
+msgstr "拡大/縮小"
+
+#. In the system's menu. Use exactly the word the Mac uses for it in your language.
+#: src/i18n/native.ts
+msgid "Help"
+msgstr "ヘルプ"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "The controller's look couldn't be saved: {e}"
+msgstr "コントローラーのデザインを保存できませんでした：{e}"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "The sticker couldn't be saved: {e}"
+msgstr "ステッカーを保存できませんでした：{e}"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "That file isn't there any more."
+msgstr "そのファイルはもうありません。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "That picture is too big (over {mb} MB)."
+msgstr "画像が大きすぎます（{mb} MB超）。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "Couldn't read that file: {e}"
+msgstr "ファイルを読み込めませんでした：{e}"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "That file isn't a PNG, JPEG or WebP picture."
+msgstr "PNG、JPEG、WebPの画像ではありません。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "That picture is too large ({w} × {h}); pick one under {most} pixels across."
+msgstr "画像が大きすぎます（{w} × {h}）。一辺が{most}ピクセル未満のものを選んでください。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+#: src/lib/stickerArt.ts
+msgid "That picture couldn't be made into a sticker."
+msgstr "この画像はステッカーにできませんでした。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "There's no picture."
+msgstr "画像がありません。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "Download couldn't be verified. Try the download page."
+msgstr "ダウンロードを検証できませんでした。ダウンロードページをお試しください。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "There isn't enough free space for the update."
+msgstr "アップデートに必要な空き容量がありません。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "Update failed ({e}). Use the download page."
+msgstr "アップデートに失敗しました（{e}）。ダウンロードページをご利用ください。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "There's no newer version."
+msgstr "新しいバージョンはありません。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "This PalmSong can't update itself. Use the download page."
+msgstr "このPalmSongは自動でアップデートできません。ダウンロードページをご利用ください。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "Download the update first."
+msgstr "先にアップデートをダウンロードしてください。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "Couldn't write in PalmSong's data folder: {e}"
+msgstr "PalmSongのデータフォルダに書き込めませんでした：{e}"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "Couldn't keep a backup before updating: {e}"
+msgstr "アップデート前のバックアップを保存できませんでした：{e}"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "GitHub couldn't be reached. Check your internet connection and try again."
+msgstr "GitHubに接続できませんでした。インターネット接続を確認して、もう一度お試しください。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "Wait for the other download to finish, then restart."
+msgstr "別のダウンロードが終わるのを待ってから再起動してください。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "Couldn't write {file}: {e}"
+msgstr "{file}に書き込めませんでした：{e}"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "Couldn't read the backup: {e}"
+msgstr "バックアップを読み込めませんでした：{e}"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "That isn't a PalmSong backup."
+msgstr "PalmSongのバックアップではありません。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "This backup was made by a newer PalmSong. Update PalmSong first."
+msgstr "このバックアップは、より新しいPalmSongで作成されました。先にPalmSongをアップデートしてください。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "This backup is damaged: its library can't be read."
+msgstr "このバックアップは破損しており、ライブラリを読み込めません。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "This backup is damaged: its settings can't be read."
+msgstr "このバックアップは破損しており、設定を読み込めません。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "Couldn't save the lyrics next to the song ({file}): {e}"
+msgstr "歌詞を曲の隣に保存できませんでした（{file}）：{e}"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "That song has no lyrics."
+msgstr "この曲には歌詞がありません。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "That song's file name can't be used."
+msgstr "この曲のファイル名は使用できません。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "Couldn't save the translation next to the song ({file}): {e}"
+msgstr "翻訳を曲の隣に保存できませんでした（{file}）：{e}"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "Couldn't delete the models: {e}"
+msgstr "モデルを削除できませんでした：{e}"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "Couldn't delete the model: {e}"
+msgstr "モデルを削除できませんでした：{e}"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "That song has no cover art."
+msgstr "この曲にはカバー画像がありません。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "No picture given."
+msgstr "画像が指定されていません。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "Couldn't read {file}: {e}"
+msgstr "{file}を読み込めませんでした：{e}"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "That playlist has no songs in it."
+msgstr "このプレイリストには曲がありません。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "Couldn't save the playlist: {e}"
+msgstr "プレイリストを保存できませんでした：{e}"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "The file can't be read right now, so its details stay as they are."
+msgstr "今はファイルを読み込めないため、情報は変更されません。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "That song isn't in the library any more."
+msgstr "この曲はもうライブラリにありません。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "The file isn't there any more"
+msgstr "ファイルはもうありません"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "file not found"
+msgstr "ファイルが見つかりません"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "That file couldn't be read."
+msgstr "ファイルを読み込めませんでした。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "That picture is damaged and can't be opened."
+msgstr "この画像は破損していて開けません。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "That file isn't a JPEG or PNG picture."
+msgstr "JPEGまたはPNGの画像ではありません。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "That picture couldn't be saved."
+msgstr "画像を保存できませんでした。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "Couldn't save the cover: {e}"
+msgstr "カバーを保存できませんでした：{e}"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "There's nothing to save."
+msgstr "保存するものがありません。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "That isn't a picture or a video."
+msgstr "画像でもビデオでもありません。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "It couldn't be saved: {e}"
+msgstr "保存できませんでした：{e}"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "There's nothing to copy."
+msgstr "コピーするものがありません。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "That isn't a picture."
+msgstr "画像ではありません。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "Couldn't copy. Try again."
+msgstr "コピーできませんでした。もう一度お試しください。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "This system has no way to ask for your password (pkexec is missing)."
+msgstr "このシステムにはパスワードを確認する手段がありません（pkexecが見つかりません）。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "The password wasn't given, so nothing changed."
+msgstr "パスワードが入力されなかったため、何も変更していません。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "The rule couldn't be installed."
+msgstr "ルールをインストールできませんでした。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "the controller thread didn't answer"
+msgstr "コントローラーのスレッドが応答しませんでした"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "Couldn't open the controller: {e}"
+msgstr "コントローラーを開けませんでした：{e}"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "Can't access the controller: {e}"
+msgstr "コントローラーにアクセスできません：{e}"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "cannot open file: {0}"
+msgstr "ファイルを開けません：{0}"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "unsupported or unrecognised format ({0})"
+msgstr "対応していないか、認識できない形式です（{0}）"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "no audio track in file"
+msgstr "ファイルにオーディオトラックがありません"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "file is damaged: {0}"
+msgstr "ファイルが破損しています：{0}"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "file ends before the audio starts"
+msgstr "音声が始まる前にファイルが終わっています"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "decoder error: {0}"
+msgstr "デコーダーのエラー：{0}"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "Not enough clear notes here. Try another part or song."
+msgstr "はっきりした音が足りません。別のパートか曲をお試しください。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "This song couldn't be prepared. Try another one."
+msgstr "この曲を準備できませんでした。別の曲をお試しください。"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "something in this file can't be handled"
+msgstr "このファイルには処理できない内容が含まれています"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "its song map is gone"
+msgstr "曲の解析データがなくなっています"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "no audio output device"
+msgstr "音声出力デバイスがありません"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "there's no sound output"
+msgstr "音声出力がありません"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "this Mac has no sound output"
+msgstr "このMacには音声出力がありません"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "the sound output has no name"
+msgstr "音声出力の名前がありません"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "the sound output changed just now"
+msgstr "音声出力がたった今変更されました"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "that app has no sound open"
+msgstr "そのアプリは音声を出していません"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "this needs macOS 14.2 or newer"
+msgstr "macOS 14.2以降が必要です"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "this Windows can't hear other apps (needs Windows 11 or 10 build 20348)"
+msgstr "このWindowsではほかのアプリの音を聞き取れません（Windows 11、またはWindows 10ビルド20348が必要です）"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "Windows didn't answer"
+msgstr "Windowsが応答しませんでした"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "the captured sound has an unknown format"
+msgstr "取り込んだ音声の形式が不明です"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "the captured sound has a format that isn't supported"
+msgstr "取り込んだ音声の形式には対応していません"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "holding the sound back isn't available on Linux yet"
+msgstr "音を遅らせる機能は、Linuxではまだ使えません"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "holding the sound back isn't available on Windows yet"
+msgstr "音を遅らせる機能は、Windowsではまだ使えません"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "couldn't start parec"
+msgstr "parecを起動できませんでした"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "the capture stopped while starting"
+msgstr "音声の取り込みが開始中に停止しました"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "this computer's processor is too old to write lyrics"
+msgstr "このコンピューターのプロセッサは古く、歌詞の書き起こしに対応していません"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "couldn't load the lyrics model: {e}"
+msgstr "歌詞モデルを読み込めませんでした：{e}"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "the lyrics model isn't downloaded"
+msgstr "歌詞モデルがダウンロードされていません"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "the {name} model isn't downloaded"
+msgstr "{name}モデルがダウンロードされていません"
+
+#. The name of a colour theme for the app. Short.
+#: src/lib/colours.ts
+msgid "Sunset"
+msgstr "サンセット"
+
+#. The name of a colour theme for the app. Short.
+#: src/lib/colours.ts
+msgid "Amber"
+msgstr "アンバー"
+
+#. The name of a colour theme for the app. Short.
+#: src/lib/colours.ts
+msgid "Ocean"
+msgstr "オーシャン"
+
+#. The name of a colour theme for the app. Short.
+#: src/lib/colours.ts
+msgid "Graphite"
+msgstr "黒鉛"
+
+#. The name a new colour theme gets, with a number after it from the second on: “My colours 2”.
+#: src/lib/colours.ts
+msgid "My colours"
+msgstr "マイカラー"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "page home stage"
+msgstr "ページ ホーム ステージ 感じる 振動"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "page words karaoke"
+msgstr "ページ 歌詞 言葉 カラオケ"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "page songs"
+msgstr "ページ 曲 音楽 ライブラリ"
+
+#: src/lib/commands.tsx
+#: src/views/LibraryView.tsx
+msgid "Albums"
+msgstr "アルバム"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "library page"
+msgstr "ライブラリ ページ"
+
+#: src/lib/commands.tsx
+#: src/views/LibraryView.tsx
+msgid "Artists"
+msgstr "アーティスト"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "page"
+msgstr "ページ"
+
+#. The name of the game where one presses buttons in time with a song.
+#: src/lib/commands.tsx
+#: src/views/SyncTab.tsx
+msgid "Play along"
+msgstr "リズムゲーム"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "page game"
+msgstr "ページ ゲーム 音ゲー リズム プレイ"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "page look skin customise customize appearance"
+msgstr "ページ 見た目 スキン カスタマイズ 外観 デザイン"
+
+#: src/lib/commands.tsx
+msgid "Controller colour"
+msgstr "コントローラーの色"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "color shell paint skin"
+msgstr "カラー 色 ボディ 塗装 スキン"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "controller decorate picture"
+msgstr "コントローラー デコ 飾り 画像 シール"
+
+#: src/lib/commands.tsx
+#: src/views/FeelView.tsx
+msgid "Lightbar"
+msgstr "ライトバー"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "controller light colour color brightness flash led"
+msgstr "コントローラー ライト 光 色 カラー 明るさ 点滅 LED"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "page preferences updates loudness"
+msgstr "ページ 環境設定 アップデート 更新 音量"
+
+#. One of 8 tabs in a row at the top of Settings: one short word if possible. How the app looks. In Stickers: a design for the controller.
+#: src/lib/commands.tsx
+#: src/lib/looks.ts
+#: src/views/LookTab.tsx
+#: src/views/SettingsView.tsx
+msgid "Look"
+msgstr "デザイン"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "settings appearance theme colours colors custom corners dark light cover"
+msgstr "設定 外観 見た目 テーマ 色 カラー カスタム 角 ダーク ライト カバー"
+
+#. One of 8 tabs in a row at the top of Settings: one short word if possible. Size, colour and fonts of the text.
+#: src/lib/commands.tsx
+#: src/views/LookTab.tsx
+#: src/views/SettingsView.tsx
+#: src/views/TextTab.tsx
+msgid "Text"
+msgstr "テキスト"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "settings size bigger font lyrics readable dyslexia colour color"
+msgstr "設定 サイズ 大きい 文字 フォント 歌詞 読みやすい ディスレクシア 色"
+
+#: src/lib/commands.tsx
+msgid "Controller settings"
+msgstr "コントローラーの設定"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "triggers remote touchpad buttons"
+msgstr "トリガー リモコン タッチパッド ボタン"
+
+#: src/lib/commands.tsx
+msgid "Sync settings"
+msgstr "同期の設定"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "delay bluetooth late early"
+msgstr "遅延 ずれ Bluetooth 遅い 早い タイミング"
+
+#: src/lib/commands.tsx
+msgid "Controller check"
+msgstr "コントローラーのチェック"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "test working feel settings"
+msgstr "テスト 動作確認 体感 設定"
+
+#: src/lib/commands.tsx
+msgid "Technical details"
+msgstr "技術情報"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "haptics path rumble test signals engine devices outputs"
+msgstr "ハプティクス 経路 振動 テスト信号 エンジン デバイス 出力"
+
+#. One of 8 tabs in a row at the top of Settings: one short word if possible.
+#: src/lib/commands.tsx
+#: src/views/SettingsView.tsx
+msgid "Storage and backup"
+msgstr "データ管理"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "space clear cache restore bug report log settings"
+msgstr "容量 空き 消去 キャッシュ 復元 バックアップ バグ 報告 ログ 設定 ストレージ"
+
+#: src/lib/commands.tsx
+msgid "Shuffle everything"
+msgstr "すべてをシャッフル"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "play all random mix"
+msgstr "全曲 再生 ランダム ミックス"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "up next"
+msgstr "次に再生 再生待ち 次の曲"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "songs music import"
+msgstr "曲 音楽 読み込み 取り込み インポート"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "duplicates copies double"
+msgstr "重複 コピー ダブり"
+
+#: src/lib/commands.tsx
+msgid "Check for updates"
+msgstr "アップデートを確認"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "version newest download"
+msgstr "バージョン 最新 ダウンロード 更新"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "listen spotify youtube"
+msgstr "聞き取り Spotify YouTube スポティファイ ユーチューブ"
+
+#: src/lib/commands.tsx
+msgid "Pause"
+msgstr "一時停止"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "stop resume"
+msgstr "停止 再開 止める"
+
+#: src/lib/commands.tsx
+msgid "Next song"
+msgstr "次の曲"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "skip"
+msgstr "スキップ 飛ばす 次へ"
+
+#: src/lib/commands.tsx
+msgid "Previous song"
+msgstr "前の曲"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "back"
+msgstr "戻る 前へ"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "favorite heart like love"
+msgstr "お気に入り ハート いいね 好き"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "card picture video clip story instagram post"
+msgstr "カード 画像 ビデオ 動画 クリップ ストーリー インスタ 投稿 共有"
+
+#: src/lib/commands.tsx
+msgid "Edit details"
+msgstr "情報を編集"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "tags title artist album cover picture"
+msgstr "タグ タイトル アーティスト アルバム カバー ジャケット 画像"
+
+#: src/lib/commands.tsx
+msgid "Stop when this song ends"
+msgstr "この曲が終わったら停止"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "sleep timer"
+msgstr "スリープタイマー おやすみ"
+
+#: src/lib/commands.tsx
+msgid "Stop in {n} minute"
+msgid_plural "Stop in {n} minutes"
+msgstr[0] "{n}分後に停止"
+
+#: src/lib/commands.tsx
+msgid "Subwoofer mode"
+msgstr "サブウーファーモード"
+
+#: src/lib/commands.tsx
+msgid "Beat mode"
+msgstr "ビートモード"
+
+#: src/lib/commands.tsx
+msgid "Hybrid mode"
+msgstr "ハイブリッドモード"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "feel haptics"
+msgstr "体感 ハプティクス 振動"
+
+#: src/lib/commands.tsx
+msgid "On"
+msgstr "オン"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "random"
+msgstr "ランダム"
+
+#: src/lib/commands.tsx
+msgid "Repeat the song"
+msgstr "この曲をリピート"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "loop one"
+msgstr "ループ 1曲 繰り返し"
+
+#: src/lib/commands.tsx
+msgid "System appearance"
+msgstr "システムの外観モード"
+
+#: src/lib/commands.tsx
+msgid "Light appearance"
+msgstr "ライトモード"
+
+#: src/lib/commands.tsx
+msgid "Dark appearance"
+msgstr "ダークモード"
+
+#. Words people may type in the search box to find this action. Not a sentence: give words people would search for in your language, separated by spaces, as many as make sense.
+#: src/lib/commands.tsx
+msgid "theme mode colour color"
+msgstr "テーマ 外観 モード 色 カラー"
+
+#: src/lib/commands.tsx
+msgid "Playlist · {list}"
+msgstr "プレイリスト · {list}"
+
+#: src/lib/commands.tsx
+#: src/views/PlaylistsView.tsx
+msgid "Play {name}"
+msgstr "{name}を再生"
+
+#: src/lib/commands.tsx
+msgid "Album · {artist}"
+msgstr "アルバム · {artist}"
+
+#: src/lib/corners.ts
+msgid "Sharp"
+msgstr "直角"
+
+#: src/lib/corners.ts
+msgid "Soft"
+msgstr "控えめ"
+
+#: src/lib/corners.ts
+msgid "Round"
+msgstr "丸い"
+
+#: src/lib/corners.ts
+msgid "Extra round"
+msgstr "とても丸い"
+
+#. How hard the game is.
+#: src/lib/game.ts
+msgid "Easy"
+msgstr "かんたん"
+
+#: src/lib/game.ts
+msgid "The main notes. One button at a time."
+msgstr "主な音だけ。ボタンは1つずつです。"
+
+#. How hard the game is.
+#: src/lib/game.ts
+msgid "Medium"
+msgstr "ふつう"
+
+#: src/lib/game.ts
+msgid "More notes, closer together."
+msgstr "音が増え、間隔も短くなります。"
+
+#. How hard the game is.
+#: src/lib/game.ts
+msgid "Hard"
+msgstr "むずかしい"
+
+#: src/lib/game.ts
+msgid "Nearly every note, often close together."
+msgstr "ほぼすべての音。間隔が短いことも多いです。"
+
+#. How hard the game is.
+#: src/lib/game.ts
+msgid "Expert"
+msgstr "エキスパート"
+
+#: src/lib/game.ts
+msgid "Every clear note, as fast as the song."
+msgstr "はっきりした音をすべて、曲の速さのままで。"
+
+#: src/lib/game.ts
+msgid "Kick and snare, with hi-hats and cymbals between them."
+msgstr "キックとスネア、その間にハイハットとシンバル。"
+
+#: src/lib/game.ts
+msgid "Drums + instruments"
+msgstr "ドラム＋楽器"
+
+#: src/lib/game.ts
+msgid "Kick and snare, with the instruments between them."
+msgstr "キックとスネア、その間に楽器。"
+
+#: src/lib/game.ts
+msgid "Guitars, keys and strings on all four, from low to high."
+msgstr "ギター、鍵盤、ストリングスを低音から高音まで4つのボタンで。"
+
+#: src/lib/game.ts
+msgid "The singing on all four, from low to high."
+msgstr "歌を低音から高音まで4つのボタンで。"
+
+#: src/lib/listen.ts
+msgid "Couldn't listen: {error}"
+msgstr "聞き取れませんでした：{error}"
+
+#: src/lib/listen.ts
+msgid "Silent right now in {app}"
+msgstr "{app}は現在無音です"
+
+#: src/lib/listen.ts
+msgid "Paused in {app}"
+msgstr "{app}は一時停止中です"
+
+#: src/lib/listen.ts
+msgid "Starting…"
+msgstr "開始中…"
+
+#: src/lib/listen.ts
+msgid "Following along live"
+msgstr "リアルタイムで体感中"
+
+#: src/lib/listen.ts
+msgid "Play something in it"
+msgstr "そのアプリで何か再生してください"
+
+#: src/lib/listen.ts
+msgid "Play something in any app"
+msgstr "どれかのアプリで何か再生してください"
+
+#: src/lib/listen.ts
+msgid "Open it and play something"
+msgstr "アプリを開いて何か再生してください"
+
+#: src/lib/listen.ts
+msgid "No sound gets through"
+msgstr "音が届いていません"
+
+#: src/lib/listen.ts
+msgid "Can't listen right now"
+msgstr "今は聞き取れません"
+
+#. The name the first design for the controller gets.
+#: src/lib/looks.ts
+msgid "My controller"
+msgstr "マイコントローラー"
+
+#. How long a list of songs is.
+#: src/lib/music.ts
+msgid "{h} h {m} min"
+msgstr "{h}時間{m}分"
+
+#: src/lib/music.ts
+msgid "{m} min"
+msgstr "{m}分"
+
+#: src/lib/os.ts
+msgid "Ctrl"
+msgstr "Ctrl"
+
+#: src/lib/os.ts
+msgid "Any sound on this Mac"
+msgstr "このMacのすべての音"
+
+#: src/lib/os.ts
+msgid "Any sound on this computer"
+msgstr "このコンピューターのすべての音"
+
+#: src/lib/os.ts
+msgid "Menu-bar icon pulses with the beat"
+msgstr "メニューバーのアイコンをビートに合わせて動かす"
+
+#: src/lib/os.ts
+msgid "Taskbar icon pulses with the beat"
+msgstr "タスクバーのアイコンをビートに合わせて動かす"
+
+#: src/lib/os.ts
+msgid "Top-bar icon pulses with the beat"
+msgstr "トップバーのアイコンをビートに合わせて動かす"
+
+#. A place in macOS. Use the exact names macOS uses in your language.
+#: src/lib/os.ts
+msgid "System Settings > Bluetooth"
+msgstr "システム設定 > Bluetooth"
+
+#. A place in Windows. Use the exact names Windows uses in your language.
+#: src/lib/os.ts
+msgid "Settings > Bluetooth & devices"
+msgstr "設定 > Bluetoothとデバイス"
+
+#: src/lib/os.ts
+msgid "the Bluetooth settings"
+msgstr "Bluetooth設定"
+
+#: src/lib/playlists.ts
+msgid "Favourites"
+msgstr "お気に入り"
+
+#: src/lib/playlists.ts
+msgid "Recently played"
+msgstr "最近再生した曲"
+
+#: src/lib/playlists.ts
+msgid "Most played"
+msgstr "よく聴く曲"
+
+#: src/lib/playlists.ts
+msgid "Recently added"
+msgstr "最近追加した曲"
+
+#: src/lib/playlists.ts
+msgid "Songs you marked with a heart."
+msgstr "ハートを付けた曲です。"
+
+#: src/lib/playlists.ts
+msgid "Songs you played recently."
+msgstr "最近再生した曲です。"
+
+#: src/lib/playlists.ts
+msgid "The songs you play most."
+msgstr "いちばんよく再生する曲です。"
+
+#: src/lib/playlists.ts
+msgid "The last 25 songs added to the library."
+msgstr "ライブラリに最後に追加した25曲です。"
+
+#: src/lib/playlists.ts
+msgid "Songs prepared for Song mode, lyrics and the Score."
+msgstr "ソングモード、歌詞、譜面の準備ができた曲です。"
+
+#. Also the name a new playlist gets.
+#: src/lib/playlists.ts
+#: src/views/PlaylistsView.tsx
+msgid "New playlist"
+msgstr "新規プレイリスト"
+
+#: src/lib/playlists.ts
+msgid "New smart playlist"
+msgstr "新規スマートプレイリスト"
+
+#: src/lib/playlists.ts
+msgid "Added {title} to {name}"
+msgstr "{title}を{name}に追加しました"
+
+#: src/lib/playlists.ts
+msgid "Added {n} song to {name}"
+msgid_plural "Added {n} songs to {name}"
+msgstr[0] "{n}曲を{name}に追加しました"
+
+#: src/lib/playlists.ts
+msgid "Saved {name} with the lyrics of {n} song"
+msgid_plural "Saved {name} with the lyrics of {n} songs"
+msgstr[0] "{name}を{n}曲の歌詞と一緒に保存しました"
+
+#: src/lib/playlists.ts
+msgid "Saved {name}"
+msgstr "{name}を保存しました"
+
+#: src/lib/shareCard.ts
+msgid "The video couldn't be made."
+msgstr "ビデオを作成できませんでした。"
+
+#: src/lib/shareCard.ts
+msgid "Keep PalmSong's window open while the video is made."
+msgstr "ビデオの作成中は、PalmSongのウインドウを開いたままにしてください。"
+
+#. The space in it never breaks. Use your language's sign for gigabytes.
+#: src/lib/size.ts
+msgid "{n} GB"
+msgstr "{n} GB"
+
+#. The space in it never breaks. Use your language's sign for megabytes.
+#: src/lib/size.ts
+msgid "{n} MB"
+msgstr "{n} MB"
+
+#: src/lib/sleep.ts
+msgid "Sleep timer: the music stopped"
+msgstr "スリープタイマー：音楽を停止しました"
+
+#: src/lib/sleep.ts
+msgid "The music stops when this song ends"
+msgstr "この曲が終わると音楽が停止します"
+
+#: src/lib/sleep.ts
+msgid "The music stops in {n} minute"
+msgid_plural "The music stops in {n} minutes"
+msgstr[0] "{n}分後に音楽が停止します"
+
+#. The name of a sticker.
+#: src/lib/stickerArt.ts
+msgid "Heart"
+msgstr "ハート"
+
+#. The name of a sticker.
+#: src/lib/stickerArt.ts
+msgid "Star"
+msgstr "星"
+
+#. The name of a sticker.
+#: src/lib/stickerArt.ts
+msgid "Bolt"
+msgstr "稲妻"
+
+#. The name of a sticker.
+#: src/lib/stickerArt.ts
+msgid "Moon"
+msgstr "月"
+
+#. The name of a sticker: a musical note.
+#: src/lib/stickerArt.ts
+msgid "Note"
+msgstr "音符"
+
+#. The name of a sticker.
+#: src/lib/stickerArt.ts
+msgid "Sound wave"
+msgstr "音の波"
+
+#. The name of a sticker.
+#: src/lib/stickerArt.ts
+msgid "Flower"
+msgstr "花"
+
+#. The name of a sticker.
+#: src/lib/stickerArt.ts
+msgid "Smile"
+msgstr "スマイル"
+
+#. The name of a sticker.
+#: src/lib/stickerArt.ts
+msgid "Record"
+msgstr "レコード"
+
+#. The name of a sticker.
+#: src/lib/stickerArt.ts
+msgid "Cherries"
+msgstr "さくらんぼ"
+
+#. The name of a sticker.
+#: src/lib/stickerArt.ts
+msgid "Ghost"
+msgstr "おばけ"
+
+#. Yüzsüz is a real cat with a gold card of her own among the stickers. Her name never changes.
+#: src/lib/stickerArt.ts
+msgid "Yüzsüz peeking"
+msgstr "のぞき見するYüzsüz"
+
+#. Yüzsüz is a real cat with a gold card of her own among the stickers. Her name never changes.
+#: src/lib/stickerArt.ts
+msgid "Yüzsüz sitting"
+msgstr "おすわりするYüzsüz"
+
+#. Yüzsüz is a real cat with a gold card of her own among the stickers. Her name never changes.
+#: src/lib/stickerArt.ts
+msgid "Yüzsüz lounging"
+msgstr "くつろぐYüzsüz"
+
+#. Yüzsüz is a real cat with a gold card of her own among the stickers. Her name never changes.
+#: src/lib/stickerArt.ts
+msgid "Yüzsüz posing"
+msgstr "ポーズをとるYüzsüz"
+
+#. Yüzsüz is a real cat with a gold card of her own among the stickers. Her name never changes.
+#: src/lib/stickerArt.ts
+msgid "Yüzsüz resting"
+msgstr "ひと休みするYüzsüz"
+
+#: src/lib/stickerArt.ts
+msgid "Your picture"
+msgstr "自分の画像"
+
+#: src/lib/stickerArt.ts
+msgid "That picture can't be read. Try it as a PNG or JPEG."
+msgstr "この画像を読み込めません。PNGかJPEGでお試しください。"
+
+#: src/lib/stickerArt.ts
+msgid "That picture is empty: all of it is see-through."
+msgstr "この画像は空です。全体が透明になっています。"
+
+#: src/lib/store.ts
+msgid "The controller's battery is at {left}. Plug it in soon; you can keep playing over the cable."
+msgstr "コントローラーのバッテリー残量は{left}です。早めにケーブルをつないでください。充電しながら続けられます。"
+
+#: src/lib/store.ts
+msgid "Download failed: {error}"
+msgstr "ダウンロードに失敗しました：{error}"
+
+#: src/lib/store.ts
+msgid "PalmSong can write lyrics now"
+msgstr "PalmSongで歌詞を書き起こせるようになりました"
+
+#: src/lib/store.ts
+#: src/views/CheckTab.tsx
+msgid "Song mode is ready"
+msgstr "ソングモードを使えます"
+
+#: src/lib/store.ts
+msgid "Couldn't read this song: {error}"
+msgstr "この曲を読み込めませんでした：{error}"
+
+#: src/lib/store.ts
+msgid "Stopped preparing: {problem}"
+msgstr "準備を停止しました：{problem}"
+
+#: src/lib/store.ts
+msgid "Finished preparing. {n} song didn't work."
+msgid_plural "Finished preparing. {n} songs didn't work."
+msgstr[0] "準備が終わりました。{n}曲は準備できませんでした。"
+
+#: src/lib/store.ts
+msgid "{n} song is ready for Song mode"
+msgid_plural "{n} songs are ready for Song mode"
+msgstr[0] "{n}曲のソングモードの準備ができました"
+
+#: src/lib/text.ts
+#: src/views/LookTab.tsx
+#: src/views/SettingsView.tsx
+#: src/views/TextTab.tsx
+msgid "App"
+msgstr "アプリ"
+
+#: src/lib/text.ts
+msgid "Buttons, lists and settings"
+msgstr "ボタン、リスト、設定"
+
+#: src/lib/text.ts
+msgid "Titles"
+msgstr "タイトル"
+
+#: src/lib/text.ts
+msgid "The names of pages and big numbers"
+msgstr "ページ名と大きな数字"
+
+#: src/lib/text.ts
+msgid "The words of a song"
+msgstr "曲の歌詞"
+
+#: src/lib/text.ts
+msgid "Labels"
+msgstr "ラベル"
+
+#: src/lib/text.ts
+msgid "Small capitals, times and numbers"
+msgstr "小さな見出し、時間、数字"
+
+#: src/lib/text.ts
+#: src/views/TextTab.tsx
+msgid "Small"
+msgstr "小"
+
+#: src/lib/text.ts
+#: src/views/TextTab.tsx
+msgid "Normal"
+msgstr "標準"
+
+#: src/lib/text.ts
+#: src/views/TextTab.tsx
+msgid "Large"
+msgstr "大"
+
+#: src/lib/text.ts
+msgid "Extra large"
+msgstr "特大"
+
+#: src/lib/updates.ts
+msgid "PalmSong is updated to {version}"
+msgstr "PalmSongを{version}にアップデートしました"
+
+#: src/lib/updates.ts
+msgid "Update failed. Nothing was changed."
+msgstr "アップデートに失敗しました。何も変更されていません。"
+
+#: src/lib/updates.ts
+msgid "PalmSong {version} is the newest version"
+msgstr "PalmSong {version}は最新バージョンです"
+
+#: src/main.tsx
+msgid "Something went wrong. Restart PalmSong. ({error})"
+msgstr "問題が発生しました。PalmSongを再起動してください。（{error}）"
+
+#: src/panel.tsx
+msgid "Now feeling"
+msgstr "体感中"
+
+#: src/panel.tsx
+msgid "Stop listening"
+msgstr "聞き取りを停止"
+
+#: src/panel.tsx
+msgid "Feel what other apps play"
+msgstr "ほかのアプリの音を体感"
+
+#: src/views/CheckTab.tsx
+msgid "Left pulse"
+msgstr "左パルス"
+
+#: src/views/CheckTab.tsx
+msgid "Right pulse"
+msgstr "右パルス"
+
+#: src/views/CheckTab.tsx
+msgid "Sweep 20–400 Hz"
+msgstr "スイープ 20〜400 Hz"
+
+#: src/views/CheckTab.tsx
+msgid "Beat 120 BPM"
+msgstr "ビート 120 BPM"
+
+#: src/views/CheckTab.tsx
+msgid "Bass loop"
+msgstr "ベースループ"
+
+#. A tick beside something that works. Read by screen readers.
+#: src/views/CheckTab.tsx
+msgid "Fine"
+msgstr "問題なし"
+
+#: src/views/CheckTab.tsx
+msgid "Is everything working?"
+msgstr "すべて正しく動いていますか？"
+
+#: src/views/CheckTab.tsx
+msgid "Use a USB-C data cable; some cables only charge. For Bluetooth, hold Create and the PS button until the light blinks fast, then pick it in {place}."
+msgstr "データ通信対応のUSB-Cケーブルを使ってください。充電専用のケーブルもあります。Bluetoothの場合は、クリエイトボタンとPSボタンをライトが速く点滅するまで長押しし、{place}で選んでください。"
+
+#: src/views/CheckTab.tsx
+msgid "{controller} connected over {link}"
+msgstr "{controller}を{link}で接続済み"
+
+#: src/views/CheckTab.tsx
+msgid "Full haptics"
+msgstr "フルハプティクス"
+
+#: src/views/CheckTab.tsx
+msgid "Waiting for the controller's sound channel"
+msgstr "コントローラーの音声チャンネルを待っています"
+
+#: src/views/CheckTab.tsx
+msgid "Over Bluetooth, full haptics need PalmSong in full screen. Over the cable they always work."
+msgstr "Bluetoothでフルハプティクスを使うには、PalmSongをフルスクリーンにする必要があります。ケーブル接続ならいつでも使えます。"
+
+#: src/views/CheckTab.tsx
+msgid "If this stays, unplug the controller and plug it in again."
+msgstr "この表示が消えない場合は、コントローラーのケーブルを抜いて、もう一度つないでください。"
+
+#: src/views/CheckTab.tsx
+msgid "Haptics are turned off"
+msgstr "ハプティクスがオフになっています"
+
+#: src/views/CheckTab.tsx
+msgid "Rumble only"
+msgstr "振動のみ"
+
+#: src/views/CheckTab.tsx
+msgid "You chose this on the Details tab. Choose HD audio there to feel everything."
+msgstr "「詳細」タブで選択されています。すべてを体感するには、そこで「HDオーディオ」を選んでください。"
+
+#: src/views/CheckTab.tsx
+msgid "Plug it in soon."
+msgstr "早めにケーブルをつないでください。"
+
+#: src/views/CheckTab.tsx
+msgid "Sound output found"
+msgstr "音声出力が見つかりました"
+
+#: src/views/CheckTab.tsx
+msgid "No sound output"
+msgstr "音声出力がありません"
+
+#: src/views/CheckTab.tsx
+msgid "Choose one in the Mac's sound settings, then open PalmSong again."
+msgstr "Macのサウンド設定で選んでから、PalmSongを開き直してください。"
+
+#: src/views/CheckTab.tsx
+msgid "Choose one in the system's sound settings, then open PalmSong again."
+msgstr "システムのサウンド設定で選んでから、PalmSongを開き直してください。"
+
+#: src/views/CheckTab.tsx
+msgid "Song mode needs a one-time download"
+msgstr "ソングモードには一度だけダウンロードが必要です"
+
+#: src/views/CheckTab.tsx
+msgid "{size} MB. Choose Song mode on the Feel page to start it."
+msgstr "{size} MB。「体感」ページでソングモードを選ぶと始まります。"
+
+#: src/views/CheckTab.tsx
+msgid "Can't feel other apps"
+msgstr "ほかのアプリの音を体感できません"
+
+#: src/views/CheckTab.tsx
+msgid "This needs macOS 14.2 or newer."
+msgstr "macOS 14.2以降が必要です。"
+
+#: src/views/CheckTab.tsx
+msgid "This needs Windows 11 or Windows 10 build 20348."
+msgstr "Windows 11、またはWindows 10ビルド20348が必要です。"
+
+#: src/views/CheckTab.tsx
+msgid "This needs PipeWire or PulseAudio (pactl and parec)."
+msgstr "PipeWireまたはPulseAudio（pactlとparec）が必要です。"
+
+#: src/views/CheckTab.tsx
+msgid "Songs from your library work."
+msgstr "ライブラリの曲は使えます。"
+
+#: src/views/CheckTab.tsx
+msgid "Can you feel it?"
+msgstr "感じますか？"
+
+#: src/views/CheckTab.tsx
+msgid "Each side pulses three times. Nothing? Try Rumble on Details."
+msgstr "左右が3回ずつ振動します。何も感じない場合は、「詳細」で「振動」をお試しください。"
+
+#: src/views/CheckTab.tsx
+msgid "Connect the controller to try it."
+msgstr "試すにはコントローラーを接続してください。"
+
+#. After the battery's percentage: 95% · charging.
+#: src/views/CheckTab.tsx
+msgid "charging"
+msgstr "充電中"
+
+#. After the battery's percentage: 95% · not charging.
+#: src/views/CheckTab.tsx
+msgid "not charging"
+msgstr "充電していません"
+
+#. After the battery's percentage: 100% · full.
+#: src/views/CheckTab.tsx
+msgid "full"
+msgstr "満充電"
+
+#: src/views/CheckTab.tsx
+msgid "Connected ({link})"
+msgstr "接続済み（{link}）"
+
+#: src/views/CheckTab.tsx
+msgid "Not found"
+msgstr "見つかりません"
+
+#: src/views/CheckTab.tsx
+msgid "Product"
+msgstr "製品"
+
+#: src/views/CheckTab.tsx
+msgid "Battery"
+msgstr "バッテリー"
+
+#: src/views/CheckTab.tsx
+msgid "Firmware"
+msgstr "ファームウェア"
+
+#: src/views/CheckTab.tsx
+msgid "Input reports"
+msgstr "入力レポート"
+
+#: src/views/CheckTab.tsx
+msgid "Audio device"
+msgstr "オーディオデバイス"
+
+#. There's no audio device over Bluetooth.
+#: src/views/CheckTab.tsx
+msgid "None over Bluetooth"
+msgstr "Bluetoothではなし"
+
+#: src/views/CheckTab.tsx
+msgid "Haptic stream"
+msgstr "ハプティクスストリーム"
+
+#: src/views/CheckTab.tsx
+msgid "Simple rumble, until the app is full screen"
+msgstr "フルスクリーンになるまではシンプルな振動"
+
+#: src/views/CheckTab.tsx
+msgid "Not running"
+msgstr "停止中"
+
+#: src/views/CheckTab.tsx
+msgid "Running (Bluetooth, 3 kHz)"
+msgstr "動作中（Bluetooth、3 kHz）"
+
+#: src/views/CheckTab.tsx
+msgid "Running (channels 3/4, 48 kHz)"
+msgstr "動作中（チャンネル3/4、48 kHz）"
+
+#: src/views/CheckTab.tsx
+msgid "Rumble curve"
+msgstr "振動カーブ"
+
+#: src/views/CheckTab.tsx
+msgid "Engine"
+msgstr "エンジン"
+
+#: src/views/CheckTab.tsx
+msgid "Music output"
+msgstr "音楽の出力"
+
+#. An audio term: moments when the sound had nothing to play.
+#: src/views/CheckTab.tsx
+msgid "Underruns"
+msgstr "アンダーラン"
+
+#: src/views/CheckTab.tsx
+msgid "music {music} · haptics {haptics}"
+msgstr "音楽 {music} · ハプティクス {haptics}"
+
+#. One of 8 tabs in a row at the top of Settings: one short word if possible. Lining up what one feels with what one hears.
+#: src/views/CheckTab.tsx
+#: src/views/SettingsView.tsx
+msgid "Sync"
+msgstr "同期"
+
+#. Technical: how far sound and haptics are apart, how fast that changes, and how often it was corrected.
+#: src/views/CheckTab.tsx
+msgid "{ms} ms off · {ppm} ppm drift · {n} resyncs"
+msgstr "ずれ {ms} ms · ドリフト {ppm} ppm · 再同期 {n}回"
+
+#: src/views/CheckTab.tsx
+msgid "Core Audio outputs"
+msgstr "Core Audioの出力"
+
+#: src/views/CheckTab.tsx
+msgid "Device"
+msgstr "デバイス"
+
+#: src/views/CheckTab.tsx
+msgid "Channels"
+msgstr "チャンネル"
+
+#: src/views/CheckTab.tsx
+msgid "Rates"
+msgstr "レート"
+
+#: src/views/CheckTab.tsx
+msgid "System output"
+msgstr "システム出力"
+
+#: src/views/CheckTab.tsx
+msgid "Haptics path"
+msgstr "ハプティクスの経路"
+
+#: src/views/CheckTab.tsx
+msgid "HD audio (ch 3/4)"
+msgstr "HDオーディオ（ch 3/4）"
+
+#: src/views/CheckTab.tsx
+msgid "Rumble (HID)"
+msgstr "振動（HID）"
+
+#: src/views/CheckTab.tsx
+msgid "HD audio feels best. Use Rumble if it doesn't work."
+msgstr "HDオーディオが最も良く感じられます。うまくいかないときは「振動」を使ってください。"
+
+#: src/views/CheckTab.tsx
+msgid "Over Bluetooth, HD needs full screen."
+msgstr "BluetoothでHDを使うには、フルスクリーンにする必要があります。"
+
+#: src/views/CheckTab.tsx
+msgid "Over Bluetooth, HD needs a good connection."
+msgstr "BluetoothでHDを使うには、良好な接続が必要です。"
+
+#: src/views/CheckTab.tsx
+msgid "Firmware low-pass filter"
+msgstr "ファームウェアのローパスフィルター"
+
+#: src/views/CheckTab.tsx
+msgid "Smooths the coils; softer, less detail."
+msgstr "コイルの動きをなめらかにします。柔らかくなり、細かさは減ります。"
+
+#: src/views/CheckTab.tsx
+msgid "Test signals"
+msgstr "テスト信号"
+
+#: src/views/CheckTab.tsx
+msgid "Voice coils"
+msgstr "ボイスコイル"
+
+#. The controller's simple vibration, and a preset with continuous bass.
+#: src/views/CheckTab.tsx
+#: src/views/FeelView.tsx
+msgid "Rumble"
+msgstr "振動"
+
+#: src/views/CheckTab.tsx
+msgid "Speaker (ch 1/2)"
+msgstr "スピーカー（ch 1/2）"
+
+#: src/views/CheckTab.tsx
+msgid "Connect the controller to run this test"
+msgstr "このテストを行うにはコントローラーを接続してください"
+
+#: src/views/CheckTab.tsx
+msgid "No controller found. Connect it with a USB-C data cable or over Bluetooth to run these tests."
+msgstr "コントローラーが見つかりません。テストを行うには、データ通信対応のUSB-CケーブルかBluetoothで接続してください。"
+
+#: src/views/CheckTab.tsx
+msgid "Left then right pulse should land on the matching grip. \"Speaker\" plays on channels 1/2 to prove the channel map; you'll hear it from the controller (cable only)."
+msgstr "左、右の順に、対応するグリップが振動すれば正常です。「スピーカー」はチャンネル1/2で再生し、チャンネルの割り当てを確認します。音はコントローラーから聞こえます（ケーブル接続時のみ）。"
+
+#: src/views/CheckTab.tsx
+msgid "HID devices"
+msgstr "HIDデバイス"
+
+#: src/views/CheckTab.tsx
+msgid "Refresh"
+msgstr "更新"
+
+#: src/views/CheckTab.tsx
+msgid "No controller on HID. Check that the cable carries data, or that Bluetooth is connected."
+msgstr "HIDにコントローラーがありません。ケーブルがデータ通信に対応しているか、Bluetoothが接続されているかを確認してください。"
+
+#: src/views/ControllerView.tsx
+msgid "Undo ({shortcut})"
+msgstr "取り消す（{shortcut}）"
+
+#: src/views/ControllerView.tsx
+msgid "Redo ({shortcut})"
+msgstr "やり直す（{shortcut}）"
+
+#: src/views/ControllerView.tsx
+msgid "Save as picture…"
+msgstr "画像として保存…"
+
+#: src/views/ControllerView.tsx
+msgid "The controller. Drag it to turn it, scroll to come closer."
+msgstr "コントローラー。ドラッグで回転、スクロールで拡大。"
+
+#: src/views/ControllerView.tsx
+msgid "Drag to turn it and change its size"
+msgstr "ドラッグして回転やサイズを変更"
+
+#. On a small button: keep it short. The side of the controller with the sticks and buttons.
+#: src/views/ControllerView.tsx
+msgctxt "side of the controller"
+msgid "Front"
+msgstr "前面"
+
+#: src/views/ControllerView.tsx
+msgid "Further away"
+msgstr "縮小"
+
+#: src/views/ControllerView.tsx
+msgid "Closer"
+msgstr "拡大"
+
+#: src/views/ControllerView.tsx
+msgid "Let stickers be moved on the controller again"
+msgstr "コントローラー上のステッカーをまた動かせるようにします"
+
+#: src/views/ControllerView.tsx
+msgid "Keep stickers still while you turn the controller"
+msgstr "コントローラーを回す間、ステッカーを固定します"
+
+#: src/views/ControllerView.tsx
+msgid "Stickers locked"
+msgstr "ステッカーをロック中"
+
+#: src/views/ControllerView.tsx
+msgid "Lock stickers"
+msgstr "ステッカーをロック"
+
+#: src/views/ControllerView.tsx
+msgid "Drag the controller to turn it, scroll to come closer."
+msgstr "コントローラーをドラッグで回転、スクロールで拡大します。"
+
+#: src/views/ControllerView.tsx
+msgid "Pick a sticker from the list to move it."
+msgstr "動かすステッカーをリストから選んでください。"
+
+#: src/views/ControllerView.tsx
+msgid "Stickers go anywhere but on the buttons and sticks."
+msgstr "ステッカーはボタンとスティック以外のどこにでも貼れます。"
+
+#: src/views/ControllerView.tsx
+msgid "Show what your hands feel while the song plays"
+msgstr "曲の再生中に手に伝わる感覚を表示"
+
+#: src/views/ControllerView.tsx
+msgid "Test pulse"
+msgstr "テストパルス"
+
+#: src/views/ControllerView.tsx
+msgid "Feel it"
+msgstr "試す"
+
+#: src/views/DataTab.tsx
+msgid "Downloaded models"
+msgstr "ダウンロードしたモデル"
+
+#: src/views/DataTab.tsx
+msgid "For Song mode, writing lyrics and translating them."
+msgstr "ソングモード、歌詞の書き起こしと翻訳に使います。"
+
+#: src/views/DataTab.tsx
+msgid "Prepared songs"
+msgstr "準備済みの曲"
+
+#: src/views/DataTab.tsx
+msgid "The beats, melody and drums found in your songs."
+msgstr "曲から検出したビート、メロディ、ドラムです。"
+
+#: src/views/DataTab.tsx
+msgid "Songs have to be prepared again before Song mode works for them, which takes a while for a big library."
+msgstr "ソングモードを使うには曲の準備をやり直す必要があり、ライブラリが大きいと時間がかかります。"
+
+#: src/views/DataTab.tsx
+msgid "Cover art"
+msgstr "カバー画像"
+
+#: src/views/DataTab.tsx
+msgid "Copies of the covers in your songs. “Smaller cover art” in General shrinks them."
+msgstr "曲に入っているカバーのコピーです。「一般」の「カバー画像を小さくする」で容量を減らせます。"
+
+#: src/views/DataTab.tsx
+msgid "Written lyrics and translations"
+msgstr "書き起こした歌詞と翻訳"
+
+#: src/views/DataTab.tsx
+msgid "Made by PalmSong. Your edits are kept."
+msgstr "PalmSongが作成したものです。自分で編集した内容は残ります。"
+
+#: src/views/DataTab.tsx
+msgid "PalmSong writes and translates them again when the songs play."
+msgstr "曲を再生すると、PalmSongがもう一度書き起こして翻訳します。"
+
+#: src/views/DataTab.tsx
+msgid "Leftovers"
+msgstr "不要なデータ"
+
+#: src/views/DataTab.tsx
+msgid "Old and unused files. Safe to clear."
+msgstr "古いファイルや使われていないファイルです。消去しても問題ありません。"
+
+#. {what} is one of: Downloaded models, Prepared songs, Cover art, Written lyrics and translations, Leftovers, as they're written there. Avoid a form that needs an ending on it.
+#: src/views/DataTab.tsx
+msgid "Clear {what}?"
+msgstr "{what}を消去しますか？"
+
+#: src/views/DataTab.tsx
+msgid "This frees {size}."
+msgstr "{size}が空きます。"
+
+#: src/views/DataTab.tsx
+msgid "Freed {size}"
+msgstr "{size}を空けました"
+
+#: src/views/DataTab.tsx
+msgid "Storage"
+msgstr "ストレージ"
+
+#: src/views/DataTab.tsx
+msgid "Counting…"
+msgstr "計算中…"
+
+#: src/views/DataTab.tsx
+msgid "Empty"
+msgstr "空"
+
+#: src/views/DataTab.tsx
+msgid "Clearing…"
+msgstr "消去中…"
+
+#: src/views/DataTab.tsx
+msgid "Your songs stay where they are and aren't counted here."
+msgstr "曲は元の場所に残り、ここには含まれません。"
+
+#: src/views/DataTab.tsx
+msgid "PalmSong backup"
+msgstr "PalmSongバックアップ"
+
+#. “12 songs and 3 playlists”.
+#: src/views/DataTab.tsx
+msgid "{songs} and {playlists}"
+msgstr "{songs}と{playlists}"
+
+#: src/views/DataTab.tsx
+msgid "{n} playlist"
+msgid_plural "{n} playlists"
+msgstr[0] "{n}個のプレイリスト"
+
+#. {what} is “12 songs and 3 playlists”.
+#: src/views/DataTab.tsx
+msgid "Backed up {what}"
+msgstr "{what}をバックアップしました"
+
+#: src/views/DataTab.tsx
+msgid "Use this backup?"
+msgstr "このバックアップを使いますか？"
+
+#. {what} is “12 songs and 3 playlists”.
+#: src/views/DataTab.tsx
+msgid "It has {what}, and takes the place of the library, playlists and settings here."
+msgstr "{what}が入っています。現在のライブラリ、プレイリスト、設定と置き換わります。"
+
+#: src/views/DataTab.tsx
+msgid "{n} song in it is missing here. Add its folder to restore it."
+msgid_plural "{n} songs in it are missing here. Add their folder to restore them."
+msgstr[0] "バックアップ内の{n}曲がここにありません。復元するには、曲のフォルダを追加してください。"
+
+#: src/views/DataTab.tsx
+msgid "PalmSong starts again afterwards."
+msgstr "そのあとPalmSongが再起動します。"
+
+#: src/views/DataTab.tsx
+#: src/views/TextTab.tsx
+msgid "Use it"
+msgstr "使う"
+
+#: src/views/DataTab.tsx
+msgid "Backup"
+msgstr "バックアップ"
+
+#: src/views/DataTab.tsx
+msgid "Save a backup"
+msgstr "バックアップを保存"
+
+#: src/views/DataTab.tsx
+msgid "One file with your library and its details, playlists, favourites, plays, scores, lyrics and settings. Your songs aren't in it."
+msgstr "ライブラリと曲の情報、プレイリスト、お気に入り、再生回数、スコア、歌詞、設定を1つのファイルにまとめます。曲は含まれません。"
+
+#: src/views/DataTab.tsx
+msgid "Save…"
+msgstr "保存…"
+
+#: src/views/DataTab.tsx
+msgid "Use a backup"
+msgstr "バックアップを使う"
+
+#: src/views/DataTab.tsx
+msgid "Your current data is backed up first."
+msgstr "先に現在のデータをバックアップします。"
+
+#: src/views/DataTab.tsx
+msgid "Choose…"
+msgstr "選択…"
+
+#: src/views/DataTab.tsx
+msgid "Copied. Paste it into your bug report."
+msgstr "コピーしました。バグ報告に貼り付けてください。"
+
+#: src/views/DataTab.tsx
+msgid "Something went wrong?"
+msgstr "問題が発生しましたか？"
+
+#: src/views/DataTab.tsx
+msgid "For a bug report"
+msgstr "バグ報告用"
+
+#: src/views/DataTab.tsx
+msgid "Version, controller and recent logs. Nothing is sent."
+msgstr "バージョン、コントローラー、最近のログです。何も送信されません。"
+
+#: src/views/DataTab.tsx
+msgid "Show it"
+msgstr "表示"
+
+#: src/views/DataTab.tsx
+msgid "May include song names. Check before sharing."
+msgstr "曲名が含まれることがあります。共有する前に確認してください。"
+
+#: src/views/DataTab.tsx
+msgid "Show the files"
+msgstr "ファイルを表示"
+
+#: src/views/FeelView.tsx
+msgid "Audio"
+msgstr "オーディオ"
+
+#. A preset: hard kicks.
+#: src/views/FeelView.tsx
+msgid "Punchy"
+msgstr "パンチ"
+
+#: src/views/FeelView.tsx
+msgid "Hard-hitting kicks"
+msgstr "力強く響くキック"
+
+#. A preset: very low bass.
+#: src/views/FeelView.tsx
+msgid "Deep"
+msgstr "ディープ"
+
+#. 808 is the famous drum machine's bass sound, common in hip hop and electronic music.
+#: src/views/FeelView.tsx
+msgid "808s and sub drops"
+msgstr "808とサブベースのドロップ"
+
+#: src/views/FeelView.tsx
+msgid "Full, continuous bass"
+msgstr "豊かに響き続けるベース"
+
+#. A preset: tight and subtle.
+#: src/views/FeelView.tsx
+msgid "Clean"
+msgstr "クリーン"
+
+#: src/views/FeelView.tsx
+msgid "Tight and subtle"
+msgstr "引き締まった控えめな感触"
+
+#: src/views/FeelView.tsx
+msgid "Connect it with a USB-C cable or Bluetooth"
+msgstr "USB-CケーブルかBluetoothで接続してください"
+
+#: src/views/FeelView.tsx
+msgid "Presets"
+msgstr "プリセット"
+
+#: src/views/FeelView.tsx
+msgid "Custom"
+msgstr "カスタム"
+
+#: src/views/FeelView.tsx
+msgid "Tuning"
+msgstr "調整"
+
+#: src/views/FeelView.tsx
+msgid "Intensity"
+msgstr "強さ"
+
+#. How hard a drum hit feels.
+#: src/views/FeelView.tsx
+msgid "Punch"
+msgstr "アタック"
+
+#: src/views/FeelView.tsx
+msgid "How hard drum hits feel over the bass"
+msgstr "ベースに対するドラムの手応えの強さ"
+
+#: src/views/FeelView.tsx
+msgid "Depth"
+msgstr "深さ"
+
+#: src/views/FeelView.tsx
+msgid "Strength of the deepest bass"
+msgstr "最も低いベースの強さ"
+
+#. The highest frequency one feels, in Hz. An audio term.
+#: src/views/FeelView.tsx
+msgid "Crossover"
+msgstr "クロスオーバー"
+
+#: src/views/FeelView.tsx
+msgid "Upper limit of what you feel"
+msgstr "体感する音の高さの上限"
+
+#: src/views/FeelView.tsx
+msgid "Smoothness"
+msgstr "なめらかさ"
+
+#: src/views/FeelView.tsx
+msgid "Tight hits (low) or continuous rumble (high)"
+msgstr "低いと引き締まった打音、高いと途切れない響き"
+
+#. How different the left and right hand are.
+#: src/views/FeelView.tsx
+msgid "Width"
+msgstr "広がり"
+
+#: src/views/FeelView.tsx
+msgid "Mono"
+msgstr "モノラル"
+
+#: src/views/FeelView.tsx
+msgid "Left and right separation"
+msgstr "左右の分離"
+
+#: src/views/FeelView.tsx
+msgid "Drums + bass"
+msgstr "ドラム＋ベース"
+
+#. The soft bass under the drums in Hybrid mode.
+#: src/views/FeelView.tsx
+msgid "Bass bed"
+msgstr "土台のベース"
+
+#: src/views/FeelView.tsx
+msgid "How strong the bass is under the drums"
+msgstr "ドラムの下で響くベースの強さ"
+
+#. How strong the drum hits are, all together.
+#: src/views/FeelView.tsx
+msgid "Events"
+msgstr "ドラムの打音"
+
+#: src/views/FeelView.tsx
+msgid "Kick thump"
+msgstr "キックの衝撃"
+
+#: src/views/FeelView.tsx
+msgid "Snare tap"
+msgstr "スネアのタップ"
+
+#: src/views/FeelView.tsx
+msgid "Hi-hat tick"
+msgstr "ハイハットの刻み"
+
+#: src/views/FeelView.tsx
+msgid "Triggers & light"
+msgstr "トリガーとライト"
+
+#: src/views/FeelView.tsx
+msgid "Triggers"
+msgstr "トリガー"
+
+#: src/views/FeelView.tsx
+msgid "The triggers only move with songs from your library."
+msgstr "トリガーが動くのは、ライブラリの曲を再生しているときだけです。"
+
+#: src/views/FeelView.tsx
+msgid "Downloading Song mode · {done}. Using Hybrid for now."
+msgstr "ソングモードをダウンロード中 · {done}。今はハイブリッドを使っています。"
+
+#: src/views/FeelView.tsx
+msgid "Song mode needs a {size} MB download. Using Hybrid for now."
+msgstr "ソングモードには{size} MBのダウンロードが必要です。今はハイブリッドを使っています。"
+
+#: src/views/FeelView.tsx
+msgid "Almost ready: getting its lyrics"
+msgstr "まもなく完了：歌詞を準備中"
+
+#: src/views/FeelView.tsx
+msgid "Getting this song ready to feel"
+msgstr "この曲を体感する準備中"
+
+#: src/views/FeelView.tsx
+msgid "It plays once the lyrics are timed. Only needed once."
+msgstr "歌詞のタイミングが合うと再生が始まります。必要なのは初回だけです。"
+
+#: src/views/FeelView.tsx
+msgid "Splitting the song into parts. It plays when ready."
+msgstr "曲をパートに分けています。準備ができると再生されます。"
+
+#: src/views/FeelView.tsx
+msgid "Play now, add lyrics later"
+msgstr "今すぐ再生し、歌詞はあとで追加"
+
+#: src/views/FeelView.tsx
+msgid "Play now in Hybrid"
+msgstr "今すぐハイブリッドで再生"
+
+#: src/views/FeelView.tsx
+msgid "Playing in Hybrid while Song mode gets ready · {done}"
+msgstr "ソングモードの準備が終わるまでハイブリッドで再生中 · {done}"
+
+#: src/views/FeelView.tsx
+#: src/views/SongControls.tsx
+msgid "Everything"
+msgstr "すべて"
+
+#: src/views/FeelView.tsx
+msgid "Voice and instruments · drums"
+msgstr "ボーカルと楽器 · ドラム"
+
+#: src/views/FeelView.tsx
+msgid "Bass · drums"
+msgstr "ベース · ドラム"
+
+#: src/views/FeelView.tsx
+msgid "Kicks, snares and hi-hats"
+msgstr "キック、スネア、ハイハット"
+
+#: src/views/FeelView.tsx
+msgid "Bass, left side"
+msgstr "ベース、左側"
+
+#: src/views/FeelView.tsx
+msgid "Bass, right side"
+msgstr "ベース、右側"
+
+#: src/views/FeelView.tsx
+msgid "This song will always use this mode and strength."
+msgstr "この曲では常にこのモードと強さを使います。"
+
+#: src/views/FeelView.tsx
+msgid "Keep this feel for"
+msgstr "この体感設定を使う曲"
+
+#: src/views/FeelView.tsx
+msgid "All songs"
+msgstr "すべての曲"
+
+#: src/views/FeelView.tsx
+msgid "Voice in one hand, bass in the other, drums in both."
+msgstr "片手にボーカル、もう片手にベース、両手にドラム。"
+
+#: src/views/FeelView.tsx
+msgid "Voice, bass and drums in both hands."
+msgstr "両手にボーカル、ベース、ドラム。"
+
+#: src/views/FeelView.tsx
+msgid "The bass from your music."
+msgstr "音楽のベース。"
+
+#: src/views/FeelView.tsx
+msgid "A hit for every kick, snare and hi-hat."
+msgstr "キック、スネア、ハイハットの1打ごとに振動します。"
+
+#: src/views/FeelView.tsx
+msgid "Drums over soft bass."
+msgstr "柔らかいベースの上にドラム。"
+
+#: src/views/FeelView.tsx
+msgid "Add a song, or drop one here"
+msgstr "曲を追加するか、ここにドロップしてください"
+
+#: src/views/FeelView.tsx
+msgid "Choose files"
+msgstr "ファイルを選択"
+
+#: src/views/FeelView.tsx
+msgid "Master intensity"
+msgstr "全体の強さ"
+
+#. The title of the game's page, the same name as “Play along”. The part in <hot> has a colour.
+#: src/views/GameView.tsx
+msgid "Play <hot>along</hot>"
+msgstr "リズム<hot>ゲーム</hot>"
+
+#: src/views/GameView.tsx
+msgid "Press the buttons in time with what you feel."
+msgstr "手に伝わるリズムに合わせてボタンを押しましょう。"
+
+#: src/views/GameView.tsx
+msgid "Search songs"
+msgstr "曲を検索"
+
+#: src/views/GameView.tsx
+msgid "Bluetooth delays your hits slightly. A cable is better."
+msgstr "Bluetoothではヒットが少し遅れます。ケーブルのほうが快適です。"
+
+#: src/views/GameView.tsx
+msgid "No song with that name."
+msgstr "その名前の曲はありません。"
+
+#: src/views/GameView.tsx
+msgid "Add songs in the Library first."
+msgstr "先にライブラリで曲を追加してください。"
+
+#: src/views/GameView.tsx
+msgid "Ready to play"
+msgstr "プレイできます"
+
+#: src/views/GameView.tsx
+msgid "Needs preparing first"
+msgstr "先に準備が必要です"
+
+#: src/views/GameView.tsx
+msgid "What to play"
+msgstr "プレイするパート"
+
+#: src/views/GameView.tsx
+msgid "Without drums, all instruments."
+msgstr "ドラムを除くすべての楽器。"
+
+#: src/views/GameView.tsx
+msgid "Difficulty"
+msgstr "難易度"
+
+#: src/views/GameView.tsx
+msgid "Best: {points} points, {right}"
+msgstr "ベスト：{points}点、{right}"
+
+#: src/views/GameView.tsx
+msgid "Played on the keyboard with"
+msgstr "キーボードで使うキー："
+
+#: src/views/GameView.tsx
+#: src/views/SongControls.tsx
+msgid "Getting ready"
+msgstr "準備中"
+
+#. {step} is what's being done, such as “Reading the file”.
+#: src/views/GameView.tsx
+msgid "{step}. This happens once per song."
+msgstr "{step}。曲ごとに一度だけ行います。"
+
+#: src/views/LibraryView.tsx
+msgid "{n} album"
+msgid_plural "{n} albums"
+msgstr[0] "{n}枚のアルバム"
+
+#: src/views/LibraryView.tsx
+msgid "Change the album's name, artist, year or cover"
+msgstr "アルバムの名前、アーティスト、年、カバーを変更"
+
+#: src/views/LibraryView.tsx
+msgid "Stopped watching {folder}. Its songs stay in the library."
+msgstr "{folder}の監視を停止しました。曲はライブラリに残ります。"
+
+#: src/views/LibraryView.tsx
+msgid "New songs here are added automatically."
+msgstr "ここに入れた新しい曲は自動で追加されます。"
+
+#. Before a list of folders: new songs in them are added automatically.
+#: src/views/LibraryView.tsx
+msgid "Watching"
+msgstr "監視中"
+
+#: src/views/LibraryView.tsx
+msgid "Stop watching {folder}"
+msgstr "{folder}の監視を停止"
+
+#: src/views/LibraryView.tsx
+msgid "Stop watching (its songs stay in the library)"
+msgstr "監視を停止（曲はライブラリに残ります）"
+
+#: src/views/LibraryView.tsx
+msgid "Looking for new songs…"
+msgstr "新しい曲を探しています…"
+
+#: src/views/LibraryView.tsx
+#: src/views/SettingsView.tsx
+msgid "Check now"
+msgstr "今すぐ確認"
+
+#: src/views/LibraryView.tsx
+msgid "{n} artist"
+msgid_plural "{n} artists"
+msgstr[0] "{n}組のアーティスト"
+
+#: src/views/LibraryView.tsx
+msgid "{n} ready for Song mode"
+msgid_plural "{n} ready for Song mode"
+msgstr[0] "{n}曲がソングモードの準備済み"
+
+#: src/views/LibraryView.tsx
+msgid "See the copies and keep the best one"
+msgstr "重複を確認して、いちばん良いコピーを残します"
+
+#: src/views/LibraryView.tsx
+msgid "{n} extra copy"
+msgid_plural "{n} extra copies"
+msgstr[0] "{n}曲が重複"
+
+#: src/views/LibraryView.tsx
+msgid "{n} can't be played"
+msgid_plural "{n} can't be played"
+msgstr[0] "{n}曲が再生できません"
+
+#: src/views/LibraryView.tsx
+msgid "Files"
+msgstr "ファイル"
+
+#: src/views/LibraryView.tsx
+msgid "Add a folder and keep it up to date"
+msgstr "フォルダを追加し、中身の変化を自動で反映します"
+
+#: src/views/LibraryView.tsx
+msgid "Folder"
+msgstr "フォルダ"
+
+#: src/views/LibraryView.tsx
+msgid "Search songs, artists, albums or lyrics ({shortcut})"
+msgstr "曲、アーティスト、アルバム、歌詞を検索（{shortcut}）"
+
+#: src/views/LibraryView.tsx
+msgid "Play all"
+msgstr "すべて再生"
+
+#: src/views/LibraryView.tsx
+msgid "Your library is empty"
+msgstr "ライブラリは空です"
+
+#: src/views/LibraryView.tsx
+msgid "Drag in files or folders. Your files stay where they are."
+msgstr "ファイルかフォルダをドラッグしてください。ファイルは元の場所に残ります。"
+
+#: src/views/LibraryView.tsx
+msgid "No album matches “{q}”."
+msgstr "「{q}」に一致するアルバムはありません。"
+
+#: src/views/LibraryView.tsx
+msgid "No songs have an album in their tags."
+msgstr "タグにアルバム名のある曲がありません。"
+
+#: src/views/LibraryView.tsx
+msgid "No artist matches “{q}”."
+msgstr "「{q}」に一致するアーティストはありません。"
+
+#. The main colour of a theme, for buttons and what's selected.
+#: src/views/LookTab.tsx
+msgid "Highlight"
+msgstr "メインカラー"
+
+#: src/views/LookTab.tsx
+msgid "Buttons and active items"
+msgstr "ボタンと選択中の項目"
+
+#. The second colour of a theme: the name of a colour's place, not a number of seconds.
+#: src/views/LookTab.tsx
+msgid "Second"
+msgstr "サブカラー"
+
+#: src/views/LookTab.tsx
+msgid "Sliders, the song's position and the page you're on"
+msgstr "スライダー、再生位置、表示中のページ"
+
+#: src/views/LookTab.tsx
+msgid "Background"
+msgstr "背景"
+
+#: src/views/LookTab.tsx
+msgid "Background, cards and lines"
+msgstr "背景、カード、線"
+
+#: src/views/LookTab.tsx
+msgid "Words and icons"
+msgstr "文字とアイコン"
+
+#: src/views/LookTab.tsx
+msgid "The voice on the controller, the Score and the Glow"
+msgstr "コントローラー、譜面、グローでのボーカルの色"
+
+#: src/views/LookTab.tsx
+msgid "The instruments on the controller, the Score and the Glow"
+msgstr "コントローラー、譜面、グローでの楽器の色"
+
+#: src/views/LookTab.tsx
+msgid "The bass on the controller, the Score and the Glow"
+msgstr "コントローラー、譜面、グローでのベースの色"
+
+#: src/views/LookTab.tsx
+msgid "The drums on the controller, the Score and the Glow"
+msgstr "コントローラー、譜面、グローでのドラムの色"
+
+#: src/views/LookTab.tsx
+msgid "The words of a song, up to the one being sung"
+msgstr "歌詞のうち、今歌われているところまで"
+
+#: src/views/LookTab.tsx
+msgid "Singer 2"
+msgstr "歌手2"
+
+#: src/views/LookTab.tsx
+msgid "The second singer's lines. The first singer has the highlight"
+msgstr "2人目の歌手の行。1人目はメインカラーになります"
+
+#: src/views/LookTab.tsx
+msgid "Singer 3"
+msgstr "歌手3"
+
+#: src/views/LookTab.tsx
+msgid "The third singer's lines"
+msgstr "3人目の歌手の行"
+
+#: src/views/LookTab.tsx
+msgid "Singer 4"
+msgstr "歌手4"
+
+#: src/views/LookTab.tsx
+msgid "The fourth singer's lines"
+msgstr "4人目の歌手の行"
+
+#: src/views/LookTab.tsx
+msgid "Appearance"
+msgstr "外観モード"
+
+#: src/views/LookTab.tsx
+msgid "System follows your Mac's light or dark mode."
+msgstr "「システム」にすると、Macのライトモードとダークモードに合わせます。"
+
+#: src/views/LookTab.tsx
+msgid "System follows your computer's light or dark mode."
+msgstr "「システム」にすると、コンピューターのライトモードとダークモードに合わせます。"
+
+#. On a small button: keep it short.
+#: src/views/LookTab.tsx
+msgctxt "appearance"
+msgid "Dark"
+msgstr "ダーク"
+
+#. On a small button: keep it short.
+#: src/views/LookTab.tsx
+msgctxt "appearance"
+msgid "Light"
+msgstr "ライト"
+
+#: src/views/LookTab.tsx
+msgid "System"
+msgstr "システム"
+
+#: src/views/LookTab.tsx
+msgid "Corners"
+msgstr "角"
+
+#: src/views/LookTab.tsx
+msgid "Corner roundness."
+msgstr "角の丸みです。"
+
+#. “Reduce transparency” is a setting of macOS: use its exact name in your language.
+#: src/views/LookTab.tsx
+msgid "Your Mac turns see-through windows off. To use Frosted, turn off “Reduce transparency”."
+msgstr "Macの設定でウインドウの透明効果がオフになっています。「すりガラス」を使うには、「透明度を下げる」をオフにしてください。"
+
+#. “Transparency effects” is a setting of Windows 11 (Personalization > Colors): use its exact name in your language.
+#: src/views/LookTab.tsx
+msgid "Windows has see-through windows turned off. To use Frosted, turn on “Transparency effects”."
+msgstr "Windowsの設定でウィンドウの透明効果がオフになっています。「すりガラス」を使うには、「透明効果」をオンにしてください。"
+
+#. The settings of Windows, not of PalmSong.
+#: src/views/LookTab.tsx
+msgid "Open Settings"
+msgstr "設定を開く"
+
+#: src/views/LookTab.tsx
+msgid "What's behind the window shows through, blurred."
+msgstr "ウインドウの後ろにあるものが、ぼかして透けて見えます。"
+
+#: src/views/LookTab.tsx
+msgid "Frosted is see-through and blurred."
+msgstr "「すりガラス」では、後ろがぼけて透けて見えます。"
+
+#. The window isn't see-through. The other choice is “Frosted”.
+#: src/views/LookTab.tsx
+msgid "Solid"
+msgstr "不透明"
+
+#. The window is see-through and blurred, like frosted glass.
+#: src/views/LookTab.tsx
+msgid "Frosted"
+msgstr "すりガラス"
+
+#: src/views/LookTab.tsx
+msgid "Window transparency"
+msgstr "ウインドウの透明度"
+
+#: src/views/LookTab.tsx
+msgid "Higher shows more of what's behind the window"
+msgstr "高くすると、ウインドウの後ろがよく見えます"
+
+#: src/views/LookTab.tsx
+msgid "Card transparency"
+msgstr "カードの透明度"
+
+#: src/views/LookTab.tsx
+msgid "Cards are the boxes the settings are in"
+msgstr "カードは、設定項目が入っている枠のことです"
+
+#: src/views/LookTab.tsx
+msgid "Colour tint"
+msgstr "色味"
+
+#: src/views/LookTab.tsx
+msgid "How much of the highlight colour is in the window"
+msgstr "ウインドウに混ぜるメインカラーの量"
+
+#: src/views/LookTab.tsx
+msgid "{name}: PalmSong's own colours"
+msgstr "{name}：PalmSongの標準カラー"
+
+#: src/views/LookTab.tsx
+msgid "The colours of the cover of what plays"
+msgstr "再生中の曲のカバーの色"
+
+#: src/views/LookTab.tsx
+msgid "Default"
+msgstr "デフォルト"
+
+#: src/views/LookTab.tsx
+msgid "Colours"
+msgstr "カラー"
+
+#: src/views/LookTab.tsx
+msgid "Make your own, starting from {name}"
+msgstr "{name}をもとに自分用を作成"
+
+#: src/views/LookTab.tsx
+msgid "New"
+msgstr "新規"
+
+#: src/views/LookTab.tsx
+msgid "The text is hard to read on this background."
+msgstr "この背景では文字が読みにくくなります。"
+
+#: src/views/LookTab.tsx
+msgid "The highlight hardly shows on this background."
+msgstr "この背景ではメインカラーがほとんど見えません。"
+
+#: src/views/LookTab.tsx
+msgid "Name of these colours"
+msgstr "このカラーの名前"
+
+#: src/views/LookTab.tsx
+msgid "Your own colours"
+msgstr "自分で作ったカラー"
+
+#: src/views/LookTab.tsx
+msgid "Delete “{name}”"
+msgstr "「{name}」を削除"
+
+#: src/views/LookTab.tsx
+msgid "Starting from {name}"
+msgstr "{name}をもとに作成"
+
+#: src/views/LookTab.tsx
+msgid "Set all colours from the highlight"
+msgstr "すべての色をメインカラーから決めます"
+
+#: src/views/LookTab.tsx
+msgid "Match everything to the highlight"
+msgstr "すべてをメインカラーに合わせる"
+
+#: src/views/LookTab.tsx
+msgid "A look from a random colour"
+msgstr "ランダムな1色から配色を作成"
+
+#: src/views/LookTab.tsx
+msgid "Surprise me"
+msgstr "おまかせ"
+
+#: src/views/LookTab.tsx
+#: src/views/TextTab.tsx
+msgid "Reset to automatic"
+msgstr "自動に戻す"
+
+#: src/views/LyricsView.tsx
+msgid "Follow along with lyrics and translations, all on this computer."
+msgstr "歌詞と翻訳を見ながら楽しめます。すべてこのコンピューター上で動きます。"
+
+#: src/views/PlaylistsView.tsx
+msgid "Search {name}"
+msgstr "{name}を検索"
+
+#: src/views/PlaylistsView.tsx
+msgid "Nothing here yet. Use Add songs above, or right-click songs anywhere and pick Add to a playlist."
+msgstr "まだ何もありません。上の「曲を追加」を使うか、曲を右クリックして「プレイリストに追加」を選んでください。"
+
+#: src/views/PlaylistsView.tsx
+msgid "Nothing here yet."
+msgstr "まだ何もありません。"
+
+#: src/views/PlaylistsView.tsx
+msgid "{n} of yours"
+msgid_plural "{n} of yours"
+msgstr[0] "自分のリスト{n}個"
+
+#: src/views/PlaylistsView.tsx
+msgid "Make your own, or one that fills automatically"
+msgstr "自分で作るか、自動で曲が集まるリストを作成"
+
+#: src/views/PlaylistsView.tsx
+msgid "Import .m3u"
+msgstr ".m3uを読み込む"
+
+#. A heading over the playlists that fill themselves.
+#: src/views/PlaylistsView.tsx
+msgctxt "playlists"
+msgid "Automatic"
+msgstr "自動"
+
+#: src/views/PlaylistsView.tsx
+msgid "Updated automatically"
+msgstr "自動で更新"
+
+#: src/views/PlaylistsView.tsx
+msgid "Your playlists"
+msgstr "自分のプレイリスト"
+
+#: src/views/PlaylistsView.tsx
+msgid "Make your first playlist"
+msgstr "最初のプレイリストを作成"
+
+#. One of 8 tabs in a row at the top of Settings: one short word if possible.
+#: src/views/SettingsView.tsx
+msgid "General"
+msgstr "一般"
+
+#. One of 8 tabs in a row at the top of Settings: one short word if possible. Testing whether the controller works.
+#: src/views/SettingsView.tsx
+msgid "Check"
+msgstr "チェック"
+
+#. One of 8 tabs in a row at the top of Settings: one short word if possible. Technical details.
+#: src/views/SettingsView.tsx
+msgid "Details"
+msgstr "詳細"
+
+#: src/views/SettingsView.tsx
+msgid "Hide Dock icon"
+msgstr "Dockアイコンを隠す"
+
+#: src/views/SettingsView.tsx
+msgid "Run from the menu bar only."
+msgstr "メニューバーだけで動作します。"
+
+#: src/views/SettingsView.tsx
+msgid "Welcome"
+msgstr "ようこそ画面"
+
+#: src/views/SettingsView.tsx
+msgid "Replay the introduction."
+msgstr "最初の説明をもう一度見られます。"
+
+#: src/views/SettingsView.tsx
+msgid "Show it again"
+msgstr "もう一度表示"
+
+#: src/views/SettingsView.tsx
+msgid "Language"
+msgstr "言語"
+
+#. {language} is the name of a language in that language, such as Türkçe.
+#: src/views/SettingsView.tsx
+msgid "System language ({language})"
+msgstr "システムの言語（{language}）"
+
+#: src/views/SettingsView.tsx
+msgid "Adaptive triggers"
+msgstr "アダプティブトリガー"
+
+#: src/views/SettingsView.tsx
+msgid "Effect"
+msgstr "効果"
+
+#: src/views/SettingsView.tsx
+msgid "Pulse: kicks on each bar. Build: tightens before a drop."
+msgstr "パルス：小節ごとに脈打ちます。ビルド：ドロップの前に重くなります。"
+
+#: src/views/SettingsView.tsx
+msgid "Controller as a remote"
+msgstr "コントローラーをリモコンにする"
+
+#: src/views/SettingsView.tsx
+msgid "Use the controller as a remote"
+msgstr "コントローラーをリモコンとして使う"
+
+#: src/views/SettingsView.tsx
+msgid "Use the touchpad"
+msgstr "タッチパッドを使う"
+
+#: src/views/SettingsView.tsx
+msgid "One finger moves around, two fingers control the music."
+msgstr "指1本で移動、指2本で音楽を操作します。"
+
+#: src/views/SettingsView.tsx
+msgid "Scroll like a phone"
+msgstr "スマートフォンのようにスクロール"
+
+#: src/views/SettingsView.tsx
+msgid "The page moves with your finger: slide up to go further down."
+msgstr "ページが指と一緒に動きます。上にスライドすると下へ進みます。"
+
+#: src/views/SettingsView.tsx
+msgid "The highlight moves with your finger: slide down to go further down."
+msgstr "選択が指と一緒に動きます。下にスライドすると下へ進みます。"
+
+#: src/views/SettingsView.tsx
+msgid "Buttons and touchpad"
+msgstr "ボタンとタッチパッド"
+
+#: src/views/SettingsView.tsx
+msgid "Even out loudness"
+msgstr "音量をそろえる"
+
+#: src/views/SettingsView.tsx
+msgid "Turns loud songs down to match quieter ones. Never turns anything up."
+msgstr "音の大きい曲を、静かな曲に合わせて下げます。音量を上げることはありません。"
+
+#: src/views/SettingsView.tsx
+msgid "This song: {db}."
+msgstr "この曲：{db}。"
+
+#: src/views/SettingsView.tsx
+msgid "Last checked {when}."
+msgstr "前回の確認：{when}。"
+
+#: src/views/SettingsView.tsx
+msgid "Not checked yet."
+msgstr "まだ確認していません。"
+
+#: src/views/SettingsView.tsx
+msgid "Updates"
+msgstr "アップデート"
+
+#: src/views/SettingsView.tsx
+msgid "PalmSong {version} is out"
+msgstr "PalmSong {version}が公開されました"
+
+#: src/views/SettingsView.tsx
+msgid "It's an early version."
+msgstr "先行バージョンです。"
+
+#: src/views/SettingsView.tsx
+msgid "See what's in it"
+msgstr "内容を見る"
+
+#: src/views/SettingsView.tsx
+msgid "Checking…"
+msgstr "確認中…"
+
+#: src/views/SettingsView.tsx
+msgid "Look for updates"
+msgstr "アップデートを確認"
+
+#: src/views/SettingsView.tsx
+msgid "Checks GitHub once a day. You choose when to install."
+msgstr "1日1回GitHubを確認します。インストールするタイミングは自分で選べます。"
+
+#: src/views/SettingsView.tsx
+msgid "Early versions"
+msgstr "先行バージョン"
+
+#: src/views/SettingsView.tsx
+msgid "Get test versions before they're finished."
+msgstr "完成前のテスト版を受け取ります。"
+
+#: src/views/SettingsView.tsx
+msgid "Smaller cover art"
+msgstr "カバー画像を小さくする"
+
+#: src/views/SettingsView.tsx
+msgid "Shrinking covers… {done} of {total}"
+msgstr "カバーを縮小中… {done} / {total}"
+
+#: src/views/SettingsView.tsx
+msgid "Bringing back full-size covers… {done} of {total}"
+msgstr "カバーを元のサイズに戻しています… {done} / {total}"
+
+#: src/views/SettingsView.tsx
+msgid "Covers are shrunk to save space. Turn off to restore them."
+msgstr "容量を節約するためカバーを縮小しています。オフにすると元に戻ります。"
+
+#: src/views/SettingsView.tsx
+msgid "Keeps cover art at 600 px to save space. Your song files are never changed."
+msgstr "カバー画像を600 pxにして容量を節約します。曲のファイルは変更されません。"
+
+#: src/views/SettingsView.tsx
+msgid "Covers use {size} now."
+msgstr "カバーは現在{size}を使用しています。"
+
+#: src/views/SettingsView.tsx
+msgid "{n} cover stays small: its song couldn't be read (moved, or on a drive that isn't connected)."
+msgid_plural "{n} covers stay small: their songs couldn't be read (moved, or on a drive that isn't connected)."
+msgstr[0] "{n}枚のカバーは小さいままです。曲を読み込めませんでした（移動したか、接続されていないドライブにあります）。"
+
+#: src/views/SongControls.tsx
+msgid "Reading the file"
+msgstr "ファイルを読み込み中"
+
+#: src/views/SongControls.tsx
+msgid "Separating voice, instruments, bass and drums"
+msgstr "ボーカル、楽器、ベース、ドラムを分離中"
+
+#: src/views/SongControls.tsx
+msgid "Following the voice"
+msgstr "ボーカルを解析中"
+
+#: src/views/SongControls.tsx
+msgid "Following the instruments"
+msgstr "楽器を解析中"
+
+#: src/views/SongControls.tsx
+msgid "Writing the lyrics"
+msgstr "歌詞を書き起こし中"
+
+#: src/views/SongControls.tsx
+msgid "Translating the lyrics"
+msgstr "歌詞を翻訳中"
+
+#: src/views/SongControls.tsx
+msgid "Telling the singers apart"
+msgstr "歌手を聞き分け中"
+
+#: src/views/SongControls.tsx
+msgid "One-time setup"
+msgstr "初回のみの設定"
+
+#: src/views/SongControls.tsx
+msgid "To find the notes, Play along uses a {size} MB download to split songs into parts. Nothing is uploaded."
+msgstr "リズムゲームでは、音符を見つけるために曲をパートに分けます。そのために{size} MBのダウンロードが必要です。何もアップロードされません。"
+
+#: src/views/SongControls.tsx
+msgid "Song mode uses a {size} MB download to split songs into parts. Nothing is uploaded."
+msgstr "ソングモードでは、曲をパートに分けるために{size} MBのダウンロードが必要です。何もアップロードされません。"
+
+#: src/views/SongControls.tsx
+msgid "Download ({size} MB)"
+msgstr "ダウンロード（{size} MB）"
+
+#: src/views/SongControls.tsx
+msgid "Pick a song. Voice in one hand, bass in the other, drums in both."
+msgstr "曲を選んでください。片手にボーカル、もう片手にベース、両手にドラムが伝わります。"
+
+#: src/views/SongControls.tsx
+msgid "Preparing this song"
+msgstr "この曲を準備中"
+
+#. {step} is what's being done, such as “Reading the file”.
+#: src/views/SongControls.tsx
+msgid "{step}. Takes about a third of the song's length, once per song."
+msgstr "{step}。曲の長さの約3分の1の時間がかかります。1曲につき一度だけです。"
+
+#: src/views/SongControls.tsx
+msgid "The song starts by itself when it's ready."
+msgstr "準備ができると、曲は自動で始まります。"
+
+#: src/views/SongControls.tsx
+msgid "Until it's ready it feels like Hybrid."
+msgstr "準備ができるまではハイブリッドで体感できます。"
+
+#: src/views/SongControls.tsx
+msgid "Couldn't prepare this song"
+msgstr "この曲を準備できませんでした"
+
+#: src/views/SongControls.tsx
+msgid "Waiting to prepare"
+msgstr "準備待ち"
+
+#: src/views/SongControls.tsx
+msgid "This song hasn't been prepared for Song mode yet."
+msgstr "この曲はまだソングモードの準備ができていません。"
+
+#: src/views/SongControls.tsx
+msgid "Prepare now"
+msgstr "今すぐ準備"
+
+#: src/views/SongControls.tsx
+msgid "Splitting songs"
+msgstr "曲の分離"
+
+#: src/views/SongControls.tsx
+msgid "Fast and free to share. Separates a little less cleanly. 157 MB."
+msgstr "高速で、自由に配布できます。分離の精度は少し下がります。157 MB。"
+
+#: src/views/SongControls.tsx
+msgid "Cleaner, but slower, and only for testing: its licence doesn't allow sharing PalmSong with it. 166 MB."
+msgstr "より正確ですが、遅く、テスト専用です。ライセンス上、これを含めてPalmSongを配布できません。166 MB。"
+
+#: src/views/SongControls.tsx
+msgid "Songs prepared with one stay prepared when you switch back."
+msgstr "それぞれで準備した曲は、切り替えて戻しても準備済みのままです。"
+
+#: src/views/SongControls.tsx
+msgid "Wait until a song is ready"
+msgstr "曲の準備ができるまで待つ"
+
+#: src/views/SongControls.tsx
+msgid "A new song starts once Song mode has prepared it."
+msgstr "新しい曲は、ソングモードの準備ができてから始まります。"
+
+#: src/views/SongControls.tsx
+msgid "A new song starts right away and feels like Hybrid until it's prepared."
+msgstr "新しい曲はすぐに始まり、準備ができるまではハイブリッドになります。"
+
+#: src/views/SongControls.tsx
+msgid "Wait for its lyrics too"
+msgstr "歌詞も待つ"
+
+#: src/views/SongControls.tsx
+msgid "It starts with its lyrics in time."
+msgstr "タイミングの合った歌詞と一緒に始まります。"
+
+#: src/views/SongControls.tsx
+msgid "It starts without them; they appear when they're done. Best on a slower computer."
+msgstr "歌詞なしで始まり、できあがると表示されます。遅めのコンピューターにおすすめです。"
+
+#: src/views/SongControls.tsx
+msgid "Only the voice, in both hands."
+msgstr "ボーカルだけを両手に。"
+
+#: src/views/SongControls.tsx
+msgid "Only the instruments, in both hands."
+msgstr "楽器だけを両手に。"
+
+#: src/views/SongControls.tsx
+msgid "Only the bass, in both hands."
+msgstr "ベースだけを両手に。"
+
+#: src/views/SongControls.tsx
+msgid "Only the drums, in both hands."
+msgstr "ドラムだけを両手に。"
+
+#: src/views/SongControls.tsx
+msgid "What you feel"
+msgstr "体感する内容"
+
+#. Richer, with more detail in what one feels. The other choice is “Simple”.
+#: src/views/SongControls.tsx
+msgid "Rich"
+msgstr "リッチ"
+
+#: src/views/SongControls.tsx
+msgid "Simple"
+msgstr "シンプル"
+
+#. Feeling only one part of the song, such as the voice.
+#: src/views/SongControls.tsx
+msgid "Focus"
+msgstr "フォーカス"
+
+#: src/views/SongControls.tsx
+msgid "Pick one part to feel it on its own."
+msgstr "1つのパートだけを選んで体感します。"
+
+#: src/views/SongControls.tsx
+msgid "Style"
+msgstr "スタイル"
+
+#: src/views/SongControls.tsx
+msgid "Melody hand"
+msgstr "メロディの手"
+
+#: src/views/SongControls.tsx
+msgid "Left"
+msgstr "左"
+
+#: src/views/SongControls.tsx
+msgid "Right"
+msgstr "右"
+
+#. How strong each part of the song is.
+#: src/views/SongControls.tsx
+msgid "Layers"
+msgstr "レイヤー"
+
+#: src/views/SongControls.tsx
+msgid "The singing melody, in the melody hand"
+msgstr "歌のメロディ。メロディの手に伝わります"
+
+#: src/views/SongControls.tsx
+msgid "Brass, strings, guitar and synths, in the melody hand when nobody sings"
+msgstr "金管楽器、ストリングス、ギター、シンセ。歌がないときにメロディの手に伝わります"
+
+#: src/views/SongControls.tsx
+msgid "The bass line, in the other hand"
+msgstr "ベースライン。もう片方の手に伝わります"
+
+#: src/views/SongControls.tsx
+msgid "Drum hits as short taps, in both hands"
+msgstr "短いタップで伝わるドラムの打音。両手に伝わります"
+
+#. Settings for the details of what one feels.
+#: src/views/SongControls.tsx
+msgid "Detail"
+msgstr "細部"
+
+#. The other parts get quieter when a drum hits.
+#: src/views/SongControls.tsx
+msgid "Room for the drums"
+msgstr "ドラムを際立たせる"
+
+#: src/views/SongControls.tsx
+msgid "How much other parts quieten on drum hits"
+msgstr "ドラムの打音でほかのパートを弱める量"
+
+#: src/views/SongControls.tsx
+msgid "Drum sound"
+msgstr "ドラムの音"
+
+#. Drums feel like plain taps.
+#: src/views/SongControls.tsx
+msgid "Taps"
+msgstr "タップ"
+
+#. Drums feel like the drum sounds of the song itself.
+#: src/views/SongControls.tsx
+msgid "The song's own"
+msgstr "曲の音"
+
+#: src/views/SongControls.tsx
+msgid "Same tap for every drum, or match each one"
+msgstr "すべて同じタップにするか、それぞれの音に合わせるか"
+
+#: src/views/SongControls.tsx
+msgid "Syllables"
+msgstr "音節"
+
+#: src/views/SongControls.tsx
+msgid "How clearly each note starts"
+msgstr "音の出だしの明瞭さ"
+
+#: src/views/SongControls.tsx
+msgid "Quiet and loud"
+msgstr "強弱"
+
+#: src/views/SongControls.tsx
+msgid "Difference between quiet and loud parts"
+msgstr "静かな部分と大きな部分の差"
+
+#: src/views/SongControls.tsx
+msgid "Melody"
+msgstr "メロディ"
+
+#: src/views/SongControls.tsx
+msgid "Exact pitch"
+msgstr "正確な音程"
+
+#: src/views/SongControls.tsx
+msgid "Note steps"
+msgstr "1音ずつ"
+
+#: src/views/SongControls.tsx
+msgid "Balanced"
+msgstr "バランス"
+
+#: src/views/SongControls.tsx
+msgid "Follow the voice smoothly or note by note"
+msgstr "ボーカルになめらかに沿うか、1音ずつ沿うか"
+
+#: src/views/SongControls.tsx
+msgid "Instrument texture"
+msgstr "楽器の質感"
+
+#: src/views/SongControls.tsx
+msgid "Smooth"
+msgstr "なめらか"
+
+#: src/views/SongControls.tsx
+msgid "Rough"
+msgstr "ざらざら"
+
+#: src/views/SongControls.tsx
+msgid "Grainy"
+msgstr "つぶつぶ"
+
+#: src/views/SongControls.tsx
+msgid "Rough makes instruments easier to tell from the voice"
+msgstr "ざらざらにすると、楽器とボーカルを区別しやすくなります"
+
+#: src/views/SyncTab.tsx
+msgid "{n} ms"
+msgstr "{n} ms"
+
+#: src/views/SyncTab.tsx
+msgid "These values are for {name}"
+msgstr "{name}用の値です"
+
+#: src/views/SyncTab.tsx
+msgid "Saved separately for each speaker or headphones."
+msgstr "スピーカーやヘッドフォンごとに保存されます。"
+
+#: src/views/SyncTab.tsx
+msgid "Also remembered: {list}."
+msgstr "ほかに保存済み：{list}。"
+
+#: src/views/SyncTab.tsx
+msgid "Haptic sync"
+msgstr "ハプティクスの同期"
+
+#: src/views/SyncTab.tsx
+msgid "Start the clicks and move the slider until each thump matches its click. Thump too early: move right. Too late: move left."
+msgstr "クリック音を開始し、衝撃がクリック音とぴったり合うまでスライダーを動かします。衝撃が早ければ右へ、遅ければ左へ動かしてください。"
+
+#: src/views/SyncTab.tsx
+msgid "Stop click track"
+msgstr "クリック音を停止"
+
+#: src/views/SyncTab.tsx
+msgid "Start click track"
+msgstr "クリック音を開始"
+
+#: src/views/SyncTab.tsx
+msgid "Haptic offset"
+msgstr "ハプティクスのオフセット"
+
+#: src/views/SyncTab.tsx
+msgid "No setup needed. PalmSong learns your timing as you play."
+msgstr "設定は不要です。プレイするうちに、PalmSongがあなたのタイミングを覚えます。"
+
+#: src/views/SyncTab.tsx
+msgid "You usually press {ms} ms late with this sound output. PalmSong adjusts for this."
+msgstr "この音声出力では、押すタイミングが平均で{ms} ms遅れます。PalmSongが補正します。"
+
+#: src/views/SyncTab.tsx
+msgid "You usually press {ms} ms early with this sound output. PalmSong adjusts for this."
+msgstr "この音声出力では、押すタイミングが平均で{ms} ms早くなります。PalmSongが補正します。"
+
+#: src/views/SyncTab.tsx
+msgid "Forget it"
+msgstr "記録を消す"
+
+#: src/views/SyncTab.tsx
+msgid "Speed of the notes"
+msgstr "音符の速さ"
+
+#: src/views/TextTab.tsx
+msgid "Huge"
+msgstr "最大"
+
+#: src/views/TextTab.tsx
+msgid "Everything but the menu-bar panel."
+msgstr "メニューバーのパネル以外のすべてに適用されます。"
+
+#: src/views/TextTab.tsx
+msgid "Long lines wrap."
+msgstr "長い行は折り返されます。"
+
+#: src/views/TextTab.tsx
+msgid "Fonts"
+msgstr "フォント"
+
+#. PalmSong's own font. On a small button.
+#: src/views/TextTab.tsx
+msgid "PalmSong's"
+msgstr "標準"
+
+#: src/views/TextTab.tsx
+msgid "Any other font on this computer"
+msgstr "このコンピューターにある別のフォント"
+
+#: src/views/TextTab.tsx
+msgid "Name of a font"
+msgstr "フォント名"
+
+#: src/views/TextTab.tsx
+msgid "“{font}” isn't on this computer."
+msgstr "「{font}」はこのコンピューターにありません。"
+
+#: src/views/TextTab.tsx
+msgid "Your music, in your hands"
+msgstr "あなたの音楽を、その手に"
+
+#: src/views/TextTab.tsx
+msgid "Every beat, bass line and word."
+msgstr "すべてのビート、ベースライン、言葉を。"
+
+#: src/views/TextTab.tsx
+msgid "The words light up as they're sung"
+msgstr "歌に合わせて歌詞が光ります"
+
+#. macOS shows it when it asks whether PalmSong may hear other apps.
+#: src-tauri/Info.plist
+msgid "PalmSong turns the sound of your other apps into haptics in your controller. It isn't recorded or sent anywhere."
+msgstr "ほかのアプリの音を、コントローラーのハプティクスに変えるために使います。音が録音されたり、どこかに送信されたりすることはありません。"

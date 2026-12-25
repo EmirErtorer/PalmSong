@@ -7,8 +7,9 @@ import { IconClock, IconExpand, IconMinus, IconPencil, IconPlus, IconShare, Icon
 import { shareLyric } from "../ShareCard";
 import type { Editor } from "./Lyrics";
 import { singerClass } from "./SingersEdit";
+import { percent, tx, txn } from "../../i18n";
 
-export const TAP = "Lyrics out of time? Press Space as each line starts";
+export const TAP = tx("Lyrics out of time? Press Space as each line starts");
 /** One press moves the words by this much (s). */
 const STEP = 0.25;
 
@@ -21,14 +22,14 @@ function Singers({ lyrics, onEdit }: { lyrics: Lyrics; onEdit: () => void }) {
   const named = names.some((n) => n);
   const count = used.filter((v) => v !== TOGETHER).length;
   return (
-    <button className="lyrics-singers" onClick={onEdit} title="Each line in the colour of who sings it. Click to change who sings what">
+    <button className="lyrics-singers" onClick={onEdit} title={tx("Each line in the colour of who sings it. Click to change who sings what")}>
       {used.map((v) => (
         <span key={v} className={`singer-tag ${singerClass(v)}`}>
           <i />
-          {named && <span>{v === TOGETHER ? "Together" : names[v] || `Singer ${v + 1}`}</span>}
+          {named && <span>{v === TOGETHER ? tx("Together") : names[v] || tx("Singer {n}", { n: v + 1 })}</span>}
         </span>
       ))}
-      {!named && <span>{count < 3 ? "Two voices" : `${count} voices`}</span>}
+      {!named && <span>{count < 3 ? tx("Two voices") : txn(count, "{n} voice", "{n} voices")}</span>}
     </button>
   );
 }
@@ -73,22 +74,20 @@ function Delay({ delay, setDelay }: { delay: number; setDelay: (d: number) => vo
   now.current = delay;
   const nudge = (by: number) => setDelay((now.current += by));
   return (
-    <div className={`lyrics-delay ${delay !== 0 ? "moved" : ""}`} title="Shift lyrics earlier or later. Hold Shift for 1 s steps.">
-      <StepButton label="Show the words sooner (Shift: a whole second)" onStep={(big) => nudge(big ? -1 : -STEP)}>
+    <div className={`lyrics-delay ${delay !== 0 ? "moved" : ""}`} title={tx("Shift lyrics earlier or later. Hold Shift for 1 s steps.")}>
+      <StepButton label={tx("Show the words sooner (Shift: a whole second)")} onStep={(big) => nudge(big ? -1 : -STEP)}>
         <IconMinus />
       </StepButton>
       {delay === 0 ? (
         <span className="lyrics-delay-value">
-          <IconClock />
-          Timing
-        </span>
+          <IconClock />{tx("Timing")}</span>
       ) : (
-        <button className="lyrics-delay-value" onClick={() => setDelay(0)} title="Back to no change">
+        <button className="lyrics-delay-value" onClick={() => setDelay(0)} title={tx("Back to no change")}>
           {`${delay > 0 ? "+" : "−"}${Math.abs(delay).toFixed(2)} s`}
           <IconX className="lyrics-delay-x" />
         </button>
       )}
-      <StepButton label="Show the words later (Shift: a whole second)" onStep={(big) => nudge(big ? 1 : STEP)}>
+      <StepButton label={tx("Show the words later (Shift: a whole second)")} onStep={(big) => nudge(big ? 1 : STEP)}>
         <IconPlus />
       </StepButton>
     </div>
@@ -99,19 +98,19 @@ function Delay({ delay, setDelay }: { delay: number; setDelay: (d: number) => vo
 function Origin({ lyrics, path }: { lyrics: Lyrics; path: string }) {
   const work = useStore((s) => s.songProgress[path]);
   const pct = Math.round((work?.progress ?? 0) * 100);
-  const from = { written: "Written by PalmSong", file: "From the .lrc file", tags: "From the song's tags" };
+  const from = { written: tx("Written by PalmSong"), file: tx("From the .lrc file"), tags: tx("From the song's tags") };
   const tr = lyrics.translation;
   const marks = [
-    work?.stage === "translate" && `Translating ${pct}%`,
-    work?.stage === "singers" && `Telling the singers apart ${pct}%`,
+    work?.stage === "translate" && tx("Translating {done}", { done: percent(pct / 100) }),
+    work?.stage === "singers" && tx("Telling the singers apart {done}", { done: percent(pct / 100) }),
     from[lyrics.source],
-    lyrics.timing === "aligned" && "Timed from the singing",
-    lyrics.timing === "guessed" && "Roughly timed",
-    tr && (tr.edited ? "Your translation" : "Machine translated"),
-    lyrics.singersSet && "Singers set by you",
+    lyrics.timing === "aligned" && tx("Timed from the singing"),
+    lyrics.timing === "guessed" && tx("Roughly timed"),
+    tr && (tr.edited ? tx("Your translation") : tx("Machine translated")),
+    lyrics.singersSet && tx("Singers set by you"),
   ].filter(Boolean);
   return (
-    <span className="lyrics-by" title="Made by PalmSong on this computer; some words may be wrong">
+    <span className="lyrics-by" title={tx("Made by PalmSong on this computer; some words may be wrong")}>
       {marks.join(" · ")}
     </span>
   );
@@ -141,37 +140,37 @@ export function LyricsBar(props: {
       <div className="lyrics-tools">
         {lyrics.translation && (
           <>
-            <button className="lyrics-toggle" onClick={onSwap} title={original ? "Show the translation large" : "Show the original words large"}>
+            <button className="lyrics-toggle" onClick={onSwap} title={original ? tx("Show the translation large") : tx("Show the original words large")}>
               <IconSwap />
-              <span>{original ? "Translation first" : "Original first"}</span>
+              <span>{original ? tx("Translation first") : tx("Original first")}</span>
             </button>
             <i className="lyrics-tools-sep" />
           </>
         )}
         <Delay delay={delay} setDelay={setDelay} />
         <i className="lyrics-tools-sep" />
-        <button className="lyrics-toggle" onClick={() => onEdit("words")} title="Fix the words, their timing or who sings them">
+        <button className="lyrics-toggle" onClick={() => onEdit("words")} title={tx("Fix the words, their timing or who sings them")}>
           <IconPencil />
-          <span>Edit</span>
+          <span>{tx("Edit")}</span>
         </button>
         {page && (
           <button className="lyrics-toggle" onClick={() => onEdit("timing")} title={TAP}>
             <IconTap />
-            <span>Tap timing</span>
+            <span>{tx("Tap timing")}</span>
           </button>
         )}
-        <button className="lyrics-toggle" onClick={() => track && shareLyric(track)} title="Share a lyric: put a line on the cover, as a picture or a short video">
+        <button className="lyrics-toggle" onClick={() => track && shareLyric(track)} title={tx("Share a lyric: put a line on the cover, as a picture or a short video")}>
           <IconShare />
-          <span>Share</span>
+          <span>{tx("Share")}</span>
         </button>
         {settings}
         {!page && (
           <>
             <i className="lyrics-tools-sep" />
-            <HideButton hidden={false} onToggle={onHide} name="Lyrics" title={lyrics.timing === "aligned" ? "Timed from the singing. Hide the words" : "Hide the words"} />
-            <button className="lyrics-toggle" onClick={() => setState({ view: "lyrics" })} title="Open the Lyrics page">
+            <HideButton hidden={false} onToggle={onHide} name={tx("Lyrics")} title={lyrics.timing === "aligned" ? tx("Timed from the singing. Hide the words") : tx("Hide the words")} />
+            <button className="lyrics-toggle" onClick={() => setState({ view: "lyrics" })} title={tx("Open the Lyrics page")}>
               <IconExpand />
-              <span>Expand</span>
+              <span>{tx("Expand")}</span>
             </button>
           </>
         )}

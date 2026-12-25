@@ -16,15 +16,16 @@ import { ModePicker, TriggerPicker } from "../components/Picks";
 import { Visualizer } from "../components/Visualizer";
 import { SongControls, WaitUntilReady } from "./SongControls";
 import { SongFacts } from "../components/SongFacts";
-import { thisComputer } from "../lib/os";
 import { Stage } from "../components/Stage";
+import { lower, percent, tx } from "../i18n";
+import { anySound } from "../lib/os";
 
 /** Adds music files or a folder to the library. Nothing starts playing. */
 export async function pickFiles(folder = false) {
   const res = await open(
     folder
       ? { directory: true, multiple: true }
-      : { multiple: true, filters: [{ name: "Audio", extensions: AUDIO_EXTENSIONS }] },
+      : { multiple: true, filters: [{ name: tx("Audio"), extensions: AUDIO_EXTENSIONS }] },
   );
   if (!res) return;
   const paths = Array.isArray(res) ? res : [res];
@@ -32,20 +33,20 @@ export async function pickFiles(folder = false) {
 }
 
 const PRESET_INFO: Record<Preset, { name: string; desc: string; glyph: string }> = {
-  punchy: { name: "Punchy", desc: "Hard-hitting kicks", glyph: "M2 12h4l2-9 2 18 2-9h12" },
-  deep: { name: "Deep", desc: "808s and sub drops", glyph: "M2 12c3 0 4-8 8-8s5 16 8 16 3-8 4-8" },
-  rumble: { name: "Rumble", desc: "Full, continuous bass", glyph: "M2 12c1-3 2 3 3 0s2 3 3 0 2 3 3 0 2 3 3 0 2 3 3 0 2 3 3 0" },
-  clean: { name: "Clean", desc: "Tight and subtle", glyph: "M2 12h6l2-4 2 4h12" },
+  punchy: { name: tx("Punchy"), desc: tx("Hard-hitting kicks"), glyph: "M2 12h4l2-9 2 18 2-9h12" },
+  deep: { name: tx("Deep"), desc: tx("808s and sub drops"), glyph: "M2 12c3 0 4-8 8-8s5 16 8 16 3-8 4-8" },
+  rumble: { name: tx("Rumble"), desc: tx("Full, continuous bass"), glyph: "M2 12c1-3 2 3 3 0s2 3 3 0 2 3 3 0 2 3 3 0 2 3 3 0 2 3 3 0" },
+  clean: { name: tx("Clean"), desc: tx("Tight and subtle"), glyph: "M2 12h6l2-4 2 4h12" },
 };
 
-const MODE_TITLE: Record<FeelMode, string> = { subwoofer: "Subwoofer", beat: "Beat", hybrid: "Hybrid", song: "Song" };
+const MODE_TITLE: Record<FeelMode, string> = { subwoofer: tx("Subwoofer"), beat: tx("Beat"), hybrid: tx("Hybrid"), song: tx("Song") };
 
 /** The controller's link, top right of the stage. The song's numbers are in
  * the side column (SongFacts), where they explain themselves. */
 function Readouts() {
   const device = useStore((s) => s.device);
   return (
-    <div className="stage-link" title={device?.connected ? undefined : "Connect it with a USB-C cable or Bluetooth"}>
+    <div className="stage-link" title={device?.connected ? undefined : tx("Connect it with a USB-C cable or Bluetooth")}>
       <span className={linkDot(device)} />
       <span className="stage-link-name">{linkText(device)}</span>
       {device?.connected && (
@@ -64,7 +65,7 @@ function SubwooferControls() {
   const set = (patch: Partial<typeof sub>) => updateParams((p) => ({ ...p, sub: { ...p.sub, ...patch } }));
   return (
     <>
-      <FoldCard id="presets" title="Presets" summary={current ? PRESET_INFO[current].name : "Custom"} badge={!current && <span className="badge">Custom</span>}>
+      <FoldCard id="presets" title={tx("Presets")} summary={current ? PRESET_INFO[current].name : tx("Custom")} badge={!current && <span className="badge">{tx("Custom")}</span>}>
         <div className="presets">
           {(Object.keys(PRESETS) as Preset[]).map((p) => (
             <button key={p} className={`preset ${current === p ? "on" : ""}`} onClick={() => set({ ...PRESETS[p], mono: sub.mono })}>
@@ -78,34 +79,34 @@ function SubwooferControls() {
           ))}
         </div>
       </FoldCard>
-      <FoldCard id="tuning" title="Tuning" resets={{ now: { ...sub }, usual: { ...PRESETS.punchy }, set }}>
+      <FoldCard id="tuning" title={tx("Tuning")} resets={{ now: { ...sub }, usual: { ...PRESETS.punchy }, set }}>
         <div className="sliders">
-          <Slider label="Intensity" value={sub.intensity} min={0} max={1} onChange={(v) => set({ intensity: v })} />
-          <Slider label="Punch" value={sub.punch} min={0} max={1} onChange={(v) => set({ punch: v })} hint="How hard drum hits feel over the bass" />
-          <Slider label="Depth" value={sub.depth} min={0} max={1} onChange={(v) => set({ depth: v })} hint="Strength of the deepest bass" />
+          <Slider label={tx("Intensity")} value={sub.intensity} min={0} max={1} onChange={(v) => set({ intensity: v })} />
+          <Slider label={tx("Punch")} value={sub.punch} min={0} max={1} onChange={(v) => set({ punch: v })} hint={tx("How hard drum hits feel over the bass")} />
+          <Slider label={tx("Depth")} value={sub.depth} min={0} max={1} onChange={(v) => set({ depth: v })} hint={tx("Strength of the deepest bass")} />
           <Slider
-            label="Crossover"
+            label={tx("Crossover")}
             value={sub.crossover}
             min={60}
             max={150}
             step={1}
             format={(v) => `${Math.round(v)} Hz`}
             onChange={(v) => set({ crossover: v })}
-            hint="Upper limit of what you feel"
+            hint={tx("Upper limit of what you feel")}
           />
-          <Slider label="Smoothness" value={sub.smoothness} min={0} max={1} onChange={(v) => set({ smoothness: v })} hint="Tight hits (low) or continuous rumble (high)" />
+          <Slider label={tx("Smoothness")} value={sub.smoothness} min={0} max={1} onChange={(v) => set({ smoothness: v })} hint={tx("Tight hits (low) or continuous rumble (high)")} />
           <Slider
-            label="Width"
+            label={tx("Width")}
             value={sub.mono ? 0 : sub.width}
             min={0}
             max={1.5}
-            format={(v) => (sub.mono ? "Mono" : `${Math.round(v * 100)}%`)}
+            format={(v) => (sub.mono ? tx("Mono") : percent(v))}
             onChange={(v) => set({ width: v, mono: false })}
-            hint="Left and right separation"
+            hint={tx("Left and right separation")}
           />
           <div className="row" style={{ justifyContent: "space-between" }}>
-            <span className="slider-label">Mono</span>
-            <Toggle label="Mono" on={sub.mono} onChange={(m) => set({ mono: m })} />
+            <span className="slider-label">{tx("Mono")}</span>
+            <Toggle label={tx("Mono")} on={sub.mono} onChange={(m) => set({ mono: m })} />
           </div>
         </div>
       </FoldCard>
@@ -120,7 +121,7 @@ function BeatControls({ hybrid }: { hybrid: boolean }) {
   return (
     <FoldCard
       id="drums"
-      title={hybrid ? "Drums + bass" : "Drums"}
+      title={hybrid ? tx("Drums + bass") : tx("Drums")}
       resets={{
         now: { ...b, bed: hybrid ? params.hybrid_bed : BASS_BED_DEFAULT },
         usual: { ...BEAT_DEFAULTS, bed: BASS_BED_DEFAULT },
@@ -129,12 +130,12 @@ function BeatControls({ hybrid }: { hybrid: boolean }) {
     >
       <div className="sliders">
         {hybrid && (
-          <Slider label="Bass bed" value={params.hybrid_bed} min={0} max={1} onChange={(v) => updateParams((p) => ({ ...p, hybrid_bed: v }))} hint="How strong the bass is under the drums" />
+          <Slider label={tx("Bass bed")} value={params.hybrid_bed} min={0} max={1} onChange={(v) => updateParams((p) => ({ ...p, hybrid_bed: v }))} hint={tx("How strong the bass is under the drums")} />
         )}
-        <Slider label="Events" value={b.intensity} min={0} max={1} onChange={(v) => set({ intensity: v })} />
-        <Slider label="Kick thump" value={b.kick} min={0} max={1} onChange={(v) => set({ kick: v })} />
-        <Slider label="Snare tap" value={b.snare} min={0} max={1} onChange={(v) => set({ snare: v })} />
-        <Slider label="Hi-hat tick" value={b.hat} min={0} max={1} onChange={(v) => set({ hat: v })} />
+        <Slider label={tx("Events")} value={b.intensity} min={0} max={1} onChange={(v) => set({ intensity: v })} />
+        <Slider label={tx("Kick thump")} value={b.kick} min={0} max={1} onChange={(v) => set({ kick: v })} />
+        <Slider label={tx("Snare tap")} value={b.snare} min={0} max={1} onChange={(v) => set({ snare: v })} />
+        <Slider label={tx("Hi-hat tick")} value={b.hat} min={0} max={1} onChange={(v) => set({ hat: v })} />
       </div>
     </FoldCard>
   );
@@ -146,7 +147,7 @@ function QuickFx() {
   return (
     <FoldCard
       id="quickFx"
-      title="Triggers & light"
+      title={tx("Triggers & light")}
       resets={{
         now: { triggers: s.triggers.mode, light: s.lights.mode, flash: s.lights.flash_on_beats },
         usual: { triggers: "off", light: "energy", flash: false },
@@ -159,31 +160,29 @@ function QuickFx() {
       }}
     >
       <div className="col" style={{ gap: 12 }}>
-        <div className="row" style={{ justifyContent: "space-between" }}>
-          <span className="slider-label">Triggers</span>
+        <div className="row trigger-row" style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
+          <span className="slider-label">{tx("Triggers")}</span>
           <TriggerPicker id="trig-quick" value={s.triggers.mode} />
         </div>
         <div className="row" style={{ justifyContent: "space-between" }}>
-          <span className="slider-label">Lightbar</span>
+          <span className="slider-label">{tx("Lightbar")}</span>
           <Segmented
             id="light-quick"
             value={s.lights.mode}
             options={[
-              { value: "off", label: "Off" },
-              { value: "energy", label: "Energy" },
-              { value: "static", label: "Color" },
+              { value: "off", label: tx("Off") },
+              { value: "energy", label: tx("Energy") },
+              { value: "static", label: tx("Colour") },
             ]}
             onChange={(mode) => updateSettings((x) => ({ ...x, lights: { ...x.lights, mode } }))}
           />
         </div>
         <div className="row" style={{ justifyContent: "space-between" }}>
-          <span className="slider-label">Flash on beats</span>
-          <Toggle label="Flash on beats" on={s.lights.flash_on_beats} onChange={switchFlash} />
+          <span className="slider-label">{tx("Flash on beats")}</span>
+          <Toggle label={tx("Flash on beats")} on={s.lights.flash_on_beats} onChange={switchFlash} />
         </div>
         {live && s.triggers.mode !== "off" && (
-          <div className="faint" style={{ fontSize: 12 }}>
-            The triggers only move with songs from your library.
-          </div>
+          <div className="faint" style={{ fontSize: 12 }}>{tx("The triggers only move with songs from your library.")}</div>
         )}
       </div>
     </FoldCard>
@@ -204,13 +203,11 @@ function SongNotice() {
       <div className="song-strip row">
         <span>
           {model.downloading
-            ? `Downloading Song mode · ${Math.round(model.progress * 100)}%. Using Hybrid for now.`
-            : `Song mode needs a ${Math.round(model.sizeMb)} MB download. Using Hybrid for now.`}
+            ? tx("Downloading Song mode · {done}. Using Hybrid for now.", { done: percent(model.progress) })
+            : tx("Song mode needs a {size} MB download. Using Hybrid for now.", { size: Math.round(model.sizeMb) })}
         </span>
         {!model.downloading && (
-          <button className="btn small" onClick={() => api.modelDownload()}>
-            Download
-          </button>
+          <button className="btn small" onClick={() => api.modelDownload()}>{tx("Download")}</button>
         )}
       </div>
     );
@@ -225,27 +222,25 @@ function SongNotice() {
     return (
       <div className="song-notice">
         <div className="kicker" style={{ marginBottom: 2 }}>
-          {words ? "Lyrics" : "Song mode"} · {pct}%
+          {words ? tx("Lyrics") : tx("Song mode")} · {percent(pct / 100)}
         </div>
-        <div className="song-notice-title">{words ? "Almost ready: getting its lyrics" : "Getting this song ready to feel"}</div>
+        <div className="song-notice-title">{words ? tx("Almost ready: getting its lyrics") : tx("Getting this song ready to feel")}</div>
         <div className="progress" style={{ width: 260 }}>
           <div className="progress-fill" style={{ width: `${pct}%` }} />
         </div>
         <div className="muted" style={{ fontSize: 12.5, maxWidth: 360, textAlign: "center" }}>
           {words
-            ? "It plays once the lyrics are timed. Only needed once."
-            : "Splitting the song into parts. It plays when ready."}
+            ? tx("It plays once the lyrics are timed. Only needed once.")
+            : tx("Splitting the song into parts. It plays when ready.")}
         </div>
         <button className="btn" onClick={() => api.transport("play")}>
-          {words ? "Play now, add lyrics later" : "Play now in Hybrid"}
+          {words ? tx("Play now, add lyrics later") : tx("Play now in Hybrid")}
         </button>
       </div>
     );
   }
   return (
-    <div className="song-strip">
-      Playing in Hybrid while Song mode gets ready · {pct}%
-    </div>
+    <div className="song-strip">{tx("Playing in Hybrid while Song mode gets ready · {done}", { done: percent(pct / 100) })}</div>
   );
 }
 
@@ -254,19 +249,19 @@ function HandLabels({ mode, params }: { mode: FeelMode; params: FeelParams }) {
   const hand: Hand = params.song?.melody_hand ?? "right";
   const same = params.sub.mono || params.sub.width === 0;
   const say = (side: "left" | "right") => {
-    if (mode === "song") return hand === "both" ? "Everything" : `${hand === side ? "Voice and instruments" : "Bass"} · drums`;
-    if (mode === "beat") return "Kicks, snares and hi-hats";
-    const bass = same ? "Bass" : `Bass, ${side} side`;
-    return mode === "hybrid" ? `${bass} · drums` : bass;
+    if (mode === "song") return hand === "both" ? tx("Everything") : hand === side ? tx("Voice and instruments · drums") : tx("Bass · drums");
+    if (mode === "beat") return tx("Kicks, snares and hi-hats");
+    const bass = same ? tx("Bass") : side === "left" ? tx("Bass, left side") : tx("Bass, right side");
+    return mode === "hybrid" ? `${bass} · ${lower(tx("Drums"))}` : bass;
   };
   return (
     <>
       <div className="hand-label left">
-        <b>Left hand</b>
+        <b>{tx("Left hand")}</b>
         {say("left")}
       </div>
       <div className="hand-label right">
-        <b>Right hand</b>
+        <b>{tx("Right hand")}</b>
         {say("right")}
       </div>
     </>
@@ -278,13 +273,11 @@ function FeelForWhom({ genre, feelOf }: { genre?: string | null; feelOf?: string
   const now = (feelOf?.split(":")[0] as FeelFor | undefined) ?? "all";
   return (
     <div className="feel-for">
-      <span className="slider-label" title="This song will always use this mode and strength.">
-        Keep this feel for
-      </span>
+      <span className="slider-label" title={tx("This song will always use this mode and strength.")}>{tx("Keep this feel for")}</span>
       <Segmented
         id="feel-for"
         value={now}
-        options={[{ value: "all", label: "All songs" }, ...(genre?.trim() ? [{ value: "genre" as const, label: genre.trim() }] : []), { value: "song", label: "This song" }]}
+        options={[{ value: "all", label: tx("All songs") }, ...(genre?.trim() ? [{ value: "genre" as const, label: genre.trim() }] : []), { value: "song", label: tx("This song") }]}
         onChange={(what) => api.feelFor(what)}
       />
     </div>
@@ -293,11 +286,11 @@ function FeelForWhom({ genre, feelOf }: { genre?: string | null; feelOf?: string
 
 /** What each mode does, under its name. */
 const WHAT_FOR: Record<FeelMode | "songBoth", string> = {
-  song: "Voice in one hand, bass in the other, drums in both.",
-  songBoth: "Voice, bass and drums in both hands.",
-  subwoofer: "The bass from your music.",
-  beat: "A hit for every kick, snare and hi-hat.",
-  hybrid: "Drums over soft bass.",
+  song: tx("Voice in one hand, bass in the other, drums in both."),
+  songBoth: tx("Voice, bass and drums in both hands."),
+  subwoofer: tx("The bass from your music."),
+  beat: tx("A hit for every kick, snare and hi-hat."),
+  hybrid: tx("Drums over soft bass."),
 };
 
 export function FeelView() {
@@ -313,10 +306,9 @@ export function FeelView() {
   const song = { ...SONG_DEFAULTS, ...settings.params.song };
   // Reset with the strength where they're shown beside it.
   const waits = mode === "song" && !live ? (["wait_until_ready", "wait_for_lyrics"] as const) : [];
-  const anySound = canListen && (
+  const listen = canListen && (
     <button className="btn small" onClick={() => startListening({ app: null })}>
-      <IconListen /> Any sound on {thisComputer}
-    </button>
+      <IconListen />{" "}{anySound}</button>
   );
   return (
     <div className="feel">
@@ -339,23 +331,20 @@ export function FeelView() {
                 {!music && (hasTrack || live) && <HandLabels mode={mode} params={settings.params} />}
                 {!live && !hasTrack && libraryEmpty && (
                   <motion.div className="empty-pick-bar first" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-                    <div className="empty-title">Add a song, or drop one here</div>
+                    <div className="empty-title">{tx("Add a song, or drop one here")}</div>
                     <button className="btn small primary" onClick={() => pickFiles(false)}>
-                      <IconPlus /> Choose files
-                    </button>
+                      <IconPlus />{" "}{tx("Choose files")}</button>
                     <button className="btn small" onClick={() => pickFiles(true)}>
-                      <IconFolder /> Add folder
-                    </button>
-                    {anySound}
+                      <IconFolder />{" "}{tx("Add folder")}</button>
+                    {listen}
                   </motion.div>
                 )}
                 {!live && !hasTrack && !libraryEmpty && (
                   <motion.div className="empty-pick-bar" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-                    <span className="muted">Nothing playing</span>
+                    <span className="muted">{tx("Nothing playing")}</span>
                     <button className="btn small primary" onClick={() => openPicker(true)}>
-                      <IconLibrary /> Pick a song
-                    </button>
-                    {anySound}
+                      <IconLibrary />{" "}{tx("Pick a song")}</button>
+                    {listen}
                   </motion.div>
                 )}
               </>
@@ -369,8 +358,8 @@ export function FeelView() {
         {live && <ListenCard />}
         <FoldCard
           id="strength"
-          title="Strength"
-          summary={`${Math.round(settings.params.master * 100)}%`}
+          title={tx("Strength")}
+          summary={percent(settings.params.master)}
           resets={{
             now: { master: settings.params.master, ...pick(song, ...waits) },
             usual: { master: MASTER_DEFAULT, ...pick(SONG_DEFAULTS, ...waits) },
@@ -378,7 +367,7 @@ export function FeelView() {
           }}
         >
           <Slider
-            label="Master intensity"
+            label={tx("Master intensity")}
             value={settings.params.master}
             min={0}
             max={1}

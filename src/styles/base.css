@@ -11,6 +11,16 @@ body,
   margin: 0;
 }
 
+/* Korean breaks between words, not inside them. */
+:lang(ko) {
+  word-break: keep-all;
+}
+
+/* Japanese and Chinese names stay whole in titles. */
+h1:is(:lang(ja), :lang(zh)) {
+  word-break: keep-all;
+}
+
 body {
   font-family: var(--font);
   font-size: 13px;
@@ -100,7 +110,8 @@ h2 {
   align-items: center;
   justify-content: space-between;
   margin-bottom: 14px;
-  gap: 12px;
+  gap: 8px 12px;
+  flex-wrap: wrap;
 }
 
 .row {

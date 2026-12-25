@@ -1,6 +1,7 @@
 // Picks any colour: a field for how strong and bright it is, a strip for its hue, and its code.
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { fromHex, fromHsv, toHex, toHsv, type Hsv } from "../../lib/colour";
+import { percent, tx } from "../../i18n";
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 
@@ -56,9 +57,9 @@ export function ColourPicker({ name, value, onChange }: { name: string; value: s
         style={{ background: `linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, ${hue})` }}
         role="slider"
         tabIndex={0}
-        aria-label={`${name}: how strong and how bright`}
+        aria-label={tx("{name}: how strong and how bright", { name })}
         aria-valuenow={Math.round(v * 100)}
-        aria-valuetext={`${Math.round(s * 100)}% strong, ${Math.round(v * 100)}% bright`}
+        aria-valuetext={tx("{strong} strong, {bright} bright", { strong: percent(s), bright: percent(v) })}
         {...drag((x, y) => set([h, x, 1 - y]))}
         onKeyDown={keys((dx, dy) => set([h, clamp(s + dx / 50), clamp(v - dy / 50)]))}
       >
@@ -68,7 +69,7 @@ export function ColourPicker({ name, value, onChange }: { name: string; value: s
         className="colour-picker-hue"
         role="slider"
         tabIndex={0}
-        aria-label={`${name}: hue`}
+        aria-label={tx("{name}: hue", { name })}
         aria-valuemin={0}
         aria-valuemax={360}
         aria-valuenow={Math.round(h * 360)}
@@ -79,7 +80,7 @@ export function ColourPicker({ name, value, onChange }: { name: string; value: s
       </div>
       <input
         className="search colour-picker-code"
-        aria-label={`${name}: colour code`}
+        aria-label={tx("{name}: colour code", { name })}
         spellCheck={false}
         value={text}
         maxLength={7}

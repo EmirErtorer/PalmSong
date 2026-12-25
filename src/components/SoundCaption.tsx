@@ -6,19 +6,20 @@ import { livePosition } from "../lib/store";
 import type { Caption, Cue, Picture } from "../lib/types";
 import { useFrame } from "../lib/frames";
 import { MUSIC } from "../lib/colours";
+import { tx } from "../i18n";
 
 /** Each cue's words and the part of the music it belongs to (its colour). */
 const CUES: Record<Cue, { text: string; part: keyof typeof MUSIC }> = {
-  fadeIn: { text: "fades in", part: "inst" },
-  fadeOut: { text: "fades out", part: "inst" },
-  silence: { text: "silence", part: "text" },
-  buildUp: { text: "building up", part: "bass" },
-  drop: { text: "beat drops", part: "bass" },
-  drumsIn: { text: "drums come in", part: "drums" },
-  drumsOut: { text: "drums stop", part: "drums" },
-  instrumental: { text: "instrumental", part: "inst" },
-  solo: { text: "solo", part: "inst" },
-  voiceAlone: { text: "voice alone", part: "voice" },
+  fadeIn: { text: tx("fades in"), part: "inst" },
+  fadeOut: { text: tx("fades out"), part: "inst" },
+  silence: { text: tx("silence"), part: "text" },
+  buildUp: { text: tx("building up"), part: "bass" },
+  drop: { text: tx("beat drops"), part: "bass" },
+  drumsIn: { text: tx("drums come in"), part: "drums" },
+  drumsOut: { text: tx("drums stop"), part: "drums" },
+  instrumental: { text: tx("instrumental"), part: "inst" },
+  solo: { text: tx("solo"), part: "inst" },
+  voiceAlone: { text: tx("voice alone"), part: "voice" },
 };
 
 /** The caption showing at `t`, if any (captions are sorted and apart). */

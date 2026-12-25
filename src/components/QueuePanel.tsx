@@ -10,6 +10,7 @@ import type { Track } from "../lib/types";
 import { Cover, RowButton, useDismiss } from "./Controls";
 import { IconPlay, IconX } from "./Icons";
 import { openSongMenu } from "./SongMenu";
+import { tx, txn } from "../i18n";
 
 function Row({
   t,
@@ -31,10 +32,10 @@ function Row({
   onMenu: (e: React.MouseEvent) => void;
 }) {
   return (
-    <div {...drag} className={`q-row ${current ? "current" : ""} ${drop ? "drop-above" : ""}`} onDoubleClick={onPlay} onContextMenu={onMenu} data-pad="row" title={`Double-click to play ${t.title}`}>
+    <div {...drag} className={`q-row ${current ? "current" : ""} ${drop ? "drop-above" : ""}`} onDoubleClick={onPlay} onContextMenu={onMenu} data-pad="row" title={tx("Double-click to play {title}", { title: t.title })}>
       <div className="song-cover">
         <Cover path={t.cover} size={36} />
-        <RowButton className={`song-cover-play ${current ? "on" : ""}`} title={`Play ${t.title}`} onClick={onPlay}>
+        <RowButton className={`song-cover-play ${current ? "on" : ""}`} title={tx("Play {title}", { title: t.title })} onClick={onPlay}>
           {current && playing ? <span className="eq" /> : <IconPlay />}
         </RowButton>
       </div>
@@ -43,14 +44,14 @@ function Row({
           {t.title}
         </div>
         <div className="ellipsis faint" style={{ fontSize: 12 }}>
-          {t.artist ?? "Unknown artist"}
+          {t.artist ?? tx("Unknown artist")}
         </div>
       </div>
       <span className="faint tabular" style={{ fontSize: 12 }}>
         {fmtTime(t.duration)}
       </span>
       {onRemove && (
-        <RowButton className="icon-btn q-remove" title="Remove from the queue" onClick={onRemove}>
+        <RowButton className="icon-btn q-remove" title={tx("Remove from the queue")} onClick={onRemove}>
           <IconX />
         </RowButton>
       )}
@@ -108,19 +109,15 @@ export function QueuePanel() {
           animate={{ x: 0, opacity: 1 }}
           exit={{ x: 24, opacity: 0 }}
           transition={{ type: "spring", stiffness: 420, damping: 38 }}
-          aria-label="Queue"
+          aria-label={tx("Queue")}
         >
           <div className="row" style={{ gap: 6 }}>
             <div className="lib-tabs" role="tablist">
-              <button className={`lib-tab ${tab === "next" ? "on" : ""}`} onClick={() => setTab("next")}>
-                Up next
-              </button>
-              <button className={`lib-tab ${tab === "played" ? "on" : ""}`} onClick={() => setTab("played")}>
-                Played
-              </button>
+              <button className={`lib-tab ${tab === "next" ? "on" : ""}`} onClick={() => setTab("next")}>{tx("Up next")}</button>
+              <button className={`lib-tab ${tab === "played" ? "on" : ""}`} onClick={() => setTab("played")}>{tx("Played")}</button>
             </div>
             <span style={{ flex: 1 }} />
-            <button className="icon-btn" onClick={close} title="Close (Esc)">
+            <button className="icon-btn" onClick={close} title={tx("Close (Esc)")}>
               <IconX />
             </button>
           </div>
@@ -128,30 +125,23 @@ export function QueuePanel() {
             <>
               {now && (
                 <>
-                  <div className="q-label">Now playing</div>
+                  <div className="q-label">{tx("Now playing")}</div>
                   <Row t={now} current playing={playing} onPlay={() => api.transport("toggle")} onMenu={(e) => openSongMenu(e, [now], { kind: "other" })} />
                 </>
               )}
               <div className="row q-label" style={{ gap: 8 }}>
-                <span style={{ marginRight: "auto" }}>
-                  Next · {next.length} {next.length === 1 ? "song" : "songs"}
-                  {next.length > 0 && ` · ${totalTime(next)}`}
-                </span>
+                <span style={{ marginRight: "auto" }}>{[tx("Next"), txn(next.length, "{n} song", "{n} songs"), next.length > 0 && totalTime(next)].filter(Boolean).join(" · ")}</span>
                 {next.length > 0 && (
                   <>
                     <button
                       className="q-link"
                       onClick={() => {
-                        const p = createPlaylist(now ? [now, ...next] : next, "Saved queue");
-                        toast(`Saved as ${p.name}`);
+                        const p = createPlaylist(now ? [now, ...next] : next, tx("Saved queue"));
+                        toast(tx("Saved as {name}", { name: p.name }));
                         setState({ view: "playlists", playlistOpen: p.id, queueOpen: false });
                       }}
-                    >
-                      Save as playlist
-                    </button>
-                    <button className="q-link" onClick={() => api.queueClear()}>
-                      Clear
-                    </button>
+                    >{tx("Save as playlist")}</button>
+                    <button className="q-link" onClick={() => api.queueClear()}>{tx("Clear")}</button>
                   </>
                 )}
               </div>
@@ -170,8 +160,8 @@ export function QueuePanel() {
                     />
                   );
                 })}
-                {next.length > shown.length && <div className="faint" style={{ padding: 8, fontSize: 12 }}>and {next.length - shown.length} more</div>}
-                {!next.length && <div className="faint" style={{ padding: "6px 2px", fontSize: 12.5 }}>Nothing next. Right-click a song and pick Play next or Add to the queue.</div>}
+                {next.length > shown.length && <div className="faint" style={{ padding: 8, fontSize: 12 }}>{txn(next.length - shown.length, "and {n} more", "and {n} more")}</div>}
+                {!next.length && <div className="faint" style={{ padding: "6px 2px", fontSize: 12.5 }}>{tx("Nothing next. Right-click a song and pick Play next or Add to the queue.")}</div>}
               </div>
             </>
           ) : (
@@ -179,7 +169,7 @@ export function QueuePanel() {
               {history.map((t) => (
                 <Row key={t.id} t={t} onPlay={() => playTrack(t, history)} onMenu={(e) => openSongMenu(e, [t], { kind: "other" })} />
               ))}
-              {!history.length && <div className="faint" style={{ padding: "6px 2px", fontSize: 12.5 }}>Songs show up here after they've played for 30 seconds.</div>}
+              {!history.length && <div className="faint" style={{ padding: "6px 2px", fontSize: 12.5 }}>{tx("Songs show up here after they've played for 30 seconds.")}</div>}
             </div>
           )}
         </motion.aside>

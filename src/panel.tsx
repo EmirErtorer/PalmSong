@@ -10,8 +10,9 @@ import { LRMeter } from "./components/Visualizer";
 import { Stage } from "./components/Stage";
 import { NowLyricLine } from "./components/lyrics/NowLyricLine";
 import { restUntilOpened } from "./lib/frames";
-import { os } from "./lib/os";
 import { start } from "./start";
+import { tx } from "./i18n";
+import { os } from "./lib/os";
 
 function Panel() {
   const ready = useStore((s) => s.ready);
@@ -29,18 +30,16 @@ function Panel() {
       <div className="panel-now">
         <NowCover />
         <div style={{ minWidth: 0, flex: 1 }}>
-          <div className="faint" style={{ fontSize: 10.5, textTransform: "uppercase", letterSpacing: "0.08em", fontWeight: 600 }}>
-            Now feeling
-          </div>
-          <div className="np-title">{live ? listenTitle(live, other) : (t?.title ?? "Nothing playing")}</div>
-          <div className="np-artist">{live ? listenLine(live, other) : t ? <NowLyricLine always fallback={t.artist ?? "Unknown artist"} /> : " "}</div>
+          <div className="faint" style={{ fontSize: 10.5, textTransform: "uppercase", letterSpacing: "0.08em", fontWeight: 600 }}>{tx("Now feeling")}</div>
+          <div className="np-title">{live ? listenTitle(live, other) : (t?.title ?? tx("Nothing playing"))}</div>
+          <div className="np-artist">{live ? listenLine(live, other) : t ? <NowLyricLine always fallback={t.artist ?? tx("Unknown artist")} /> : " "}</div>
         </div>
         <LRMeter width={56} height={22} />
       </div>
       <div className="row" style={{ justifyContent: "center", gap: 6 }}>
         <button
           className="icon-btn"
-          title="Choose a song"
+          title={tx("Choose a song")}
           onClick={async () => {
             await api.openMain();
             emit("open-picker");
@@ -52,7 +51,7 @@ function Panel() {
         {canListen && (
           <button
             className={`icon-btn ${live ? "live" : ""}`}
-            title={live ? "Stop listening" : "Feel what other apps play"}
+            title={live ? tx("Stop listening") : tx("Feel what other apps play")}
             onClick={() => (live ? api.listenStop() : startListening())}
           >
             <IconListen />
@@ -74,12 +73,10 @@ function Panel() {
               {device.battery ?? "–"}%
             </>
           ) : (
-            "No controller"
+            tx("No controller")
           )}
         </div>
-        <button className="btn small" onClick={() => api.openMain()}>
-          Open app
-        </button>
+        <button className="btn small" onClick={() => api.openMain()}>{tx("Open app")}</button>
       </div>
     </div>
   );

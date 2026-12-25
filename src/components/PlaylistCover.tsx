@@ -8,6 +8,7 @@ import { toast } from "../lib/store";
 import type { Playlist, Track } from "../lib/types";
 import { Cover, useDismiss } from "./Controls";
 import { IconPencil } from "./Icons";
+import { fromRust, tx } from "../i18n";
 
 /** Picture types a cover can be made from (checked again after
  *  picking: the name alone doesn't make a file a picture). */
@@ -17,7 +18,7 @@ const STICKER_PICTURES = [...PICTURES, "webp"];
 
 /** Asks for a picture on the computer. */
 export async function pickPicture(): Promise<{ file: string } | null> {
-  const file = await open({ multiple: false, filters: [{ name: "Pictures", extensions: PICTURES }] });
+  const file = await open({ multiple: false, filters: [{ name: tx("Pictures"), extensions: PICTURES }] });
   return typeof file === "string" ? { file } : null;
 }
 
@@ -28,7 +29,7 @@ export const isSticker = (path: string) => STICKER_PICTURES.some((x) => path.toL
 
 /** Asks for pictures to make stickers of. */
 export async function pickStickers(): Promise<string[]> {
-  const files = await open({ multiple: true, filters: [{ name: "Pictures", extensions: STICKER_PICTURES }] });
+  const files = await open({ multiple: true, filters: [{ name: tx("Pictures"), extensions: STICKER_PICTURES }] });
   return Array.isArray(files) ? files : typeof files === "string" ? [files] : [];
 }
 
@@ -83,7 +84,7 @@ export function CoverChooser({ p, songs }: { p: Playlist; songs: Track[] }) {
     try {
       setPlaylistCover(p, await api.playlistCoverMake(from));
     } catch (e) {
-      toast(String(e), "error");
+      toast(fromRust(e), "error");
     } finally {
       setBusy(false);
     }
@@ -98,8 +99,8 @@ export function CoverChooser({ p, songs }: { p: Playlist; songs: Track[] }) {
       <button
         className={`cover-chooser-btn ${busy ? "busy" : ""}`}
         onClick={() => setOpen(open_ ? false : "menu")}
-        title="Change the cover"
-        aria-label="Change the cover"
+        title={tx("Change the cover")}
+        aria-label={tx("Change the cover")}
         aria-expanded={!!open_}
         disabled={busy}
       >
@@ -107,17 +108,15 @@ export function CoverChooser({ p, songs }: { p: Playlist; songs: Track[] }) {
       </button>
       {open_ === "menu" && (
         <div className="menu">
-          <div className="menu-label">Cover</div>
-          <button onClick={pickFile}>Choose a picture…</button>
-          <button disabled={!covers.length} onClick={() => setOpen("songs")} title={covers.length ? undefined : "None of its songs has cover art"}>
-            Use a song's cover…
-          </button>
-          {p.cover && <button onClick={() => (setOpen(false), setPlaylistCover(p, null))}>Back to the mosaic</button>}
+          <div className="menu-label">{tx("Cover")}</div>
+          <button onClick={pickFile}>{tx("Choose a picture…")}</button>
+          <button disabled={!covers.length} onClick={() => setOpen("songs")} title={covers.length ? undefined : tx("None of its songs has cover art")}>{tx("Use a song's cover…")}</button>
+          {p.cover && <button onClick={() => (setOpen(false), setPlaylistCover(p, null))}>{tx("Back to the mosaic")}</button>}
         </div>
       )}
       {open_ === "songs" && (
         <div className="menu cover-pick">
-          <div className="menu-label">Use a song's cover</div>
+          <div className="menu-label">{tx("Use a song's cover")}</div>
           <div className="cover-pick-grid">
             {covers.map(({ cover, t }) => (
               <button key={cover} onClick={() => make({ song: t.id })} title={`${t.title}${t.artist ? ` · ${t.artist}` : ""}`}>

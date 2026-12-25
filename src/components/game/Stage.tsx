@@ -10,6 +10,8 @@ import { Cover, Key } from "../Controls";
 import { IconPause } from "../Icons";
 import { useLooks } from "./buttons";
 import { Highway } from "./highway";
+import { num, tx, txc } from "../../i18n";
+import { rich } from "../../i18n/rich";
 
 export interface Paused {
   noController: boolean;
@@ -66,13 +68,12 @@ export function Stage(props: {
         <div className="stage-title">{track.title}</div>
         <div className="muted">{track.artist ?? ""}</div>
         <div className="stage-label">
-          {partsName(chart.parts)} · {difficultyName(chart.difficulty)} · <span ref={clock} /> left
-        </div>
+          {partsName(chart.parts)} · {difficultyName(chart.difficulty)} · {rich("<clock></clock> left", { clock: () => <span ref={clock} /> })}</div>
       </div>
 
       <div className="stage-side right">
-        <div className="stage-number tabular">{(score?.score ?? 0).toLocaleString("en-US")}</div>
-        <div className="stage-label">Score</div>
+        <div className="stage-number tabular">{num(score?.score ?? 0)}</div>
+        <div className="stage-label">{txc("points", "Score")}</div>
         <motion.div key={times} className={`stage-times ${times === 4 ? "full" : ""}`} initial={{ scale: times > 1 ? 1.35 : 1 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 420, damping: 20 }}>
           ×{times}
         </motion.div>
@@ -81,30 +82,26 @@ export function Stage(props: {
             <span key={i} className={times === 4 || i < combo % 10 ? "on" : ""} />
           ))}
         </div>
-        <div className="stage-label">{times === 4 ? "The most you can get" : `${10 - (combo % 10)} in a row to ×${times + 1}`}</div>
+        <div className="stage-label">{times === 4 ? tx("The most you can get") : tx("{n} in a row to ×{times}", { n: 10 - (combo % 10), times: times + 1 })}</div>
       </div>
 
-      <button className="stage-pause icon-btn" onClick={() => onPause(true)} title="Pause (Space, or Options on the controller)">
+      <button className="stage-pause icon-btn" onClick={() => onPause(true)} title={tx("Pause (Space, or Options on the controller)")}>
         <IconPause />
       </button>
 
       <AnimatePresence>
         {paused && (
           <motion.div className="stage-paused" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}>
-            <div className="stage-sheet" role="dialog" aria-label="Paused">
-              <h1>{paused.noController ? "Controller disconnected" : "Paused"}</h1>
+            <div className="stage-sheet" role="dialog" aria-label={tx("Paused")}>
+              <h1>{paused.noController ? tx("Controller disconnected") : tx("Paused")}</h1>
               <div className="muted">
-                {paused.noController ? "Reconnect to continue." : "The song goes back 2 seconds when you continue."}
+                {paused.noController ? tx("Reconnect to continue.") : tx("The song goes back 2 seconds when you continue.")}
               </div>
               <button className="btn primary" autoFocus onClick={() => onPause(false)}>
-                <Key>✕</Key> Continue
-              </button>
-              <button className="btn" onClick={onAgain}>
-                Start over
-              </button>
+                <Key>✕</Key>{" "}{tx("Continue")}</button>
+              <button className="btn" onClick={onAgain}>{tx("Start over")}</button>
               <button className="btn" onClick={onQuit}>
-                <Key>○</Key> Quit
-              </button>
+                <Key>○</Key>{" "}{tx("Quit")}</button>
             </div>
           </motion.div>
         )}

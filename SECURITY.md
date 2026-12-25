@@ -20,7 +20,7 @@ vulnerability**. If you don't see that button, write to emir1.ertorer@gmail.com.
 Tell me what it is, the steps to make it happen, your PalmSong version and your
 system. A file that shows it (a song, an .lrc file or a playlist) helps a lot.
 
-I will answer within a week. Once it is fixed I will put out a release, say what
+I will answer as soon as I can. Once it is fixed I will put out a release, say what
 was fixed in its notes and credit you, unless you would rather not be named.
 
 ## What counts

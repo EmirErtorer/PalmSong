@@ -115,7 +115,7 @@ language before it can go in.
 - For anything you can see, add a screenshot.
 - Write commit messages as plain sentences that say what changed.
 
-I try to answer every pull request within a week. I may ask for changes, and
+I will look at every pull request as soon as I can. I may ask for changes, and
 sometimes I will make small edits myself before merging.
 
 ## Licence

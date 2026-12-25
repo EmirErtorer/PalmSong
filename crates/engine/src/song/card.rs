@@ -72,6 +72,28 @@ impl Trial {
     }
 }
 
+/// What the user wants lyrics written on.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum RunOn {
+    /// The faster one.
+    #[default]
+    Auto,
+    /// The graphics card, also when it's slower.
+    Card,
+    Processor,
+}
+
+/// The card to use when nothing has to be compared: the one that did best, else the first that
+/// doesn't look like it's part of the processor.
+fn pick(cards: &[Card], best: Option<&Card>) -> Option<Card> {
+    let built_in = |c: &&Card| {
+        let n = c.name.to_lowercase();
+        n.contains("intel") && !n.contains("arc") || n.contains("radeon(tm) graphics") || n.contains("llvmpipe")
+    };
+    best.or_else(|| cards.iter().find(|c| !built_in(c))).or(cards.first()).cloned()
+}
+
 /// What writes the lyrics, for the settings.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase", tag = "kind")]
@@ -106,26 +128,29 @@ pub fn writes(models: &Path, model: &Path) -> Writes {
     }
 }
 
-/// Writes what's left of a draft: on the graphics card if that's allowed and faster, else on the
-/// processor. `each` is told after every stretch, and whether a card is still being tried out.
+/// Writes what's left of a draft on what `on` says, and on the processor if a card can't. `each` is told after every stretch, and whether a card is still being tried out.
 pub fn write(
     models: &Path,
     model: &Path,
     draft: &mut Draft,
-    allowed: bool,
+    on: RunOn,
     stop: &AtomicBool,
     mut each: impl FnMut(&Draft, bool),
 ) -> anyhow::Result<()> {
     if OWN && helper_for_tests().is_none() {
-        return Writer::load(model, allowed.then_some(0))?.write(draft, stop, |d| {
+        return Writer::load(model, (on != RunOn::Processor).then_some(0))?.write(draft, stop, |d| {
             each(d, false);
             Ok(true)
         });
     }
-    let cards = if allowed { cards() } else { Vec::new() };
+    let cards = if on == RunOn::Processor { Vec::new() } else { cards() };
     let known = trials(models).remove(&name_of(model)).filter(|t| t.holds(&cards));
-    let mut card = known.as_ref().and_then(|t| t.card().cloned());
-    if known.is_none() && !cards.is_empty() {
+    let mut card = match on {
+        RunOn::Card => pick(&cards, known.as_ref().and_then(|t| t.best.as_ref())),
+        _ => known.as_ref().and_then(|t| t.card().cloned()),
+    };
+    let trying = on == RunOn::Auto && known.is_none() && !cards.is_empty();
+    if trying {
         let mut trial = Tryout::new(models, model, stop, cards);
         let writer = Writer::load(model, None)?;
         writer.write(draft, stop, |d| {
@@ -137,7 +162,7 @@ pub fn write(
         trial.song_over();
         card = trial.best.take().map(|(c, _)| c);
     }
-    if known.is_none() && draft.written() {
+    if trying && draft.written() {
         return Ok(());
     }
     if let Some(card) = card {
@@ -590,6 +615,16 @@ fn write_here() -> anyhow::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_separate_card_is_picked_unless_another_did_better() {
+        let card = |index, name: &str| Card { index, name: name.into() };
+        let two = [card(0, "Intel(R) UHD Graphics 620"), card(1, "NVIDIA GeForce RTX 3050 Laptop GPU")];
+        assert_eq!(pick(&two, None), Some(two[1].clone()));
+        assert_eq!(pick(&two[..1], None), Some(two[0].clone()));
+        assert_eq!(pick(&[], None), None);
+        assert_eq!(pick(&two, Some(&two[0])), Some(two[0].clone()));
+    }
 
     fn words(t: &str) -> Vec<String> {
         t.split(' ').map(str::to_string).collect()

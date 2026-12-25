@@ -63,7 +63,7 @@ let settings: Settings = {
   welcomed: !params.has("welcome"),
   // ?setup: nothing is downloaded yet, and the first song asks.
   askedDownloads: !params.has("setup"),
-  writeLyrics: params.has("setup"),
+  writeLyrics: true,
   outputs: {
     speakers: { name: "MacBook Air Speakers", offsetMs: 0, timingMs: 38 },
     airpods: { name: "AirPods Pro", offsetMs: -25, timingMs: 0 },

@@ -110,7 +110,7 @@ pub fn lyrics_cmd(path: &Path, backend_name: &str, text: Option<&Path>, written:
     Ok(())
 }
 
-pub fn write_lyrics_cmd(path: &Path, model: &str, backend_name: &str, card: bool) -> Result<()> {
+pub fn write_lyrics_cmd(path: &Path, model: &str, backend_name: &str, on: engine::song::card::RunOn) -> Result<()> {
     use engine::song::whisper::{Draft, LyricsModel};
     let lm = if model == "small" { LyricsModel::Small } else { LyricsModel::Turbo };
     let dir = model_dir()?;
@@ -128,7 +128,7 @@ pub fn write_lyrics_cmd(path: &Path, model: &str, backend_name: &str, card: bool
     let sung = draft.sung();
     let t2 = std::time::Instant::now();
     let model = engine::song::models::installed(&dir, lm.spec()).unwrap();
-    engine::song::card::write(&dir, &model, &mut draft, card, &AtomicBool::new(false), |d, trying| {
+    engine::song::card::write(&dir, &model, &mut draft, on, &AtomicBool::new(false), |d, trying| {
         eprintln!("{:6.1} s  {:3.0}%{}", t2.elapsed().as_secs_f32(), 100.0 * d.part(), if trying { "  trying the card" } else { "" });
     })?;
     let (lines, lang) = draft.finish();

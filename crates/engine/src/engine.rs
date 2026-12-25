@@ -299,9 +299,9 @@ pub struct Engine {
     /// The model that writes lyrics for songs without any; None: off.
     #[cfg(feature = "whisper")]
     lyrics_model: Mutex<Option<crate::song::whisper::LyricsModel>>,
-    /// Lyrics may be written on the graphics card.
+    /// What writes lyrics. On the Mac, songs are split there too.
     #[cfg(feature = "whisper")]
-    graphics_card: std::sync::atomic::AtomicBool,
+    lyrics_on: Mutex<crate::song::card::RunOn>,
     /// Lyrics still to write or finish, by song key, latest first.
     #[cfg(feature = "whisper")]
     drafts: Mutex<VecDeque<(String, crate::song::whisper::Draft)>>,
@@ -346,7 +346,7 @@ impl Engine {
             #[cfg(feature = "whisper")]
             lyrics_model: Mutex::new(None),
             #[cfg(feature = "whisper")]
-            graphics_card: std::sync::atomic::AtomicBool::new(true),
+            lyrics_on: Mutex::default(),
             #[cfg(feature = "whisper")]
             drafts: Mutex::default(),
             translate_to: Mutex::new(None),

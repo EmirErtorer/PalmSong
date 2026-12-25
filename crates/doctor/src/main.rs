@@ -154,6 +154,9 @@ enum Cmd {
         /// Write on the processor, also when there's a graphics card
         #[arg(long)]
         processor: bool,
+        /// Write on the graphics card, also when it's slower
+        #[arg(long)]
+        card: bool,
     },
     /// Translate a song's lyrics (or a text / .lrc file) and time it. Downloads the models first
     /// if they're missing, without asking.
@@ -251,8 +254,10 @@ fn main() -> Result<()> {
         Cmd::Palette { action, arg, trials, gain } => palette_cmd::run(&action, arg.as_deref(), trials, gain),
         Cmd::Melody { path, out } => song_cmds::melody_cmd(&path, &out),
         Cmd::Stems { path, out, start, secs, backend } => song_cmds::stems_cmd(&path, &out, start, secs, &backend),
-        Cmd::WriteLyrics { path, whisper, backend, processor } => {
-            lyrics_cmds::write_lyrics_cmd(&path, &whisper, &backend, !processor)
+        Cmd::WriteLyrics { path, whisper, backend, processor, card } => {
+            use engine::song::card::RunOn;
+            let on = if processor { RunOn::Processor } else if card { RunOn::Card } else { RunOn::Auto };
+            lyrics_cmds::write_lyrics_cmd(&path, &whisper, &backend, on)
         },
         Cmd::Translate { path, to, from } => lyrics_cmds::translate_cmd(&path, &to, from.as_deref()),
         Cmd::PhotoData { path, out, backend } => song_cmds::photo_data_cmd(&path, &out, &backend),

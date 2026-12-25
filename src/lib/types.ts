@@ -136,8 +136,8 @@ export interface Settings {
   /** Write lyrics for songs without any. */
   writeLyrics?: boolean;
   lyricsModel?: LyricsModelName;
-  /** Lyrics may be written on the graphics card. */
-  graphicsCard?: boolean;
+  /** What lyrics are written on. */
+  lyricsOn?: LyricsOn;
   /** The window that offers the downloads for songs and lyrics was answered. */
   askedDownloads?: boolean;
   /** Translate lyrics into this language (a code like "es"); null: off. */
@@ -231,6 +231,8 @@ export interface TranslationDownload {
   installed: boolean;
 }
 
+/** What lyrics are written on; "auto" is the faster one. */
+export type LyricsOn = "auto" | "card" | "processor";
 export type LyricsModelName = "turbo" | "small";
 
 /** What writes the lyrics while the graphics card is allowed (engine: song/card.rs). */

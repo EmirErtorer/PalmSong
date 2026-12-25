@@ -226,8 +226,8 @@ impl AppState {
         if changed!(translate_to) {
             e.set_translate_to(s.translate_to.clone());
         }
-        if changed!(graphics_card) {
-            e.set_graphics_card(s.graphics_card);
+        if changed!(lyrics_on) {
+            e.set_lyrics_on(s.lyrics_on);
         }
         if changed!(write_lyrics) || changed!(lyrics_model) {
             e.set_lyrics_model(s.write_lyrics.then_some(s.lyrics_model));

@@ -155,9 +155,17 @@ impl Separator {
         anyhow::ensure!(!coreml, "Core ML is only on the Mac");
         #[cfg(target_os = "macos")]
         if coreml {
-            use ort::ep::coreml::{CoreML, ModelFormat};
+            use ort::ep::coreml::{ComputeUnits, CoreML, ModelFormat};
+            let chip = CoreML::default()
+                .with_model_format(ModelFormat::MLProgram)
+                .with_compute_units(ComputeUnits::CPUAndGPU);
+            // Core ML only takes the whole of a Spleeter network when its input has a fixed size.
             b = b
-                .with_execution_providers([CoreML::default().with_model_format(ModelFormat::MLProgram).build()])
+                .with_dimension_override("num_splits", 1)
+                .map_err(err)?
+                .with_dimension_override("bins", super::spleeter::NET_BINS as i64)
+                .map_err(err)?
+                .with_execution_providers([chip.build()])
                 .map_err(err)?;
         }
         let session = b.commit_from_file(model).with_context(|| format!("loading {}", model.display()))?;

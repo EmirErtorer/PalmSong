@@ -302,15 +302,16 @@ impl Engine {
     #[cfg(feature = "stems")]
     fn split_song(&self, job: &Job, key: &str) -> anyhow::Result<SongMap> {
         let path = &job.path;
-        let mut sep = self.separator(job)?;
         let split = self.separation().split_share();
         #[cfg(feature = "whisper")]
         let keep_voice = self.lyrics_wanted(path, key).is_some();
         #[cfg(not(feature = "whisper"))]
         let keep_voice = false;
         let mut tell = self.tell_progress(path);
-        let (m, voice) = crate::song::build_with_voice(path, &mut sep, keep_voice, |stage, p| {
-            tell(stage, crate::prepare::overall(stage, p, split))
+        let (m, voice) = self.with_separator(job, |sep| {
+            crate::song::build_with_voice(path, sep, keep_voice, |stage, p| {
+                tell(stage, crate::prepare::overall(stage, p, split))
+            })
         })?;
         // Kept even when the map can't be: it's small and stands alone.
         if let Err(e) = self.song_cache.store_print(key, &voice.print) {
@@ -331,15 +332,46 @@ impl Engine {
         anyhow::bail!("this build has no stem separation")
     }
 
+    /// Splits a song with `f`, once more on the processor if the Mac's graphics chip can't.
     #[cfg(feature = "stems")]
-    fn separator(&self, job: &Job) -> anyhow::Result<crate::song::stems::Separator> {
+    fn with_separator<T>(
+        &self,
+        job: &Job,
+        mut f: impl FnMut(&mut crate::song::stems::Separator) -> anyhow::Result<T>,
+    ) -> anyhow::Result<T> {
+        // Read for every song, so songs on the list follow what's chosen meanwhile.
+        #[cfg(feature = "whisper")]
+        let chip = *self.lyrics_on.lock() != crate::song::card::RunOn::Processor;
+        #[cfg(not(feature = "whisper"))]
+        let chip = true;
+        let mut sep = self.separator(job, chip)?;
+        log::info!("splitting {} on {:?}", job.path.display(), sep.backend);
+        match f(&mut sep) {
+            Err(e)
+                if sep.backend == crate::song::stems::Backend::CoreMl
+                    && !e.is::<crate::song::stems::Cancelled>() =>
+            {
+                log::warn!("the graphics chip couldn't split {}, the processor does: {e:#}", job.path.display());
+                drop(sep);
+                f(&mut self.separator(job, false)?)
+            }
+            done => done,
+        }
+    }
+
+    /// The model that splits songs, on the Mac's graphics chip if `chip` and if it's Spleeter:
+    /// much faster there, while HT-Demucs is much slower.
+    #[cfg(feature = "stems")]
+    fn separator(&self, job: &Job, chip: bool) -> anyhow::Result<crate::song::stems::Separator> {
+        use crate::song::models::Model;
         use crate::song::stems::{Backend, Separator};
         let model = self.separation();
         if !model.installed(&self.models_dir) {
             return Err(NoModel.into());
         }
         let load = if job.background { Separator::load_background } else { Separator::load };
-        let mut sep = load(&self.models_dir, model, Backend::Cpu)?;
+        let chip = chip && cfg!(target_os = "macos") && model == Model::Spleeter;
+        let mut sep = load(&self.models_dir, model, if chip { Backend::CoreMl } else { Backend::Cpu })?;
         sep.cancel = Some(job.cancel.clone());
         Ok(sep)
     }
@@ -373,13 +405,13 @@ impl Engine {
         &self,
         job: &Job,
         key: &str,
-        progress: impl FnMut(f32),
+        mut progress: impl FnMut(f32),
     ) -> anyhow::Result<crate::song::whisper::Draft> {
         if let Some(d) = self.take_draft(key) {
             return Ok(d);
         }
         let map = self.song_cache.load(key).ok_or_else(|| anyhow::anyhow!("its song map is gone"))?;
-        let voice = crate::song::voice_of(&job.path, &mut self.separator(job)?, progress)?;
+        let voice = self.with_separator(job, |sep| crate::song::voice_of(&job.path, sep, &mut progress))?;
         self.song_cache.store_print(key, &voice.print)?;
         Ok(crate::song::whisper::Draft::new(voice.audio.unwrap_or_default(), &map.melody.notes, map.duration))
     }
@@ -404,8 +436,8 @@ impl Engine {
 
     /// Makes the voice print of a prepared song.
     #[cfg(feature = "stems")]
-    fn add_print(&self, job: &Job, key: &str, progress: impl FnMut(f32)) -> anyhow::Result<()> {
-        let voice = crate::song::voice_of(&job.path, &mut self.separator(job)?, progress)?;
+    fn add_print(&self, job: &Job, key: &str, mut progress: impl FnMut(f32)) -> anyhow::Result<()> {
+        let voice = self.with_separator(job, |sep| crate::song::voice_of(&job.path, sep, &mut progress))?;
         self.song_cache.store_print(key, &voice.print)?;
         let _ = self.events.send(EngineEvent::LyricsReady { path: job.path.clone() });
         Ok(())

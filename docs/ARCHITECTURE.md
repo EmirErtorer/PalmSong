@@ -115,7 +115,7 @@ The result is about 300 KB per song, cached with postcard under the app cache di
 
 `engine::song` builds a song map per file, offline, once:
 
-- `stems::Separator` runs the model chosen in Settings (`models::Model`, saved as `separation`): Spleeter (the default) or HT-Demucs, both through ONNX Runtime (the `ort` crate, CPU). Both stream finished samples to the same sink, in the order drums, bass, other, vocals.
+- `stems::Separator` runs the model chosen in Settings (`models::Model`, saved as `separation`): Spleeter (the default) or HT-Demucs, both through ONNX Runtime (the `ort` crate). On the Mac, Spleeter runs on the graphics chip through Core ML, which needs its input size fixed; everything else is on the processor, also when the chip fails. Both stream finished samples to the same sink, in the order drums, bass, other, vocals.
 - Spleeter (`song::spleeter`) is four U-Nets, one per stem, that see magnitude spectrograms. The STFT is in Rust (rustfft): 4096-sample periodic Hann frames, 1024 hop, 3072 samples of padding at the front, splits of 512 frames, the networks seeing the lowest 1536 bins (16 kHz). Each stem's mask is its estimate squared over the sum of all four squared (a Wiener-style ratio, so the stems add up to the song), extended above 16 kHz with its mean, applied to the song's complex spectrum and turned back with a weighted overlap-add. Non-finite network output counts as silence.
 - HT-Demucs runs on 7.8 s windows of 44.1 kHz stereo with a quarter overlap and linear cross-fades, after normalising the whole song by its mono mean and deviation as the Demucs command line does. For either model, `separate_streaming` hands finished samples to a sink in order, so memory stays at one window whatever the song's length.
 - The sink keeps:

@@ -564,7 +564,7 @@ impl Worker {
         }
         if channels < 4 {
             self.status.lock().error =
-                Some(format!("controller audio has {channels} channels; haptics need 4. Use the Rumble path."));
+                Some("Full haptics unavailable. Switch to Rumble.".to_string());
             return;
         }
         let cfg = cpal::StreamConfig { channels, sample_rate: HAPTIC_RATE, buffer_size: BLOCKS };
@@ -673,7 +673,7 @@ impl Worker {
         let mut api = match HidApi::new() {
             Ok(a) => a,
             Err(e) => {
-                self.status.lock().error = Some(format!("HID unavailable: {e}"));
+                self.status.lock().error = Some(format!("Can't access the controller: {e}"));
                 return;
             }
         };

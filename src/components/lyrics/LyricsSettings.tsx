@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { api } from "../../lib/api";
 import { isMac } from "../../lib/os";
 import { askConfirm, setState, toast, updateSettings, useStore } from "../../lib/store";
-import type { LyricsModelName, LyricsWrites } from "../../lib/types";
+import type { LyricsModelName, LyricsOn, LyricsWrites } from "../../lib/types";
 import { openTranslation } from "../TranslationWindow";
 import { Segmented, Toggle } from "../Controls";
 
@@ -23,7 +23,7 @@ export function LyricsSettings() {
     api.lyricsModelStatus(model).then((m) => setState({ lyricsModel: m }));
   }, [model]);
 
-  const set = (patch: { writeLyrics?: boolean; lyricsModel?: LyricsModelName; graphicsCard?: boolean }) =>
+  const set = (patch: { writeLyrics?: boolean; lyricsModel?: LyricsModelName; lyricsOn?: LyricsOn }) =>
     updateSettings((x) => ({ ...x, ...patch }));
 
   const deleteModel = async () => {
@@ -51,7 +51,7 @@ export function LyricsSettings() {
         <div className="setting-text">
           <div className="setting-title">Listen to the singing for lyrics</div>
           <div className="setting-sub">
-            Once a song is prepared for Song mode, PalmSong listens to the singing. The song plays meanwhile. Songs without lyrics get them written down; songs whose lyrics have no times get each word timed to when it's sung. Lyrics in an .lrc file or in the song itself always come first. Written words have mistakes, mostly on shouted or heavily processed vocals. The words stay on this computer.
+            Writes lyrics for songs that have none, and times the ones that aren't timed. Some words will be wrong. Everything stays on this computer.
           </div>
         </div>
         <Toggle label="Listen to the singing for lyrics" on={on} onChange={(v) => set({ writeLyrics: v })} />
@@ -70,7 +70,7 @@ export function LyricsSettings() {
               onChange={(m) => set({ lyricsModel: m })}
             />
           </div>
-          <RunsOn model={model} card={s.graphicsCard ?? true} onChange={(graphicsCard) => set({ graphicsCard })} />
+          <RunsOn model={model} on={s.lyricsOn ?? "auto"} onChange={(lyricsOn) => set({ lyricsOn })} />
           <div className="setting">
             {mine?.installed ? (
               <>
@@ -112,8 +112,8 @@ export function LyricsSettings() {
   );
 }
 
-/** Whether lyrics may be written on the graphics card, and what writes them now. */
-function RunsOn({ model, card, onChange }: { model: LyricsModelName; card: boolean; onChange: (card: boolean) => void }) {
+/** What lyrics are written on, and what that comes down to here. */
+function RunsOn({ model, on, onChange }: { model: LyricsModelName; on: LyricsOn; onChange: (on: LyricsOn) => void }) {
   const [writes, setWrites] = useState<LyricsWrites | null>(null);
   useEffect(() => {
     let here = true;
@@ -126,20 +126,27 @@ function RunsOn({ model, card, onChange }: { model: LyricsModelName; card: boole
       clearInterval(again);
     };
   }, [model]);
+  const about = () => {
+    if (on === "processor") return isMac ? "Slower, but keeps the graphics chip free. Song mode uses the processor too." : "Slower on most computers, but keeps the graphics card free.";
+    if (!writes) return "";
+    if (on === "card" && writes.kind !== "chip" && writes.kind !== "noCard") return "Always uses the graphics card. If it fails, the processor takes over.";
+    return whatWrites(writes);
+  };
   return (
-    <div className="setting">
+    <div className="setting" style={{ flexDirection: "column", alignItems: "flex-start", gap: 10 }}>
       <div className="setting-text">
         <div className="setting-title">Write lyrics with</div>
-        <div className="setting-sub">{card ? (writes ? whatWrites(writes) : "") : `Only the processor. ${isMac ? "Slower, but it leaves the graphics chip" : "It can be slower, but it leaves the graphics card"} free for other apps.`}</div>
+        <div className="setting-sub">{about()}</div>
       </div>
-      <Segmented<"auto" | "processor">
+      <Segmented<LyricsOn>
         id="lyrics-runs-on"
-        value={card ? "auto" : "processor"}
+        value={on}
         options={[
           { value: "auto", label: "Automatic" },
-          { value: "processor", label: "Processor only" },
+          { value: "card", label: "Graphics card" },
+          { value: "processor", label: "Processor" },
         ]}
-        onChange={(v) => onChange(v === "auto")}
+        onChange={onChange}
       />
     </div>
   );
@@ -148,17 +155,17 @@ function RunsOn({ model, card, onChange }: { model: LyricsModelName; card: boole
 function whatWrites(w: LyricsWrites): string {
   switch (w.kind) {
     case "chip":
-      return "Your Mac's graphics chip does it, much faster than the processor.";
+      return "Using your Mac's graphics chip, much faster than the processor.";
     case "noCard":
-      return "The processor does it: PalmSong found no graphics card it can use.";
+      return "Using the processor. No graphics card found that can do it.";
     case "untried":
-      return `PalmSong tries ${w.card} and the processor with the next song that needs lyrics, and keeps the faster one.`;
+      return `Tries ${w.card} with your next song and keeps what's faster.`;
     case "card":
-      return `${w.card} does it, about ${w.speed < 10 ? w.speed.toFixed(1) : Math.round(w.speed)} times as fast as the processor.`;
+      return `Using ${w.card}, ${w.speed < 10 ? w.speed.toFixed(1) : Math.round(w.speed)}× as fast as the processor.`;
     case "processor":
-      return `The processor does it: it's the better one here, compared with ${w.card}.`;
+      return `Using the processor. ${w.card} is slower or gets words wrong.`;
     case "failed":
-      return `The processor does it, as ${w.card} kept failing. PalmSong tries it again in a few weeks.`;
+      return `Using the processor, because ${w.card} kept failing.`;
   }
 }
 

@@ -79,7 +79,7 @@ The light bar follows the music too, and the controller moves around the whole a
 3. Click **Add folder** and pick your music, or drag files onto the window. MP3, FLAC, WAV, AIFF, ALAC, AAC and Ogg all work.
 4. Play a song. PalmSong asks once whether to download **Song mode** (157 MB), to feel each part of a song, and **Lyrics** (190 or 574 MB), to write the words of songs that have none. You can also do it later.
 
-The first time you play a song, PalmSong prepares it, which can take a few minutes on an older laptop. After that it's ready right away.
+The first time you play a song, PalmSong prepares it, which can take a few minutes on an older laptop. After that it's ready right away. To prepare songs in advance, select them in the library, right-click and choose **Prepare for Song mode**.
 
 <details>
 <summary><b>Bluetooth</b></summary>
@@ -114,7 +114,7 @@ Lyrics in the song itself or in an .lrc file beside it always come first. For ot
 You find these in the settings on the **Lyrics** page:
 
 - **Model**: **Better** gets more words right. **Lighter** is faster, so take it on an older computer.
-- **Write lyrics with**: on **Automatic**, PalmSong uses your graphics card if it's faster than the processor. On Windows and Linux it tries both once, with your first song.
+- **Write lyrics with**: on **Automatic**, PalmSong uses your graphics card if it's faster than the processor. On Windows and Linux it tries both once, with your first song. You can also always use one of the two.
 
 To start a song before its lyrics are written, turn off **Wait for its lyrics too** in the Song panel.
 </details>

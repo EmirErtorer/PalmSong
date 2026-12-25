@@ -165,13 +165,9 @@ It's how the UI is tested end to end against the real engine without clicking by
 
 The app's texts are translated in `src/i18n/po`, one file per language. After adding or changing a text, run `pnpm texts`, translate what it added in every file, and run `pnpm texts:check`. The build and every push stop when a text is missing in a language. How it all works is in [tools/l10n/README.md](../tools/l10n/README.md).
 
-## Renaming
+## Licences
 
-To rename everything (product name, window titles, package names, bundle identifier):
-
-```bash
-tools/rename.sh "New Name" com.example.newname
-```
+PalmSong is under the GPL, version 3 or later, so only add libraries whose licence fits with it (MIT, Apache-2.0, BSD, ISC, Zlib and MPL-2.0 do). `pnpm build` collects the licences of everything inside into `public/licences.txt`, which the app shows under Settings > General. `pnpm licences` does it by itself and lists the packages that come without a licence text.
 
 ## Windows and Linux
 
@@ -240,17 +236,19 @@ pnpm tauri build --target universal-apple-darwin
 
 PalmSong looks at this repository's releases, offers a newer one, and installs it when asked. That works only while the repository is public, and only with files signed with the key whose public half is in `src-tauri/tauri.conf.json`.
 
-The private key is in `~/.tauri/palmsong.key` on the Mac that makes the releases, never in the repository. Keep a copy somewhere safe: without it, the PalmSongs people already have can't be updated from inside the app again.
+The private key is never in the repository. Keep a copy somewhere safe: without it, the PalmSongs people already have can't be updated from inside the app again.
 
 1. Set the version in `Cargo.toml` (under `[workspace.package]`), `src-tauri/tauri.conf.json` and `package.json`. A version with a dash, like `0.2.0-beta.1`, is an early version: only people who switched on **Early versions** in Settings get it.
 2. Build the Mac app, signed:
 
    ```bash
-   TAURI_SIGNING_PRIVATE_KEY="$(cat ~/.tauri/palmsong.key)" TAURI_SIGNING_PRIVATE_KEY_PASSWORD="" pnpm tauri build --config src-tauri/tauri.release.conf.json
+   pnpm tauri build --config src-tauri/tauri.release.conf.json
    ```
 
+   Set `TAURI_SIGNING_PRIVATE_KEY` to the key and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` to its password first.
+
    It makes `PalmSong.app.tar.gz` and `PalmSong.app.tar.gz.sig` in `target/release/bundle/macos/`.
-3. Run the **Build Windows and Linux** workflow and download its results. It signs them when the repository has a secret called `TAURI_SIGNING_PRIVATE_KEY` with the contents of `~/.tauri/palmsong.key` (GitHub: Settings, Secrets and variables, Actions).
+3. Run the **Build Windows and Linux** workflow and download its results. It signs them when the repository has a secret called `TAURI_SIGNING_PRIVATE_KEY` with the key, and one called `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` if it has a password (GitHub: Settings, Secrets and variables, Actions).
 4. Make a folder, here called `out`, with the two Mac files in `out/arm64/` and the unzipped workflow results next to it. Add `PalmSong.zip`, the zipped app that the README points to.
 5. Write what's new in `notes.md`, as `## Heading` and `- point` lines, then:
 

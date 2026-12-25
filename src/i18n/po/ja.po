@@ -645,6 +645,20 @@ msgstr "開く"
 msgid "Fold up"
 msgstr "折りたたむ"
 
+#: src/components/Licences.tsx
+msgid "Licences"
+msgstr "ライセンス"
+
+#: src/components/Licences.tsx
+msgid "PalmSong is free software under the GNU GPL, version 3 or later."
+msgstr "PalmSongはGNU GPLバージョン3以降で提供される自由ソフトウェアです。"
+
+#. Button beside “Licences”: opens a window with the licence texts.
+#: src/components/Licences.tsx
+msgctxt "licences"
+msgid "Show"
+msgstr "表示"
+
 #: src/components/LinkStatus.tsx
 msgid "Not allowed yet"
 msgstr "まだ許可されていません"

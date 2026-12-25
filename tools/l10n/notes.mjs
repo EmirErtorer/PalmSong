@@ -19,6 +19,7 @@ const canvas = "Beside a lane of the Score, in small capitals. At most 8 letters
 const diff = "How hard the game is.";
 
 export const NOTES = {
+  "licences\u0004Show": "Button beside “Licences”: opens a window with the licence texts.",
   Sub: "Short for subwoofer: the deepest bass. Beside a lane, in capitals. At most 8 letters.",
   charging: "After the battery's percentage: 95% · charging.",
   "not charging": "After the battery's percentage: 95% · not charging.",

@@ -2,15 +2,17 @@
   "name": "palmsong",
   "private": true,
   "version": "0.1.0",
+  "license": "GPL-3.0-or-later",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "node tools/l10n/check.mjs && node tools/l10n/plist.mjs && tsc --noEmit && vite build",
+    "dev": "node tools/licences.mjs --if-missing && vite",
+    "build": "node tools/l10n/check.mjs && node tools/l10n/plist.mjs && node tools/licences.mjs && tsc --noEmit && vite build",
     "texts": "node tools/l10n/sync.mjs",
     "texts:check": "node tools/l10n/check.mjs",
     "prepare": "git config core.hooksPath .githooks || true",
     "typecheck": "tsc --noEmit",
     "tauri": "tauri",
+    "licences": "node tools/licences.mjs --list",
     "icons": "bash tools/make-icons.sh"
   },
   "dependencies": {

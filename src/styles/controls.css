@@ -283,7 +283,7 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   padding: 5px 8px;
-  max-width: 200px;
+  max-width: 290px;
   flex-shrink: 0;
 }
 

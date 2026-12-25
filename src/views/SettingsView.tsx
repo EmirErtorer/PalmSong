@@ -14,6 +14,7 @@ import { SyncTab } from "./SyncTab";
 import { size } from "../lib/size";
 import { LookTab } from "./LookTab";
 import { TextTab } from "./TextTab";
+import { Licences } from "../components/Licences";
 import { lang, langTag, num, pickLanguage, pickedLanguage, systemLanguage, tx, txn } from "../i18n";
 import { LANGUAGES, type LangCode } from "../i18n/languages";
 import { isMac, trayPulses } from "../lib/os";
@@ -79,6 +80,7 @@ function General() {
           <Row title={tx("Welcome")} sub={tx("Replay the introduction.")}>
             <button className="btn" onClick={() => updateSettings((x) => ({ ...x, welcomed: false }))}>{tx("Show it again")}</button>
           </Row>
+          <Licences />
         </div>
       </div>
       <div className="col">

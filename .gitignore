@@ -1,6 +1,7 @@
 /target
 node_modules/
 /dist
+/public/licences.txt
 /src-tauri/target
 /src-tauri/gen/schemas
 /testdata/corpus/

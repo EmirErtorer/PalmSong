@@ -645,6 +645,20 @@ msgstr "펼치기"
 msgid "Fold up"
 msgstr "접기"
 
+#: src/components/Licences.tsx
+msgid "Licences"
+msgstr "라이선스"
+
+#: src/components/Licences.tsx
+msgid "PalmSong is free software under the GNU GPL, version 3 or later."
+msgstr "PalmSong은 GNU GPL 버전 3 이상으로 배포되는 자유 소프트웨어예요."
+
+#. Button beside “Licences”: opens a window with the licence texts.
+#: src/components/Licences.tsx
+msgctxt "licences"
+msgid "Show"
+msgstr "보기"
+
 #: src/components/LinkStatus.tsx
 msgid "Not allowed yet"
 msgstr "아직 허용되지 않음"

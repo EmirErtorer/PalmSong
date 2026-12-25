@@ -1,0 +1,76 @@
+name: Bug report
+description: Something does not work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for taking the time. The more of this you fill in, the faster I can find it.
+  - type: input
+    id: version
+    attributes:
+      label: PalmSong version
+      description: Settings > General > Updates shows it.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Your computer
+      description: The system with its version, and the processor if you know it.
+      placeholder: "macOS 26.5 on an M3, Windows 11 on Intel, Ubuntu 24.04..."
+    validations:
+      required: true
+  - type: dropdown
+    id: link
+    attributes:
+      label: How is the controller connected?
+      options:
+        - USB cable
+        - Bluetooth
+        - No controller
+        - Another controller (say which below)
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did it happen?
+      multiple: true
+      options:
+        - Feeling music
+        - Any sound (other apps)
+        - Lyrics or translation
+        - Library or playlists
+        - Play along
+        - Controller design
+        - Installing or updating
+        - Somewhere else
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: And what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to make it happen
+      placeholder: |
+        1. Open Feel
+        2. Choose Song mode
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: PalmSong's own report
+      description: In PalmSong, open Settings > Storage and backup, and copy the text beside "For a bug report". Paste it here. This page is public, so take out anything you don't want to share, such as names of songs or folders.
+      render: text
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or files
+      description: A screenshot or a short video helps. Drag them in here.

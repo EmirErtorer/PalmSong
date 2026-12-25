@@ -156,6 +156,8 @@ Your music, your library and the sound of other apps never leave your computer. 
 
 If PalmSong means something to you, you can [buy me a coffee](https://buymeacoffee.com/emirertorer).
 
+Found a bug, have an idea or want to fix a translation? See [CONTRIBUTING.md](CONTRIBUTING.md).
+
 Want to build it yourself? See [docs/DEVELOPING.md](docs/DEVELOPING.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 <details>

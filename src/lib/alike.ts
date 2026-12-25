@@ -1,4 +1,4 @@
-// Songs that feel like a song: close in drive and tempo, sung or not like it, in the same
+// The song that feels most like another: close in drive and tempo, sung or not like it, in the same
 // language. Only songs PalmSong has heard can be compared.
 import { energyOf, factsNow } from "./facts";
 import { sameSong } from "./music";
@@ -18,17 +18,19 @@ export function canFindAlike(t: Track) {
   return energyOf(t.path) != null;
 }
 
-/** Up to `n` songs that feel like `seed`, the closest first, no more than
- * three by one artist so that it doesn't turn into the album. */
-export function alike(seed: Track, library: Track[], n = 25): Track[] {
+/** The song that feels most like `seed`, if any comes close. Copies of it don't count, nor does
+ * `playing`, which is on already. */
+export function closest(seed: Track, library: Track[], playing?: string): Track | null {
   const facts = factsNow();
   const e0 = energyOf(seed.path);
-  if (e0 == null) return [];
+  if (e0 == null) return null;
   const f0 = facts[seed.path];
   const v0 = voiceOf(f0);
-  const scored: [number, Track][] = [];
+  const itself = sameSong(seed);
+  let best: Track | null = null;
+  let least = 1.2;
   for (const t of library) {
-    if (t.error || t.id === seed.id || t.path === seed.path) continue;
+    if (t.error || t.id === seed.id || t.path === seed.path || t.id === playing) continue;
     const e = energyOf(t.path);
     if (e == null) continue;
     const f = facts[t.path];
@@ -39,22 +41,10 @@ export function alike(seed: Track, library: Track[], n = 25): Track[] {
     if (v0 && v && v !== v0) d += 0.5;
     if (v0 === "sung" && f0?.lang && f?.lang && f.lang !== f0.lang) d += 0.3;
     if (seed.genre && t.genre && seed.genre.toLowerCase() !== t.genre.toLowerCase()) d += 0.2;
-    if (d < 1.2) scored.push([d, t]);
+    if (d < least && sameSong(t) !== itself) {
+      best = t;
+      least = d;
+    }
   }
-  scored.sort((a, b) => a[0] - b[0]);
-  const per = new Map<string, number>();
-  // Copies of one song (another file, another album) count once.
-  const seen = new Set([sameSong(seed)]);
-  const out: Track[] = [];
-  for (const [, t] of scored) {
-    if (seen.has(sameSong(t))) continue;
-    seen.add(sameSong(t));
-    const who = (t.artist ?? "").toLowerCase();
-    const k = per.get(who) ?? 0;
-    if (who && k >= 3) continue;
-    per.set(who, k + 1);
-    out.push(t);
-    if (out.length >= n) break;
-  }
-  return out;
+  return best;
 }

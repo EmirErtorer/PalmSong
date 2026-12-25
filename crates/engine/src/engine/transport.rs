@@ -56,6 +56,12 @@ impl Engine {
         }
     }
 
+    /// Play this song now and carry on with the queue after it.
+    pub fn play_now(&self, track: Track) -> bool {
+        let at = self.queue.lock().add_now(track);
+        self.play_index(at)
+    }
+
     pub fn queue(&self) -> (Vec<Track>, Option<usize>) {
         let q = self.queue.lock();
         (q.tracks.clone(), q.index)

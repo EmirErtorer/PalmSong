@@ -71,6 +71,8 @@ export const api = {
   revealFile: (path: string) => invoke<void>("reveal_file", { path }),
   libraryRescan: () => invoke<void>("library_rescan"),
   coversInfo: () => invoke<CoverInfo>("covers_info"),
+  /** Play one song now; the queue carries on after it. */
+  playNow: (id: string) => invoke<void>("play_now", { id }),
   playIndex: (index: number) => invoke<void>("play_index", { index }),
   transport: (action: "toggle" | "play" | "pause" | "next" | "prev" | "stop") =>
     invoke<void>("transport", { action }),

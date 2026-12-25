@@ -85,6 +85,13 @@ impl Queue {
         self.tracks.splice(at..at, tracks);
     }
 
+    /// Put a song right after the current one, to be played at once. Returns where it is.
+    pub fn add_now(&mut self, track: Track) -> usize {
+        let at = self.index.map_or(self.tracks.len(), |i| i + 1).min(self.tracks.len());
+        self.tracks.insert(at, track);
+        at
+    }
+
     /// Add songs after everything else.
     pub fn add_end(&mut self, tracks: Vec<Track>) {
         self.tracks.extend(tracks);
@@ -411,6 +418,17 @@ pub(crate) mod tests {
         q.add(vec![track(10)]);
         q.add(vec![track(11), track(12)]);
         assert_eq!(ids(&q), [0, 10, 11, 12, 1, 2]);
+    }
+
+    #[test]
+    fn a_song_played_at_once_leaves_the_rest_as_it_was() {
+        let mut q = queue(3, 0);
+        q.add(vec![track(10)]);
+        let at = q.add_now(track(20));
+        q.go(at);
+        assert_eq!((ids(&q), q.index), (vec![0, 20, 10, 1, 2], Some(1)));
+        let mut empty = Queue::default();
+        assert_eq!(empty.add_now(track(5)), 0);
     }
 
     #[test]

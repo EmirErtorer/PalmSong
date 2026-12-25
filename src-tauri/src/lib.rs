@@ -200,6 +200,7 @@ pub fn run() {
             commands::playback::set_liked,
             commands::playback::queue_remove,
             commands::playback::play_index,
+            commands::playback::play_now,
             commands::playback::transport,
             commands::playback::seek,
             commands::playback::sound_apps,

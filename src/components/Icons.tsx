@@ -191,7 +191,7 @@ export const IconListMinus = (p: P) => (
     <path d="M4 6h16M4 11h16M4 16h7M15 17h6" />
   </svg>
 );
-/** A note, and a spark for the ones it brings along. */
+/** A note, and a spark for the one it brings along. */
 export const IconSimilar = (p: P) => (
   <svg {...base(p)}>
     <path d="M10 17.500V5c.6 2.6 4 2.8 4 6.2" />

@@ -19,6 +19,7 @@ import { SongFacts } from "../components/SongFacts";
 import { thisComputer } from "../lib/os";
 import { Stage } from "../components/Stage";
 
+/** Adds music files or a folder to the library. Nothing starts playing. */
 export async function pickFiles(folder = false) {
   const res = await open(
     folder
@@ -27,7 +28,7 @@ export async function pickFiles(folder = false) {
   );
   if (!res) return;
   const paths = Array.isArray(res) ? res : [res];
-  if (paths.length) api.libraryAdd(paths, true);
+  if (paths.length) api.libraryAdd(paths);
 }
 
 const PRESET_INFO: Record<Preset, { name: string; desc: string; glyph: string }> = {

@@ -20,7 +20,7 @@ const space: Record<string, number> = { models: 1.7e9, prepared: 3.1e8, covers: 
 
 // The queue, kept for the page's life.
 const mockQueue: Track[] = library.slice(0, 7).filter((t) => !t.error);
-const mockQi = 0;
+let mockQi = 0;
 
 // Playlists, kept for the page's life: one of yours with a song that's gone.
 let playlists: Playlist[] = params.has("empty")
@@ -305,6 +305,12 @@ export function installMock() {
           return { kind: params.get("writes") ?? "chip", card: "NVIDIA GeForce RTX 3050 Laptop GPU", speed: 6.4 };
         case "playlists_get":
           return playlists;
+        case "play_now": {
+          const one = library.filter((t) => t.id === (args as { id: string }).id);
+          mockQueue.splice(++mockQi, 0, ...one);
+          emit("queue", [mockQueue, mockQi]);
+          return null;
+        }
         case "queue_add":
         case "queue_add_end": {
           const ids = (args as { ids: string[] }).ids;

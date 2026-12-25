@@ -4,7 +4,7 @@ import { isPicture, isSticker, stickerDrop } from "./PlaylistCover";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { api, fmtTime } from "../lib/api";
+import { AUDIO_EXTENSIONS, api, fmtTime } from "../lib/api";
 import { listenLine, listenTitle, startListening } from "../lib/listen";
 import { os, shortcut, thisComputer } from "../lib/os";
 import { livePosition, openPicker, setState, songPlaying, toast, updateSettings, useStore } from "../lib/store";
@@ -398,7 +398,9 @@ export function DropTarget() {
           return;
         }
         if (p.paths.length) {
-          api.libraryAdd(p.paths, true);
+          // One song dropped here is meant to be heard; more, or a folder, are only added.
+          const one = p.paths.length === 1 && AUDIO_EXTENSIONS.some((x) => p.paths[0].toLowerCase().endsWith(`.${x}`));
+          api.libraryAdd(p.paths, one);
           toast(`Adding ${p.paths.length === 1 ? "1 item" : `${p.paths.length} items`}…`);
         }
       }

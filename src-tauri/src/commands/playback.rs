@@ -85,6 +85,15 @@ pub fn queue_remove(app: AppHandle, st: State<'_, AppState>, index: usize) {
     emit_queue(&app, &st);
 }
 
+/// Play one song now; the queue carries on after it.
+#[tauri::command(async)]
+pub fn play_now(app: AppHandle, st: State<'_, AppState>, id: String) {
+    let Some(track) = st.library.lock().by_ids(&[id]).pop() else { return };
+    st.hush();
+    st.engine.play_now(track);
+    emit_queue(&app, &st);
+}
+
 #[tauri::command(async)]
 pub fn play_index(st: State<'_, AppState>, index: usize) {
     st.hush();

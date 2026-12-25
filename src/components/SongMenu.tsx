@@ -11,7 +11,7 @@ import type { Playlist, Track } from "../lib/types";
 import { isMac, os, yourComputer } from "../lib/os";
 import { shareLyric } from "./ShareCard";
 import { editDetails } from "./EditDetails";
-import { alike, canFindAlike } from "../lib/alike";
+import { canFindAlike, closest } from "../lib/alike";
 import {
   IconAlbum,
   IconBolt,
@@ -196,14 +196,14 @@ export function SongMenuHost() {
               disabled={!canFindAlike(one)}
               title={canFindAlike(one) ? undefined : "Play this song once first"}
               onClick={act(() => {
-                const more = alike(one, library);
-                if (more.length < 3) return toast("Play more songs first to find similar ones.");
-                playTrack(one, [one, ...more]);
-                toast(`${one.title}, then ${more.length} similar songs`);
+                const like = closest(one, library, getState().player?.track?.id);
+                if (!like) return toast("No similar song yet. Play more songs first, so PalmSong can compare them.");
+                api.playNow(like.id);
+                toast(`${like.title} is the closest to ${one.title}`);
               })}
             >
               <IconSimilar />
-              Play similar songs
+              Play a similar song
             </button>
           )}
           <i className="menu-sep" />

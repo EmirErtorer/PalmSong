@@ -252,7 +252,8 @@ export interface Picture {
   instrument: [number, number, number, number][];
   voice_range: [number, number];
   instrument_range: [number, number];
-  drums: [number, number][];
+  /** Time, kinds and 0..1 strength. */
+  drums: [number, number, number][];
   beats: number[];
   downbeats: number[];
   bass: number[];

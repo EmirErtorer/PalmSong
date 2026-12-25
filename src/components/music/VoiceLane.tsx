@@ -3,7 +3,7 @@ import { livePosition } from "../../lib/store";
 import { MUSIC } from "../../lib/colours";
 import type { Picture } from "../../lib/types";
 import { useFrame } from "../../lib/frames";
-import { AHEAD, drawBead, drawNotes, fit, rgba, type View } from "./draw";
+import { AHEAD, drawVoice, fit, rgba, type View } from "./draw";
 
 /** The voice alone, with the lines' starts marked on it: `on` ones are set
  *  by hand. */
@@ -19,8 +19,7 @@ export function VoiceLane({ picture, marks }: { picture: Picture | null; marks: 
     const v: View = { g, X: (time) => nowX + (time - t) * pps, t, t0: t - nowX / pps, t1: t + AHEAD, k: 1 };
     const band = [30, H - 16] as const;
     if (picture?.has_notes) {
-      drawNotes(v, picture.voice, picture.voice_range, band, MUSIC.voice, 8);
-      drawBead(v, picture, band);
+      drawVoice(v, picture.voice, picture.voice_range, band, MUSIC.voice);
     }
     g.font = "500 11px ui-sans-serif, system-ui";
     g.textBaseline = "top";

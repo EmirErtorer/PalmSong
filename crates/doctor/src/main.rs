@@ -65,6 +65,8 @@ enum Cmd {
         #[arg(default_value_t = 6)]
         strength: u8,
     },
+    /// Print what the app draws of a prepared song (JSON).
+    Picture { path: std::path::PathBuf },
     /// Decode an audio file and print what the engine sees.
     File { path: std::path::PathBuf },
     /// Run the pre-playback analysis on a file and print the summary.
@@ -298,6 +300,7 @@ fn main() -> Result<()> {
         }
         Cmd::File { path } => file_info(&path),
         Cmd::Play(args) => play(&args),
+        Cmd::Picture { path } => chart_cmds::score(&path),
         Cmd::Chart { paths, svg, from, secs, part } => chart_cmds::chart(&paths, svg.as_deref(), from, secs, part),
         Cmd::Clicks { path, out, part, difficulty, from, secs } => {
             chart_cmds::clicks(&path, &out, part, difficulty, from, secs)

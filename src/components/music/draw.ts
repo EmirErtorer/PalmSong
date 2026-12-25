@@ -65,103 +65,162 @@ export function fit(c: HTMLCanvasElement) {
  *  `t0`..`t1` are in sight, `k` scales the marks. */
 export type View = { g: CanvasRenderingContext2D; X: (time: number) => number; t: number; t0: number; t1: number; k: number };
 
-/** Notes as bars at their pitch, brighter while they sound. */
-export function drawNotes({ g, X, t, t0, t1, k }: View, notes: Picture["voice"], range: [number, number], b: readonly [number, number], hex: string, thick: number) {
-  for (let i = lowerBound(notes, t0 - 4, (n) => n[0]); i < notes.length && notes[i][0] < t1; i++) {
-    const [a, e, midi, level] = notes[i];
+/** How bright something at `x` is: dim once played, brightest at the now line, softer ahead. */
+function shade({ g, X, t, t0, t1 }: View, hex: string, most = 1) {
+  const [from, now, to] = [X(t0), X(t), X(t1)];
+  const at = (now - from) / (to - from);
+  const grad = g.createLinearGradient(from, 0, to, 0);
+  grad.addColorStop(0, rgba(hex, 0.2 * most));
+  grad.addColorStop(at, rgba(hex, 0.38 * most));
+  grad.addColorStop(at, rgba(hex, most));
+  grad.addColorStop(Math.min(1, at + 0.1), rgba(hex, 0.85 * most));
+  grad.addColorStop(1, rgba(hex, 0.6 * most));
+  return grad;
+}
+
+type Band = readonly [number, number];
+const yOf = (midi: number, range: [number, number], b: Band) => b[1] - pitchY(midi, range) * (b[1] - b[0]);
+
+/** Played notes: even bars at their pitch, struck at the front and ringing on. */
+export function drawNotes({ g, X, t, t0, t1, k }: View, notes: Picture["instrument"], range: [number, number], b: Band, hex: string) {
+  const th = 5 * k;
+  for (let i = lowerBound(notes, t0 - 8, (n) => n[0]); i < notes.length && notes[i][0] < t1; i++) {
+    const [a, e, midi] = notes[i];
     if (e < t0) continue;
     const x0 = X(a);
-    const x1 = Math.max(x0 + 3, X(e) - 1);
-    const y = b[1] - pitchY(midi, range) * (b[1] - b[0]);
+    const x1 = Math.max(x0 + th, X(e) - 2 * k);
+    const y = yOf(midi, range, b);
     const on = a <= t && t < e;
-    const past = e <= t;
-    const alpha = on ? 1 : past ? 0.28 : 0.45 + level * 0.4;
-    const th = k * thick * (0.7 + level * 0.6) * (on ? 1.35 : 1);
-    g.fillStyle = rgba(hex, alpha);
-    if (on) {
-      g.shadowColor = rgba(hex, 0.9);
-      g.shadowBlur = 12 * k;
-    }
+    const most = on ? 1 : e <= t ? 0.35 : 0.85;
+    const ring = g.createLinearGradient(x0, 0, x0 + Math.max(24 * k, x1 - x0), 0);
+    ring.addColorStop(0, rgba(hex, most));
+    ring.addColorStop(1, rgba(hex, most * (on ? 0.7 : 0.4)));
+    g.fillStyle = ring;
     g.beginPath();
     g.roundRect(x0, y - th / 2, x1 - x0, th, th / 2);
     g.fill();
-    g.shadowBlur = 0;
   }
 }
 
-/** A bead on the now line at the pitch being sung. */
-export function drawBead({ g, X, t, k }: View, p: Picture, b: readonly [number, number]) {
-  const n = noteAt(p.voice, t);
-  if (!n) return;
-  g.fillStyle = MUSIC.drums;
-  g.shadowColor = rgba(MUSIC.voice, 1);
-  g.shadowBlur = 16 * k;
+/** The singing as one line that glides from note to note, and lifts off for a breath or a leap. A
+ *  bead rides on it at the now line. */
+export function drawVoice(v: View, notes: Picture["voice"], range: [number, number], b: Band, hex: string) {
+  const { g, X, t, t0, t1, k } = v;
+  const th = 5 * k;
+  const now = X(t);
+  let bead: number | null = null;
+  const joined = (i: number) => !!notes[i + 1] && notes[i + 1][0] - notes[i][1] < 0.14 && Math.abs(notes[i + 1][2] - notes[i][2]) <= 7;
+  let i = Math.max(0, lowerBound(notes, t0 - 8, (n) => n[0]) - 1);
+  while (i > 0 && joined(i - 1)) i--;
   g.beginPath();
-  g.arc(X(t), b[1] - pitchY(n[2], p.voice_range) * (b[1] - b[0]), 5 * k, 0, Math.PI * 2);
+  for (; i < notes.length && notes[i][0] < t1; i++) {
+    const [a, e, midi] = notes[i];
+    const y = yOf(midi, range, b);
+    const half = (X(e) - X(a)) / 2;
+    if (a <= t && t < e) bead = y;
+    if (!i || !joined(i - 1)) g.moveTo(X(a) + Math.min(half, th / 2), y);
+    if (!joined(i)) {
+      g.lineTo(X(e) - Math.min(half - 0.1, th / 2), y);
+      continue;
+    }
+    const [a2, e2, midi2] = notes[i + 1];
+    const from = X(e) - Math.min(half, 6 * k);
+    const to = X(a2) + Math.min((X(e2) - X(a2)) / 2, 6 * k);
+    const mid = (from + to) / 2;
+    const y2 = yOf(midi2, range, b);
+    g.lineTo(from, y);
+    g.bezierCurveTo(mid, y, mid, y2, to, y2);
+    if (from <= now && now < to) {
+      // How far along the curve the now line crosses it.
+      let [lo, hi] = [0, 1];
+      for (let k = 0; k < 12; k++) {
+        const u = (lo + hi) / 2;
+        const x = from * (1 - u) ** 3 + 3 * mid * u * (1 - u) + to * u ** 3;
+        if (x < now) lo = u;
+        else hi = u;
+      }
+      bead = y + (y2 - y) * lo * lo * (3 - 2 * lo);
+    }
+  }
+  g.lineCap = "round";
+  g.lineJoin = "round";
+  // A halo around what's being sung.
+  if (bead != null) {
+    const halo = g.createRadialGradient(now, bead, 0, now, bead, 26 * k);
+    halo.addColorStop(0, rgba(hex, 0.4));
+    halo.addColorStop(1, rgba(hex, 0));
+    g.strokeStyle = halo;
+    g.lineWidth = th * 2.2;
+    g.stroke();
+  }
+  g.strokeStyle = shade(v, hex);
+  g.lineWidth = th;
+  g.stroke();
+  if (bead == null) return;
+  g.fillStyle = MUSIC.drums;
+  g.beginPath();
+  g.arc(now, bead, 4.5 * k, 0, Math.PI * 2);
   g.fill();
-  g.shadowBlur = 0;
+}
+
+/** The drums, a row each. Every hit has the same shape: a stroke as tall as it's strong, and its
+ *  sound dying away behind it. */
+export const DRUM_ROWS = [
+  { kind: HAT, name: "HI-HAT", ring: 7, wide: 2 },
+  { kind: SNARE, name: "SNARE", ring: 15, wide: 3 },
+  { kind: KICK, name: "KICK", ring: 26, wide: 4 },
+];
+export function drawDrums({ g, X, t, t0, t1, k }: View, drums: Picture["drums"], b: Band, hex: string) {
+  const row = (b[1] - b[0]) / DRUM_ROWS.length;
+  DRUM_ROWS.forEach(({ kind, ring, wide }, r) => {
+    const mid = b[0] + row * (r + 0.5);
+    g.fillStyle = rgba(hex, 0.07);
+    g.fillRect(X(t0), mid - 0.5, X(t1) - X(t0), 1);
+    for (let i = lowerBound(drums, t0 - 0.5, (d) => d[0]); i < drums.length && drums[i][0] < t1; i++) {
+      const [time, kinds, strength] = drums[i];
+      if (!(kinds & kind)) continue;
+      const age = t - time;
+      const hit = age >= 0 && age < 0.22 ? 1 - age / 0.22 : 0;
+      const most = age < 0 ? 0.85 : 0.3 + 0.7 * hit;
+      const half = (row * 0.42 * (0.5 + 0.5 * Math.min(1, strength))) * (1 + 0.25 * hit);
+      const x = X(time);
+      g.fillStyle = rgba(hex, most * 0.28);
+      g.beginPath();
+      g.moveTo(x, mid - half);
+      g.quadraticCurveTo(x + ring * k * 0.25, mid - half * 0.2, x + ring * k, mid);
+      g.quadraticCurveTo(x + ring * k * 0.25, mid + half * 0.2, x, mid + half);
+      g.fill();
+      g.fillStyle = rgba(hex, most);
+      g.beginPath();
+      g.roundRect(x, mid - half, wide * k, half * 2, (wide * k) / 2);
+      g.fill();
+    }
+  });
 }
 
 /** Values a second in `Picture.bass`. */
-const BASS_RATE = 20;
+const BASS_RATE = 50;
 
-/** The bass as 0..1 with round shoulders: loud bass is at its highest for whole stretches. */
-export function smoothed(bass: number[]) {
-  const weights = [0.06, 0.12, 0.2, 0.24, 0.2, 0.12, 0.06];
-  return bass.map((_, i) => weights.reduce((sum, w, j) => sum + (w * (bass[i + j - 3] ?? 0)) / 255, 0));
-}
-
-/** The bass as a river, as wide as it's loud and a thread when it's silent. Its points sit at fixed
- *  times of the song, so it scrolls without changing shape. */
-export function drawBass({ g, X, t, t0, t1, k }: View, bass: number[], b: readonly [number, number], hex: string) {
-  const first = Math.max(0, Math.floor(t0 * BASS_RATE) - 1);
-  const last = Math.min(bass.length - 1, Math.ceil(t1 * BASS_RATE) + 1);
-  if (last <= first) return;
+/** The bass as strokes, as tall as it's loud. Each keeps its moment of the song, so they scroll
+ *  without changing. */
+export function drawBass(v: View, bass: number[], b: Band, hex: string) {
+  const { g, X, t0, t1, k } = v;
   const mid = (b[0] + b[1]) / 2;
-  const half = (b[1] - b[0]) / 2;
-  const x = (i: number) => X((i + 0.5) / BASS_RATE);
-  const river = (width: number) => {
-    const y = (i: number, side: number) => mid + side * Math.max(0.6 * k, bass[i] * half * width);
-    g.beginPath();
-    g.moveTo(x(first), y(first, -1));
-    for (let i = first; i < last; i++) g.quadraticCurveTo(x(i), y(i, -1), (x(i) + x(i + 1)) / 2, (y(i, -1) + y(i + 1, -1)) / 2);
-    g.lineTo(x(last), y(last, -1));
-    g.lineTo(x(last), y(last, 1));
-    for (let i = last; i > first; i--) g.quadraticCurveTo(x(i), y(i, 1), (x(i) + x(i - 1)) / 2, (y(i, 1) + y(i - 1, 1)) / 2);
-    g.lineTo(x(first), y(first, 1));
-    g.closePath();
-  };
-  const now = X(t);
-  const from = X(t0);
-  const to = X(t1);
-  // Dim once played, brightest at the now line, then fading into the distance.
-  const shade = (color: string, most: number) => {
-    const at = (now - from) / (to - from);
-    const grad = g.createLinearGradient(from, 0, to, 0);
-    grad.addColorStop(0, rgba(color, 0.12 * most));
-    grad.addColorStop(Math.max(0, at - 0.03), rgba(color, 0.34 * most));
-    grad.addColorStop(at, rgba(color, most));
-    grad.addColorStop(Math.min(1, at + 0.12), rgba(color, 0.72 * most));
-    grad.addColorStop(1, rgba(color, 0.4 * most));
-    return grad;
-  };
-  river(1);
-  g.fillStyle = shade(hex, 1);
-  g.fill();
-  river(0.42);
-  g.fillStyle = shade(MUSIC.drums, 0.26);
-  g.fill();
-
-  // A glow where it's playing.
-  const i = Math.max(0, Math.min(last - 1, t * BASS_RATE - 0.5));
-  const n = Math.floor(i);
-  const loud = bass[n] + (bass[n + 1] - bass[n]) * (i - n);
-  if (loud > 0.05) {
-    const r = half * (0.8 + loud * 1.2);
-    const glow = g.createRadialGradient(now, mid, 0, now, mid, r);
-    glow.addColorStop(0, rgba(hex, 0.6 * loud));
-    glow.addColorStop(1, rgba(hex, 0));
-    g.fillStyle = glow;
-    g.fillRect(now - r, mid - r, r * 2, r * 2);
+  const pitch = (X(1) - X(0)) / BASS_RATE;
+  const every = Math.max(1, Math.ceil(3.2 / pitch));
+  const wide = pitch * every * 0.6;
+  g.beginPath();
+  for (let i = Math.max(0, Math.floor((t0 * BASS_RATE) / every) * every); i < Math.min(bass.length, t1 * BASS_RATE); i += every) {
+    let level = 0;
+    for (let j = i; j < i + every; j++) level = Math.max(level, bass[j] ?? 0);
+    const half = Math.max(0.5 * k, (level / 255) * ((b[1] - b[0]) / 2));
+    g.roundRect(X(i / BASS_RATE), mid - half, wide, half * 2, wide / 2);
   }
+  g.fillStyle = shade(v, hex);
+  g.fill();
 }
+
+const NAMES = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
+/** "A4" for 69. */
+export const noteName = (midi: number) => NAMES[((Math.round(midi) % 12) + 12) % 12] + (Math.floor(Math.round(midi) / 12) - 1);
+export { yOf };

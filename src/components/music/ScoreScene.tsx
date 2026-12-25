@@ -1,17 +1,56 @@
 // Score: the song's parts scrolling past a "now" line, so what's coming can be seen. Notes sit at
-// their pitch, drum hits by kind, the bass as a river, beats and bars as a grid. After Stephen
-// Malinowski's Music Animation Machine, with the rhythm added.
+// their pitch, each drum has its row, the bass is as tall as it's loud, beats and bars are a grid.
+// The left side says what up and down mean. After Stephen Malinowski's Music Animation Machine,
+// with the rhythm added.
 import { useRef } from "react";
 import { livePosition } from "../../lib/store";
 import { MUSIC } from "../../lib/colours";
 import type { Picture } from "../../lib/types";
 import { useFrame } from "../../lib/frames";
-import { AHEAD, BEAT, drawBass, drawBead, drawNotes, fit, HAT, KICK, lowerBound, rgba, SNARE, smoothed } from "./draw";
+import { AHEAD, DRUM_ROWS, drawBass, drawDrums, drawNotes, drawVoice, fit, lowerBound, noteAt, noteName, rgba, yOf } from "./draw";
+
+type Lane = readonly [number, number];
+type Lanes = Record<"inst" | "voice" | "drums" | "bass", Lane>;
+
+/** The lanes' names, and what up and down are in them: high and low notes with the one that sounds
+ *  now, a drum on each row, and loudness. */
+function sides(g: CanvasRenderingContext2D, p: Picture, t: number, band: Lanes, gutter: number) {
+  const col = MUSIC;
+  g.textBaseline = "middle";
+  const write = (text: string, y: number, color: string = col.text, size = 9) => {
+    g.font = `600 ${size}px ui-monospace, monospace`;
+    g.fillStyle = color;
+    g.fillText(text, 14, y);
+  };
+  const named = (name: string, up: string, b: Lane) => {
+    const mid = (b[0] + b[1]) / 2;
+    write(name, mid - 6);
+    write(up, mid + 6, rgba(col.drums, 0.45), 8);
+  };
+  const pitched = (name: string, notes: Picture["voice"], range: [number, number], b: Lane, color: string) => {
+    named(name, "↑ higher", b);
+    const n = noteAt(notes, t);
+    if (!n) return;
+    // The note's name sits where the note is.
+    const y = yOf(n[2], range, b);
+    g.textAlign = "right";
+    g.font = "600 10px ui-monospace, monospace";
+    g.fillStyle = color;
+    g.fillText(noteName(n[2]), gutter - 8, y);
+    g.textAlign = "start";
+  };
+  if (p.has_notes) {
+    pitched("INSTR.", p.instrument, p.instrument_range, band.inst, col.inst);
+    pitched("VOICE", p.voice, p.voice_range, band.voice, col.voice);
+  }
+  const row = (band.drums[1] - band.drums[0]) / DRUM_ROWS.length;
+  DRUM_ROWS.forEach((d, i) => write(d.name, band.drums[0] + row * (i + 0.5)));
+  named("BASS", "↕ louder", band.bass);
+}
 
 /** `mini`: the small one in the player bar, without lane names or words. */
 export function ScoreScene({ picture, mini = false }: { picture: Picture | null; mini?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const smooth = useRef<{ from: number[]; bass: number[] } | null>(null);
 
   useFrame(() => {
     const c = canvas.current;
@@ -23,7 +62,7 @@ export function ScoreScene({ picture, mini = false }: { picture: Picture | null;
     const t = livePosition();
     // Lane names live in a gutter on the left; the song scrolls right of it.
     const k = mini ? 0.5 : 1;
-    const gutter = mini ? 0 : 58;
+    const gutter = mini ? 0 : 82;
     const nowX = gutter + (W - gutter) * 0.28;
     const pps = (W - nowX) / AHEAD;
     const X = (time: number) => nowX + (time - t) * pps;
@@ -35,23 +74,12 @@ export function ScoreScene({ picture, mini = false }: { picture: Picture | null;
     const bottom = H - (mini ? 4 : 16);
     const h = bottom - top;
     const band = {
-      inst: [top, top + h * 0.2],
-      voice: [top + h * 0.25, top + h * 0.62],
-      drums: [top + h * 0.68, top + h * 0.8],
-      bass: [top + h * 0.84, bottom],
+      inst: [top + 5, top + h * 0.17],
+      voice: [top + h * 0.22, top + h * 0.5],
+      drums: [top + h * 0.56, top + h * 0.81],
+      bass: [top + h * 0.86, bottom],
     } as const;
-
-    // Lane names first, outside the clip.
-    g.font = "600 9px ui-monospace, monospace";
-    g.fillStyle = col.text;
-    g.textBaseline = "middle";
-    const label = (name: string, b: readonly [number, number]) => !mini && g.fillText(name, 14, (b[0] + b[1]) / 2);
-    if (p.has_notes) {
-      label("INSTR.", band.inst);
-      label("VOICE", band.voice);
-    }
-    label("DRUMS", band.drums);
-    label("BASS", band.bass);
+    if (!mini) sides(g, p, t, band, gutter);
     g.save();
     g.beginPath();
     g.rect(gutter, 0, W - gutter, H);
@@ -69,50 +97,20 @@ export function ScoreScene({ picture, mini = false }: { picture: Picture | null;
       g.fillRect(x, top, 1, h);
     }
 
+    const v = { g, X, t, t0, t1, k };
     if (p.has_notes) {
-      const v = { g, X, t, t0, t1, k };
-      drawNotes(v, p.instrument, p.instrument_range, band.inst, col.inst, 5);
-      drawNotes(v, p.voice, p.voice_range, band.voice, col.voice, 8);
-      drawBead(v, p, band.voice);
+      drawNotes(v, p.instrument, p.instrument_range, band.inst, col.inst);
+      drawVoice(v, p.voice, p.voice_range, band.voice, col.voice);
     } else if (!mini) {
       g.fillStyle = col.text;
       g.font = "13px var(--font), system-ui";
       g.textAlign = "center";
       g.fillText("Prepare this song to see its melody here", (nowX + W) / 2, (band.inst[0] + band.voice[1]) / 2);
       g.textAlign = "start";
-      g.font = "600 9px ui-monospace, monospace";
     }
 
-    // Drums: kick low and round, snare a bar, hi-hat a small dot up top.
-    const dTop = band.drums[0];
-    const dH = band.drums[1] - band.drums[0];
-    for (let i = lowerBound(p.drums, t0, (d) => d[0]); i < p.drums.length && p.drums[i][0] < t1; i++) {
-      const [time, kinds] = p.drums[i];
-      const x = X(time);
-      const age = t - time;
-      const hit = age >= 0 && age < 0.25 ? 1 - age / 0.25 : 0;
-      const a = age > 0 ? 0.3 + hit * 0.7 : 0.75;
-      if (kinds & KICK) {
-        const r = k * ((kinds & BEAT ? 6 : 5) + hit * 5);
-        g.fillStyle = rgba(col.drums, a);
-        g.beginPath();
-        g.arc(x, dTop + dH * 0.75, r, 0, Math.PI * 2);
-        g.fill();
-      }
-      if (kinds & SNARE) {
-        g.fillStyle = rgba(col.drums, a);
-        g.fillRect(x - k * (1.5 + hit), dTop + dH * 0.15, k * (3 + hit * 2), dH * 0.55);
-      }
-      if (kinds & HAT && !(kinds & (KICK | SNARE))) {
-        g.fillStyle = rgba(col.drums, a * 0.7);
-        g.beginPath();
-        g.arc(x, dTop + dH * 0.1, k * (1.8 + hit * 1.5), 0, Math.PI * 2);
-        g.fill();
-      }
-    }
-
-    if (smooth.current?.from !== p.bass) smooth.current = { from: p.bass, bass: smoothed(p.bass) };
-    drawBass({ g, X, t, t0, t1, k }, smooth.current.bass, band.bass, col.bass);
+    drawDrums(v, p.drums, band.drums, col.drums);
+    drawBass(v, p.bass, band.bass, col.bass);
 
     g.restore();
     // Now.

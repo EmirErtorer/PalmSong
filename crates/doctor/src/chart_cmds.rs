@@ -19,6 +19,13 @@ fn load(path: &Path) -> Result<(SongMap, Analysis)> {
     Ok((map, a))
 }
 
+pub fn score(path: &Path) -> Result<()> {
+    let (map, a) = load(path)?;
+    let p = engine::picture::build(Some(&map), Some(&a), 0.0).context("nothing to draw")?;
+    println!("{}", serde_json::to_string(&p)?);
+    Ok(())
+}
+
 fn name(path: &Path) -> String {
     path.file_stem().unwrap_or_default().to_string_lossy().into_owned()
 }

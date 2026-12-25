@@ -52,6 +52,7 @@ cargo run -p doctor --release -- report
 | `file <path>` | shows how a file decodes |
 | `analyze <path>` | prints the tempo, beats and drops the analysis finds |
 | `chart <paths>` | what the Play along notes of prepared songs are made of, for each part and difficulty, and how clearly the → and □ notes start (`--svg notes.svg` draws them over the stems) |
+| `picture <path>` | what the Score view draws of a prepared song, as JSON (`window.songPicture` puts it into the page without the app) |
 | `clicks <path> --out clicks.wav` | writes 40 s of a prepared song with a click on every Play along note, a different one per button (`--part`, `--difficulty`, `--from`, `--secs`) |
 | `play <path>` | plays the song with haptics and prints sync and underrun stats each second |
 | `game <path>` | runs a short game session without the UI |

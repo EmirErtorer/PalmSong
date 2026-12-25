@@ -1,15 +1,18 @@
 // What the one playing song answers: its picture, words and facts.
-import type { Lyrics } from "../../lib/types";
+import type { Lyrics, Picture } from "../../lib/types";
 import { library } from "./library";
 import { params } from "./params";
 
-export function picture() {
+/** A real song's picture (`doctor picture`) can be put in its place. */
+export function picture(): Picture {
+  const real = (window as { songPicture?: Picture }).songPicture;
+  if (real) return real;
   const spb = 60 / 129;
   const beats = Array.from({ length: Math.floor(235 / spb) }, (_, i) => i * spb);
-  const drums: [number, number][] = [];
+  const drums: [number, number, number][] = [];
   beats.forEach((b, i) => {
-    drums.push([b, i % 2 ? 2 : 1 | 8]);
-    drums.push([b + spb / 2, 4]);
+    drums.push([b, i % 2 ? 2 | 4 : 1 | 8, i % 4 ? 0.7 : 1]);
+    drums.push([b + spb / 2, 4, 0.4]);
   });
   const tune = [64, 67, 69, 67, 64, 62, 60, 62, 64, 64, 67, 72, 71, 69, 67];
   const voice: [number, number, number, number][] = [];
@@ -30,12 +33,10 @@ export function picture() {
     drums,
     beats,
     downbeats: beats.filter((_, i) => i % 4 === 0),
-    // Plucked and held notes, some as loud as it goes, and a rest now and then.
-    bass: Array.from({ length: 235 * 20 }, (_, i) => {
-      const note = Math.floor(i / 30);
-      const into = (i % 30) / 20;
-      const held = [0.9, 0.25, 0.5, 0, 0.35][note % 5];
-      return held ? Math.round(255 * Math.min(1, 1.5 * [1, 0.6, 0.8, 0, 0.5][note % 5] * Math.exp(-Math.max(0, into - held * 0.6) * 4))) : 0;
+    // Plucked and held notes, and a rest now and then.
+    bass: Array.from({ length: 235 * 50 }, (_, i) => {
+      const [loud, held] = [[1, 0.5], [0.6, 0.1], [0.8, 0.3], [0, 0], [0.5, 0.2]][Math.floor(i / 75) % 5];
+      return Math.round(255 * loud * Math.exp(-Math.max(0, (i % 75) / 50 - held) * 6));
     }),
     sections: [[0, 60, 0.4], [60, 120, 0.9], [120, 235, 0.6]],
     has_notes: true,

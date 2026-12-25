@@ -13,15 +13,37 @@ import { tx, upper } from "../../i18n";
 type Lane = readonly [number, number];
 type Lanes = Record<"inst" | "voice" | "drums" | "bass", Lane>;
 
+/** Where the names on the left start, and how wide they get before they're squeezed. */
+const SIDE = 14;
+const WIDEST = 110;
+const sideFont = (size: number) => `600 ${size}px ui-monospace, monospace`;
+
+let gutterWidth = 0;
+
+/** The room on the left: for the longest name in the app's language, and a note's name beside it. */
+function gutterFor(g: CanvasRenderingContext2D) {
+  if (gutterWidth) return gutterWidth;
+  const wide = (size: number, texts: string[]) => {
+    g.font = sideFont(size);
+    return Math.max(...texts.map((s) => g.measureText(upper(s)).width));
+  };
+  const names = wide(9, [tx("Instr."), tx("Voice"), tx("Bass")]);
+  const notes = wide(10, ["C#4"]);
+  const beside = Math.max(names, wide(8, [tx("↑ higher")])) + 8 + notes;
+  const alone = Math.max(wide(9, DRUM_ROWS.map((d) => d.name)), wide(8, [tx("↕ louder")]));
+  gutterWidth = Math.ceil(Math.max(82, SIDE + Math.min(WIDEST + 8 + notes, Math.max(beside, alone)) + 8));
+  return gutterWidth;
+}
+
 /** The lanes' names, and what up and down are in them: high and low notes with the one that sounds
  *  now, a drum on each row, and loudness. */
 function sides(g: CanvasRenderingContext2D, p: Picture, t: number, band: Lanes, gutter: number) {
   const col = MUSIC;
   g.textBaseline = "middle";
   const write = (text: string, y: number, color: string = col.text, size = 9) => {
-    g.font = `600 ${size}px ui-monospace, monospace`;
+    g.font = sideFont(size);
     g.fillStyle = color;
-    g.fillText(upper(text), 14, y, 62);
+    g.fillText(upper(text), SIDE, y, WIDEST);
   };
   const named = (name: string, up: string, b: Lane) => {
     const mid = (b[0] + b[1]) / 2;
@@ -63,7 +85,7 @@ export function ScoreScene({ picture, mini = false }: { picture: Picture | null;
     const t = livePosition();
     // Lane names live in a gutter on the left; the song scrolls right of it.
     const k = mini ? 0.5 : 1;
-    const gutter = mini ? 0 : 82;
+    const gutter = mini ? 0 : gutterFor(g);
     const nowX = gutter + (W - gutter) * 0.28;
     const pps = (W - nowX) / AHEAD;
     const X = (time: number) => nowX + (time - t) * pps;

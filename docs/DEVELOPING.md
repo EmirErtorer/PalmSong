@@ -26,7 +26,7 @@ Release build. The result is `target/release/bundle/macos/PalmSong.app` (ad-hoc 
 pnpm tauri build
 ```
 
-The first launch may show macOS's "Allow accessory to connect?" prompt for the controller. Click **Allow**. A locally built app opens normally. On another Mac, right-click it and choose **Open**, or use System Settings → Privacy & Security → **Open Anyway**.
+The first launch may show macOS's "Allow accessory to connect?" prompt for the controller. Click **Allow**. A locally built app opens normally. On another Mac, macOS blocks it the first time: see [Opening it on a Mac](../README.md#opening-it-on-a-mac).
 
 Bluetooth needs the built app: Game Mode wasn't tried with `pnpm tauri dev`.
 

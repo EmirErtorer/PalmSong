@@ -91,7 +91,7 @@ Your Mac will block PalmSong the first time you open it. That's because I'm stil
 
 1. Open PalmSong and click **Done** on the warning (it's **Cancel** on older versions of macOS). Don't click **Move to Trash**, that deletes the app.
 2. Go to **System Settings > Privacy & Security** and scroll down until you see PalmSong mentioned.
-3. Click **Open Anyway** next to it, then **Open Anyway** again, and type your Mac's password.
+3. Click **Open Anyway** next to it. Your Mac asks if you're sure, so say yes and type your password.
 
 If the button isn't there, open PalmSong again and go back. It goes away after about an hour. You only have to do all this once.
 

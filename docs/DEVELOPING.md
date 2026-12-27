@@ -274,6 +274,6 @@ The GIFs are window recordings of a debug build, with the songs from *The Beauti
    The mode clips each use their own controller colour, set before reloading with `localStorage.setItem("palmsong.bodyColour", code)` (`00` white for Song, `02` red for Subwoofer, `05` light blue for Any sound), and click through Focus, the presets or the modes with `tools/dev.sh eval` while they record (the times are in `clips.py`).
 5. Cut and convert with `python3 tools/readme/clips.py <dir>`, then copy the GIFs from `<dir>/gif` to `assets/readme`.
 
-The themes clip is made without a window: start the dev server (`pnpm dev`) and run `node tools/readme/themes.mjs <dir>`. Its songs and covers are made up.
+The themes, Focus and visualizer clips are made without a window: start the dev server (`pnpm dev`) and run `node tools/readme/themes.mjs <dir>` and `node tools/readme/feel.mjs <dir>`. Their songs and covers are made up.
 
 These switches only work in debug builds.

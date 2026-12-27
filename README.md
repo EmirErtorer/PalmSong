@@ -89,7 +89,7 @@ The first time you play a song, PalmSong prepares it, which can take a few minut
 
 Your Mac will block PalmSong the first time you open it. That's because I'm still waiting for Apple to approve my developer account, so for now you have to let it through yourself:
 
-1. Open PalmSong and click **Done** on the warning (it's **Cancel** on older versions of macOS). Don't click **Move to Trash**, that deletes the app.
+1. Open PalmSong. You'll get a warning that says "PalmSong.app" Not Opened. Click **Done** (it's **Cancel** on older versions of macOS), not the blue **Move to Trash** button. You have to do this first, or PalmSong won't show up in the next step.
 2. Go to **System Settings > Privacy & Security** and scroll down until you see PalmSong mentioned.
 3. Click **Open Anyway** next to it. Your Mac asks if you're sure, so say yes and type your password.
 

@@ -4,9 +4,13 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::{Duration, Instant};
 
 use engine::library::{Track, expand_paths, scan_file};
 use parking_lot::Mutex;
+
+/// How often the library is saved while songs are added.
+const SAVE_EVERY: Duration = Duration::from_secs(4);
 
 pub struct Library {
     pub tracks: Vec<Track>,
@@ -34,7 +38,6 @@ impl Library {
     }
 
     pub fn save(&self) {
-        let _ = std::fs::create_dir_all(self.data_dir());
         write_json(&self.file, &self.tracks);
     }
 
@@ -64,22 +67,20 @@ impl Library {
     }
 }
 
-/// Never leaves half a file.
 pub fn write_json(file: &Path, what: &impl serde::Serialize) {
     if let Ok(b) = serde_json::to_vec(what) {
-        let tmp = file.with_extension("json.tmp");
-        if std::fs::write(&tmp, b).is_ok() {
-            let _ = std::fs::rename(tmp, file);
-        }
+        crate::keep::save(file, b);
     }
 }
 
 /// Scan files or folders and merge them into the library, calling `progress(done, total, added)`.
-/// Returns the new tracks. `asked`: someone added these, so songs removed before come back.
+/// Returns the new tracks. `asked`: someone added these, so songs removed before come back. What's
+/// found so far stays when `stop` says to end it.
 pub fn scan_into(
     lib: &Arc<Mutex<Library>>,
     paths: Vec<PathBuf>,
     asked: bool,
+    stop: impl Fn() -> bool + Sync,
     mut progress: impl FnMut(usize, usize, &[Track]),
 ) -> Vec<Track> {
     let files = expand_paths(&paths);
@@ -101,10 +102,12 @@ pub fn scan_into(
     let total = files.len();
     let new: Vec<&PathBuf> = files.iter().filter(|f| !known.contains(*f)).collect();
     let before = total - new.len();
-    let mut added_all = Vec::new();
+    let mut added_all: Vec<Track> = Vec::new();
     let mut batch = Vec::new();
+    let mut saved = Instant::now();
     in_order(
         &new,
+        &stop,
         |f| scan_file(f, &cover_dir),
         |i, tracks| {
             batch.extend(tracks);
@@ -112,9 +115,20 @@ pub fn scan_into(
                 lib.lock().tracks.extend(batch.iter().cloned());
                 progress(before + i + 1, total, &batch);
                 added_all.append(&mut batch);
+                // A big folder takes long: what's found isn't lost if PalmSong closes.
+                if saved.elapsed() >= SAVE_EVERY {
+                    lib.lock().save();
+                    saved = Instant::now();
+                }
             }
         },
     );
+    // It ended early.
+    if !batch.is_empty() {
+        lib.lock().tracks.extend(batch.iter().cloned());
+        progress(total, total, &batch);
+        added_all.append(&mut batch);
+    }
     progress(total, total, &[]);
     if !added_all.is_empty() {
         lib.lock().save();
@@ -123,15 +137,16 @@ pub fn scan_into(
 }
 
 /// Does `work` on a few items at a time, and gives the results to `then` in the items' order.
-fn in_order<T: Sync, R: Send>(items: &[T], work: impl Fn(&T) -> R + Sync, mut then: impl FnMut(usize, R)) {
+/// Begins no more of them once `stop` says so.
+fn in_order<T: Sync, R: Send>(items: &[T], stop: impl Fn() -> bool + Sync, work: impl Fn(&T) -> R + Sync, mut then: impl FnMut(usize, R)) {
     let next = AtomicUsize::new(0);
     // Little room, so that one slow file doesn't let the others pile up.
     let (tx, rx) = crossbeam_channel::bounded(32);
     std::thread::scope(|s| {
         for _ in 0..engine::work::few_threads().min(items.len()) {
-            let (tx, next, work) = (tx.clone(), &next, &work);
+            let (tx, next, work, stop) = (tx.clone(), &next, &work, &stop);
             s.spawn(move || {
-                loop {
+                while !stop() {
                     let i = next.fetch_add(1, Ordering::Relaxed);
                     let Some(x) = items.get(i) else { break };
                     if tx.send((i, work(x))).is_err() {
@@ -163,6 +178,7 @@ mod tests {
         let mut got = Vec::new();
         in_order(
             &items,
+            || false,
             |&x| {
                 std::thread::sleep(std::time::Duration::from_micros(x * 37 % 11 * 50));
                 x * 2
@@ -170,7 +186,7 @@ mod tests {
             |i, r| got.push((i as u64, r)),
         );
         assert_eq!(got, items.iter().map(|&x| (x, x * 2)).collect::<Vec<_>>());
-        in_order(&[] as &[u64], |&x| x, |_, _| panic!("nothing to do"));
+        in_order(&[] as &[u64], || false, |&x| x, |_, _| panic!("nothing to do"));
     }
 
     #[test]
@@ -184,7 +200,7 @@ mod tests {
         }
         let load = || Arc::new(Mutex::new(Library::load(&dir, &dir)));
         let lib = load();
-        let scan = |lib: &Arc<Mutex<Library>>, asked| scan_into(lib, vec![music.clone()], asked, |_, _, _| {}).len();
+        let scan = |lib: &Arc<Mutex<Library>>, asked| scan_into(lib, vec![music.clone()], asked, || false, |_, _, _| {}).len();
         assert_eq!(scan(&lib, false), 2);
         let id = lib.lock().tracks[0].id.clone();
         lib.lock().remove(&[id]);

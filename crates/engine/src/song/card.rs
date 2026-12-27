@@ -128,12 +128,15 @@ pub fn writes(models: &Path, model: &Path) -> Writes {
     }
 }
 
-/// Writes what's left of a draft on what `on` says, and on the processor if a card can't. `each` is told after every stretch, and whether a card is still being tried out.
+/// Writes what's left of a draft on what `on` says, and on the processor if a card can't. `each` is
+/// told after every stretch, and whether a card is still being tried out. `waited`: someone waits
+/// for these lyrics, so the processor may work at its fastest.
 pub fn write(
     models: &Path,
     model: &Path,
     draft: &mut Draft,
     on: RunOn,
+    waited: bool,
     stop: &AtomicBool,
     mut each: impl FnMut(&Draft, bool),
 ) -> anyhow::Result<()> {
@@ -181,7 +184,12 @@ pub fn write(
             }
         }
     }
-    Writer::load(model, None)?.write(draft, stop, |d| {
+    let mut writer = Writer::load(model, None)?;
+    // Windows doesn't let its threads go behind everything else, so there are fewer.
+    if cfg!(windows) && !waited {
+        writer.threads = crate::work::few_threads();
+    }
+    writer.write(draft, stop, |d| {
         each(d, false);
         Ok(true)
     })
@@ -593,7 +601,7 @@ fn write_here() -> anyhow::Result<()> {
         input.read_to_end(&mut Vec::new()).ok();
         std::process::exit(0);
     });
-    crate::work::go_easy();
+    crate::work::all_go_easy();
     let writer = Writer::load(&ask.model, Some(ask.card))?;
     let stop = AtomicBool::new(false);
     if ask.trial {

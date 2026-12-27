@@ -139,6 +139,7 @@ msgid "Click songs to pick them"
 msgstr "곡을 클릭해서 선택하세요"
 
 #: src/components/AddSongs.tsx
+#: src/components/Chrome.tsx
 #: src/components/ConfirmBox.tsx
 #: src/components/Duplicates.tsx
 #: src/components/EditDetails.tsx
@@ -370,6 +371,10 @@ msgstr "여기에 놓고 느껴 보세요"
 #: src/components/Chrome.tsx
 msgid "MP3, FLAC, WAV, AIFF, M4A, OGG, or whole folders"
 msgstr "MP3, FLAC, WAV, AIFF, M4A, OGG 또는 폴더째로"
+
+#: src/components/Chrome.tsx
+msgid "Your changes can't be saved: {why}. PalmSong keeps trying."
+msgstr "변경 사항을 저장할 수 없어요: {why}. PalmSong이 계속 시도해요."
 
 #: src/components/Chrome.tsx
 msgid "Scanning {done} / {total}…"
@@ -2068,6 +2073,7 @@ msgstr "정보 편집…"
 
 #: src/components/SongPicker.tsx
 #: src/components/SongTable.tsx
+#: src/lib/store.ts
 msgid "Can't play {title}: {error}"
 msgstr "{title} 재생 불가: {error}"
 
@@ -2475,6 +2481,11 @@ msgid "To update from here, PalmSong has to be in your Applications folder. Clos
 msgstr "여기서 업데이트하려면 PalmSong이 응용 프로그램 폴더에 있어야 해요. PalmSong을 닫고 Finder에서 그 폴더로 드래그한 다음 다시 여세요."
 
 #: src/components/UpdateWindow.tsx
+#: src/lib/downloads.ts
+msgid "Connection lost. Trying again…"
+msgstr "연결이 끊겼어요. 다시 시도하는 중…"
+
+#: src/components/UpdateWindow.tsx
 msgid "Downloading {got} of {total} MB. You can close this window and keep listening."
 msgstr "{total}MB 중 {got}MB 다운로드됨. 이 창을 닫고 계속 음악을 들어도 돼요."
 
@@ -2495,6 +2506,7 @@ msgid "Restart PalmSong"
 msgstr "PalmSong 재시작"
 
 #: src/components/UpdateWindow.tsx
+#: src/components/lyrics/LyricsPage.tsx
 #: src/components/lyrics/LyricsSettings.tsx
 #: src/views/FeelView.tsx
 #: src/views/SongControls.tsx
@@ -3861,6 +3873,10 @@ msgstr "가사를 넣으려면 ‘노랫소리 듣고 가사 쓰기’를 켜세
 msgid "Also checking if your graphics card is faster. Only once."
 msgstr "그래픽 카드가 더 빠른지도 확인하고 있어요. 한 번만 해요."
 
+#: src/components/lyrics/LyricsPage.tsx
+msgid "PalmSong couldn't time these lyrics."
+msgstr "이 가사의 타이밍을 맞추지 못했어요."
+
 #. {done} is a percentage, {left} is empty or “, about 5 min left”. Keep them side by side.
 #: src/components/lyrics/LyricsPage.tsx
 msgid "Timing the words… {done}{left}"
@@ -3910,6 +3926,10 @@ msgstr "이 곡의 가사는 차례를 기다리고 있어요."
 #: src/components/lyrics/LyricsPage.tsx
 msgid "Lyrics will be written when this song is prepared for Song mode."
 msgstr "이 곡을 노래 모드용으로 준비할 때 가사를 받아써요."
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "PalmSong couldn't write the lyrics for this song."
+msgstr "이 곡의 가사를 쓰지 못했어요."
 
 #: src/components/lyrics/LyricsPage.tsx
 msgid "Hide this"
@@ -4460,11 +4480,6 @@ msgstr "PalmSong 데이터 폴더에 쓰지 못했어요: {e}"
 
 #. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
 #: src/i18n/rust.ts
-msgid "Couldn't keep a backup before updating: {e}"
-msgstr "업데이트 전에 백업을 저장하지 못했어요: {e}"
-
-#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
-#: src/i18n/rust.ts
 msgid "GitHub couldn't be reached. Check your internet connection and try again."
 msgstr "GitHub에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도하세요."
 
@@ -4582,6 +4597,16 @@ msgstr "파일이 더 이상 없어요"
 #: src/i18n/rust.ts
 msgid "file not found"
 msgstr "파일을 찾을 수 없음"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "there isn't enough free space"
+msgstr "남은 저장 공간이 부족해요"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "PalmSong isn't allowed to write in its data folder"
+msgstr "PalmSong에 데이터 폴더 쓰기 권한이 없어요"
 
 #. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
 #: src/i18n/rust.ts
@@ -5172,10 +5197,6 @@ msgstr "다운로드하지 못했어요: {error}"
 msgid "The download stopped at {done}. Check your internet, then try again. It continues from there."
 msgstr "다운로드가 {done}에서 멈췄어요. 인터넷 연결을 확인하고 다시 시도하세요. 멈춘 곳부터 이어져요."
 
-#: src/lib/downloads.ts
-msgid "Connection lost. Trying again…"
-msgstr "연결이 끊겼어요. 다시 시도하는 중…"
-
 #. How hard the game is.
 #: src/lib/game.ts
 msgid "Easy"
@@ -5681,6 +5702,27 @@ msgid "PalmSong can write lyrics now"
 msgstr "이제 PalmSong이 가사를 받아쓸 수 있어요"
 
 #: src/lib/store.ts
+msgid "Stopped. The songs added so far stay in the library."
+msgstr "중지했어요. 지금까지 추가된 곡은 보관함에 남아요."
+
+#: src/lib/store.ts
+msgid "Added {n} song to the library"
+msgid_plural "Added {n} songs to the library"
+msgstr[0] "보관함에 {n}곡을 추가했어요"
+
+#: src/lib/store.ts
+msgid "Those songs are already in the library."
+msgstr "이미 보관함에 있는 곡이에요."
+
+#: src/lib/store.ts
+msgid "No songs found there."
+msgstr "거기에서 곡을 찾지 못했어요."
+
+#: src/lib/store.ts
+msgid "Your changes are saved."
+msgstr "변경 사항이 저장됐어요."
+
+#: src/lib/store.ts
 #: src/views/CheckTab.tsx
 msgid "Song mode is ready"
 msgstr "노래 모드가 준비됐어요"
@@ -5688,6 +5730,14 @@ msgstr "노래 모드가 준비됐어요"
 #: src/lib/store.ts
 msgid "Couldn't read this song: {error}"
 msgstr "이 곡을 읽지 못했어요: {error}"
+
+#: src/lib/store.ts
+msgid "The next songs can't be opened. If they're on a drive, connect it and press play."
+msgstr "다음 곡들을 열 수 없어요. 드라이브에 있다면 연결하고 재생을 누르세요."
+
+#: src/lib/store.ts
+msgid "Skipped songs that can't be opened."
+msgstr "열 수 없는 곡을 건너뛰었어요."
 
 #: src/lib/store.ts
 msgid "Stopped preparing: {problem}"
@@ -6219,8 +6269,8 @@ msgid "Leftovers"
 msgstr "남은 파일"
 
 #: src/views/DataTab.tsx
-msgid "Old and unused files. Safe to clear."
-msgstr "오래되고 쓰지 않는 파일이에요. 지워도 안전해요."
+msgid "Old files, and those of songs you removed. Safe to clear."
+msgstr "오래된 파일과 삭제한 곡의 파일이에요. 지워도 안전해요."
 
 #: src/views/DataTab.tsx
 msgid "Songs that are already prepared keep working. New ones need the model again."
@@ -6344,6 +6394,22 @@ msgstr "현재 데이터를 먼저 백업해요."
 #: src/views/DataTab.tsx
 msgid "Choose…"
 msgstr "선택…"
+
+#: src/views/DataTab.tsx
+msgid "Automatic backups"
+msgstr "자동 백업"
+
+#: src/views/DataTab.tsx
+msgid "PalmSong makes one before each update and before using a backup. The last three of each are kept."
+msgstr "업데이트하기 전과 백업을 사용하기 전에 하나씩 만들어요. 각각 최근 3개가 유지돼요."
+
+#: src/views/DataTab.tsx
+msgid "Before an update"
+msgstr "업데이트 전"
+
+#: src/views/DataTab.tsx
+msgid "Before using a backup"
+msgstr "백업 사용 전"
 
 #: src/views/DataTab.tsx
 msgid "Copied. Paste it into your bug report."

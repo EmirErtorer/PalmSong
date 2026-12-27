@@ -4,6 +4,7 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use serde::{Deserialize, Serialize};
@@ -27,6 +28,23 @@ pub struct Backup {
     words: BTreeMap<String, Value>,
     /// What the window keeps.
     pub page: BTreeMap<String, String>,
+}
+
+/// Backups PalmSong makes by itself that stay in a folder.
+const KEPT: usize = 3;
+
+/// The backups in a folder, the oldest first (their names start with the time).
+pub fn kept_in(dir: &Path) -> Vec<PathBuf> {
+    let mut all: Vec<PathBuf> = each(dir).map(|(_, p)| p).filter(|p| p.extension().is_some_and(|x| x == "palmsong")).collect();
+    all.sort();
+    all
+}
+
+/// Only the newest backups stay.
+fn prune(dir: &Path) {
+    for old in kept_in(dir).iter().rev().skip(KEPT) {
+        let _ = std::fs::remove_file(old);
+    }
 }
 
 /// Where things are on this computer.
@@ -100,6 +118,15 @@ impl Backup {
 
     pub fn save(&self, to: &Path) -> Result<(), String> {
         write(to, &serde_json::to_vec(self).map_err(|e| e.to_string())?)
+    }
+
+    /// Keeps it in this folder, with the newest of the others there.
+    pub fn keep(&self, dir: &Path, why: &str) -> Result<(), String> {
+        std::fs::create_dir_all(dir).map_err(|e| format!("Couldn't write {}: {e}", dir.display()))?;
+        let now = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs());
+        self.save(&dir.join(format!("{now} {why}.palmsong")))?;
+        prune(dir);
+        Ok(())
     }
 
     pub fn read(from: &Path) -> Result<Backup, String> {
@@ -276,5 +303,25 @@ mod tests {
                 .contains("library")
         );
         assert!(!plain_name("../x") && !plain_name("a/b") && !plain_name(".x") && plain_name("a.jpg"));
+    }
+
+    #[test]
+    fn keeps_the_newest_backups() {
+        let d = std::env::temp_dir().join(format!("palmsong-updates-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        for n in 1..=5 {
+            std::fs::write(d.join(format!("{} before.palmsong", 1_800_000_000 + n)), "").unwrap();
+        }
+        std::fs::write(d.join("notes.txt"), "").unwrap();
+        prune(&d);
+        let mut left: Vec<String> =
+            std::fs::read_dir(&d).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+        left.sort();
+        assert_eq!(
+            left,
+            ["1800000003 before.palmsong", "1800000004 before.palmsong", "1800000005 before.palmsong", "notes.txt"]
+        );
+        std::fs::remove_dir_all(d).unwrap();
     }
 }

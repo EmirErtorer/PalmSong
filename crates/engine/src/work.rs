@@ -72,6 +72,19 @@ pub fn go_easy() {
     }
 }
 
+/// The same for a whole program that only works in the background, with every thread it starts.
+pub fn all_go_easy() {
+    go_easy();
+    #[cfg(windows)]
+    // SAFETY: plain call on the current process.
+    unsafe {
+        use windows_sys::Win32::System::Threading::{
+            BELOW_NORMAL_PRIORITY_CLASS, GetCurrentProcess, SetPriorityClass,
+        };
+        SetPriorityClass(GetCurrentProcess(), BELOW_NORMAL_PRIORITY_CLASS);
+    }
+}
+
 /// Gives the system back the memory a heavy model used. Linux keeps it, hundreds of megabytes.
 pub fn tidy_memory() {
     #[cfg(all(target_os = "linux", target_env = "gnu"))]

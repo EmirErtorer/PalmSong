@@ -173,17 +173,29 @@ impl Engine {
     /// Play this song from the start, or from where it was after a restart.
     /// False if it can't be played.
     pub fn play_index(&self, index: usize) -> bool {
+        match self.try_index(index) {
+            Ok(()) => true,
+            Err(why) => {
+                if let Some(e) = why {
+                    let _ = self.events.send(e);
+                }
+                false
+            }
+        }
+    }
+
+    /// Opens a song of the queue, or gives what to say about it.
+    pub(super) fn try_index(&self, index: usize) -> Result<(), Option<EngineEvent>> {
         let (track, from) = {
             let mut q = self.queue.lock();
             let resume = q.resume.take().filter(|_| q.index == Some(index));
             let Some(t) = q.go(index) else {
-                return false;
+                return Err(None);
             };
             (t, resume.unwrap_or(0.0))
         };
         if let Some(e) = &track.error {
-            let _ = self.events.send(EngineEvent::PlaybackError { message: format!("{}: {e}", track.title) });
-            return false;
+            return Err(Some(EngineEvent::PlaybackError { title: track.title.clone(), error: e.clone() }));
         }
         let opened = LocalFileSource::open_range(&track.path, track.start, track.end);
         // Opening can take long (macOS asking for permission, a sleeping
@@ -191,7 +203,7 @@ impl Engine {
         {
             let q = self.queue.lock();
             if q.index != Some(index) || q.tracks.get(index).is_none_or(|t| t.id != track.id) {
-                return true;
+                return Ok(());
             }
         }
         self.stop_listening();
@@ -207,12 +219,9 @@ impl Engine {
                 }
                 self.prepare_song();
                 let _ = self.events.send(EngineEvent::TrackChanged { index: Some(index) });
-                true
+                Ok(())
             }
-            Err(e) => {
-                let _ = self.events.send(EngineEvent::PlaybackError { message: format!("{}: {e}", track.title) });
-                false
-            }
+            Err(e) => Err(Some(EngineEvent::PlaybackError { title: track.title, error: e.to_string() })),
         }
     }
 

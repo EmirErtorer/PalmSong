@@ -389,16 +389,8 @@ impl SettingsStore {
 
 fn write(path: &Path, s: Option<Settings>) {
     let Some(s) = s else { return };
-    if let Some(dir) = path.parent() {
-        let _ = std::fs::create_dir_all(dir);
-    }
     match serde_json::to_vec_pretty(&s) {
-        Ok(b) => {
-            let tmp = path.with_extension("json.tmp");
-            if std::fs::write(&tmp, b).is_ok() {
-                let _ = std::fs::rename(tmp, path);
-            }
-        }
+        Ok(b) => crate::keep::save(path, b),
         Err(e) => log::warn!("settings not saved: {e}"),
     }
 }

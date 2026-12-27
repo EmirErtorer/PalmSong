@@ -380,6 +380,13 @@ impl FileKeys {
         Ok(key)
     }
 
+    /// Keys that only files have which `kept` says no to.
+    pub fn left(&self, kept: impl Fn(&Path) -> bool) -> HashSet<String> {
+        let map = self.0.map.lock();
+        let used: HashSet<&String> = map.iter().filter(|(p, _)| kept(p)).map(|(_, e)| &e.key).collect();
+        map.values().map(|e| &e.key).filter(|k| !used.contains(k)).cloned().collect()
+    }
+
     /// Write keys still waiting to be, before PalmSong closes.
     pub fn flush(&self) {
         self.0.save();

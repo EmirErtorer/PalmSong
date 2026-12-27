@@ -203,7 +203,7 @@ pub fn translate_cmd(path: &Path, to: &str, from: Option<&str>) -> Result<()> {
 /// is one: counts per kind, the slowest song, and anything odd.
 pub fn captions_cmd(dir: Option<std::path::PathBuf>, all: bool, songs: &[PathBuf]) -> Result<()> {
     use std::collections::BTreeMap;
-    let dir = dir.unwrap_or_else(|| dirs_home().join("Library/Caches/dev.emir.palmsong/analysis"));
+    let dir = dir.unwrap_or_else(|| dirs_home().join("Library/Application Support/dev.emir.palmsong/analysis"));
     let analyses = engine::cache::AnalysisCache::new(&dir);
     let maps = engine::song::SongCache::new(&dir);
     let mut keys: Vec<String> = std::fs::read_dir(&dir)?

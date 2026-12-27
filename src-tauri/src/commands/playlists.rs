@@ -90,7 +90,7 @@ pub fn playlist_import(app: AppHandle, st: State<'_, AppState>, path: String) ->
     }
     let found: Vec<PathBuf> = items.iter().map(|i| i.path.clone()).filter(|p| p.is_file()).collect();
     if !found.is_empty() {
-        library::scan_into(&st.library, found, true, |_, _, _| {});
+        library::scan_into(&st.library, found, true, || false, |_, _, _| {});
         let _ = app.emit("library", st.library.lock().tracks.clone());
     }
     let tracks = st.library.lock().tracks.clone();

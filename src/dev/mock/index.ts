@@ -242,6 +242,15 @@ export function installMock() {
         case "prepare_all":
           simulatePrepare([...new Set([...onList(), ...pathsOf(a.ids)])].filter((p) => !ready.includes(p)));
           return null;
+        case "music_kept":
+          return null;
+        case "backups_kept":
+          return params.has("backups")
+            ? [
+                { path: "/x/1", at: 1798300000, update: true },
+                { path: "/x/2", at: 1798200000, update: false },
+              ]
+            : [];
         case "unprepare": {
           const gone = pathsOf(a.ids);
           const had = ready.filter((p) => gone.includes(p)).length;
@@ -460,7 +469,7 @@ export function installMock() {
           const t = setInterval(() => {
             if (got && mockUpdate.step.at !== "getting") return clearInterval(t);
             got += 1_300_000;
-            if (got < 15_200_000) return say({ at: "getting", got, total: 15_200_000 });
+            if (got < 15_200_000) return say({ at: "getting", got, total: 15_200_000, lost: false });
             clearInterval(t);
             say(params.get("update") === "fail" ? { at: "failed", why: "The download stopped. Check your internet connection and try again." } : { at: "ready" });
           }, 250);

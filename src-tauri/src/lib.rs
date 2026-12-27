@@ -134,7 +134,7 @@ pub fn run() {
             let cache = app.path().app_cache_dir()?;
             let data = app.path().app_data_dir()?;
             let config = app.path().app_config_dir()?;
-            let engine = Engine::new(cache.join("analysis"))?;
+            let engine = Engine::new(storage::song_data(&data, &cache))?;
             let store = SettingsStore::new(&config);
             let settings = store.load();
             let state = AppState {
@@ -157,6 +157,7 @@ pub fn run() {
                 covered: AtomicU8::new(0),
                 touring: AtomicBool::new(false),
                 pads: AtomicBool::new(false),
+                scans_stopped: Default::default(),
             };
             state.apply_settings(&settings, None);
             state.resume.restore(&state.engine, &state.library.lock().tracks);
@@ -280,6 +281,7 @@ pub fn run() {
             commands::playback::queue_clear,
             commands::window::reveal_file,
             commands::library::library_rescan,
+            commands::library::scan_stop,
             commands::library::covers_info,
             commands::lyrics::translation_catalog,
             commands::lyrics::translation_remove,
@@ -305,6 +307,9 @@ pub fn run() {
             commands::playlists::playlist_share,
             commands::data::storage_info,
             commands::data::storage_clear,
+            commands::data::music_kept,
+            commands::data::music_keep,
+            commands::data::backups_kept,
             commands::data::bug_report,
             commands::window::window_error,
             commands::window::page_seen,
@@ -338,6 +343,7 @@ pub fn run() {
             commands::song::prepare_stop,
             commands::song::prepare_skip,
             commands::song::unprepare,
+            commands::song::lyrics_retry,
             game::game_start,
             game::game_stop,
             game::game_pause,

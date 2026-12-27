@@ -203,7 +203,31 @@ export interface Update {
   checkedAt: number | null;
   /** Updating from in here, once the app is in Applications, or by hand. */
   way: "here" | "move" | "page";
-  step: { at: "none" | "ready" | "installing" } | { at: "getting"; got: number; total: number } | { at: "failed"; why: string };
+  step: { at: "none" | "ready" | "installing" } | { at: "getting"; got: number; total: number; lost: boolean } | { at: "failed"; why: string };
+}
+
+/** Favourites and plays, as they're kept in the app's data. */
+export interface MusicKept {
+  /** When they were changed (ms since 1970). */
+  at: number;
+  favourites: string[];
+  plays: Record<string, { n: number; last: number }>;
+}
+
+/** A backup PalmSong made by itself. */
+export interface KeptBackup {
+  path: string;
+  /** When (s since 1970). */
+  at: number;
+  /** Before an update, or else before a backup was used. */
+  update: boolean;
+}
+
+/** How adding songs went. */
+export interface ScanEnd {
+  found: number;
+  added: number;
+  stopped: boolean;
 }
 
 export interface BugReport {
@@ -551,10 +575,13 @@ export type EngineEvent =
   | { type: "analysisProgress"; path: string; progress: number }
   | { type: "analysisReady"; path: string; summary: AnalysisSummary }
   | { type: "analysisFailed"; path: string; message: string }
-  | { type: "playbackError"; message: string }
+  | { type: "playbackError"; title: string; error: string }
+  /** Several songs in a row didn't open; `stopped` when none after them did either. */
+  | { type: "playbackSkipped"; stopped: boolean }
   | { type: "songProgress"; path: string; stage: string; progress: number }
   | { type: "songReady"; path: string; summary: SongSummary | null }
   | { type: "lyricsReady"; path: string }
+  | { type: "lyricsFailed"; path: string }
   | { type: "songFailed"; path: string; message: string }
   | { type: "prepare"; status: PrepareStatus };
 

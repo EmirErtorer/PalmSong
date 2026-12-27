@@ -64,7 +64,7 @@ export function UpdateWindow() {
           <div className="progress">
             <div className="progress-fill" style={{ width: `${step.total ? Math.min(100, (step.got / step.total) * 100) : 0}%` }} />
           </div>
-          <div className="muted tabular">{tx("Downloading {got} of {total} MB. You can close this window and keep listening.", { got: mb(step.got), total: mb(step.total) })}</div>
+          <div className="muted tabular">{step.lost ? tx("Connection lost. Trying again…") : tx("Downloading {got} of {total} MB. You can close this window and keep listening.", { got: mb(step.got), total: mb(step.total) })}</div>
         </>
       )}
       {step.at === "ready" && !problem && (

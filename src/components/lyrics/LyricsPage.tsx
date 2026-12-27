@@ -168,9 +168,21 @@ function Progress({ pct }: { pct: number }) {
   );
 }
 
+/** Writing or timing them didn't work. */
+function WordsFailed({ path, text }: { path: string; text: string }) {
+  return (
+    <div className="lyrics-wait lyrics-failed" role="alert">
+      <span>{text}</span>
+      <button className="btn small" onClick={() => api.lyricsRetry(path)}>{tx("Try again")}</button>
+    </div>
+  );
+}
+
 /** For words without times: how far finding them is. */
 export function TimesProgress({ path }: { path: string }) {
   const { ready, stage, other, pct, left } = useWordsWork(path);
+  const failed = useStore((s) => !!s.lyricsError[path]);
+  if (failed && !stage) return <WordsFailed path={path} text={tx("PalmSong couldn't time these lyrics.")} />;
   const text = () => {
     if (isWriting(stage)) return pct ? tx("Timing the words… {done}{left}", { done: percent(pct / 100), left }) : tx("Starting to listen to when each word is sung…");
     if (stage) return tx("Separating the voice first… {done}", { done: percent(pct / 100) });
@@ -190,6 +202,7 @@ export function TimesProgress({ path }: { path: string }) {
 export function LyricsProgress(props: { page: boolean; state: LyricsState; path: string; settings: ReturnType<typeof useSettingsPanel>; onHide: () => void }) {
   const { page, state, path, settings, onHide } = props;
   const { ready, stage, other, pct, left } = useWordsWork(path);
+  const failed = useStore((s) => !!s.lyricsError[path]) && state === "waiting" && !stage;
   const text = () => {
     if (state === "noneFound") return tx("No words found in this song.");
     if (isWriting(stage)) return pct ? tx("Writing the lyrics… {done}{left}", { done: percent(pct / 100), left }) : tx("Starting on the lyrics…");
@@ -199,7 +212,7 @@ export function LyricsProgress(props: { page: boolean; state: LyricsState; path:
   };
   return (
     <div className={page ? "lyrics-page-msg" : "lyrics"}>
-      <div className="lyrics-wait muted">{text()}</div>
+      {failed ? <WordsFailed path={path} text={tx("PalmSong couldn't write the lyrics for this song.")} /> : <div className="lyrics-wait muted">{text()}</div>}
       {stage && state === "waiting" && <Progress pct={pct} />}
       <Trying stage={stage} />
       {!page && <BandTools settings={settings} onHide={onHide} title={tx("Hide this")} />}

@@ -37,6 +37,10 @@ export interface AppState {
   songProgress: Record<string, { stage: string; progress: number }>;
   /** Why a song map couldn't be built, by file path. */
   songError: Record<string, string>;
+  /** Songs whose lyrics couldn't be written or timed. */
+  lyricsError: Record<string, true>;
+  /** Why changes can't be saved. */
+  saveTrouble: string | null;
   /** Files that are ready for Song mode. */
   prepared: Record<string, true>;
   /** When PalmSong last wrote lyrics for a file (to fetch them again). */
@@ -110,6 +114,8 @@ let state: AppState = {
   analysisProgress: {},
   songProgress: {},
   songError: {},
+  lyricsError: {},
+  saveTrouble: null,
   prepared: {},
   lyricsAt: {},
   lyricsModel: null,
@@ -324,6 +330,16 @@ export async function connect() {
     if (performance.now() - localEditAt > 400) setState({ settings });
   });
   await on.scan((scan) => setState({ scan: scan.finished ? null : scan }));
+  await on.scanEnd((e) => {
+    setState({ scan: null });
+    if (e.stopped) toast(tx("Stopped. The songs added so far stay in the library."));
+    else if (e.added) toast(txn(e.added, "Added {n} song to the library", "Added {n} songs to the library"));
+    else toast(e.found ? tx("Those songs are already in the library.") : tx("No songs found there."));
+  });
+  await on.saveTrouble((saveTrouble) => {
+    if (state.saveTrouble && !saveTrouble) toast(tx("Your changes are saved."));
+    setState({ saveTrouble });
+  });
   loadPrepared();
   api.modelStatus().then((model) => setState({ model }));
   await on.model((model) => {
@@ -352,13 +368,16 @@ export async function connect() {
         toast(tx("Couldn't read this song: {error}", { error: fromRust(e.message) }), "error");
         break;
       case "playbackError":
-        toast(e.message, "error");
+        toast(tx("Can't play {title}: {error}", { title: e.title, error: fromRust(e.error) }), "error");
+        break;
+      case "playbackSkipped":
+        toast(e.stopped ? tx("The next songs can't be opened. If they're on a drive, connect it and press play.") : tx("Skipped songs that can't be opened."), "error");
         break;
       case "songProgress":
         setState((s) => {
           const err = { ...s.songError };
           delete err[e.path];
-          return { songProgress: { ...s.songProgress, [e.path]: { stage: e.stage, progress: e.progress } }, songError: err };
+          return { songProgress: { ...s.songProgress, [e.path]: { stage: e.stage, progress: e.progress } }, songError: err, lyricsError: without(s.lyricsError, e.path) };
         });
         break;
       case "songReady":
@@ -374,7 +393,10 @@ export async function connect() {
         api.status().then(setStatus);
         break;
       case "lyricsReady":
-        setState((s) => ({ lyricsAt: { ...s.lyricsAt, [e.path]: Date.now() } }));
+        setState((s) => ({ lyricsAt: { ...s.lyricsAt, [e.path]: Date.now() }, lyricsError: without(s.lyricsError, e.path) }));
+        break;
+      case "lyricsFailed":
+        setState((s) => ({ lyricsError: { ...s.lyricsError, [e.path]: true } }));
         break;
       case "songFailed":
         setState((s) => {
@@ -391,6 +413,14 @@ export async function connect() {
         break;
     }
   });
+}
+
+/** The same object when there's nothing to take out. */
+function without(of: Record<string, true>, path: string) {
+  if (!of[path]) return of;
+  const rest = { ...of };
+  delete rest[path];
+  return rest;
 }
 
 let preparedTimer: ReturnType<typeof setTimeout> | null = null;

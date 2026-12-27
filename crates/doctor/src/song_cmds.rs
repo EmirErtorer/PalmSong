@@ -209,7 +209,7 @@ pub fn photo_data_cmd(path: &Path, out: &Path, backend_name: &str) -> Result<()>
 
 pub fn cache_dir() -> PathBuf {
     let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
-    home.join("Library/Caches/dev.emir.palmsong/analysis")
+    home.join("Library/Application Support/dev.emir.palmsong/analysis")
 }
 
 fn note_name(m: f32) -> String {

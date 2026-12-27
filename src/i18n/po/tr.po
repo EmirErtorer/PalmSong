@@ -141,6 +141,7 @@ msgid "Click songs to pick them"
 msgstr "Seçmek için şarkılara tıkla"
 
 #: src/components/AddSongs.tsx
+#: src/components/Chrome.tsx
 #: src/components/ConfirmBox.tsx
 #: src/components/Duplicates.tsx
 #: src/components/EditDetails.tsx
@@ -375,6 +376,10 @@ msgstr "Hissetmek için bırak"
 #: src/components/Chrome.tsx
 msgid "MP3, FLAC, WAV, AIFF, M4A, OGG, or whole folders"
 msgstr "MP3, FLAC, WAV, AIFF, M4A, OGG ya da klasörün tamamı"
+
+#: src/components/Chrome.tsx
+msgid "Your changes can't be saved: {why}. PalmSong keeps trying."
+msgstr "Değişikliklerin kaydedilemiyor: {why}. PalmSong denemeye devam ediyor."
 
 #: src/components/Chrome.tsx
 msgid "Scanning {done} / {total}…"
@@ -2092,6 +2097,7 @@ msgstr "Bilgileri düzenle…"
 
 #: src/components/SongPicker.tsx
 #: src/components/SongTable.tsx
+#: src/lib/store.ts
 msgid "Can't play {title}: {error}"
 msgstr "{title} çalınamıyor: {error}"
 
@@ -2501,6 +2507,11 @@ msgid "To update from here, PalmSong has to be in your Applications folder. Clos
 msgstr "Buradan güncellemek için PalmSong’un Uygulamalar klasöründe olması gerekiyor. PalmSong’u kapat, Finder’da oraya sürükle ve yeniden aç."
 
 #: src/components/UpdateWindow.tsx
+#: src/lib/downloads.ts
+msgid "Connection lost. Trying again…"
+msgstr "Bağlantı koptu. Yeniden deneniyor…"
+
+#: src/components/UpdateWindow.tsx
 msgid "Downloading {got} of {total} MB. You can close this window and keep listening."
 msgstr "İndiriliyor: {got} / {total} MB. Bu pencereyi kapatıp dinlemeye devam edebilirsin."
 
@@ -2521,6 +2532,7 @@ msgid "Restart PalmSong"
 msgstr "PalmSong’u yeniden başlat"
 
 #: src/components/UpdateWindow.tsx
+#: src/components/lyrics/LyricsPage.tsx
 #: src/components/lyrics/LyricsSettings.tsx
 #: src/views/FeelView.tsx
 #: src/views/SongControls.tsx
@@ -3890,6 +3902,10 @@ msgstr "Eklemek için “Sözler için vokali dinle” ayarını aç."
 msgid "Also checking if your graphics card is faster. Only once."
 msgstr "Ekran kartının daha hızlı olup olmadığına da bakılıyor. Yalnızca bir kez."
 
+#: src/components/lyrics/LyricsPage.tsx
+msgid "PalmSong couldn't time these lyrics."
+msgstr "PalmSong bu sözleri zamanlayamadı."
+
 #. {done} is a percentage, {left} is empty or “, about 5 min left”. Keep them side by side.
 #: src/components/lyrics/LyricsPage.tsx
 msgid "Timing the words… {done}{left}"
@@ -3939,6 +3955,10 @@ msgstr "Bu şarkının sözleri sırasını bekliyor."
 #: src/components/lyrics/LyricsPage.tsx
 msgid "Lyrics will be written when this song is prepared for Song mode."
 msgstr "Bu şarkı Şarkı moduna hazırlanınca sözleri de yazılacak."
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "PalmSong couldn't write the lyrics for this song."
+msgstr "PalmSong bu şarkının sözlerini yazamadı."
 
 #: src/components/lyrics/LyricsPage.tsx
 msgid "Hide this"
@@ -4490,11 +4510,6 @@ msgstr "PalmSong’un veri klasörüne yazılamadı: {e}"
 
 #. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
 #: src/i18n/rust.ts
-msgid "Couldn't keep a backup before updating: {e}"
-msgstr "Güncellemeden önce yedek alınamadı: {e}"
-
-#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
-#: src/i18n/rust.ts
 msgid "GitHub couldn't be reached. Check your internet connection and try again."
 msgstr "GitHub’a ulaşılamadı. İnternet bağlantını kontrol edip yeniden dene."
 
@@ -4612,6 +4627,16 @@ msgstr "Dosya artık orada değil"
 #: src/i18n/rust.ts
 msgid "file not found"
 msgstr "dosya bulunamadı"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "there isn't enough free space"
+msgstr "yeterli boş alan yok"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "PalmSong isn't allowed to write in its data folder"
+msgstr "PalmSong'un veri klasörüne yazma izni yok"
 
 #. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
 #: src/i18n/rust.ts
@@ -5203,10 +5228,6 @@ msgstr "İndirilemedi: {error}"
 msgid "The download stopped at {done}. Check your internet, then try again. It continues from there."
 msgstr "İndirme durdu: {done}. İnternetini kontrol edip yeniden dene. Kaldığı yerden devam eder."
 
-#: src/lib/downloads.ts
-msgid "Connection lost. Trying again…"
-msgstr "Bağlantı koptu. Yeniden deneniyor…"
-
 #. How hard the game is.
 #: src/lib/game.ts
 msgid "Easy"
@@ -5715,6 +5736,28 @@ msgid "PalmSong can write lyrics now"
 msgstr "PalmSong artık söz yazabilir"
 
 #: src/lib/store.ts
+msgid "Stopped. The songs added so far stay in the library."
+msgstr "Durduruldu. Şimdiye kadar eklenen şarkılar kitaplıkta kalır."
+
+#: src/lib/store.ts
+msgid "Added {n} song to the library"
+msgid_plural "Added {n} songs to the library"
+msgstr[0] "{n} şarkı kitaplığa eklendi"
+msgstr[1] "{n} şarkı kitaplığa eklendi"
+
+#: src/lib/store.ts
+msgid "Those songs are already in the library."
+msgstr "Bu şarkılar zaten kitaplıkta."
+
+#: src/lib/store.ts
+msgid "No songs found there."
+msgstr "Orada şarkı bulunamadı."
+
+#: src/lib/store.ts
+msgid "Your changes are saved."
+msgstr "Değişikliklerin kaydedildi."
+
+#: src/lib/store.ts
 #: src/views/CheckTab.tsx
 msgid "Song mode is ready"
 msgstr "Şarkı modu hazır"
@@ -5722,6 +5765,14 @@ msgstr "Şarkı modu hazır"
 #: src/lib/store.ts
 msgid "Couldn't read this song: {error}"
 msgstr "Bu şarkı okunamadı: {error}"
+
+#: src/lib/store.ts
+msgid "The next songs can't be opened. If they're on a drive, connect it and press play."
+msgstr "Sıradaki şarkılar açılamıyor. Bir sürücüdelerse sürücüyü bağlayıp oynata bas."
+
+#: src/lib/store.ts
+msgid "Skipped songs that can't be opened."
+msgstr "Açılamayan şarkılar atlandı."
 
 #: src/lib/store.ts
 msgid "Stopped preparing: {problem}"
@@ -6255,8 +6306,8 @@ msgid "Leftovers"
 msgstr "Artıklar"
 
 #: src/views/DataTab.tsx
-msgid "Old and unused files. Safe to clear."
-msgstr "Eski ve kullanılmayan dosyalar. Gönül rahatlığıyla temizleyebilirsin."
+msgid "Old files, and those of songs you removed. Safe to clear."
+msgstr "Eski dosyalar ve kaldırdığın şarkıların dosyaları. Gönül rahatlığıyla temizleyebilirsin."
 
 #: src/views/DataTab.tsx
 msgid "Songs that are already prepared keep working. New ones need the model again."
@@ -6382,6 +6433,22 @@ msgstr "Önce şu anki verilerin yedeklenir."
 #: src/views/DataTab.tsx
 msgid "Choose…"
 msgstr "Seç…"
+
+#: src/views/DataTab.tsx
+msgid "Automatic backups"
+msgstr "Otomatik yedekler"
+
+#: src/views/DataTab.tsx
+msgid "PalmSong makes one before each update and before using a backup. The last three of each are kept."
+msgstr "PalmSong her güncellemeden ve bir yedeği kullanmadan önce bir tane alır. Her birinin son üçü saklanır."
+
+#: src/views/DataTab.tsx
+msgid "Before an update"
+msgstr "Güncellemeden önce"
+
+#: src/views/DataTab.tsx
+msgid "Before using a backup"
+msgstr "Yedek kullanılmadan önce"
 
 #: src/views/DataTab.tsx
 msgid "Copied. Paste it into your bug report."

@@ -49,6 +49,12 @@ pub fn prepare_skip(st: State<'_, AppState>, ids: Vec<String>) {
     st.engine.prepare_forget(&tracks.into_iter().map(|t| t.path).collect());
 }
 
+/// Try writing this song's lyrics again.
+#[tauri::command(async)]
+pub fn lyrics_retry(st: State<'_, AppState>, path: PathBuf) {
+    st.engine.catch_up_lyrics(&path);
+}
+
 /// Delete what was prepared for these songs. Gives the bytes freed.
 #[tauri::command(async)]
 pub fn unprepare(st: State<'_, AppState>, ids: Vec<String>) -> u64 {

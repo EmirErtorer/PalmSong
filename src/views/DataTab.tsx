@@ -1,20 +1,20 @@
 // Settings › Storage and backup: what takes space, one file with everything
 // PalmSong knows, and a text for bug reports.
 import { open, save } from "@tauri-apps/plugin-dialog";
-import { Fragment, useCallback, useEffect, useState } from "react";
-import { Row } from "../components/Controls";
+import { useCallback, useEffect, useState } from "react";
+import { FoldRow, Row } from "../components/Controls";
 import { api } from "../lib/api";
 import { LYRICS_MODELS } from "../components/lyrics/LyricsSettings";
 import { songSource } from "../lib/downloads";
 import { askConfirm, getState, loadPrepared, setState, toast, updateSettings, useStore } from "../lib/store";
 import { kept } from "../lib/updates";
-import type { BackupContents, BugReport, KeptModel, Space } from "../lib/types";
+import type { BackupContents, BugReport, KeptBackup, KeptModel, Space } from "../lib/types";
 import { size } from "../lib/size";
-import { fromRust, lower, tx, txn } from "../i18n";
+import { fromRust, langTag, lower, tx, txn } from "../i18n";
 
 export function DataTab() {
   return (
-    <div className="settings-cols">
+    <div className="settings-cols own-heights">
       <div className="col">
         <StorageCard />
       </div>
@@ -41,7 +41,7 @@ const KINDS: Record<Space["kind"], { name: string; about: string; colour: string
     colour: "#57c7a3",
     lose: tx("PalmSong writes and translates them again when the songs play."),
   },
-  leftovers: { name: tx("Leftovers"), about: tx("Old and unused files. Safe to clear."), colour: "#9a8f92", lose: "" },
+  leftovers: { name: tx("Leftovers"), about: tx("Old files, and those of songs you removed. Safe to clear."), colour: "#9a8f92", lose: "" },
 };
 
 const MODELS: Record<KeptModel["model"], { name: string; source: string; lose: string }> = {
@@ -92,14 +92,14 @@ function Models({ all, reload }: { all: KeptModel[]; reload: () => void }) {
     reload();
   };
   return (
-    <div className="models-kept">
+    <>
       {all.map((k) => (
         <Row key={k.model} title={MODELS[k.model].name} sub={MODELS[k.model].source}>
           <span className="muted tabular space-size">{size(k.bytes)}</span>
           <button className="btn" disabled={loading(k.model)} onClick={() => remove(k)}>{tx("Delete")}</button>
         </Row>
       ))}
-    </div>
+    </>
   );
 }
 
@@ -138,27 +138,31 @@ function StorageCard() {
       <div className="space-bar" aria-hidden="true">
         {all?.filter((s) => s.bytes > 0).map((s) => <i key={s.kind} style={{ flexGrow: s.bytes, background: KINDS[s.kind].colour }} />)}
       </div>
-      {all?.map((s) => (
-        <Fragment key={s.kind}>
-        <Row
-          title={
-            <>
-              <i className="space-dot" style={{ background: KINDS[s.kind].colour }} />
-              {KINDS[s.kind].name}
-            </>
-          }
-          sub={KINDS[s.kind].about}
-        >
-          <span className="muted tabular space-size">{s.bytes ? size(s.bytes) : tx("Empty")}</span>
+      {all?.map((s) => {
+        const title = (
+          <>
+            <i className="space-dot" style={{ background: KINDS[s.kind].colour }} />
+            {KINDS[s.kind].name}
+          </>
+        );
+        const value = <span className="muted tabular space-size">{s.bytes ? size(s.bytes) : tx("Empty")}</span>;
+        if (s.kind === "models" && models.length)
+          return (
+            <FoldRow key={s.kind} title={title} sub={KINDS.models.about} value={value}>
+              <Models all={models} reload={load} />
+            </FoldRow>
+          );
+        return (
+        <Row key={s.kind} title={title} sub={KINDS[s.kind].about}>
+          {value}
           {KINDS[s.kind].lose != null && (
             <button className="btn" disabled={!s.bytes || busy != null} onClick={() => clear(s)}>
               {busy === s.kind ? tx("Clearing…") : tx("Clear")}
             </button>
           )}
         </Row>
-        {s.kind === "models" && <Models all={models} reload={load} />}
-        </Fragment>
-      ))}
+        );
+      })}
       <div className="muted" style={{ fontSize: 12.5 }}>{tx("Your songs stay where they are and aren't counted here.")}</div>
     </div>
   );
@@ -183,9 +187,15 @@ function BackupCard() {
     const path = await save({ defaultPath: `PalmSong ${new Date().toLocaleDateString("sv")}.palmsong`, filters: FILTERS });
     if (path) toast(tx("Backed up {what}", { what: listed(await api.backupMake(path, kept())) }));
   });
-  const restore = during(async () => {
+  const pick = during(async () => {
     const path = await open({ multiple: false, filters: FILTERS });
-    if (typeof path !== "string") return;
+    if (typeof path === "string") await restore(path);
+  });
+  const [kepts, setKepts] = useState<KeptBackup[]>([]);
+  useEffect(() => {
+    api.backupsKept().then(setKepts, () => {});
+  }, []);
+  const restore = async (path: string) => {
     const c = await api.backupLook(path);
     const away = c.songs - c.here;
     const ok = await askConfirm({
@@ -205,7 +215,7 @@ function BackupCard() {
     Object.keys(kept()).forEach((k) => localStorage.removeItem(k));
     for (const [k, v] of Object.entries(page)) localStorage.setItem(k, v);
     await api.startAgain();
-  });
+  };
   return (
     <div className="card">
       <div className="card-head">
@@ -215,8 +225,21 @@ function BackupCard() {
         <button className="btn" disabled={busy} onClick={make}>{tx("Save…")}</button>
       </Row>
       <Row title={tx("Use a backup")} sub={tx("Your current data is backed up first.")}>
-        <button className="btn" disabled={busy} onClick={restore}>{tx("Choose…")}</button>
+        <button className="btn" disabled={busy} onClick={pick}>{tx("Choose…")}</button>
       </Row>
+      {kepts.length > 0 && (
+        <FoldRow title={tx("Automatic backups")} sub={tx("PalmSong makes one before each update and before using a backup. The last three of each are kept.")}>
+          {kepts.map((b) => (
+            <Row
+              key={b.path}
+              title={new Date(b.at * 1000).toLocaleString(langTag(), { dateStyle: "medium", timeStyle: "short" })}
+              sub={b.update ? tx("Before an update") : tx("Before using a backup")}
+            >
+              <button className="btn" disabled={busy} onClick={during(() => restore(b.path))}>{tx("Use it")}</button>
+            </Row>
+          ))}
+        </FoldRow>
+      )}
     </div>
   );
 }

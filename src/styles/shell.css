@@ -168,6 +168,13 @@
   border-color: var(--line-strong);
 }
 
+.toast.with-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
 .toast.error {
   border-color: rgba(248, 113, 113, 0.5);
   box-shadow: inset calc(3px * var(--side)) 0 0 var(--bad);

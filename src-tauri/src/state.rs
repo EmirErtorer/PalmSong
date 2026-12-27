@@ -41,6 +41,8 @@ pub struct AppState {
     pub touring: AtomicBool,
     /// The page waits for a button to be chosen: nothing else is done with it.
     pub pads: AtomicBool,
+    /// Goes up when adding songs is cancelled.
+    pub scans_stopped: AtomicU64,
 }
 
 /// What media keys and the controller ask for. It's done on a thread of its
@@ -288,6 +290,7 @@ pub fn leave(app: &AppHandle) {
     st.resume.save(&st.engine);
     st.unfinished.lock().close();
     st.now.stop();
+    crate::keep::retry();
     // A rumble level stays until the next one comes.
     let (tx, rx) = crossbeam_channel::bounded(1);
     st.engine.device_cmd(DeviceCmd::Quiet(tx));

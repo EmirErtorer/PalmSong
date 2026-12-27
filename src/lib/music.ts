@@ -8,6 +8,8 @@ import { tx } from "../i18n";
 
 const FAV_KEY = "palmsong.favourites";
 const PLAYS_KEY = "palmsong.plays";
+/** When they were last changed. */
+const AT_KEY = "palmsong.musicAt";
 
 type Plays = Record<string, { n: number; last: number }>;
 
@@ -43,6 +45,29 @@ window.addEventListener("storage", (e) => {
   changed();
 });
 
+/** Keeps them here and in the app's data, where nothing clears them. */
+function keep(at = Date.now()) {
+  const favourites = [...favs];
+  localStorage.setItem(FAV_KEY, JSON.stringify(favourites));
+  localStorage.setItem(PLAYS_KEY, JSON.stringify(plays));
+  localStorage.setItem(AT_KEY, String(at));
+  return { at, favourites, plays };
+}
+const save = () => void api.musicKeep(keep()).catch(() => {});
+
+/** At the start: the newer of what this window has and what's in the app's data. */
+export async function matchMusic() {
+  const kept = await api.musicKept();
+  const at = Number(localStorage.getItem(AT_KEY));
+  if (kept && kept.at > at) {
+    favs = new Set(kept.favourites);
+    plays = kept.plays;
+    keep(kept.at);
+    tellLiked();
+    changed();
+  } else if ((!kept || kept.at < at) && (favs.size || Object.keys(plays).length)) save();
+}
+
 /** Re-renders when favourites or plays change. */
 export function useMusic() {
   useSyncExternalStore(watch, () => version);
@@ -53,7 +78,7 @@ export const isFav = (id: string) => favs.has(id);
 
 export function setFav(ids: string[], on: boolean) {
   for (const id of ids) on ? favs.add(id) : favs.delete(id);
-  localStorage.setItem(FAV_KEY, JSON.stringify([...favs]));
+  save();
   tellLiked();
   changed();
 }
@@ -69,7 +94,6 @@ export function mergeSongs(pairs: [gone: string, kept: string][]) {
     next[kept] = { n: p.n + (next[kept]?.n ?? 0), last: Math.max(p.last, next[kept]?.last ?? 0) };
   }
   plays = next;
-  localStorage.setItem(PLAYS_KEY, JSON.stringify(plays));
   setFav([], true);
 }
 
@@ -114,7 +138,7 @@ export function startPlayCounting() {
       counted = true;
       const was = plays[t.id];
       plays = { ...plays, [t.id]: { n: (was?.n ?? 0) + 1, last: Date.now() } };
-      localStorage.setItem(PLAYS_KEY, JSON.stringify(plays));
+      save();
       changed();
     }
   });

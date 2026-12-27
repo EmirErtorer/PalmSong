@@ -139,6 +139,7 @@ msgid "Click songs to pick them"
 msgstr "点击歌曲即可选择"
 
 #: src/components/AddSongs.tsx
+#: src/components/Chrome.tsx
 #: src/components/ConfirmBox.tsx
 #: src/components/Duplicates.tsx
 #: src/components/EditDetails.tsx
@@ -370,6 +371,10 @@ msgstr "松开即可感受"
 #: src/components/Chrome.tsx
 msgid "MP3, FLAC, WAV, AIFF, M4A, OGG, or whole folders"
 msgstr "MP3、FLAC、WAV、AIFF、M4A、OGG，或整个文件夹"
+
+#: src/components/Chrome.tsx
+msgid "Your changes can't be saved: {why}. PalmSong keeps trying."
+msgstr "无法保存你的更改：{why}。PalmSong 会继续尝试。"
 
 #: src/components/Chrome.tsx
 msgid "Scanning {done} / {total}…"
@@ -2068,6 +2073,7 @@ msgstr "编辑信息…"
 
 #: src/components/SongPicker.tsx
 #: src/components/SongTable.tsx
+#: src/lib/store.ts
 msgid "Can't play {title}: {error}"
 msgstr "无法播放 {title}：{error}"
 
@@ -2475,6 +2481,11 @@ msgid "To update from here, PalmSong has to be in your Applications folder. Clos
 msgstr "要从这里更新，PalmSong 必须位于“应用程序”文件夹中。请关闭 PalmSong，在 Finder 中将它拖到该文件夹，然后重新打开。"
 
 #: src/components/UpdateWindow.tsx
+#: src/lib/downloads.ts
+msgid "Connection lost. Trying again…"
+msgstr "连接已断开，正在重试…"
+
+#: src/components/UpdateWindow.tsx
 msgid "Downloading {got} of {total} MB. You can close this window and keep listening."
 msgstr "已下载 {got} / {total} MB。你可以关闭此窗口，继续听歌。"
 
@@ -2495,6 +2506,7 @@ msgid "Restart PalmSong"
 msgstr "重启 PalmSong"
 
 #: src/components/UpdateWindow.tsx
+#: src/components/lyrics/LyricsPage.tsx
 #: src/components/lyrics/LyricsSettings.tsx
 #: src/views/FeelView.tsx
 #: src/views/SongControls.tsx
@@ -3861,6 +3873,10 @@ msgstr "打开“听演唱写歌词”即可添加。"
 msgid "Also checking if your graphics card is faster. Only once."
 msgstr "同时在检查你的显卡是否更快。只需一次。"
 
+#: src/components/lyrics/LyricsPage.tsx
+msgid "PalmSong couldn't time these lyrics."
+msgstr "PalmSong 无法为这些歌词对齐时间。"
+
 #. {done} is a percentage, {left} is empty or “, about 5 min left”. Keep them side by side.
 #: src/components/lyrics/LyricsPage.tsx
 msgid "Timing the words… {done}{left}"
@@ -3910,6 +3926,10 @@ msgstr "这首歌的歌词正在排队。"
 #: src/components/lyrics/LyricsPage.tsx
 msgid "Lyrics will be written when this song is prepared for Song mode."
 msgstr "为歌曲模式准备这首歌时，会写出歌词。"
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "PalmSong couldn't write the lyrics for this song."
+msgstr "PalmSong 无法写出这首歌的歌词。"
 
 #: src/components/lyrics/LyricsPage.tsx
 msgid "Hide this"
@@ -4460,11 +4480,6 @@ msgstr "无法写入 PalmSong 的数据文件夹：{e}"
 
 #. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
 #: src/i18n/rust.ts
-msgid "Couldn't keep a backup before updating: {e}"
-msgstr "更新前无法保存备份：{e}"
-
-#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
-#: src/i18n/rust.ts
 msgid "GitHub couldn't be reached. Check your internet connection and try again."
 msgstr "无法连接到 GitHub。请检查网络连接后重试。"
 
@@ -4582,6 +4597,16 @@ msgstr "文件已不在原处"
 #: src/i18n/rust.ts
 msgid "file not found"
 msgstr "找不到文件"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "there isn't enough free space"
+msgstr "可用空间不足"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "PalmSong isn't allowed to write in its data folder"
+msgstr "PalmSong 没有写入其数据文件夹的权限"
 
 #. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
 #: src/i18n/rust.ts
@@ -5172,10 +5197,6 @@ msgstr "下载失败：{error}"
 msgid "The download stopped at {done}. Check your internet, then try again. It continues from there."
 msgstr "下载在 {done} 处中断。请检查网络连接后重试，会从中断处继续。"
 
-#: src/lib/downloads.ts
-msgid "Connection lost. Trying again…"
-msgstr "连接已断开，正在重试…"
-
 #. How hard the game is.
 #: src/lib/game.ts
 msgid "Easy"
@@ -5681,6 +5702,27 @@ msgid "PalmSong can write lyrics now"
 msgstr "PalmSong 可以写歌词了"
 
 #: src/lib/store.ts
+msgid "Stopped. The songs added so far stay in the library."
+msgstr "已停止。目前已添加的歌曲会留在音乐库中。"
+
+#: src/lib/store.ts
+msgid "Added {n} song to the library"
+msgid_plural "Added {n} songs to the library"
+msgstr[0] "已将 {n} 首歌曲添加到音乐库"
+
+#: src/lib/store.ts
+msgid "Those songs are already in the library."
+msgstr "这些歌曲已在音乐库中。"
+
+#: src/lib/store.ts
+msgid "No songs found there."
+msgstr "那里没有找到歌曲。"
+
+#: src/lib/store.ts
+msgid "Your changes are saved."
+msgstr "你的更改已保存。"
+
+#: src/lib/store.ts
 #: src/views/CheckTab.tsx
 msgid "Song mode is ready"
 msgstr "歌曲模式已就绪"
@@ -5688,6 +5730,14 @@ msgstr "歌曲模式已就绪"
 #: src/lib/store.ts
 msgid "Couldn't read this song: {error}"
 msgstr "无法读取这首歌：{error}"
+
+#: src/lib/store.ts
+msgid "The next songs can't be opened. If they're on a drive, connect it and press play."
+msgstr "接下来的歌曲无法打开。如果它们在外接硬盘上，请连接硬盘后按播放。"
+
+#: src/lib/store.ts
+msgid "Skipped songs that can't be opened."
+msgstr "已跳过无法打开的歌曲。"
 
 #: src/lib/store.ts
 msgid "Stopped preparing: {problem}"
@@ -6219,8 +6269,8 @@ msgid "Leftovers"
 msgstr "残留文件"
 
 #: src/views/DataTab.tsx
-msgid "Old and unused files. Safe to clear."
-msgstr "旧的和未使用的文件。可以放心清除。"
+msgid "Old files, and those of songs you removed. Safe to clear."
+msgstr "旧文件，以及你移除的歌曲的文件。可以放心清除。"
 
 #: src/views/DataTab.tsx
 msgid "Songs that are already prepared keep working. New ones need the model again."
@@ -6344,6 +6394,22 @@ msgstr "会先备份你当前的数据。"
 #: src/views/DataTab.tsx
 msgid "Choose…"
 msgstr "选择…"
+
+#: src/views/DataTab.tsx
+msgid "Automatic backups"
+msgstr "自动备份"
+
+#: src/views/DataTab.tsx
+msgid "PalmSong makes one before each update and before using a backup. The last three of each are kept."
+msgstr "每次更新前和使用备份前，PalmSong 都会备份一次。两种备份各保留最近三个。"
+
+#: src/views/DataTab.tsx
+msgid "Before an update"
+msgstr "更新前"
+
+#: src/views/DataTab.tsx
+msgid "Before using a backup"
+msgstr "使用备份前"
 
 #: src/views/DataTab.tsx
 msgid "Copied. Paste it into your bug report."

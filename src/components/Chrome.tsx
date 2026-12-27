@@ -16,7 +16,7 @@ import { setSleep, useSleep } from "../lib/sleep";
 import { LRMeter } from "./Visualizer";
 import { NowLyricLine } from "./lyrics/NowLyricLine";
 import { BarCaption, MiniScore } from "./Stage";
-import { percent, rtl, tx, txn } from "../i18n";
+import { fromRust, percent, rtl, tx, txn } from "../i18n";
 import { isMac, os, shortcut } from "../lib/os";
 
 function seekTo(t: number) {
@@ -449,11 +449,20 @@ export function DropTarget() {
 export function Toasts() {
   const toasts = useStore((s) => s.toasts);
   const scan = useStore((s) => s.scan);
+  const trouble = useStore((s) => s.saveTrouble);
   return (
     <div className="toasts">
       <AnimatePresence>
+        {trouble && (
+          <motion.div key="trouble" className="toast error" role="alert" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+            {tx("Your changes can't be saved: {why}. PalmSong keeps trying.", { why: fromRust(trouble) })}
+          </motion.div>
+        )}
         {scan && (
-          <motion.div key="scan" className="toast" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>{tx("Scanning {done} / {total}…", { done: scan.done, total: scan.total })}</motion.div>
+          <motion.div key="scan" className="toast with-button" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+            <span className="tabular">{tx("Scanning {done} / {total}…", { done: scan.done, total: scan.total })}</span>
+            <button className="btn small" onClick={() => api.scanStop()}>{tx("Cancel")}</button>
+          </motion.div>
         )}
         {toasts.map((t) => (
           <motion.div

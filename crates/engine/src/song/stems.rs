@@ -66,6 +66,35 @@ pub(crate) fn environment() -> Result<ort::environment::Environment> {
     Ok(e)
 }
 
+/// A session to set up. Its threads stay behind everything else on Windows, where they don't take
+/// that from the thread that starts them.
+pub(crate) fn builder(env: &ort::environment::Environment) -> Result<ort::session::builder::SessionBuilder> {
+    let b = Session::builder(env)?;
+    #[cfg(windows)]
+    let b = b.with_thread_manager(EasyThreads).map_err(|e| anyhow::anyhow!("{e}"))?;
+    Ok(b)
+}
+
+#[cfg(windows)]
+struct EasyThreads;
+
+#[cfg(windows)]
+impl ort::environment::ThreadManager for EasyThreads {
+    type Thread = std::thread::JoinHandle<()>;
+
+    fn create(&self, work: impl FnOnce() + Send + 'static) -> ort::Result<Self::Thread> {
+        Ok(std::thread::spawn(move || {
+            crate::work::go_easy();
+            work();
+        }))
+    }
+
+    fn join(thread: Self::Thread) -> ort::Result<()> {
+        let _ = thread.join();
+        Ok(())
+    }
+}
+
 /// A separation stopped on request (the song isn't wanted any more).
 #[derive(Debug)]
 pub struct Cancelled;
@@ -142,7 +171,7 @@ impl Separator {
     ) -> Result<Session> {
         use ort::session::builder::AutoDevicePolicy;
         let err = |e: ort::Error<ort::session::builder::SessionBuilder>| anyhow::anyhow!("{e}");
-        let mut b = Session::builder(env)?
+        let mut b = builder(env)?
             .with_optimization_level(GraphOptimizationLevel::All)
             .map_err(err)?
             .with_intra_threads(threads)

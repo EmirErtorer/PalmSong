@@ -20,7 +20,6 @@ export const RUST_TEXTS = [
   "This PalmSong can't update itself. Use the download page.",
   "Download the update first.",
   "Couldn't write in PalmSong's data folder: {e}",
-  "Couldn't keep a backup before updating: {e}",
   "GitHub couldn't be reached. Check your internet connection and try again.",
   "Wait for the other download to finish, then restart.",
   // Backups
@@ -47,6 +46,8 @@ export const RUST_TEXTS = [
   "That song isn't in the library any more.",
   "The file isn't there any more",
   "file not found",
+  "there isn't enough free space",
+  "PalmSong isn't allowed to write in its data folder",
   // Pictures
   "That file couldn't be read.",
   "That picture is damaged and can't be opened.",

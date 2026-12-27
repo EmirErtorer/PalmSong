@@ -2,7 +2,7 @@
 import { motion, useReducedMotion, useSpring } from "motion/react";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { coverUrl, smallCoverUrl } from "../lib/api";
-import { IconBack, IconEyeOff, IconNote } from "./Icons";
+import { IconBack, IconChevron, IconEyeOff, IconNote } from "./Icons";
 import { percent, rtl, tx } from "../i18n";
 
 /** Makes a plain element work like a button, with the keyboard too. */
@@ -249,6 +249,28 @@ export function Row({ title, sub, children }: { title: ReactNode; sub: ReactNode
       </div>
       {children}
     </div>
+  );
+}
+
+/** A row that opens to show more under it. */
+export function FoldRow({ title, sub, value, children }: { title: ReactNode; sub: ReactNode; value?: ReactNode; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <div className={`setting fold-row ${open ? "" : "folded"}`}>
+        <div className="setting-text">
+          <button className="fold-row-toggle" onClick={() => setOpen(!open)} aria-expanded={open}>
+            <div className="setting-title">{title}</div>
+          </button>
+          <div className="setting-sub">{sub}</div>
+        </div>
+        {value}
+        <span className="fold-arrow">
+          <IconChevron />
+        </span>
+      </div>
+      {open && <div className="fold-row-inside">{children}</div>}
+    </>
   );
 }
 

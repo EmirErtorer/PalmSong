@@ -106,7 +106,7 @@ impl Engine {
         let on = *self.lyrics_on.lock();
         log::info!("writing lyrics for {} on {on:?}", job.path.display());
         let wrote =
-            crate::song::card::write(&self.models_dir, &model, &mut draft, on, &job.cancel, |d, trying| {
+            crate::song::card::write(&self.models_dir, &model, &mut draft, on, !job.background, &job.cancel, |d, trying| {
                 progress(if trying { "lyricsTrial" } else { "lyrics" }, d.part())
             });
         if let Err(e) = wrote {

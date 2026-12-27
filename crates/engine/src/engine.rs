@@ -47,7 +47,12 @@ pub enum EngineEvent {
         message: String,
     },
     PlaybackError {
-        message: String,
+        title: String,
+        error: String,
+    },
+    /// Several songs in a row didn't open. `stopped`: none after them did either.
+    PlaybackSkipped {
+        stopped: bool,
     },
     /// Song map (stems + melody) build progress; stage is "decode",
     /// "separate", "melody" or "instrument", progress is the whole song's.
@@ -58,6 +63,10 @@ pub enum EngineEvent {
     },
     /// PalmSong wrote lyrics for this song.
     LyricsReady {
+        path: PathBuf,
+    },
+    /// Writing or timing this song's lyrics didn't work.
+    LyricsFailed {
         path: PathBuf,
     },
     SongReady {

@@ -45,6 +45,9 @@ import type {
   Touch,
   Track,
   Taps,
+  KeptBackup,
+  MusicKept,
+  ScanEnd,
 } from "./types";
 
 export type Status = { player: PlayerStatus; other: OtherSong | null; device: DeviceStatus };
@@ -69,6 +72,14 @@ export const api = {
   queueMove: (from: number, to: number) => invoke<void>("queue_move", { from, to }),
   queueClear: () => invoke<void>("queue_clear"),
   revealFile: (path: string) => invoke<void>("reveal_file", { path }),
+  /** Stop adding songs; the ones found so far stay. */
+  scanStop: () => invoke<void>("scan_stop"),
+  musicKept: () => invoke<MusicKept | null>("music_kept"),
+  musicKeep: (music: MusicKept) => invoke<void>("music_keep", { music }),
+  /** The backups PalmSong made by itself, the latest first. */
+  backupsKept: () => invoke<KeptBackup[]>("backups_kept"),
+  /** Write a song's lyrics after that failed. */
+  lyricsRetry: (path: string) => invoke<void>("lyrics_retry", { path }),
   libraryRescan: () => invoke<void>("library_rescan"),
   coversInfo: () => invoke<CoverInfo>("covers_info"),
   /** Play one song now; the queue carries on after it. */
@@ -207,6 +218,9 @@ export const on = {
   lyricsModel: (f: (m: LyricsModelStatus) => void) => listen<LyricsModelStatus>("lyrics-model-progress", (e) => f(e.payload)),
   scan: (f: (p: { done: number; total: number; finished: boolean }) => void) =>
     listen<{ done: number; total: number; finished: boolean }>("scan-progress", (e) => f(e.payload)),
+  scanEnd: (f: (e: ScanEnd) => void) => listen<ScanEnd>("scan-end", (e) => f(e.payload)),
+  /** Why changes can't be saved, and null once they are. */
+  saveTrouble: (f: (why: string | null) => void) => listen<string | null>("save-trouble", (e) => f(e.payload)),
 };
 
 export const coverUrl = (path: string | null | undefined) => (path ? convertFileSrc(path) : null);

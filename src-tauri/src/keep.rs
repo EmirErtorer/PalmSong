@@ -2,11 +2,62 @@
 //! or damaged) is copied aside before anything is written over it, and what can be read is still
 //! used.
 
+use std::collections::BTreeMap;
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
+use parking_lot::Mutex;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
+
+/// Files that couldn't be written, with what belongs in them.
+static WAITING: Mutex<BTreeMap<PathBuf, Vec<u8>>> = Mutex::new(BTreeMap::new());
+
+/// Writes a file in one go, so that there's never half of it. If that fails, `retry` tries again.
+pub fn save(file: &Path, bytes: Vec<u8>) {
+    let mut waiting = WAITING.lock();
+    match put(file, &bytes) {
+        Ok(()) => {
+            waiting.remove(file);
+        }
+        Err(e) => {
+            log::error!("{} couldn't be saved: {e}", file.display());
+            waiting.insert(file.to_path_buf(), bytes);
+        }
+    }
+}
+
+/// Whether anything waits to be saved.
+pub fn waiting() -> bool {
+    !WAITING.lock().is_empty()
+}
+
+/// Tries again to write what couldn't be. Gives why it still can't.
+pub fn retry() -> Option<String> {
+    let mut why = None;
+    WAITING.lock().retain(|file, bytes| match put(file, bytes) {
+        Ok(()) => false,
+        Err(e) => {
+            why = Some(match e.kind() {
+                ErrorKind::StorageFull => "there isn't enough free space".into(),
+                ErrorKind::PermissionDenied => "PalmSong isn't allowed to write in its data folder".into(),
+                _ => e.to_string(),
+            });
+            true
+        }
+    });
+    why
+}
+
+fn put(file: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    if let Some(dir) = file.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    let tmp = file.with_extension("json.tmp");
+    std::fs::write(&tmp, bytes)?;
+    std::fs::rename(tmp, file)
+}
 
 /// What's in `file`; the default when there's none.
 pub fn read<T: DeserializeOwned + Serialize + Default>(file: &Path) -> T {
@@ -152,5 +203,21 @@ mod tests {
         std::fs::write(&f, r#"[1, "two", 3]"#).unwrap();
         assert_eq!(read_list::<u32>(&f), [1, 3]);
         assert_eq!(read_list::<u32>(&f.with_file_name("none.json")), [0u32; 0]);
+    }
+
+    #[test]
+    fn what_cant_be_saved_is_saved_later() {
+        let dir = std::env::temp_dir().join(format!("palmsong-later-{}", std::process::id()));
+        // A file where the folder should be.
+        std::fs::write(&dir, "in the way").unwrap();
+        let file = dir.join("x.json");
+        save(&file, b"1".to_vec());
+        save(&file, b"2".to_vec());
+        assert!(waiting() && retry().is_some());
+        std::fs::remove_file(&dir).unwrap();
+        assert_eq!(retry(), None);
+        assert!(!waiting());
+        assert_eq!(std::fs::read(&file).unwrap(), b"2");
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }

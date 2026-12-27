@@ -2,6 +2,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
+use std::sync::atomic::Ordering;
 
 use engine::library::Track;
 use serde::Serialize;
@@ -20,6 +21,21 @@ pub struct ScanProgress {
     pub finished: bool,
 }
 
+/// How adding songs went.
+#[derive(Serialize, Clone)]
+struct ScanEnd {
+    /// Music files there were.
+    found: usize,
+    added: usize,
+    stopped: bool,
+}
+
+/// Stop adding songs. The ones found so far stay.
+#[tauri::command]
+pub fn scan_stop(st: State<'_, AppState>) {
+    st.scans_stopped.fetch_add(1, Ordering::Relaxed);
+}
+
 /// Tell the windows about new or changed songs, and ones that left the library.
 fn emit_songs(app: &AppHandle, put: Vec<Track>, gone: &[String]) {
     if !put.is_empty() || !gone.is_empty() {
@@ -31,7 +47,8 @@ fn emit_songs(app: &AppHandle, put: Vec<Track>, gone: &[String]) {
 /// `play`, the first new track starts once it's scanned.
 #[tauri::command]
 pub fn library_add(app: AppHandle, st: State<'_, AppState>, paths: Vec<String>, play: bool) {
-    remember_folders(&app, &st, &paths);
+    let folders = remember_folders(&app, &st, &paths);
+    let stopped = st.scans_stopped.load(Ordering::Relaxed);
     let lib = st.library.clone();
     let engine = st.engine.clone();
     let paths: Vec<PathBuf> = paths.into_iter().map(PathBuf::from).collect();
@@ -40,7 +57,10 @@ pub fn library_add(app: AppHandle, st: State<'_, AppState>, paths: Vec<String>, 
         // New songs go to the windows about once a second.
         let mut sent = std::time::Instant::now();
         let mut unsent: Vec<Track> = Vec::new();
-        let added = library::scan_into(&lib, paths, true, |done, total, batch| {
+        let stop = || app.state::<AppState>().scans_stopped.load(Ordering::Relaxed) != stopped;
+        let mut found = 0;
+        let added = library::scan_into(&lib, paths, true, stop, |done, total, batch| {
+            found = total;
             let _ = app.emit("scan-progress", ScanProgress { done, total, finished: done >= total });
             unsent.extend_from_slice(batch);
             if sent.elapsed() >= std::time::Duration::from_secs(1) || done >= total {
@@ -53,6 +73,15 @@ pub fn library_add(app: AppHandle, st: State<'_, AppState>, paths: Vec<String>, 
                 engine.set_queue(vec![first.clone()], Some(0));
             }
         });
+        if stop() && let Some((before, after)) = folders {
+            // Or the rest would be added after all, the next time its folder is looked through.
+            app.state::<AppState>().change(&app, |s| {
+                if s.folders == after {
+                    s.folders = before;
+                }
+            });
+        }
+        let _ = app.emit("scan-end", ScanEnd { found, added: added.len(), stopped: stop() });
         if play && !added.is_empty() {
             // Queue everything that was added, keeping the started track first.
             let (queue, idx) = engine.queue();
@@ -100,7 +129,7 @@ pub fn rescan_folders(app: &AppHandle) {
     let folders: Vec<PathBuf> = st.settings.lock().folders.iter().map(PathBuf::from).filter(|p| p.is_dir()).collect();
     let mut changed = find_missing(&st);
     let added =
-        if folders.is_empty() { Vec::new() } else { library::scan_into(&st.library, folders, false, |_, _, _| {}) };
+        if folders.is_empty() { Vec::new() } else { library::scan_into(&st.library, folders, false, || false, |_, _, _| {}) };
     let mut moved: Vec<(String, String)> = Vec::new();
     if !added.is_empty() {
         let mut lib = st.library.lock();
@@ -207,10 +236,11 @@ pub fn refresh_tags(app: &AppHandle) {
 
 /// Folders added to the library are watched from then on (one inside a
 /// watched folder isn't added twice; one around watched folders replaces them).
-pub fn remember_folders(app: &AppHandle, st: &AppState, paths: &[String]) {
+/// Gives the folders before and after, if that changed them.
+fn remember_folders(app: &AppHandle, st: &AppState, paths: &[String]) -> Option<(Vec<String>, Vec<String>)> {
     let dirs: Vec<PathBuf> = paths.iter().map(PathBuf::from).filter(|p| p.is_dir()).collect();
     if dirs.is_empty() {
-        return;
+        return None;
     }
     let mut s = st.settings.lock().clone();
     let mut list: Vec<PathBuf> = s.folders.iter().map(PathBuf::from).collect();
@@ -223,12 +253,13 @@ pub fn remember_folders(app: &AppHandle, st: &AppState, paths: &[String]) {
     }
     let folders: Vec<String> = list.iter().map(|p| p.to_string_lossy().to_string()).collect();
     if folders == s.folders {
-        return;
+        return None;
     }
-    s.folders = folders;
+    let before = std::mem::replace(&mut s.folders, folders.clone());
     st.store.save(&s);
     *st.settings.lock() = s.clone();
     let _ = app.emit("settings", s);
+    Some((before, folders))
 }
 
 /// Change songs' details in the library; their files stay as they are.

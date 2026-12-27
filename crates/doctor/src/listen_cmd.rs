@@ -182,7 +182,7 @@ impl Score {
 /// The reference is the drum hits of prepared songs; others are skipped.
 fn hits(paths: &[std::path::PathBuf]) -> Result<()> {
     use engine::analysis::{HAT, KICK, Onset, RATE, SNARE};
-    let dir = std::path::PathBuf::from(std::env::var("HOME")?).join("Library/Caches/dev.emir.palmsong/analysis");
+    let dir = std::path::PathBuf::from(std::env::var("HOME")?).join("Library/Application Support/dev.emir.palmsong/analysis");
     let (songs, analyses) = (engine::song::SongCache::new(&dir), engine::cache::AnalysisCache::new(&dir));
     let mut total = [[Score::default(); 3]; 2];
     println!("{:<30} | whole-song analysis: kick, snare, hat | live: kick, snare, hat", "");

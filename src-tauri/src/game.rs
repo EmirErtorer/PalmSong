@@ -35,11 +35,8 @@ impl Scores {
     }
 
     fn save(&self) {
-        if let Some(d) = self.file.parent() {
-            let _ = std::fs::create_dir_all(d);
-        }
         if let Ok(b) = serde_json::to_vec_pretty(&self.map) {
-            let _ = std::fs::write(&self.file, b);
+            crate::keep::save(&self.file, b);
         }
     }
 }

@@ -869,3 +869,10 @@ button.lyrics-delay-value:hover {
     animation: none;
   }
 }
+
+.lyrics-failed {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}

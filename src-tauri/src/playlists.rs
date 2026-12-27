@@ -167,15 +167,9 @@ impl Playlists {
     }
 
     pub fn save(&self) {
-        if let Some(dir) = self.file.parent() {
-            let _ = std::fs::create_dir_all(dir);
-        }
         let f = File { version: VERSION, playlists: self.lists.clone() };
         if let Ok(b) = serde_json::to_vec_pretty(&f) {
-            let tmp = self.file.with_extension("json.tmp");
-            if std::fs::write(&tmp, b).is_ok() {
-                let _ = std::fs::rename(tmp, &self.file);
-            }
+            crate::keep::save(&self.file, b);
         }
     }
 

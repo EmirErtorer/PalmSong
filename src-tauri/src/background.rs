@@ -155,10 +155,16 @@ pub fn spawn_caretaker(app: AppHandle) {
         .name("caretaker".into())
         .spawn(move || {
             let st = app.state::<AppState>();
+            let mut trouble = false;
             loop {
-                for _ in 0..15 {
+                for n in 0..15 {
                     std::thread::sleep(Duration::from_secs(1));
                     follow_output(&app, &st);
+                    if n % 5 == 0 && (trouble || crate::keep::waiting()) {
+                        let why = crate::keep::retry();
+                        trouble = why.is_some();
+                        let _ = app.emit("save-trouble", why);
+                    }
                 }
                 st.resume.save(&st.engine);
             }

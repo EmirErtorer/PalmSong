@@ -113,6 +113,11 @@ table.devices td {
   flex: 1;
 }
 
+/* Here one column is much longer than the other: each card is as tall as what's in it. */
+.settings-cols.own-heights {
+  align-items: start;
+}
+
 .settings-cols > .outputs {
   grid-column: 1 / -1;
 }
@@ -192,7 +197,32 @@ table.devices td {
   white-space: nowrap;
 }
 
-.models-kept {
+.fold-row {
+  position: relative;
+}
+
+/* The whole row opens it. */
+.fold-row-toggle {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
+.fold-row-toggle::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.fold-row:hover .fold-arrow {
+  background: color-mix(in srgb, var(--text) 16%, transparent);
+  color: var(--text);
+}
+
+.fold-row-inside {
   padding-inline-start: 16px;
 }
 

@@ -141,6 +141,7 @@ msgid "Click songs to pick them"
 msgstr "Fai clic sui brani per sceglierli"
 
 #: src/components/AddSongs.tsx
+#: src/components/Chrome.tsx
 #: src/components/ConfirmBox.tsx
 #: src/components/Duplicates.tsx
 #: src/components/EditDetails.tsx
@@ -375,6 +376,10 @@ msgstr "Rilascia per sentirlo nelle mani"
 #: src/components/Chrome.tsx
 msgid "MP3, FLAC, WAV, AIFF, M4A, OGG, or whole folders"
 msgstr "MP3, FLAC, WAV, AIFF, M4A, OGG o intere cartelle"
+
+#: src/components/Chrome.tsx
+msgid "Your changes can't be saved: {why}. PalmSong keeps trying."
+msgstr "Le tue modifiche non possono essere salvate: {why}. PalmSong continua a provare."
 
 #: src/components/Chrome.tsx
 msgid "Scanning {done} / {total}…"
@@ -2092,6 +2097,7 @@ msgstr "Modifica dettagli…"
 
 #: src/components/SongPicker.tsx
 #: src/components/SongTable.tsx
+#: src/lib/store.ts
 msgid "Can't play {title}: {error}"
 msgstr "Impossibile riprodurre {title}: {error}"
 
@@ -2501,6 +2507,11 @@ msgid "To update from here, PalmSong has to be in your Applications folder. Clos
 msgstr "Per aggiornare da qui, PalmSong deve trovarsi nella cartella Applicazioni. Chiudilo, trascinalo lì nel Finder e riaprilo."
 
 #: src/components/UpdateWindow.tsx
+#: src/lib/downloads.ts
+msgid "Connection lost. Trying again…"
+msgstr "Connessione persa. Nuovo tentativo…"
+
+#: src/components/UpdateWindow.tsx
 msgid "Downloading {got} of {total} MB. You can close this window and keep listening."
 msgstr "Scaricati {got} di {total} MB. Puoi chiudere questa finestra e continuare ad ascoltare."
 
@@ -2521,6 +2532,7 @@ msgid "Restart PalmSong"
 msgstr "Riavvia PalmSong"
 
 #: src/components/UpdateWindow.tsx
+#: src/components/lyrics/LyricsPage.tsx
 #: src/components/lyrics/LyricsSettings.tsx
 #: src/views/FeelView.tsx
 #: src/views/SongControls.tsx
@@ -3890,6 +3902,10 @@ msgstr "Attiva “Ascolta la voce per scrivere i testi” per aggiungerlo."
 msgid "Also checking if your graphics card is faster. Only once."
 msgstr "Viene anche verificato se la scheda grafica è più veloce. Solo una volta."
 
+#: src/components/lyrics/LyricsPage.tsx
+msgid "PalmSong couldn't time these lyrics."
+msgstr "PalmSong non è riuscito a sincronizzare questo testo."
+
 #. {done} is a percentage, {left} is empty or “, about 5 min left”. Keep them side by side.
 #: src/components/lyrics/LyricsPage.tsx
 msgid "Timing the words… {done}{left}"
@@ -3939,6 +3955,10 @@ msgstr "Il testo di questo brano è in attesa del suo turno."
 #: src/components/lyrics/LyricsPage.tsx
 msgid "Lyrics will be written when this song is prepared for Song mode."
 msgstr "Il testo verrà scritto quando il brano sarà preparato per la modalità Brano."
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "PalmSong couldn't write the lyrics for this song."
+msgstr "PalmSong non è riuscito a scrivere il testo di questo brano."
 
 #: src/components/lyrics/LyricsPage.tsx
 msgid "Hide this"
@@ -4490,11 +4510,6 @@ msgstr "Impossibile scrivere nella cartella dei dati di PalmSong: {e}"
 
 #. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
 #: src/i18n/rust.ts
-msgid "Couldn't keep a backup before updating: {e}"
-msgstr "Impossibile salvare un backup prima dell'aggiornamento: {e}"
-
-#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
-#: src/i18n/rust.ts
 msgid "GitHub couldn't be reached. Check your internet connection and try again."
 msgstr "Impossibile raggiungere GitHub. Controlla la connessione a internet e riprova."
 
@@ -4612,6 +4627,16 @@ msgstr "Il file non c'è più"
 #: src/i18n/rust.ts
 msgid "file not found"
 msgstr "file non trovato"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "there isn't enough free space"
+msgstr "non c'è abbastanza spazio libero"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "PalmSong isn't allowed to write in its data folder"
+msgstr "PalmSong non ha il permesso di scrivere nella sua cartella dei dati"
 
 #. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
 #: src/i18n/rust.ts
@@ -5203,10 +5228,6 @@ msgstr "Download non riuscito: {error}"
 msgid "The download stopped at {done}. Check your internet, then try again. It continues from there."
 msgstr "Il download si è fermato al {done}. Controlla la connessione a internet e riprova. Riprende da lì."
 
-#: src/lib/downloads.ts
-msgid "Connection lost. Trying again…"
-msgstr "Connessione persa. Nuovo tentativo…"
-
 #. How hard the game is.
 #: src/lib/game.ts
 msgid "Easy"
@@ -5715,6 +5736,28 @@ msgid "PalmSong can write lyrics now"
 msgstr "PalmSong ora può scrivere i testi"
 
 #: src/lib/store.ts
+msgid "Stopped. The songs added so far stay in the library."
+msgstr "Interrotto. I brani aggiunti finora restano nella libreria."
+
+#: src/lib/store.ts
+msgid "Added {n} song to the library"
+msgid_plural "Added {n} songs to the library"
+msgstr[0] "{n} brano aggiunto alla libreria"
+msgstr[1] "{n} brani aggiunti alla libreria"
+
+#: src/lib/store.ts
+msgid "Those songs are already in the library."
+msgstr "Quei brani sono già nella libreria."
+
+#: src/lib/store.ts
+msgid "No songs found there."
+msgstr "Nessun brano trovato lì."
+
+#: src/lib/store.ts
+msgid "Your changes are saved."
+msgstr "Le tue modifiche sono salvate."
+
+#: src/lib/store.ts
 #: src/views/CheckTab.tsx
 msgid "Song mode is ready"
 msgstr "La modalità Brano è pronta"
@@ -5722,6 +5765,14 @@ msgstr "La modalità Brano è pronta"
 #: src/lib/store.ts
 msgid "Couldn't read this song: {error}"
 msgstr "Impossibile leggere questo brano: {error}"
+
+#: src/lib/store.ts
+msgid "The next songs can't be opened. If they're on a drive, connect it and press play."
+msgstr "I prossimi brani non si aprono. Se sono su un'unità, collegala e premi play."
+
+#: src/lib/store.ts
+msgid "Skipped songs that can't be opened."
+msgstr "I brani che non si aprono sono stati saltati."
 
 #: src/lib/store.ts
 msgid "Stopped preparing: {problem}"
@@ -6255,8 +6306,8 @@ msgid "Leftovers"
 msgstr "Residui"
 
 #: src/views/DataTab.tsx
-msgid "Old and unused files. Safe to clear."
-msgstr "File vecchi e inutilizzati. Puoi cancellarli senza problemi."
+msgid "Old files, and those of songs you removed. Safe to clear."
+msgstr "File vecchi e quelli dei brani che hai tolto. Puoi cancellarli senza problemi."
 
 #: src/views/DataTab.tsx
 msgid "Songs that are already prepared keep working. New ones need the model again."
@@ -6382,6 +6433,22 @@ msgstr "Prima viene fatto un backup dei tuoi dati attuali."
 #: src/views/DataTab.tsx
 msgid "Choose…"
 msgstr "Scegli…"
+
+#: src/views/DataTab.tsx
+msgid "Automatic backups"
+msgstr "Backup automatici"
+
+#: src/views/DataTab.tsx
+msgid "PalmSong makes one before each update and before using a backup. The last three of each are kept."
+msgstr "PalmSong ne fa uno prima di ogni aggiornamento e prima di usare un backup. Restano gli ultimi tre di ogni tipo."
+
+#: src/views/DataTab.tsx
+msgid "Before an update"
+msgstr "Prima di un aggiornamento"
+
+#: src/views/DataTab.tsx
+msgid "Before using a backup"
+msgstr "Prima di usare un backup"
 
 #: src/views/DataTab.tsx
 msgid "Copied. Paste it into your bug report."

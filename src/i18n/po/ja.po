@@ -139,6 +139,7 @@ msgid "Click songs to pick them"
 msgstr "クリックして曲を選択"
 
 #: src/components/AddSongs.tsx
+#: src/components/Chrome.tsx
 #: src/components/ConfirmBox.tsx
 #: src/components/Duplicates.tsx
 #: src/components/EditDetails.tsx
@@ -370,6 +371,10 @@ msgstr "ドロップして体感"
 #: src/components/Chrome.tsx
 msgid "MP3, FLAC, WAV, AIFF, M4A, OGG, or whole folders"
 msgstr "MP3、FLAC、WAV、AIFF、M4A、OGG、またはフォルダごと"
+
+#: src/components/Chrome.tsx
+msgid "Your changes can't be saved: {why}. PalmSong keeps trying."
+msgstr "変更を保存できません：{why}。PalmSongは保存を試し続けます。"
 
 #: src/components/Chrome.tsx
 msgid "Scanning {done} / {total}…"
@@ -2068,6 +2073,7 @@ msgstr "情報を編集…"
 
 #: src/components/SongPicker.tsx
 #: src/components/SongTable.tsx
+#: src/lib/store.ts
 msgid "Can't play {title}: {error}"
 msgstr "{title}を再生できません：{error}"
 
@@ -2475,6 +2481,11 @@ msgid "To update from here, PalmSong has to be in your Applications folder. Clos
 msgstr "ここからアップデートするには、PalmSongが「アプリケーション」フォルダに入っている必要があります。PalmSongを閉じ、Finderでドラッグして移してから、もう一度開いてください。"
 
 #: src/components/UpdateWindow.tsx
+#: src/lib/downloads.ts
+msgid "Connection lost. Trying again…"
+msgstr "接続が切れました。再試行中…"
+
+#: src/components/UpdateWindow.tsx
 msgid "Downloading {got} of {total} MB. You can close this window and keep listening."
 msgstr "{total} MB中{got} MBをダウンロードしました。このウインドウを閉じて、音楽を聴き続けられます。"
 
@@ -2495,6 +2506,7 @@ msgid "Restart PalmSong"
 msgstr "PalmSongを再起動"
 
 #: src/components/UpdateWindow.tsx
+#: src/components/lyrics/LyricsPage.tsx
 #: src/components/lyrics/LyricsSettings.tsx
 #: src/views/FeelView.tsx
 #: src/views/SongControls.tsx
@@ -3861,6 +3873,10 @@ msgstr "追加するには「歌声を聞き取って歌詞を作成」をオン
 msgid "Also checking if your graphics card is faster. Only once."
 msgstr "グラフィックカードのほうが速いかどうかも確認しています。初回だけです。"
 
+#: src/components/lyrics/LyricsPage.tsx
+msgid "PalmSong couldn't time these lyrics."
+msgstr "この歌詞のタイミングを合わせられませんでした。"
+
 #. {done} is a percentage, {left} is empty or “, about 5 min left”. Keep them side by side.
 #: src/components/lyrics/LyricsPage.tsx
 msgid "Timing the words… {done}{left}"
@@ -3910,6 +3926,10 @@ msgstr "この曲の歌詞は順番待ちです。"
 #: src/components/lyrics/LyricsPage.tsx
 msgid "Lyrics will be written when this song is prepared for Song mode."
 msgstr "この曲をソングモード用に準備するときに、歌詞を書き起こします。"
+
+#: src/components/lyrics/LyricsPage.tsx
+msgid "PalmSong couldn't write the lyrics for this song."
+msgstr "この曲の歌詞を書き起こせませんでした。"
 
 #: src/components/lyrics/LyricsPage.tsx
 msgid "Hide this"
@@ -4460,11 +4480,6 @@ msgstr "PalmSongのデータフォルダに書き込めませんでした：{e}"
 
 #. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
 #: src/i18n/rust.ts
-msgid "Couldn't keep a backup before updating: {e}"
-msgstr "アップデート前のバックアップを保存できませんでした：{e}"
-
-#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
-#: src/i18n/rust.ts
 msgid "GitHub couldn't be reached. Check your internet connection and try again."
 msgstr "GitHubに接続できませんでした。インターネット接続を確認して、もう一度お試しください。"
 
@@ -4582,6 +4597,16 @@ msgstr "ファイルはもうありません"
 #: src/i18n/rust.ts
 msgid "file not found"
 msgstr "ファイルが見つかりません"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "there isn't enough free space"
+msgstr "空き容量が足りません"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "PalmSong isn't allowed to write in its data folder"
+msgstr "PalmSongにはデータフォルダへの書き込み権限がありません"
 
 #. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
 #: src/i18n/rust.ts
@@ -5172,10 +5197,6 @@ msgstr "ダウンロードに失敗しました：{error}"
 msgid "The download stopped at {done}. Check your internet, then try again. It continues from there."
 msgstr "ダウンロードが{done}で止まりました。インターネット接続を確認して、もう一度お試しください。続きから再開します。"
 
-#: src/lib/downloads.ts
-msgid "Connection lost. Trying again…"
-msgstr "接続が切れました。再試行中…"
-
 #. How hard the game is.
 #: src/lib/game.ts
 msgid "Easy"
@@ -5681,6 +5702,27 @@ msgid "PalmSong can write lyrics now"
 msgstr "PalmSongで歌詞を書き起こせるようになりました"
 
 #: src/lib/store.ts
+msgid "Stopped. The songs added so far stay in the library."
+msgstr "停止しました。ここまでに追加した曲はライブラリに残ります。"
+
+#: src/lib/store.ts
+msgid "Added {n} song to the library"
+msgid_plural "Added {n} songs to the library"
+msgstr[0] "{n}曲をライブラリに追加しました"
+
+#: src/lib/store.ts
+msgid "Those songs are already in the library."
+msgstr "その曲はすでにライブラリにあります。"
+
+#: src/lib/store.ts
+msgid "No songs found there."
+msgstr "そこに曲は見つかりませんでした。"
+
+#: src/lib/store.ts
+msgid "Your changes are saved."
+msgstr "変更を保存しました。"
+
+#: src/lib/store.ts
 #: src/views/CheckTab.tsx
 msgid "Song mode is ready"
 msgstr "ソングモードを使えます"
@@ -5688,6 +5730,14 @@ msgstr "ソングモードを使えます"
 #: src/lib/store.ts
 msgid "Couldn't read this song: {error}"
 msgstr "この曲を読み込めませんでした：{error}"
+
+#: src/lib/store.ts
+msgid "The next songs can't be opened. If they're on a drive, connect it and press play."
+msgstr "次の曲を開けません。ドライブにある場合は、接続してから再生を押してください。"
+
+#: src/lib/store.ts
+msgid "Skipped songs that can't be opened."
+msgstr "開けない曲をスキップしました。"
 
 #: src/lib/store.ts
 msgid "Stopped preparing: {problem}"
@@ -6219,8 +6269,8 @@ msgid "Leftovers"
 msgstr "不要なデータ"
 
 #: src/views/DataTab.tsx
-msgid "Old and unused files. Safe to clear."
-msgstr "古いファイルや使われていないファイルです。消去しても問題ありません。"
+msgid "Old files, and those of songs you removed. Safe to clear."
+msgstr "古いファイルと、ライブラリから外した曲のファイルです。消去しても問題ありません。"
 
 #: src/views/DataTab.tsx
 msgid "Songs that are already prepared keep working. New ones need the model again."
@@ -6344,6 +6394,22 @@ msgstr "先に現在のデータをバックアップします。"
 #: src/views/DataTab.tsx
 msgid "Choose…"
 msgstr "選択…"
+
+#: src/views/DataTab.tsx
+msgid "Automatic backups"
+msgstr "自動バックアップ"
+
+#: src/views/DataTab.tsx
+msgid "PalmSong makes one before each update and before using a backup. The last three of each are kept."
+msgstr "アップデートの前と、バックアップを使う前に作成します。それぞれ最新の3つが残ります。"
+
+#: src/views/DataTab.tsx
+msgid "Before an update"
+msgstr "アップデートの前"
+
+#: src/views/DataTab.tsx
+msgid "Before using a backup"
+msgstr "バックアップを使う前"
 
 #: src/views/DataTab.tsx
 msgid "Copied. Paste it into your bug report."

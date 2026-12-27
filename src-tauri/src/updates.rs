@@ -7,7 +7,9 @@
 //! swapped and starts again.
 
 use std::collections::HashMap;
+use std::io::Read;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use parking_lot::Mutex;
@@ -29,8 +31,12 @@ const DAY: u64 = 86_400;
 const LONGEST: u64 = 4_000_000;
 /// Versions looked into for one that runs on this computer.
 const TRIES: usize = 5;
-/// Backups kept from before updates.
-const BACKUPS: usize = 3;
+/// Backups from before updates, in the data folder.
+pub const BACKUP_DIR: &str = "update-backups";
+/// Waits before a download that stopped goes on. They start over whenever something arrived.
+const WAITS: [u64; 5] = [1, 2, 4, 8, 15];
+/// This long without a byte counts as a lost connection.
+const SILENCE: Duration = Duration::from_secs(40);
 
 /// A version that can take this one's place.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -86,6 +92,8 @@ pub enum Step {
     Getting {
         got: u64,
         total: u64,
+        /// The connection was lost, and it's about to try again.
+        lost: bool,
     },
     Ready,
     Installing,
@@ -126,6 +134,10 @@ pub struct Updates {
     step: Mutex<Step>,
     ready: Mutex<Option<(tauri_plugin_updater::Update, Vec<u8>)>>,
     getting: Mutex<Option<tauri::async_runtime::JoinHandle<()>>>,
+    /// Counts downloads: one goes on only while it's the latest.
+    turn: AtomicU64,
+    /// As much of a version as has arrived, for the next try.
+    part: Mutex<Option<(Version, Vec<u8>)>>,
 }
 
 fn running() -> Version {
@@ -472,7 +484,9 @@ pub fn forget(app: &AppHandle) {
     if let Some(t) = up.getting.lock().take() {
         t.abort();
     }
+    up.turn.fetch_add(1, Ordering::Relaxed);
     *up.ready.lock() = None;
+    *up.part.lock() = None;
     step(app, Step::None);
 }
 
@@ -500,12 +514,13 @@ pub fn get(app: &AppHandle) -> Result<(), String> {
     if way() != Way::Here {
         return Err("This PalmSong can't update itself. Use the download page.".into());
     }
-    step(app, Step::Getting { got: 0, total: f.size });
+    step(app, Step::Getting { got: 0, total: f.size, lost: false });
+    let turn = up.turn.fetch_add(1, Ordering::Relaxed) + 1;
     let app = app.clone();
     let task = tauri::async_runtime::spawn({
         let app = app.clone();
         async move {
-            match download(&app, &f).await {
+            match download(&app, &f, turn).await {
                 Ok(got) => {
                     *app.state::<Updates>().ready.lock() = Some(got);
                     step(&app, Step::Ready);
@@ -521,7 +536,7 @@ pub fn get(app: &AppHandle) -> Result<(), String> {
     Ok(())
 }
 
-async fn download(app: &AppHandle, f: &Found) -> tauri_plugin_updater::Result<(tauri_plugin_updater::Update, Vec<u8>)> {
+async fn download(app: &AppHandle, f: &Found, turn: u64) -> tauri_plugin_updater::Result<(tauri_plugin_updater::Update, Vec<u8>)> {
     use tauri_plugin_updater::Error;
     let url = f.manifest.parse().map_err(|_| Error::ReleaseNotFound)?;
     let leaving = app.clone();
@@ -530,7 +545,7 @@ async fn download(app: &AppHandle, f: &Found) -> tauri_plugin_updater::Result<(t
         .endpoints(vec![url])?
         // A connection that goes quiet is given up on, however long the
         // whole download takes.
-        .configure_client(|c| c.connect_timeout(Duration::from_secs(20)).read_timeout(Duration::from_secs(40)))
+        .configure_client(|c| c.connect_timeout(Duration::from_secs(20)).read_timeout(SILENCE))
         // Windows: the installer closes PalmSong without the usual goodbye.
         .on_before_exit(move || crate::state::leave(&leaving))
         .build()?
@@ -538,20 +553,119 @@ async fn download(app: &AppHandle, f: &Found) -> tauri_plugin_updater::Result<(t
         .await?
         .filter(|u| version_of(&u.version).as_ref() == Some(&f.version))
         .ok_or(Error::ReleaseNotFound)?;
-    let (mut got, mut said) = (0u64, Instant::now());
-    let bytes = update
-        .download(
-            |n, total| {
-                got += n as u64;
-                if said.elapsed() > Duration::from_millis(120) {
-                    said = Instant::now();
-                    step(app, Step::Getting { got, total: total.unwrap_or(f.size) });
-                }
-            },
-            || {},
-        )
-        .await?;
+    let (url, size, version) = (update.download_url.to_string(), f.size, f.version.clone());
+    let task = app.clone();
+    let bytes = tauri::async_runtime::spawn_blocking(move || {
+        let up = task.state::<Updates>();
+        let mut part = up.part.lock().take().filter(|(v, _)| *v == version).map_or(Vec::new(), |(_, b)| b);
+        let mut said = Instant::now();
+        let end = fetch_all(&url, &mut part, &WAITS.map(Duration::from_secs), |got, total, lost| {
+            let on = up.turn.load(Ordering::Relaxed) == turn;
+            if on && (lost || said.elapsed() > Duration::from_millis(120)) {
+                said = Instant::now();
+                step(&task, Step::Getting { got, total: if size > 0 { size } else { total }, lost });
+            }
+            on
+        });
+        if end.is_err() && up.turn.load(Ordering::Relaxed) == turn {
+            *up.part.lock() = Some((version, std::mem::take(&mut part)));
+        }
+        end.map(|_| part)
+    })
+    .await
+    .map_err(|e| Error::Network(e.to_string()))?
+    .map_err(|e| Error::Network(e.to_string()))?;
+    update.verify(&bytes)?;
     Ok((update, bytes))
+}
+
+/// Adds what's missing of a download to `part`. When the connection is lost it goes on from there,
+/// after these waits. `far` hears how much there is, of how much, and whether the connection was
+/// just lost; it says whether to go on.
+fn fetch_all(url: &str, part: &mut Vec<u8>, waits: &[Duration], mut far: impl FnMut(u64, u64, bool) -> bool) -> anyhow::Result<()> {
+    let agent = ureq::Agent::config_builder()
+        .timeout_connect(Some(SILENCE))
+        .timeout_recv_response(Some(SILENCE))
+        .timeout_per_read(Some(SILENCE))
+        .user_agent("PalmSong")
+        .build()
+        .new_agent();
+    let (mut tries, mut total) = (0, 0);
+    loop {
+        let before = part.len();
+        match fetch_rest(&agent, url, part, &mut total, &mut far) {
+            Ok(()) => return Ok(()),
+            // It isn't there, or it isn't wanted any more: trying again doesn't help.
+            Err(e) if e.is::<Stopped>() => return Err(e),
+            Err(e) => {
+                log::warn!("the update stopped at {} of {total} bytes: {e}", part.len());
+                if part.len() > before {
+                    tries = 0;
+                }
+                let Some(wait) = waits.get(tries) else { return Err(e) };
+                tries += 1;
+                if !far(part.len() as u64, total, true) {
+                    return Err(Stopped.into());
+                }
+                std::thread::sleep(*wait);
+            }
+        }
+    }
+}
+
+/// Going on makes no sense.
+#[derive(Debug)]
+struct Stopped;
+
+impl std::fmt::Display for Stopped {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("the download ended")
+    }
+}
+
+impl std::error::Error for Stopped {}
+
+fn fetch_rest(
+    agent: &ureq::Agent,
+    url: &str,
+    part: &mut Vec<u8>,
+    total: &mut u64,
+    far: &mut impl FnMut(u64, u64, bool) -> bool,
+) -> anyhow::Result<()> {
+    let mut ask = agent.get(url);
+    if !part.is_empty() {
+        ask = ask.header("Range", format!("bytes={}-", part.len()));
+    }
+    let answer = match ask.call() {
+        Ok(a) => a,
+        // All of it was there already, or it's another file now: `verify` tells, from the start.
+        Err(ureq::Error::StatusCode(416)) => {
+            part.clear();
+            anyhow::bail!("nothing left to send");
+        }
+        Err(ureq::Error::StatusCode(code)) if (400..500).contains(&code) && code != 408 && code != 429 => return Err(Stopped.into()),
+        Err(e) => return Err(e.into()),
+    };
+    if answer.status() != 206 {
+        part.clear();
+    }
+    let mut body = answer.into_body();
+    let left = body.content_length();
+    *total = left.map_or(0, |n| part.len() as u64 + n);
+    let mut reader = body.as_reader();
+    let mut buf = [0u8; 1 << 16];
+    loop {
+        match reader.read(&mut buf) {
+            Ok(0) if left.is_none() || part.len() as u64 >= *total => return Ok(()),
+            Ok(0) => anyhow::bail!("the server stopped sending"),
+            Ok(n) => part.extend_from_slice(&buf[..n]),
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
+            Err(e) => return Err(e.into()),
+        }
+        if !far(part.len() as u64, *total, false) {
+            return Err(Stopped.into());
+        }
+    }
 }
 
 /// Puts the downloaded version in place of this one and starts it. `page`:
@@ -608,30 +722,11 @@ fn stay_behind(app: &AppHandle) {
 
 /// Everything that can't be made again, as it was before the update.
 fn back_up(app: &AppHandle, data: &Path, to: &str, page: crate::commands::data::Page) -> Result<(), String> {
-    let dir = data.join("update-backups");
-    std::fs::create_dir_all(&dir).map_err(|e| format!("Couldn't keep a backup before updating: {e}"))?;
     let b = crate::backup::Backup::make(
         &crate::commands::data::backup_places(app, &app.state::<crate::state::AppState>())?,
         page,
     );
-    b.save(&dir.join(format!("{} before {} to {to}.palmsong", seconds_now(), running())))?;
-    prune(&dir);
-    Ok(())
-}
-
-/// Only the newest backups stay (their names start with the time).
-fn prune(dir: &Path) {
-    let mut all: Vec<PathBuf> = std::fs::read_dir(dir)
-        .into_iter()
-        .flatten()
-        .flatten()
-        .map(|e| e.path())
-        .filter(|p| p.extension().is_some_and(|x| x == "palmsong"))
-        .collect();
-    all.sort();
-    for old in all.iter().rev().skip(BACKUPS) {
-        let _ = std::fs::remove_file(old);
-    }
+    b.keep(&data.join(BACKUP_DIR), &format!("before {} to {to}", running()))
 }
 
 #[cfg(test)]
@@ -739,23 +834,37 @@ mod tests {
     }
 
     #[test]
-    fn keeps_the_newest_backups() {
-        let d = std::env::temp_dir().join(format!("palmsong-updates-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&d);
-        std::fs::create_dir_all(&d).unwrap();
-        for n in 1..=5 {
-            std::fs::write(d.join(format!("{} before.palmsong", 1_800_000_000 + n)), "").unwrap();
-        }
-        std::fs::write(d.join("notes.txt"), "").unwrap();
-        prune(&d);
-        let mut left: Vec<String> =
-            std::fs::read_dir(&d).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
-        left.sort();
-        assert_eq!(
-            left,
-            ["1800000003 before.palmsong", "1800000004 before.palmsong", "1800000005 before.palmsong", "notes.txt"]
-        );
-        std::fs::remove_dir_all(d).unwrap();
+    fn an_update_goes_on_where_it_stopped() {
+        use std::io::Write;
+        let data: Vec<u8> = (0..300_000u32).map(|i| (i * 7 + i / 251) as u8).collect();
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/u", l.local_addr().unwrap());
+        let sent = data.clone();
+        std::thread::spawn(move || {
+            for s in l.incoming() {
+                let mut s = s.unwrap();
+                let mut b = [0u8; 4096];
+                let n = s.read(&mut b).unwrap();
+                let ask = String::from_utf8_lossy(&b[..n]).to_lowercase();
+                let from: usize = ask.split_once("range: bytes=").map_or(0, |(_, r)| r[..r.find('-').unwrap()].parse().unwrap());
+                let left = &sent[from..];
+                let code = if from > 0 { "206 Partial Content" } else { "200 OK" };
+                write!(s, "HTTP/1.1 {code}\r\nContent-Length: {}\r\n\r\n", left.len()).unwrap();
+                s.write_all(&left[..left.len().min(100_000)]).unwrap();
+            }
+        });
+        let (mut part, mut lost) = (Vec::new(), 0);
+        fetch_all(&url, &mut part, &[Duration::ZERO], |_, total, l| {
+            assert_eq!(total, 300_000);
+            lost += l as u32;
+            true
+        })
+        .unwrap();
+        assert!(part == data);
+        assert_eq!(lost, 2);
+        // Cancelled.
+        let mut part = Vec::new();
+        assert!(fetch_all(&url, &mut part, &[Duration::ZERO], |_, _, _| false).unwrap_err().is::<Stopped>());
     }
 
     /// Asks the real GitHub: `cargo test -p palmsong asks_github -- --ignored`.

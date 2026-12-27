@@ -219,7 +219,7 @@ export function LibraryView() {
       </div>
       <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
         <Tabs at={tab} />
-        <div className="search-wrap" style={{ marginInlineEnd: "auto" }}>
+        <div className="search-wrap" style={{ marginInlineEnd: "auto", flex: "1 1 160px", maxWidth: 340 }}>
           <input
             id="library-search"
             className="search"
@@ -232,11 +232,13 @@ export function LibraryView() {
           />
           {focused && !q && library.length > 0 && <SearchShowcase library={library} onPick={setQ} />}
         </div>
+        <div className="row" style={{ gap: 10, padding: 0, flex: "none", marginInlineStart: "auto" }}>
         {tab === "songs" && <PrepareButton list={playable} filtered={!!q} />}
         <button className="btn" disabled={playable.length < 2} onClick={() => playShuffled(playable)}>
           <IconShuffle />{" "}{tx("Shuffle")}</button>
         <button className="btn primary" disabled={!playable.length} onClick={() => playAll(playable)}>
           <IconPlay />{" "}{tx("Play all")}</button>
+        </div>
       </div>
       <FolderStrip />
       <PrepareStrip />

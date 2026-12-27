@@ -63,7 +63,7 @@ impl LyricsModel {
     pub fn installed(self, dir: &Path) -> bool {
         super::models::installed(dir, self.spec()).is_some()
     }
-    pub fn ensure(self, dir: &Path, progress: impl FnMut(u64, u64)) -> anyhow::Result<()> {
+    pub fn ensure(self, dir: &Path, progress: impl FnMut(super::models::Far)) -> anyhow::Result<()> {
         super::models::ensure(dir, self.spec(), progress).map(|_| ())
     }
 }
@@ -156,6 +156,8 @@ pub fn supported() -> bool {
 
 pub struct Writer {
     ctx: WhisperContext,
+    /// How many threads of the processor it works with.
+    pub(super) threads: usize,
 }
 
 /// Lyrics being written. Stopped halfway, they go on from there: without a graphics chip a song
@@ -254,7 +256,7 @@ impl Writer {
         let path = model.to_str().ok_or_else(|| anyhow::anyhow!("model path isn't text"))?;
         let ctx = WhisperContext::new_with_params(path, params)
             .map_err(|e| anyhow::anyhow!("couldn't load the lyrics model: {e}"))?;
-        Ok(Writer { ctx })
+        Ok(Writer { ctx, threads: crate::work::threads() })
     }
 
     /// The language most heard in the telling stretches of `voice`.
@@ -288,7 +290,8 @@ impl Writer {
     }
 
     /// Writes what's left of a draft, telling `each` when it begins and after every stretch, for as
-    /// long as that says to go on. Times are seconds from the start of the voice. After `stop` the draft can be given again to go on.
+    /// long as that says to go on. Times are seconds from the start of the voice. After `stop` the
+    /// draft can be given again to go on.
     pub fn write(
         &self,
         draft: &mut Draft,
@@ -296,7 +299,7 @@ impl Writer {
         mut each: impl FnMut(&Draft) -> anyhow::Result<bool>,
     ) -> anyhow::Result<()> {
         let mut state = self.ctx.create_state()?;
-        let threads = crate::work::threads() as i32;
+        let threads = self.threads as i32;
         if draft.lang.is_none() {
             draft.lang = self.language(&mut state, &draft.voice, &draft.spans, threads as usize);
         }

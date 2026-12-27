@@ -68,6 +68,8 @@ impl Engine {
                             }
                             let _ = eng.events.send(EngineEvent::AnalysisReady { path, summary });
                         }
+                        // The player says it when the file isn't there.
+                        Err(_) if !path.exists() => {}
                         Err(e) => {
                             let _ = eng.events.send(EngineEvent::AnalysisFailed { path, message: e.to_string() });
                         }
@@ -385,6 +387,9 @@ impl Engine {
             let written = self
                 .draft_of(job, key, |p| tell("separate", p))
                 .and_then(|d| self.write_lyrics(job, key, lm, d, &mut tell));
+            if written.as_ref().is_err_and(|e| !e.is::<crate::song::stems::Cancelled>()) {
+                let _ = self.events.send(EngineEvent::LyricsFailed { path: path.clone() });
+            }
             lyrics_step(written, path, "writing lyrics")?;
         }
         #[cfg(feature = "stems")]
@@ -657,32 +662,51 @@ impl Engine {
         std::thread::Builder::new()
             .name("queue-watch".into())
             .spawn(move || {
-                // Songs in a row that didn't open: repeat must not go round
-                // and round with them.
-                let mut failed = 0;
                 loop {
                     std::thread::sleep(Duration::from_millis(100));
                     let Some(eng) = weak.upgrade() else { return };
                     if eng.player.shared.ended() && eng.player.state() == PlayState::Playing {
-                        let next = {
-                            let q = eng.queue.lock();
-                            let tries = if q.repeat == Repeat::One { 1 } else { q.tracks.len() };
-                            q.next(true).filter(|_| failed < tries)
-                        };
-                        match next {
-                            Some(n) => failed = if eng.play_index(n) { 0 } else { failed + 1 },
-                            None => {
-                                failed = 0;
-                                eng.player.pause();
-                                eng.player.seek(0.0);
-                            }
-                        }
+                        eng.play_on();
                         // Wait for the flush so we don't advance twice.
                         std::thread::sleep(Duration::from_millis(400));
                     }
                 }
             })
             .expect("spawn watcher");
+    }
+
+    /// Goes on to the next song that opens. Many may not (their drive is gone), which is said once.
+    fn play_on(&self) {
+        let tries = {
+            let q = self.queue.lock();
+            if q.repeat == Repeat::One { 1 } else { q.tracks.len() }
+        };
+        let (mut first, mut failed) = (None, 0);
+        let opened = loop {
+            let next = self.queue.lock().next(true).filter(|_| failed < tries);
+            let Some(n) = next else { break false };
+            match self.try_index(n) {
+                Ok(()) => break true,
+                Err(why) => {
+                    first.get_or_insert((n, why));
+                    failed += 1;
+                }
+            }
+        };
+        if let Some((n, why)) = first {
+            if let Some(e) = if failed > 1 { Some(EngineEvent::PlaybackSkipped { stopped: !opened }) } else { why } {
+                let _ = self.events.send(e);
+            }
+            if !opened {
+                // The play button tries the first of them again.
+                self.queue.lock().go(n);
+                self.player.stop();
+                let _ = self.events.send(EngineEvent::TrackChanged { index: Some(n) });
+            }
+        } else if !opened {
+            self.player.pause();
+            self.player.seek(0.0);
+        }
     }
 
     pub(super) fn analyze_soon(&self, path: &Path, front: bool) {
@@ -741,6 +765,13 @@ impl Engine {
         let suffixes = [self.key_suffix()];
         let keys = paths.iter().filter_map(|p| self.file_keys.known(p));
         keys.map(|k| suffixes.iter().map(|s| self.song_cache.remove(&format!("{k}{s}"))).sum::<u64>()).sum()
+    }
+
+    /// The keys of songs that left the library, whose files nobody needs. A key counts only when
+    /// it's known whose it was, so what belongs to a song that just isn't found is never in here.
+    pub fn left_keys(&self, library: &std::collections::HashSet<PathBuf>) -> std::collections::HashSet<String> {
+        let queued: std::collections::HashSet<PathBuf> = self.queue().0.into_iter().map(|t| t.path).collect();
+        self.file_keys.left(|p| library.contains(p) || queued.contains(p))
     }
 
     pub fn prepare_status(&self) -> PrepareStatus {

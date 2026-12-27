@@ -13,6 +13,7 @@ import os, re, sys
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUT = os.path.join(REPO, "assets", "readme")
 PINK = "#ff3d7f"
+BLUE = "#19e6e0"
 
 
 def text_path(font_file, text, size, x=0, y=0, tracking=0):
@@ -48,7 +49,7 @@ def svg(w, h, body, label=None):
 
 def divider(uid=""):
     """A song turning into what the hands feel: its bass as a waveform with
-    the drum hits as taps through it, fading out to the right. The shape
+    the drum hits as neon blue taps through it, like the logo, fading out to the right. The shape
     comes from 8 s of a real song map (tools/readme/divider-data.json)."""
     import json
     d = json.load(open(os.path.join(os.path.dirname(__file__), "divider-data.json")))
@@ -69,11 +70,16 @@ def divider(uid=""):
         if h:
             h *= 0.55 + 0.45 * strength
             ticks.append(f'<rect x="{x - 1.3:.1f}" y="{mid - h:.1f}" width="2.6" height="{2 * h:.1f}" rx="1.3"/>')
-    grad = (f'<linearGradient id="fade{uid}" gradientUnits="userSpaceOnUse" x1="0" x2="{W}" y1="0" y2="0">'
-            f'<stop offset="0" stop-color="{PINK}"/><stop offset="0.35" stop-color="{PINK}"/>'
-            f'<stop offset="0.7" stop-color="{PINK}" stop-opacity="0.55"/><stop offset="0.88" stop-color="{PINK}" stop-opacity="0.18"/>'
-            f'<stop offset="1" stop-color="{PINK}" stop-opacity="0"/></linearGradient>')
-    body = f'<defs>{grad}</defs><g fill="url(#fade{uid})">{wave}{"".join(ticks)}</g>'
+    def fade(name, c):
+        return (f'<linearGradient id="{name}{uid}" gradientUnits="userSpaceOnUse" x1="0" x2="{W}" y1="0" y2="0">'
+                f'<stop offset="0" stop-color="{c}"/><stop offset="0.35" stop-color="{c}"/>'
+                f'<stop offset="0.7" stop-color="{c}" stop-opacity="0.55"/><stop offset="0.88" stop-color="{c}" stop-opacity="0.18"/>'
+                f'<stop offset="1" stop-color="{c}" stop-opacity="0"/></linearGradient>')
+    glow = (f'<filter id="tap{uid}" filterUnits="userSpaceOnUse" x="-10" y="-10" width="{W + 20}" height="{H + 20}">'
+            f'<feGaussianBlur stdDeviation="2.2"/></filter>')
+    taps = "".join(ticks)
+    body = (f'<defs>{fade("wave", PINK)}{fade("taps", BLUE)}{glow}</defs><g fill="url(#wave{uid})">{wave}</g>'
+            f'<g fill="url(#taps{uid})"><g filter="url(#tap{uid})" opacity=".7">{taps}</g>{taps}</g>')
     return svg(W, H, body)
 
 

@@ -3,10 +3,10 @@
 
 **Feel music through your PS5 controller.**
 
-![macOS 13.4+](https://img.shields.io/badge/macOS-13.4%2B-ff3d7f?style=for-the-badge&logo=apple&logoColor=white)
-![Windows 11](https://img.shields.io/badge/Windows-11-ff3d7f?style=for-the-badge)
-![Linux](https://img.shields.io/badge/Linux-x64%20%26%20Arm-ff3d7f?style=for-the-badge)
-![DualSense](https://img.shields.io/badge/DualSense-USB%20%26%20Bluetooth-ff3d7f?style=for-the-badge)
+![macOS 13.4+](https://img.shields.io/badge/macOS-13.4%2B-ff3d7f?style=for-the-badge&logo=apple&logoColor=19e6e0)
+![Windows 11](https://img.shields.io/badge/Windows-11-ff3d7f?style=for-the-badge&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iIzE5ZTZlMCI%2BPHBhdGggZD0iTTEgMWgxMHYxMEgxek0xMyAxaDEwdjEwSDEzek0xIDEzaDEwdjEwSDF6TTEzIDEzaDEwdjEwSDEzeiIvPjwvc3ZnPg%3D%3D)
+![Linux](https://img.shields.io/badge/Linux-x64%20%26%20Arm-ff3d7f?style=for-the-badge&logo=linux&logoColor=19e6e0)
+![DualSense](https://img.shields.io/badge/DualSense-USB%20%26%20Bluetooth-ff3d7f?style=for-the-badge&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTllNmUwIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI%2BPHBhdGggZD0iTTYgNWgxMmMyIDAgMyAxIDMuNSAzTDIzIDE2Yy41IDMtMyA0LTQuNSAxLjVMMTcgMTVIN2wtMS41IDIuNUM0IDIwIC41IDE5IDEgMTZMMi41IDhDMyA2IDQgNSA2IDV6TTggOC41djNNNi41IDEwaDNNMTUuNSAxMGguMDEiLz48L3N2Zz4%3D)
 
 <img src="assets/readme/hero.gif" width="100%" alt="The music player you can feel: a song split into bass, drums and melody, with the bass going to the left grip of a PS5 controller, the melody to the right one and the drums to both">
 

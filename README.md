@@ -12,7 +12,7 @@
 
 PalmSong is a music player for Windows, Mac and Linux that turns songs into vibration on a PS5 DualSense controller. It's made first for deaf and hard of hearing people: you feel the bass in your left hand, the singer's melody in your right, and the drums in both. No account and no internet needed to play your music.
 
-https://github.com/user-attachments/assets/7faa1ca3-9b30-4f92-86ad-35a589854b56
+https://github.com/user-attachments/assets/776446f9-9555-44b5-bc95-d10c2d866c6c
 
 ## Music haptics for any song
 

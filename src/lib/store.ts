@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { api, on, type Status } from "./api";
 import { onFrame, startFrames, wake } from "./frames";
+import { whyStopped } from "./downloads";
 import { connectLooks } from "./looks";
 import type { Looks } from "./looks";
 import type { DeviceStatus, EngineEvent, Hud, MeterFrame, ModelStatus, OtherSong, LyricsModelStatus, PlayerStatus, TranslationDownload, Playlist, PrepareStatus, Settings, Track, Update } from "./types";
@@ -304,7 +305,7 @@ export async function connect() {
   api.lyricsModelStatus(b.settings.lyricsModel ?? "turbo").then((lyricsModel) => setState({ lyricsModel }));
   await on.lyricsModel((lyricsModel) => {
     setState({ lyricsModel });
-    if (lyricsModel.error) toast(tx("Download failed: {error}", { error: fromRust(lyricsModel.error) }), "error");
+    if (lyricsModel.error) toast(whyStopped(lyricsModel), "error");
     else if (lyricsModel.installed) toast(tx("PalmSong can write lyrics now"));
   });
   await on.translation((translationDl) => setState({ translationDl }));
@@ -327,7 +328,7 @@ export async function connect() {
   api.modelStatus().then((model) => setState({ model }));
   await on.model((model) => {
     setState({ model });
-    if (model.error) toast(tx("Download failed: {error}", { error: fromRust(model.error) }), "error");
+    if (model.error) toast(whyStopped(model), "error");
     else if (model.installed && !model.downloading) toast(tx("Song mode is ready"));
     const later = state.prepareLater;
     if (later?.agreed && !model.downloading) {

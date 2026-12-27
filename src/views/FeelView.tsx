@@ -3,7 +3,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { AnimatePresence, motion } from "motion/react";
 import { AUDIO_EXTENSIONS, api } from "../lib/api";
 import { startListening } from "../lib/listen";
-import { openPicker, updateParams, updateSettings, useStore } from "../lib/store";
+import { openPicker, setState, updateParams, updateSettings, useStore } from "../lib/store";
 import { genresOf } from "../lib/music";
 import { BASS_BED_DEFAULT, BEAT_DEFAULTS, MASTER_DEFAULT, PRESETS, SONG_DEFAULTS, matchPreset, type FeelFor, type FeelMode, type FeelParams, type Hand, type Preset } from "../lib/types";
 import { Lyrics } from "../components/lyrics/Lyrics";
@@ -18,6 +18,7 @@ import { Visualizer } from "../components/Visualizer";
 import { SongControls, WaitUntilReady } from "./SongControls";
 import { SongFacts } from "../components/SongFacts";
 import { Stage } from "../components/Stage";
+import { howFar, whyStopped, type Download } from "../lib/downloads";
 import { lower, percent, tx } from "../i18n";
 import { anySound } from "../lib/os";
 
@@ -191,9 +192,51 @@ function QuickFx() {
   );
 }
 
+/** On the stage in every mode while a model downloads, and when that stopped. */
+function DownloadStrips() {
+  const song = useStore((s) => s.model);
+  const lyrics = useStore((s) => s.lyricsModel);
+  const songMode = useStore((s) => s.settings?.params.mode === "song");
+  const line = (d: Download, what: string, running: string, again: () => void, drop: () => void) => (
+    <div className="song-strip row">
+      <span>{d.downloading && !d.lost ? running : `${what} · ${d.downloading ? howFar(d) : whyStopped(d)}`}</span>
+      {!d.downloading && (
+        <span className="strip-buttons">
+          <button className="btn small" onClick={drop}>{tx("Not now")}</button>
+          <button className="btn small" onClick={again}>{tx("Try again")}</button>
+        </span>
+      )}
+    </div>
+  );
+  const busy = (d: Download | null) => !!d && (d.downloading || !!d.error);
+  return (
+    <div className="download-strips">
+      {busy(song) &&
+        line(
+          song!,
+          tx("Song mode"),
+          songMode
+            ? tx("Downloading Song mode · {done}. Using Hybrid for now.", { done: percent(song!.progress) })
+            : tx("Downloading Song mode · {done}", { done: percent(song!.progress) }),
+          () => api.modelDownload(),
+          () => setState({ model: { ...song!, error: null } }),
+        )}
+      {busy(lyrics) &&
+        line(
+          lyrics!,
+          tx("Lyrics"),
+          tx("Downloading lyrics · {done}", { done: percent(lyrics!.progress) }),
+          () => api.lyricsModelDownload(lyrics!.model),
+          () => setState({ lyricsModel: { ...lyrics!, error: null } }),
+        )}
+    </div>
+  );
+}
+
 /** On the stage while Song mode isn't ready for this song yet: says so,
- * shows the progress, and offers to start anyway. */
-function SongNotice() {
+ * shows the progress, and offers to start anyway. `waiting`: in the middle, while the song is held
+ * for it; else a strip at the top. */
+function SongNotice({ waiting: middle }: { waiting: boolean }) {
   const player = useStore((s) => s.player);
   const songProgress = useStore((s) => s.songProgress);
   const model = useStore((s) => s.model);
@@ -201,23 +244,19 @@ function SongNotice() {
   const t = player?.track;
   if (!t || (player?.song && !player.waiting_for_song)) return null;
   if (songMode && model && !model.installed && !player?.listening) {
+    // Its download has a strip of its own.
+    if (middle || model.downloading || model.error) return null;
     return (
       <div className="song-strip row">
-        <span>
-          {model.downloading
-            ? tx("Downloading Song mode · {done}. Using Hybrid for now.", { done: percent(model.progress) })
-            : tx("Song mode needs a {size} MB download. Using Hybrid for now.", { size: Math.round(model.sizeMb) })}
-        </span>
-        {!model.downloading && (
-          <button className="btn small" onClick={() => api.modelDownload()}>{tx("Download")}</button>
-        )}
+        <span>{tx("Song mode needs a {size} MB download. Using Hybrid for now.", { size: Math.round(model.sizeMb) })}</span>
+        <button className="btn small" onClick={() => api.modelDownload()}>{tx("Download")}</button>
       </div>
     );
   }
   const p = songProgress[t.path];
   const building = !!p || !!player?.song_building;
   const waiting = !!player?.waiting_for_song;
-  if (!building && !waiting) return null;
+  if ((!building && !waiting) || waiting !== middle) return null;
   const pct = Math.round((p?.progress ?? 0) * 100);
   if (waiting) {
     const words = !!player?.song;
@@ -345,7 +384,11 @@ export function FeelView() {
           <Stage songMode={mode === "song"} head={<Readouts />}>
             {(music) => (
               <>
-                {mode === "song" && hasTrack && <SongNotice />}
+                <div className="stage-strips">
+                  <DownloadStrips />
+                  {mode === "song" && hasTrack && <SongNotice waiting={false} />}
+                </div>
+                {mode === "song" && hasTrack && <SongNotice waiting />}
                 {!music && (hasTrack || live) && <HandLabels mode={mode} params={settings.params} />}
                 {!live && !hasTrack && libraryEmpty && (
                   <motion.div className="empty-pick-bar first" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>

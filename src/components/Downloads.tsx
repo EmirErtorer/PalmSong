@@ -9,7 +9,7 @@ import { Segmented, Toggle } from "./Controls";
 import { LYRICS_MODELS } from "./lyrics/LyricsSettings";
 import { Overlay, rise } from "./Sheet";
 import { tx } from "../i18n";
-import { isMac } from "../lib/os";
+import { songSource } from "../lib/downloads";
 
 /** Asks once, with the first song from the library. */
 function useFirstSong() {
@@ -32,7 +32,7 @@ export function DownloadsWindow() {
     setState({ downloadsOpen: false });
   };
   return (
-    <Overlay open={open} onClose={close}>
+    <Overlay open={open} onClose={close} beside={false}>
       <motion.div className="sheet ask downloads" role="dialog" aria-modal="true" aria-labelledby="downloads-title" {...rise}>
         <Choices close={close} />
       </motion.div>
@@ -58,14 +58,15 @@ function Choices({ close }: { close: () => void }) {
 
   return (
     <>
-      <h2 id="downloads-title">{tx("Optional downloads")}</h2>
-      <div className="muted">{tx("One-time download. Your music is never uploaded.")}</div>
+      <h2 id="downloads-title">{tx("Get Song mode and lyrics")}</h2>
+      <div className="muted">{tx("Each needs a model, downloaded once. They run on this computer, and your music is never uploaded.")}</div>
       <div>
         {needsSong && (
           <div className="setting">
             <div className="setting-text">
               <div className="setting-title">{tx("Song mode · {songMb} MB", { songMb })}</div>
-              <div className="setting-sub">{tx("Feel each part of a song. Without it, you get Hybrid.")}</div>
+              <div className="setting-sub">{tx("Splits a song into voice, instruments, bass and drums, so you can feel each one. Without it, Song mode feels like Hybrid.")}</div>
+              <div className="setting-sub source">{songSource}</div>
             </div>
             <Toggle label={tx("Download Song mode")} on={song} onChange={setSong} />
           </div>
@@ -74,7 +75,8 @@ function Choices({ close }: { close: () => void }) {
           <div className="setting">
             <div className="setting-text">
               <div className="setting-title">{tx("Lyrics · {mb} MB", { mb: LYRICS_MODELS[which].mb })}</div>
-              <div className="setting-sub">{tx("Adds lyrics to songs that have none.")}</div>
+              <div className="setting-sub">{tx("Listens to the singing and writes lyrics for songs that have none.")}</div>
+              <div className="setting-sub source">{LYRICS_MODELS[which].source}</div>
             </div>
             <Toggle label={tx("Download lyrics")} on={lyrics} onChange={setLyrics} />
           </div>
@@ -82,10 +84,7 @@ function Choices({ close }: { close: () => void }) {
         {needsLyrics && lyrics && (
           <div className="setting">
             <div className="setting-text">
-              <div className="setting-sub">
-                {LYRICS_MODELS[which].about}
-                {which === "turbo" && !isMac && " " + tx("Can be slow on older computers.")}
-              </div>
+              <div className="setting-sub">{LYRICS_MODELS[which].about}</div>
             </div>
             <Segmented<LyricsModelName>
               id="downloads-lyrics"
@@ -96,7 +95,7 @@ function Choices({ close }: { close: () => void }) {
           </div>
         )}
       </div>
-      <div className="faint" style={{ fontSize: 12 }}>{tx("You can change this or download later: lyrics in Settings on the Lyrics page, Song mode on the Feel page.")}</div>
+      <div className="faint" style={{ fontSize: 12 }}>{tx("You can delete them in Settings > Storage and backup.")}</div>
       <div className="row" style={{ justifyContent: "flex-end" }}>
         <button className="btn" onClick={close}>{tx("Not now")}</button>
         <button className="btn primary" disabled={!total} onClick={download}>{total ? tx("Download {total} MB", { total }) : tx("Download")}</button>

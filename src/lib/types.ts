@@ -163,6 +163,12 @@ export interface Settings {
   feelOf?: string | null;
 }
 
+/** A downloaded model and the space it takes. */
+export interface KeptModel {
+  model: "spleeter" | "htdemucs" | "turbo" | "small" | "translation";
+  bytes: number;
+}
+
 export interface Space {
   kind: "models" | "prepared" | "covers" | "words" | "leftovers";
   bytes: number;
@@ -235,6 +241,8 @@ export interface TranslationDownload {
   lang: string;
   downloading: boolean;
   progress: number;
+  /** The connection was lost, and it's about to try again. */
+  lost?: boolean;
   error: string | null;
   installed: boolean;
 }
@@ -284,6 +292,8 @@ export interface LyricsModelStatus {
   sizeMb: number;
   downloading: boolean;
   progress: number;
+  /** The connection was lost, and it's about to try again. */
+  lost?: boolean;
   error: string | null;
 }
 
@@ -357,6 +367,8 @@ export interface ModelStatus {
   sizeMb: number;
   downloading: boolean;
   progress: number;
+  /** The connection was lost, and it's about to try again. */
+  lost?: boolean;
   error: string | null;
 }
 

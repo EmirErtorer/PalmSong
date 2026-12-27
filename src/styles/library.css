@@ -258,6 +258,30 @@
   background: var(--bg-solid);
 }
 
+/* Several under each other: downloads, then the song. */
+.stage-strips {
+  position: absolute;
+  inset-inline: 18px;
+  top: 74px;
+  z-index: 3;
+  display: grid;
+  gap: 6px;
+}
+
+.stage-strips .song-strip {
+  position: static;
+}
+
+.download-strips {
+  display: contents;
+}
+
+.strip-buttons {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+
 /* With a button at its end. */
 .song-strip.row {
   justify-content: space-between;

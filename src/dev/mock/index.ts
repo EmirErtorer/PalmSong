@@ -19,6 +19,15 @@ const pathsOf = (ids: unknown) => library.filter((t) => (ids as string[]).includ
 const onList = () => [prepare.running, ...prepare.waiting].filter((p) => p != null);
 const space: Record<string, number> = { models: 1.7e9, prepared: 3.1e8, covers: 1.74e8, words: 2.1e6, leftovers: 4.2e7 };
 
+// ?dl=running, lost or stopped: how the model downloads are going.
+const dl = params.get("dl");
+let kept = [
+  { model: "spleeter", bytes: 157e6 },
+  { model: "turbo", bytes: 574e6 },
+  { model: "small", bytes: 190e6 },
+  { model: "translation", bytes: 773e6 },
+];
+
 // The queue, kept for the page's life.
 const mockQueue: Track[] = library.slice(0, 7).filter((t) => !t.error);
 let mockQi = 0;
@@ -221,11 +230,12 @@ export function installMock() {
         case "model_status":
           return {
             model: settings.separation ?? "spleeter",
-            installed: !params.has("setup"),
+            installed: !params.has("setup") && !dl,
             sizeMb: settings.separation === "htdemucs" ? 166 : 157,
-            downloading: false,
-            progress: 1,
-            error: null,
+            downloading: dl === "running" || dl === "lost",
+            progress: dl ? 0.42 : 1,
+            lost: dl === "lost" || dl === "stopped",
+            error: dl === "stopped" ? "the connection was lost" : null,
           };
         case "prepared":
           return { ready, status: prepare };
@@ -299,7 +309,7 @@ export function installMock() {
         case "lyrics_model_status":
         case "lyrics_model_download": {
           const model = (args as { model: "turbo" | "small" }).model;
-          return { model, installed: false, sizeMb: model === "turbo" ? 574 : 190, downloading: false, progress: 0, error: null };
+          return { model, installed: false, sizeMb: model === "turbo" ? 574 : 190, downloading: dl === "running", progress: dl ? 0.17 : 0, error: null };
         }
         // ?writes=card and the other kinds show each one.
         case "lyrics_written_on":
@@ -387,6 +397,11 @@ export function installMock() {
           return null;
         case "plugin:dialog|save":
           return params.get("save");
+        case "models_kept":
+          return kept;
+        case "model_delete":
+          kept = kept.filter((k) => k.model !== a.model);
+          return null;
         case "storage_clear":
         case "storage_info":
           if (a.kind) space[a.kind as string] = 0;

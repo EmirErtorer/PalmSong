@@ -407,20 +407,20 @@ msgid "Back to {to}"
 msgstr "돌아가기: {to}"
 
 #: src/components/Downloads.tsx
-msgid "Optional downloads"
-msgstr "선택 다운로드"
+msgid "Get Song mode and lyrics"
+msgstr "노래 모드와 가사 받기"
 
 #: src/components/Downloads.tsx
-msgid "One-time download. Your music is never uploaded."
-msgstr "한 번만 다운로드해요. 음악은 절대 업로드되지 않아요."
+msgid "Each needs a model, downloaded once. They run on this computer, and your music is never uploaded."
+msgstr "각각 모델이 필요하고, 한 번만 다운로드해요. 모델은 이 컴퓨터에서 실행되고 음악은 절대 업로드되지 않아요."
 
 #: src/components/Downloads.tsx
 msgid "Song mode · {songMb} MB"
 msgstr "노래 모드 · {songMb}MB"
 
 #: src/components/Downloads.tsx
-msgid "Feel each part of a song. Without it, you get Hybrid."
-msgstr "곡의 파트를 하나하나 느껴 보세요. 없으면 하이브리드로 재생해요."
+msgid "Splits a song into voice, instruments, bass and drums, so you can feel each one. Without it, Song mode feels like Hybrid."
+msgstr "곡을 보컬, 악기, 베이스, 드럼으로 나눠 하나하나 느낄 수 있어요. 없으면 노래 모드가 하이브리드처럼 느껴져요."
 
 #: src/components/Downloads.tsx
 msgid "Download Song mode"
@@ -431,20 +431,16 @@ msgid "Lyrics · {mb} MB"
 msgstr "가사 · {mb}MB"
 
 #: src/components/Downloads.tsx
-msgid "Adds lyrics to songs that have none."
-msgstr "가사가 없는 곡에 가사를 넣어요."
+msgid "Listens to the singing and writes lyrics for songs that have none."
+msgstr "노래를 듣고 가사가 없는 곡의 가사를 받아써요."
 
 #: src/components/Downloads.tsx
 msgid "Download lyrics"
 msgstr "가사 기능 다운로드"
 
 #: src/components/Downloads.tsx
-msgid "Can be slow on older computers."
-msgstr "오래된 컴퓨터에서는 느릴 수 있어요."
-
-#: src/components/Downloads.tsx
-msgid "You can change this or download later: lyrics in Settings on the Lyrics page, Song mode on the Feel page."
-msgstr "나중에 바꾸거나 다운로드할 수 있어요. 가사는 ‘가사’ 페이지의 설정에, 노래 모드는 ‘느끼기’ 페이지에 있어요."
+msgid "You can delete them in Settings > Storage and backup."
+msgstr "설정 > 저장 및 백업에서 삭제할 수 있어요."
 
 #: src/components/Downloads.tsx
 #: src/components/Prepare.tsx
@@ -892,6 +888,7 @@ msgstr "전체"
 #: src/components/music/GlowScene.tsx
 #: src/components/music/ScoreScene.tsx
 #: src/lib/game.ts
+#: src/views/FeelView.tsx
 #: src/views/LookTab.tsx
 #: src/views/SongControls.tsx
 msgid "Voice"
@@ -1051,6 +1048,7 @@ msgstr "이 플레이리스트 삭제(곡은 보관함에 남아요)"
 #: src/components/TranslationWindow.tsx
 #: src/components/design/LooksMenu.tsx
 #: src/components/lyrics/LyricsSettings.tsx
+#: src/views/DataTab.tsx
 msgid "Delete"
 msgstr "삭제"
 
@@ -1350,6 +1348,7 @@ msgstr "정사각형"
 
 #: src/components/ShareCard.tsx
 #: src/components/lyrics/Lyrics.tsx
+#: src/views/DataTab.tsx
 msgid "Translation"
 msgstr "번역"
 
@@ -2135,6 +2134,7 @@ msgstr "기다리지 않고 바로 노래 모드로 들을 수 있어요"
 #. The name of the mode that splits a song into voice, instruments, bass and drums and lets each be felt. Use the same name everywhere.
 #: src/components/SongTable.tsx
 #: src/lib/commands.tsx
+#: src/views/DataTab.tsx
 #: src/views/FeelView.tsx
 #: src/views/SongControls.tsx
 msgid "Song mode"
@@ -2319,6 +2319,7 @@ msgid "This frees {size}. Translations from {language} will be less accurate. Yo
 msgstr "{size}가 확보돼요. {language}에서 옮긴 번역의 정확도가 떨어져요. 다시 다운로드할 수 있어요."
 
 #: src/components/TranslationWindow.tsx
+#: src/views/DataTab.tsx
 msgid "Delete all translation models?"
 msgstr "번역 모델을 모두 삭제할까요?"
 
@@ -2392,8 +2393,7 @@ msgid "Opus-MT models, University of Helsinki, CC BY 4.0. Kept when PalmSong upd
 msgstr "Opus-MT 모델, 헬싱키 대학교, CC BY 4.0. PalmSong을 업데이트해도 유지돼요."
 
 #: src/components/TranslationWindow.tsx
-#: src/components/lyrics/LyricsSettings.tsx
-#: src/views/SongControls.tsx
+#: src/lib/downloads.ts
 msgid "Downloading {done}"
 msgstr "다운로드 중 {done}"
 
@@ -2473,6 +2473,7 @@ msgstr "PalmSong 재시작"
 
 #: src/components/UpdateWindow.tsx
 #: src/components/lyrics/LyricsSettings.tsx
+#: src/views/FeelView.tsx
 #: src/views/SongControls.tsx
 msgid "Try again"
 msgstr "다시 시도"
@@ -2581,6 +2582,7 @@ msgstr "목소리가 높아질수록 섬세해지는 떨림, {inhand}에 전달"
 #: src/components/Welcome.tsx
 #: src/components/music/GlowScene.tsx
 #: src/lib/game.ts
+#: src/views/FeelView.tsx
 #: src/views/LookTab.tsx
 #: src/views/SongControls.tsx
 msgid "Instruments"
@@ -3891,22 +3893,28 @@ msgid "Hide this"
 msgstr "숨기기"
 
 #: src/components/lyrics/LyricsSettings.tsx
-msgid "Better"
-msgstr "고품질"
+#: src/lib/downloads.ts
+msgid "{model} by {maker}"
+msgstr "{model} ({maker})"
 
 #: src/components/lyrics/LyricsSettings.tsx
-msgid "Whisper Large v3 Turbo. Gets more words right."
-msgstr "Whisper Large v3 Turbo. 단어를 더 정확하게 받아써요."
+msgid "Accurate"
+msgstr "정확하게"
 
 #: src/components/lyrics/LyricsSettings.tsx
-msgid "Lighter"
-msgstr "경량"
+msgid "Gets more words right. {size} MB, and slower on older computers."
+msgstr "더 많은 단어를 맞게 받아써요. {size}MB, 오래된 컴퓨터에서는 더 느려요."
 
 #: src/components/lyrics/LyricsSettings.tsx
-msgid "Whisper Small. Faster and a smaller download, with more mistakes."
-msgstr "Whisper Small. 더 빠르고 다운로드도 작지만 실수가 더 많아요."
+msgid "Fast"
+msgstr "빠르게"
 
 #: src/components/lyrics/LyricsSettings.tsx
+msgid "Gets more words wrong, but is quicker. {size} MB."
+msgstr "틀리는 단어가 더 많지만 더 빨라요. {size}MB."
+
+#: src/components/lyrics/LyricsSettings.tsx
+#: src/views/DataTab.tsx
 msgid "Delete the “{name}” lyrics model?"
 msgstr "‘{name}’ 가사 모델을 삭제할까요?"
 
@@ -3937,10 +3945,6 @@ msgstr "모델 삭제"
 #: src/components/lyrics/LyricsSettings.tsx
 msgid "One download first"
 msgstr "먼저 한 번 다운로드"
-
-#: src/components/lyrics/LyricsSettings.tsx
-msgid "That didn't work: {error}"
-msgstr "실패했어요: {error}"
 
 #: src/components/lyrics/LyricsSettings.tsx
 msgid "{size} MB, once. Checked before it's used."
@@ -4505,6 +4509,11 @@ msgstr "모델들을 삭제하지 못했어요: {e}"
 #: src/i18n/rust.ts
 msgid "Couldn't delete the model: {e}"
 msgstr "모델을 삭제하지 못했어요: {e}"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "That model is still downloading."
+msgstr "이 모델은 아직 다운로드 중이에요."
 
 #. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
 #: src/i18n/rust.ts
@@ -5132,6 +5141,18 @@ msgstr "둥글게"
 msgid "Extra round"
 msgstr "아주 둥글게"
 
+#: src/lib/downloads.ts
+msgid "Download failed: {error}"
+msgstr "다운로드하지 못했어요: {error}"
+
+#: src/lib/downloads.ts
+msgid "The download stopped at {done}. Check your internet, then try again. It continues from there."
+msgstr "다운로드가 {done}에서 멈췄어요. 인터넷 연결을 확인하고 다시 시도하세요. 멈춘 곳부터 이어져요."
+
+#: src/lib/downloads.ts
+msgid "Connection lost. Trying again…"
+msgstr "연결이 끊겼어요. 다시 시도하는 중…"
+
 #. How hard the game is.
 #: src/lib/game.ts
 msgid "Easy"
@@ -5631,10 +5652,6 @@ msgstr "빈 사진이에요. 전체가 투명해요."
 #: src/lib/store.ts
 msgid "The controller's battery is at {left}. Plug it in soon; you can keep playing over the cable."
 msgstr "컨트롤러 배터리가 {left} 남았어요. 곧 케이블을 연결하세요. 충전하면서 계속 쓸 수 있어요."
-
-#: src/lib/store.ts
-msgid "Download failed: {error}"
-msgstr "다운로드하지 못했어요: {error}"
 
 #: src/lib/store.ts
 msgid "PalmSong can write lyrics now"
@@ -6182,14 +6199,38 @@ msgstr "남은 파일"
 msgid "Old and unused files. Safe to clear."
 msgstr "오래되고 쓰지 않는 파일이에요. 지워도 안전해요."
 
-#. {what} is one of: Downloaded models, Prepared songs, Cover art, Written lyrics and translations, Leftovers, as they're written there. Avoid a form that needs an ending on it.
 #: src/views/DataTab.tsx
-msgid "Clear {what}?"
-msgstr "{what} 지울까요?"
+msgid "Songs that are already prepared keep working. New ones need the model again."
+msgstr "이미 준비된 곡은 계속 쓸 수 있어요. 새 곡에는 모델이 다시 필요해요."
+
+#: src/views/DataTab.tsx
+msgid "Lyrics, {model}"
+msgstr "가사, {model}"
+
+#: src/views/DataTab.tsx
+msgid "Lyrics PalmSong already wrote stay. New songs get none until you download it again."
+msgstr "PalmSong이 이미 받아쓴 가사는 남아요. 다시 다운로드할 때까지 새 곡에는 가사가 생기지 않아요."
+
+#: src/views/DataTab.tsx
+msgid "{model} by the University of Helsinki"
+msgstr "{model} (헬싱키 대학교)"
+
+#: src/views/DataTab.tsx
+msgid "Lyrics show as they're sung until you pick a language again. You can download them again any time."
+msgstr "언어를 다시 선택할 때까지 가사는 부르는 언어 그대로 표시돼요. 언제든 다시 다운로드할 수 있어요."
+
+#: src/views/DataTab.tsx
+msgid "Delete the Song mode model?"
+msgstr "노래 모드 모델을 삭제할까요?"
 
 #: src/views/DataTab.tsx
 msgid "This frees {size}."
 msgstr "{size}가 확보돼요."
+
+#. {what} is one of: Downloaded models, Prepared songs, Cover art, Written lyrics and translations, Leftovers, as they're written there. Avoid a form that needs an ending on it.
+#: src/views/DataTab.tsx
+msgid "Clear {what}?"
+msgstr "{what} 지울까요?"
 
 #: src/views/DataTab.tsx
 msgid "Freed {size}"
@@ -6461,6 +6502,14 @@ msgstr "트리거는 보관함의 곡을 재생할 때만 움직여요."
 #: src/views/FeelView.tsx
 msgid "Downloading Song mode · {done}. Using Hybrid for now."
 msgstr "노래 모드 다운로드 중 · {done}. 지금은 하이브리드를 사용해요."
+
+#: src/views/FeelView.tsx
+msgid "Downloading Song mode · {done}"
+msgstr "노래 모드 다운로드 중 · {done}"
+
+#: src/views/FeelView.tsx
+msgid "Downloading lyrics · {done}"
+msgstr "가사 다운로드 중 · {done}"
 
 #: src/views/FeelView.tsx
 msgid "Song mode needs a {size} MB download. Using Hybrid for now."
@@ -7230,12 +7279,20 @@ msgid "One-time setup"
 msgstr "한 번만 하는 설정"
 
 #: src/views/SongControls.tsx
+msgid "Song mode needs a model"
+msgstr "노래 모드에는 모델이 필요해요"
+
+#: src/views/SongControls.tsx
 msgid "To find the notes, Play along uses a {size} MB download to split songs into parts. Nothing is uploaded."
 msgstr "리듬 게임에서 음을 찾으려면 곡을 파트별로 나누는 {size}MB 다운로드가 필요해요. 아무것도 업로드되지 않아요."
 
 #: src/views/SongControls.tsx
-msgid "Song mode uses a {size} MB download to split songs into parts. Nothing is uploaded."
-msgstr "노래 모드를 쓰려면 곡을 파트별로 나누는 {size}MB 다운로드가 필요해요. 아무것도 업로드되지 않아요."
+msgid "It splits songs into voice, instruments, bass and drums on this computer. {size} MB, downloaded once."
+msgstr "이 컴퓨터에서 곡을 보컬, 악기, 베이스, 드럼으로 나눠요. {size}MB, 한 번만 다운로드해요."
+
+#: src/views/SongControls.tsx
+msgid "{model} by {maker}, from {site}"
+msgstr "{model} ({maker}), {site}에서 다운로드"
 
 #: src/views/SongControls.tsx
 msgid "Download ({size} MB)"

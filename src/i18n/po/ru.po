@@ -417,20 +417,20 @@ msgid "Back to {to}"
 msgstr "Назад: {to}"
 
 #: src/components/Downloads.tsx
-msgid "Optional downloads"
-msgstr "Дополнительные загрузки"
+msgid "Get Song mode and lyrics"
+msgstr "Загрузить режим «Песня» и тексты"
 
 #: src/components/Downloads.tsx
-msgid "One-time download. Your music is never uploaded."
-msgstr "Загружается один раз. Ваша музыка никуда не отправляется."
+msgid "Each needs a model, downloaded once. They run on this computer, and your music is never uploaded."
+msgstr "Для каждого нужна модель, она загружается один раз. Модели работают на этом компьютере, ваша музыка никуда не отправляется."
 
 #: src/components/Downloads.tsx
 msgid "Song mode · {songMb} MB"
 msgstr "Режим «Песня» · {songMb} МБ"
 
 #: src/components/Downloads.tsx
-msgid "Feel each part of a song. Without it, you get Hybrid."
-msgstr "Ощущайте каждую часть песни. Без него доступен «Гибрид»."
+msgid "Splits a song into voice, instruments, bass and drums, so you can feel each one. Without it, Song mode feels like Hybrid."
+msgstr "Делит песню на голос, инструменты, бас и ударные, чтобы вы ощущали каждую часть. Без модели режим «Песня» ощущается как «Гибрид»."
 
 #: src/components/Downloads.tsx
 msgid "Download Song mode"
@@ -441,20 +441,16 @@ msgid "Lyrics · {mb} MB"
 msgstr "Тексты · {mb} МБ"
 
 #: src/components/Downloads.tsx
-msgid "Adds lyrics to songs that have none."
-msgstr "Добавляет текст к песням, у которых его нет."
+msgid "Listens to the singing and writes lyrics for songs that have none."
+msgstr "Слушает пение и записывает тексты песен, у которых их нет."
 
 #: src/components/Downloads.tsx
 msgid "Download lyrics"
 msgstr "Загрузить тексты"
 
 #: src/components/Downloads.tsx
-msgid "Can be slow on older computers."
-msgstr "На старых компьютерах может работать медленно."
-
-#: src/components/Downloads.tsx
-msgid "You can change this or download later: lyrics in Settings on the Lyrics page, Song mode on the Feel page."
-msgstr "Это можно изменить или загрузить позже: тексты в настройках на странице «Тексты», режим «Песня» на странице «Ощущения»."
+msgid "You can delete them in Settings > Storage and backup."
+msgstr "Удалить их можно в разделе «Настройки > Данные и копии»."
 
 #: src/components/Downloads.tsx
 #: src/components/Prepare.tsx
@@ -914,6 +910,7 @@ msgstr "Всё"
 #: src/components/music/GlowScene.tsx
 #: src/components/music/ScoreScene.tsx
 #: src/lib/game.ts
+#: src/views/FeelView.tsx
 #: src/views/LookTab.tsx
 #: src/views/SongControls.tsx
 msgid "Voice"
@@ -1073,6 +1070,7 @@ msgstr "Удалить этот плейлист (песни останутся 
 #: src/components/TranslationWindow.tsx
 #: src/components/design/LooksMenu.tsx
 #: src/components/lyrics/LyricsSettings.tsx
+#: src/views/DataTab.tsx
 msgid "Delete"
 msgstr "Удалить"
 
@@ -1378,6 +1376,7 @@ msgstr "Квадрат"
 
 #: src/components/ShareCard.tsx
 #: src/components/lyrics/Lyrics.tsx
+#: src/views/DataTab.tsx
 msgid "Translation"
 msgstr "Перевод"
 
@@ -2185,6 +2184,7 @@ msgstr "Готово к режиму «Песня» без ожидания"
 #. The name of the mode that splits a song into voice, instruments, bass and drums and lets each be felt. Use the same name everywhere.
 #: src/components/SongTable.tsx
 #: src/lib/commands.tsx
+#: src/views/DataTab.tsx
 #: src/views/FeelView.tsx
 #: src/views/SongControls.tsx
 msgid "Song mode"
@@ -2371,6 +2371,7 @@ msgid "This frees {size}. Translations from {language} will be less accurate. Yo
 msgstr "Освободится {size}. Переводы с этого языка станут менее точными: {language}. Модель можно загрузить снова."
 
 #: src/components/TranslationWindow.tsx
+#: src/views/DataTab.tsx
 msgid "Delete all translation models?"
 msgstr "Удалить все модели перевода?"
 
@@ -2444,8 +2445,7 @@ msgid "Opus-MT models, University of Helsinki, CC BY 4.0. Kept when PalmSong upd
 msgstr "Модели Opus-MT, Хельсинкский университет, CC BY 4.0. Сохраняются при обновлении PalmSong."
 
 #: src/components/TranslationWindow.tsx
-#: src/components/lyrics/LyricsSettings.tsx
-#: src/views/SongControls.tsx
+#: src/lib/downloads.ts
 msgid "Downloading {done}"
 msgstr "Загрузка: {done}"
 
@@ -2525,6 +2525,7 @@ msgstr "Перезапустить PalmSong"
 
 #: src/components/UpdateWindow.tsx
 #: src/components/lyrics/LyricsSettings.tsx
+#: src/views/FeelView.tsx
 #: src/views/SongControls.tsx
 msgid "Try again"
 msgstr "Повторить"
@@ -2633,6 +2634,7 @@ msgstr "Дрожь, которая становится тоньше, когда
 #: src/components/Welcome.tsx
 #: src/components/music/GlowScene.tsx
 #: src/lib/game.ts
+#: src/views/FeelView.tsx
 #: src/views/LookTab.tsx
 #: src/views/SongControls.tsx
 msgid "Instruments"
@@ -3949,22 +3951,28 @@ msgid "Hide this"
 msgstr "Скрыть это"
 
 #: src/components/lyrics/LyricsSettings.tsx
-msgid "Better"
-msgstr "Лучше"
+#: src/lib/downloads.ts
+msgid "{model} by {maker}"
+msgstr "{model}, {maker}"
 
 #: src/components/lyrics/LyricsSettings.tsx
-msgid "Whisper Large v3 Turbo. Gets more words right."
-msgstr "Whisper Large v3 Turbo. Верно распознаёт больше слов."
+msgid "Accurate"
+msgstr "Точная"
 
 #: src/components/lyrics/LyricsSettings.tsx
-msgid "Lighter"
-msgstr "Легче"
+msgid "Gets more words right. {size} MB, and slower on older computers."
+msgstr "Правильно записывает больше слов. {size} МБ, на старых компьютерах медленнее."
 
 #: src/components/lyrics/LyricsSettings.tsx
-msgid "Whisper Small. Faster and a smaller download, with more mistakes."
-msgstr "Whisper Small. Быстрее и меньше весит, но ошибок больше."
+msgid "Fast"
+msgstr "Быстрая"
 
 #: src/components/lyrics/LyricsSettings.tsx
+msgid "Gets more words wrong, but is quicker. {size} MB."
+msgstr "Чаще ошибается в словах, зато быстрее. {size} МБ."
+
+#: src/components/lyrics/LyricsSettings.tsx
+#: src/views/DataTab.tsx
 msgid "Delete the “{name}” lyrics model?"
 msgstr "Удалить модель для текстов «{name}»?"
 
@@ -3995,10 +4003,6 @@ msgstr "Удалить модель"
 #: src/components/lyrics/LyricsSettings.tsx
 msgid "One download first"
 msgstr "Сначала одна загрузка"
-
-#: src/components/lyrics/LyricsSettings.tsx
-msgid "That didn't work: {error}"
-msgstr "Не получилось: {error}"
 
 #: src/components/lyrics/LyricsSettings.tsx
 msgid "{size} MB, once. Checked before it's used."
@@ -4565,6 +4569,11 @@ msgstr "Не удалось удалить модели: {e}"
 #: src/i18n/rust.ts
 msgid "Couldn't delete the model: {e}"
 msgstr "Не удалось удалить модель: {e}"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "That model is still downloading."
+msgstr "Эта модель ещё загружается."
 
 #. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
 #: src/i18n/rust.ts
@@ -5194,6 +5203,18 @@ msgstr "Круглые"
 msgid "Extra round"
 msgstr "Очень круглые"
 
+#: src/lib/downloads.ts
+msgid "Download failed: {error}"
+msgstr "Не удалось загрузить: {error}"
+
+#: src/lib/downloads.ts
+msgid "The download stopped at {done}. Check your internet, then try again. It continues from there."
+msgstr "Загрузка остановилась на {done}. Проверьте подключение к интернету и попробуйте ещё раз. Она продолжится с этого места."
+
+#: src/lib/downloads.ts
+msgid "Connection lost. Trying again…"
+msgstr "Связь прервалась. Пробуем ещё раз…"
+
 #. How hard the game is.
 #: src/lib/game.ts
 msgid "Easy"
@@ -5699,10 +5720,6 @@ msgstr "Картинка пустая: она вся прозрачная."
 #: src/lib/store.ts
 msgid "The controller's battery is at {left}. Plug it in soon; you can keep playing over the cable."
 msgstr "Заряд геймпада: {left}. Скоро его нужно зарядить; по кабелю можно слушать дальше."
-
-#: src/lib/store.ts
-msgid "Download failed: {error}"
-msgstr "Не удалось загрузить: {error}"
 
 #: src/lib/store.ts
 msgid "PalmSong can write lyrics now"
@@ -6254,14 +6271,38 @@ msgstr "Остатки"
 msgid "Old and unused files. Safe to clear."
 msgstr "Старые и ненужные файлы. Можно смело очистить."
 
-#. {what} is one of: Downloaded models, Prepared songs, Cover art, Written lyrics and translations, Leftovers, as they're written there. Avoid a form that needs an ending on it.
 #: src/views/DataTab.tsx
-msgid "Clear {what}?"
-msgstr "Очистить: {what}?"
+msgid "Songs that are already prepared keep working. New ones need the model again."
+msgstr "Уже подготовленные песни продолжат работать. Для новых модель понадобится снова."
+
+#: src/views/DataTab.tsx
+msgid "Lyrics, {model}"
+msgstr "Тексты, {model}"
+
+#: src/views/DataTab.tsx
+msgid "Lyrics PalmSong already wrote stay. New songs get none until you download it again."
+msgstr "Тексты, уже записанные PalmSong, останутся. У новых песен их не будет, пока вы снова не загрузите модель."
+
+#: src/views/DataTab.tsx
+msgid "{model} by the University of Helsinki"
+msgstr "{model}, Хельсинкский университет"
+
+#: src/views/DataTab.tsx
+msgid "Lyrics show as they're sung until you pick a language again. You can download them again any time."
+msgstr "Тексты будут на языке песни, пока вы снова не выберете язык. Загрузить модели можно в любой момент."
+
+#: src/views/DataTab.tsx
+msgid "Delete the Song mode model?"
+msgstr "Удалить модель для режима «Песня»?"
 
 #: src/views/DataTab.tsx
 msgid "This frees {size}."
 msgstr "Освободится {size}."
+
+#. {what} is one of: Downloaded models, Prepared songs, Cover art, Written lyrics and translations, Leftovers, as they're written there. Avoid a form that needs an ending on it.
+#: src/views/DataTab.tsx
+msgid "Clear {what}?"
+msgstr "Очистить: {what}?"
 
 #: src/views/DataTab.tsx
 msgid "Freed {size}"
@@ -6537,6 +6578,14 @@ msgstr "Триггеры двигаются только с песнями из 
 #: src/views/FeelView.tsx
 msgid "Downloading Song mode · {done}. Using Hybrid for now."
 msgstr "Загружается режим «Песня» · {done}. Пока работает «Гибрид»."
+
+#: src/views/FeelView.tsx
+msgid "Downloading Song mode · {done}"
+msgstr "Загружается режим «Песня» · {done}"
+
+#: src/views/FeelView.tsx
+msgid "Downloading lyrics · {done}"
+msgstr "Загружаются тексты · {done}"
 
 #: src/views/FeelView.tsx
 msgid "Song mode needs a {size} MB download. Using Hybrid for now."
@@ -7320,12 +7369,20 @@ msgid "One-time setup"
 msgstr "Разовая настройка"
 
 #: src/views/SongControls.tsx
+msgid "Song mode needs a model"
+msgstr "Режиму «Песня» нужна модель"
+
+#: src/views/SongControls.tsx
 msgid "To find the notes, Play along uses a {size} MB download to split songs into parts. Nothing is uploaded."
 msgstr "Чтобы находить ноты, «Игре в такт» нужна загрузка: {size} МБ. С ней песни делятся на части. Ничего не отправляется."
 
 #: src/views/SongControls.tsx
-msgid "Song mode uses a {size} MB download to split songs into parts. Nothing is uploaded."
-msgstr "Режиму «Песня» нужна загрузка: {size} МБ. С ней песни делятся на части. Ничего не отправляется."
+msgid "It splits songs into voice, instruments, bass and drums on this computer. {size} MB, downloaded once."
+msgstr "Она делит песни на голос, инструменты, бас и ударные на этом компьютере. {size} МБ, загружается один раз."
+
+#: src/views/SongControls.tsx
+msgid "{model} by {maker}, from {site}"
+msgstr "{model}, {maker}, с сайта {site}"
 
 #: src/views/SongControls.tsx
 msgid "Download ({size} MB)"

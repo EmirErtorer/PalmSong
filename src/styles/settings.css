@@ -192,6 +192,10 @@ table.devices td {
   white-space: nowrap;
 }
 
+.models-kept {
+  padding-inline-start: 16px;
+}
+
 /* What goes into a bug report, to read before copying it. */
 .report {
   max-height: 260px;

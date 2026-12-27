@@ -118,19 +118,18 @@ pub fn installed(dir: &Path, kind: Kind, code: &str) -> bool {
     !fs.is_empty() && fs.iter().all(|f| models::installed(dir, f).is_some())
 }
 
-/// Download what a language needs. `progress` gets (bytes so far, total).
-pub fn ensure(dir: &Path, kind: Kind, code: &str, mut progress: impl FnMut(u64, u64)) -> Result<()> {
+/// Download what a language needs.
+pub fn ensure(dir: &Path, kind: Kind, code: &str, progress: impl FnMut(models::Far)) -> Result<()> {
     let fs = files(kind, code);
     if fs.is_empty() {
         bail!("no translation model for {code}");
     }
-    let total: u64 = fs.iter().map(|f| f.size).sum();
-    let mut done = 0;
-    for f in fs {
-        models::ensure(dir, f, |got, _| progress(done + got, total))?;
-        done += f.size;
-    }
-    Ok(())
+    models::ensure_all(dir, fs.into_iter(), progress)
+}
+
+/// Bytes of translation models on disk, unfinished ones too.
+pub fn on_disk(dir: &Path) -> u64 {
+    all_files().into_iter().map(|f| models::on_disk(dir, f)).sum()
 }
 
 /// Delete a language's models, keeping files another downloaded language
@@ -147,10 +146,7 @@ pub fn remove(dir: &Path, kind: Kind, code: &str) -> Result<()> {
         if !keep.contains(&f.file)
             && !(kind == Kind::To && code != "en" && TO_ENGLISH.files.iter().any(|g| g.file == f.file))
         {
-            let p = dir.join(f.file);
-            if p.exists() {
-                std::fs::remove_file(&p)?;
-            }
+            models::remove(dir, f)?;
         }
     }
     Ok(())
@@ -159,10 +155,7 @@ pub fn remove(dir: &Path, kind: Kind, code: &str) -> Result<()> {
 /// Delete every translation model.
 pub fn remove_all(dir: &Path) -> Result<()> {
     for f in all_files() {
-        let p = dir.join(f.file);
-        if p.exists() {
-            std::fs::remove_file(&p)?;
-        }
+        models::remove(dir, f)?;
     }
     Ok(())
 }
@@ -258,7 +251,7 @@ impl Translator {
         let env = crate::song::stems::environment()?;
         let session = |p: &Path| -> Result<Session> {
             let err = |e: ort::Error<ort::session::builder::SessionBuilder>| anyhow::anyhow!("{e}");
-            Session::builder(&env)?
+            crate::song::stems::builder(&env)?
                 .with_optimization_level(GraphOptimizationLevel::All)
                 .map_err(err)?
                 .with_intra_threads(crate::work::threads().min(4))

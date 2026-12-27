@@ -1,10 +1,10 @@
 //! The model downloads: for Song mode, for writing lyrics and for translating.
 
-use engine::song::models::Model;
+use engine::song::models::{self, Far, Lost, Model};
 use engine::song::whisper::LyricsModel;
 use engine::translate::Kind as TranslateKind;
 use parking_lot::Mutex;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, State};
 
 use crate::state::AppState;
@@ -15,11 +15,13 @@ pub struct Download {
     installed: bool,
     downloading: bool,
     progress: f32,
+    /// The connection was lost, and it's about to try again.
+    lost: bool,
     error: Option<String>,
 }
 
 impl Download {
-    const IDLE: Download = Download { installed: false, downloading: false, progress: 0.0, error: None };
+    const IDLE: Download = Download { installed: false, downloading: false, progress: 0.0, lost: false, error: None };
     const STARTING: Download = Download { downloading: true, ..Download::IDLE };
 }
 
@@ -80,7 +82,7 @@ fn start<S: Downloading>(
     event: &'static str,
     latest: &'static Latest<S>,
     status: S,
-    fetch: impl FnOnce(&mut dyn FnMut(u64, u64)) -> anyhow::Result<()> + Send + 'static,
+    fetch: impl FnOnce(&mut dyn FnMut(Far)) -> anyhow::Result<()> + Send + 'static,
     after: impl FnOnce() + Send + 'static,
 ) {
     {
@@ -99,17 +101,24 @@ fn start<S: Downloading>(
             }
         };
         change(&|_| {});
-        let mut last = 0.0f32;
-        let res = fetch(&mut |got, total| {
+        let mut told = (0.0f32, false);
+        let res = fetch(&mut |Far { got, total, lost }| {
             let p = got as f32 / total.max(1) as f32;
-            if p - last > 0.01 || got == total {
-                last = p;
-                change(&|d| d.progress = p);
+            if (p - told.0).abs() > 0.01 || got == total || lost != told.1 {
+                told = (p, lost);
+                change(&|d| (d.progress, d.lost) = told);
             }
         });
+        if let Err(e) = &res {
+            log::warn!("a download failed: {e:#}");
+        }
         change(&|d| {
             *d = match &res {
                 Ok(()) => Download { installed: true, progress: 1.0, ..Download::IDLE },
+                // The window says how far it got, and that it goes on from there.
+                Err(e) if e.is::<Lost>() => {
+                    Download { progress: d.progress, lost: true, error: Some(Lost.to_string()), ..Download::IDLE }
+                }
                 Err(e) => Download { progress: d.progress, error: Some(e.to_string()), ..Download::IDLE },
             }
         });
@@ -152,7 +161,7 @@ pub fn model_download(app: AppHandle, st: State<'_, AppState>) {
         "model-progress",
         &SONG,
         status,
-        move |progress| model.ensure(&dir, progress).map(|_| ()),
+        move |progress| model.ensure(&dir, progress),
         move || engine.prepare_song(),
     );
 }
@@ -186,12 +195,79 @@ pub fn lyrics_model_download(app: AppHandle, st: State<'_, AppState>, model: Lyr
 /// Delete a lyrics model (writing lyrics stops until it's downloaded again).
 #[tauri::command(async)]
 pub fn lyrics_model_delete(st: State<'_, AppState>, model: LyricsModel) -> Result<(), String> {
-    let p = st.engine.models_dir.join(model.spec().file);
-    if p.exists() {
-        std::fs::remove_file(&p).map_err(|e| format!("Couldn't delete the model: {e}"))?;
+    forget(&LYRICS, model)?;
+    models::remove(&st.engine.models_dir, model.spec()).map_err(|e| format!("Couldn't delete the model: {e}"))
+}
+
+/// Forgets a model's last download, before it's deleted.
+fn forget<M: PartialEq>(latest: &Latest<ModelStatus<M>>, model: M) -> Result<(), String> {
+    let mut now = latest.lock();
+    if now.as_ref().is_some_and(|s| s.model == model && s.download.downloading) {
+        return Err("That model is still downloading.".into());
     }
-    LYRICS.lock().take_if(|s| s.model == model && !s.download.downloading);
+    now.take_if(|s| s.model == model);
     Ok(())
+}
+
+/// What the models in the models folder are for.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Kept {
+    Spleeter,
+    HtDemucs,
+    Turbo,
+    Small,
+    Translation,
+}
+
+#[derive(Serialize)]
+pub struct KeptModel {
+    model: Kept,
+    bytes: u64,
+}
+
+/// Every model that takes up space, also one that's only downloaded in part.
+#[tauri::command(async)]
+pub fn models_kept(st: State<'_, AppState>) -> Vec<KeptModel> {
+    let dir = &st.engine.models_dir;
+    let song = |m: Model| m.files().iter().map(|f| models::on_disk(dir, f)).sum();
+    let lyrics = |m: LyricsModel| models::on_disk(dir, m.spec());
+    [
+        (Kept::Spleeter, song(Model::Spleeter)),
+        (Kept::HtDemucs, song(Model::HtDemucs)),
+        (Kept::Turbo, lyrics(LyricsModel::Turbo)),
+        (Kept::Small, lyrics(LyricsModel::Small)),
+        (Kept::Translation, engine::translate::on_disk(dir)),
+    ]
+    .into_iter()
+    .filter(|(_, bytes)| *bytes > 0)
+    .map(|(model, bytes)| KeptModel { model, bytes })
+    .collect()
+}
+
+/// Delete a model. What it made stays.
+#[tauri::command(async)]
+pub fn model_delete(st: State<'_, AppState>, model: Kept) -> Result<(), String> {
+    let song = |m: Model| {
+        forget(&SONG, m)?;
+        if m == st.engine.separation() {
+            st.engine.prepare_stop();
+        }
+        m.files()
+            .iter()
+            .try_for_each(|f| models::remove(&st.engine.models_dir, f))
+            .map_err(|e| format!("Couldn't delete the model: {e}"))
+    };
+    match model {
+        Kept::Spleeter => song(Model::Spleeter),
+        Kept::HtDemucs => song(Model::HtDemucs),
+        Kept::Turbo => lyrics_model_delete(st, LyricsModel::Turbo),
+        Kept::Small => lyrics_model_delete(st, LyricsModel::Small),
+        Kept::Translation if running(&TRANSLATION) => Err("That model is still downloading.".into()),
+        Kept::Translation => {
+            engine::translate::remove_all(&st.engine.models_dir).map_err(|e| format!("Couldn't delete the models: {e}"))
+        }
+    }
 }
 
 /// What writes lyrics with this model while the graphics card is allowed. The first time it starts

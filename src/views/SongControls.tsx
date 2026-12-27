@@ -6,7 +6,8 @@ import { SONG_DEFAULTS, type SeparationModel, type SongParams } from "../lib/typ
 import { Segmented, Slider, Toggle } from "../components/Controls";
 import { FoldCard, pick, type Resets } from "../components/FoldCard";
 import { FocusPicker } from "../components/Picks";
-import { fromRust, percent, tx } from "../i18n";
+import { howFar, whyStopped } from "../lib/downloads";
+import { percent, tx } from "../i18n";
 
 const NOTE = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 export function noteName(m: number) {
@@ -40,21 +41,22 @@ export function ModelSetup({ game = false }: { game?: boolean }) {
   return (
     <div className="card song-status">
       <div className="card-head">
-        <h3>{tx("One-time setup")}</h3>
+        <h3>{game ? tx("One-time setup") : tx("Song mode needs a model")}</h3>
       </div>
       <div className="muted" style={{ fontSize: 13 }}>{game
           ? tx("To find the notes, Play along uses a {size} MB download to split songs into parts. Nothing is uploaded.", { size })
-          : tx("Song mode uses a {size} MB download to split songs into parts. Nothing is uploaded.", { size })}</div>
+          : tx("It splits songs into voice, instruments, bass and drums on this computer. {size} MB, downloaded once.", { size })}</div>
+      <div className="setting-sub source">{tx("{model} by {maker}, from {site}", { model: "Spleeter", maker: "Deezer", site: "Hugging Face" })}</div>
       {model?.downloading ? (
         <div className="col" style={{ gap: 6, marginTop: 12 }}>
           <ProgressBar value={model.progress} />
-          <span className="faint tabular" style={{ fontSize: 12 }}>{tx("Downloading {done}", { done: percent(model.progress) })}</span>
+          <span className="faint tabular" style={{ fontSize: 12 }}>{howFar(model)}</span>
         </div>
       ) : (
         <>
           {model?.error && (
             <div className="err-text" style={{ marginTop: 10 }}>
-              {fromRust(model.error)}
+              {whyStopped(model)}
             </div>
           )}
           <button className="btn primary" style={{ marginTop: 12 }} onClick={() => api.modelDownload()}>

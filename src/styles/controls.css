@@ -159,6 +159,10 @@
   margin-top: 2px;
 }
 
+.setting-sub.source {
+  font-style: italic;
+}
+
 .sliders {
   display: flex;
   flex-direction: column;

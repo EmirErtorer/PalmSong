@@ -1,12 +1,14 @@
 // Settings › Storage and backup: what takes space, one file with everything
 // PalmSong knows, and a text for bug reports.
 import { open, save } from "@tauri-apps/plugin-dialog";
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { Row } from "../components/Controls";
 import { api } from "../lib/api";
-import { askConfirm, loadPrepared, toast } from "../lib/store";
+import { LYRICS_MODELS } from "../components/lyrics/LyricsSettings";
+import { songSource } from "../lib/downloads";
+import { askConfirm, getState, loadPrepared, setState, toast, updateSettings, useStore } from "../lib/store";
 import { kept } from "../lib/updates";
-import type { BackupContents, BugReport, Space } from "../lib/types";
+import type { BackupContents, BugReport, KeptModel, Space } from "../lib/types";
 import { size } from "../lib/size";
 import { fromRust, lower, tx, txn } from "../i18n";
 
@@ -42,12 +44,75 @@ const KINDS: Record<Space["kind"], { name: string; about: string; colour: string
   leftovers: { name: tx("Leftovers"), about: tx("Old and unused files. Safe to clear."), colour: "#9a8f92", lose: "" },
 };
 
+const MODELS: Record<KeptModel["model"], { name: string; source: string; lose: string }> = {
+  spleeter: {
+    name: tx("Song mode"),
+    source: songSource,
+    lose: tx("Songs that are already prepared keep working. New ones need the model again."),
+  },
+  htdemucs: {
+    name: tx("Song mode"),
+    source: "HT-Demucs",
+    lose: tx("Songs that are already prepared keep working. New ones need the model again."),
+  },
+  turbo: { name: tx("Lyrics, {model}", { model: LYRICS_MODELS.turbo.label }), source: LYRICS_MODELS.turbo.source, lose: tx("Lyrics PalmSong already wrote stay. New songs get none until you download it again.") },
+  small: { name: tx("Lyrics, {model}", { model: LYRICS_MODELS.small.label }), source: LYRICS_MODELS.small.source, lose: tx("Lyrics PalmSong already wrote stay. New songs get none until you download it again.") },
+  translation: {
+    name: tx("Translation"),
+    source: tx("{model} by the University of Helsinki", { model: "Opus-MT" }),
+    lose: tx("Lyrics show as they're sung until you pick a language again. You can download them again any time."),
+  },
+};
+
+/** The downloaded models, each with a button to delete it. */
+function Models({ all, reload }: { all: KeptModel[]; reload: () => void }) {
+  const song = useStore((s) => s.model);
+  const lyrics = useStore((s) => s.lyricsModel);
+  const translation = useStore((s) => s.translationDl);
+  const loading = (m: KeptModel["model"]) =>
+    m === "translation" ? !!translation?.downloading : [song, lyrics].some((d) => d?.downloading && d.model === m);
+  const remove = async ({ model, bytes }: KeptModel) => {
+    const m = MODELS[model];
+    const title =
+      model === "translation"
+        ? tx("Delete all translation models?")
+        : model === "turbo" || model === "small"
+          ? tx("Delete the “{name}” lyrics model?", { name: LYRICS_MODELS[model].label })
+          : tx("Delete the Song mode model?");
+    if (!(await askConfirm({ title, text: `${tx("This frees {size}.", { size: size(bytes) })} ${m.lose}`, yes: tx("Delete"), danger: true }))) return;
+    try {
+      await api.modelDelete(model);
+      if (model === "translation") updateSettings((x) => ({ ...x, translateTo: null }));
+      const which = getState().settings?.lyricsModel ?? "turbo";
+      const [now, words] = await Promise.all([api.modelStatus(), api.lyricsModelStatus(which)]);
+      setState({ model: now, lyricsModel: words });
+    } catch (e) {
+      toast(fromRust(e), "error");
+    }
+    reload();
+  };
+  return (
+    <div className="models-kept">
+      {all.map((k) => (
+        <Row key={k.model} title={MODELS[k.model].name} sub={MODELS[k.model].source}>
+          <span className="muted tabular space-size">{size(k.bytes)}</span>
+          <button className="btn" disabled={loading(k.model)} onClick={() => remove(k)}>{tx("Delete")}</button>
+        </Row>
+      ))}
+    </div>
+  );
+}
+
 function StorageCard() {
   const [all, setAll] = useState<Space[] | null>(null);
   const [busy, setBusy] = useState<Space["kind"] | null>(null);
-  useEffect(() => {
+  const [models, setModels] = useState<KeptModel[]>([]);
+  const downloading = useStore((s) => !!(s.model?.downloading || s.lyricsModel?.downloading || s.translationDl?.downloading));
+  const load = useCallback(() => {
     api.storageInfo().then(setAll, (e) => toast(fromRust(e), "error"));
+    api.modelsKept().then(setModels, (e) => toast(fromRust(e), "error"));
   }, []);
+  useEffect(load, [load, downloading]);
   const total = all?.reduce((n, s) => n + s.bytes, 0) ?? 0;
   const clear = async (s: Space) => {
     const k = KINDS[s.kind];
@@ -74,8 +139,8 @@ function StorageCard() {
         {all?.filter((s) => s.bytes > 0).map((s) => <i key={s.kind} style={{ flexGrow: s.bytes, background: KINDS[s.kind].colour }} />)}
       </div>
       {all?.map((s) => (
+        <Fragment key={s.kind}>
         <Row
-          key={s.kind}
           title={
             <>
               <i className="space-dot" style={{ background: KINDS[s.kind].colour }} />
@@ -91,6 +156,8 @@ function StorageCard() {
             </button>
           )}
         </Row>
+        {s.kind === "models" && <Models all={models} reload={load} />}
+        </Fragment>
       ))}
       <div className="muted" style={{ fontSize: 12.5 }}>{tx("Your songs stay where they are and aren't counted here.")}</div>
     </div>

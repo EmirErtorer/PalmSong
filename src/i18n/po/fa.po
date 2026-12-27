@@ -412,20 +412,20 @@ msgid "Back to {to}"
 msgstr "بازگشت به {to}"
 
 #: src/components/Downloads.tsx
-msgid "Optional downloads"
-msgstr "دانلودهای اختیاری"
+msgid "Get Song mode and lyrics"
+msgstr "دریافت حالت آهنگ و متن آهنگ"
 
 #: src/components/Downloads.tsx
-msgid "One-time download. Your music is never uploaded."
-msgstr "یک بار دانلود می‌شود. موسیقی شما هرگز جایی فرستاده نمی‌شود."
+msgid "Each needs a model, downloaded once. They run on this computer, and your music is never uploaded."
+msgstr "هر کدام یک مدل لازم دارد که یک بار دانلود می‌شود. روی همین رایانه اجرا می‌شوند و موسیقی شما هرگز جایی فرستاده نمی‌شود."
 
 #: src/components/Downloads.tsx
 msgid "Song mode · {songMb} MB"
 msgstr "حالت آهنگ · ‎{songMb} MB"
 
 #: src/components/Downloads.tsx
-msgid "Feel each part of a song. Without it, you get Hybrid."
-msgstr "هر بخش آهنگ را حس کنید. بدون آن حالت ترکیبی را دارید."
+msgid "Splits a song into voice, instruments, bass and drums, so you can feel each one. Without it, Song mode feels like Hybrid."
+msgstr "آهنگ را به آواز، سازها، بیس و درامز جدا می‌کند تا هر کدام را حس کنید. بدون آن حالت آهنگ مثل ترکیبی حس می‌شود."
 
 #: src/components/Downloads.tsx
 msgid "Download Song mode"
@@ -436,20 +436,16 @@ msgid "Lyrics · {mb} MB"
 msgstr "متن آهنگ · ‎{mb} MB"
 
 #: src/components/Downloads.tsx
-msgid "Adds lyrics to songs that have none."
-msgstr "به آهنگ‌های بدون متن، متن اضافه می‌کند."
+msgid "Listens to the singing and writes lyrics for songs that have none."
+msgstr "به آواز گوش می‌دهد و برای آهنگ‌های بدون متن، متن می‌نویسد."
 
 #: src/components/Downloads.tsx
 msgid "Download lyrics"
 msgstr "دانلود متن آهنگ"
 
 #: src/components/Downloads.tsx
-msgid "Can be slow on older computers."
-msgstr "شاید روی رایانه‌های قدیمی کند باشد."
-
-#: src/components/Downloads.tsx
-msgid "You can change this or download later: lyrics in Settings on the Lyrics page, Song mode on the Feel page."
-msgstr "می‌توانید بعداً این را تغییر دهید یا دانلود کنید: متن در تنظیمات صفحهٔ متن آهنگ، حالت آهنگ در صفحهٔ حس."
+msgid "You can delete them in Settings > Storage and backup."
+msgstr "می‌توانید آن‌ها را در تنظیمات > فضا و پشتیبان حذف کنید."
 
 #: src/components/Downloads.tsx
 #: src/components/Prepare.tsx
@@ -903,6 +899,7 @@ msgstr "همه"
 #: src/components/music/GlowScene.tsx
 #: src/components/music/ScoreScene.tsx
 #: src/lib/game.ts
+#: src/views/FeelView.tsx
 #: src/views/LookTab.tsx
 #: src/views/SongControls.tsx
 msgid "Voice"
@@ -1062,6 +1059,7 @@ msgstr "حذف این پلی‌لیست (آهنگ‌ها در کتابخانه �
 #: src/components/TranslationWindow.tsx
 #: src/components/design/LooksMenu.tsx
 #: src/components/lyrics/LyricsSettings.tsx
+#: src/views/DataTab.tsx
 msgid "Delete"
 msgstr "حذف"
 
@@ -1364,6 +1362,7 @@ msgstr "مربع"
 
 #: src/components/ShareCard.tsx
 #: src/components/lyrics/Lyrics.tsx
+#: src/views/DataTab.tsx
 msgid "Translation"
 msgstr "ترجمه"
 
@@ -2160,6 +2159,7 @@ msgstr "بدون انتظار آماده برای حالت آهنگ"
 #. The name of the mode that splits a song into voice, instruments, bass and drums and lets each be felt. Use the same name everywhere.
 #: src/components/SongTable.tsx
 #: src/lib/commands.tsx
+#: src/views/DataTab.tsx
 #: src/views/FeelView.tsx
 #: src/views/SongControls.tsx
 msgid "Song mode"
@@ -2345,6 +2345,7 @@ msgid "This frees {size}. Translations from {language} will be less accurate. Yo
 msgstr "{size} آزاد می‌شود. ترجمه از {language} دقت کمتری خواهد داشت. می‌توانید دوباره دانلودش کنید."
 
 #: src/components/TranslationWindow.tsx
+#: src/views/DataTab.tsx
 msgid "Delete all translation models?"
 msgstr "همهٔ مدل‌های ترجمه حذف شوند؟"
 
@@ -2418,8 +2419,7 @@ msgid "Opus-MT models, University of Helsinki, CC BY 4.0. Kept when PalmSong upd
 msgstr "مدل‌های Opus-MT، دانشگاه هلسینکی، CC BY 4.0. با به‌روزرسانی PalmSong می‌مانند."
 
 #: src/components/TranslationWindow.tsx
-#: src/components/lyrics/LyricsSettings.tsx
-#: src/views/SongControls.tsx
+#: src/lib/downloads.ts
 msgid "Downloading {done}"
 msgstr "در حال دانلود {done}"
 
@@ -2499,6 +2499,7 @@ msgstr "راه‌اندازی دوبارهٔ PalmSong"
 
 #: src/components/UpdateWindow.tsx
 #: src/components/lyrics/LyricsSettings.tsx
+#: src/views/FeelView.tsx
 #: src/views/SongControls.tsx
 msgid "Try again"
 msgstr "تلاش دوباره"
@@ -2607,6 +2608,7 @@ msgstr "لرزشی که با بالا رفتن صدا ظریف‌تر می‌ش�
 #: src/components/Welcome.tsx
 #: src/components/music/GlowScene.tsx
 #: src/lib/game.ts
+#: src/views/FeelView.tsx
 #: src/views/LookTab.tsx
 #: src/views/SongControls.tsx
 msgid "Instruments"
@@ -3920,22 +3922,28 @@ msgid "Hide this"
 msgstr "پنهان کردن این"
 
 #: src/components/lyrics/LyricsSettings.tsx
-msgid "Better"
-msgstr "بهتر"
+#: src/lib/downloads.ts
+msgid "{model} by {maker}"
+msgstr "{model} از {maker}"
 
 #: src/components/lyrics/LyricsSettings.tsx
-msgid "Whisper Large v3 Turbo. Gets more words right."
-msgstr "Whisper Large v3 Turbo. کلمات بیشتری را درست تشخیص می‌دهد."
+msgid "Accurate"
+msgstr "دقیق"
 
 #: src/components/lyrics/LyricsSettings.tsx
-msgid "Lighter"
-msgstr "سبک‌تر"
+msgid "Gets more words right. {size} MB, and slower on older computers."
+msgstr "کلمه‌های بیشتری را درست می‌نویسد. ‎{size} MB، و روی رایانه‌های قدیمی کندتر."
 
 #: src/components/lyrics/LyricsSettings.tsx
-msgid "Whisper Small. Faster and a smaller download, with more mistakes."
-msgstr "Whisper Small. سریع‌تر و با دانلود کمتر، اما با اشتباه بیشتر."
+msgid "Fast"
+msgstr "سریع"
 
 #: src/components/lyrics/LyricsSettings.tsx
+msgid "Gets more words wrong, but is quicker. {size} MB."
+msgstr "کلمه‌های بیشتری را اشتباه می‌نویسد، اما سریع‌تر است. ‎{size} MB."
+
+#: src/components/lyrics/LyricsSettings.tsx
+#: src/views/DataTab.tsx
 msgid "Delete the “{name}” lyrics model?"
 msgstr "مدل متن آهنگ «{name}» حذف شود؟"
 
@@ -3966,10 +3974,6 @@ msgstr "حذف مدل"
 #: src/components/lyrics/LyricsSettings.tsx
 msgid "One download first"
 msgstr "اول یک دانلود"
-
-#: src/components/lyrics/LyricsSettings.tsx
-msgid "That didn't work: {error}"
-msgstr "نشد: {error}"
 
 #: src/components/lyrics/LyricsSettings.tsx
 msgid "{size} MB, once. Checked before it's used."
@@ -4535,6 +4539,11 @@ msgstr "مدل‌ها حذف نشدند: {e}"
 #: src/i18n/rust.ts
 msgid "Couldn't delete the model: {e}"
 msgstr "مدل حذف نشد: {e}"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "That model is still downloading."
+msgstr "این مدل هنوز در حال دانلود است."
 
 #. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
 #: src/i18n/rust.ts
@@ -5163,6 +5172,18 @@ msgstr "گرد"
 msgid "Extra round"
 msgstr "خیلی گرد"
 
+#: src/lib/downloads.ts
+msgid "Download failed: {error}"
+msgstr "دانلود نشد: {error}"
+
+#: src/lib/downloads.ts
+msgid "The download stopped at {done}. Check your internet, then try again. It continues from there."
+msgstr "دانلود در {done} متوقف شد. اینترنت را بررسی کنید و دوباره تلاش کنید. از همان‌جا ادامه می‌یابد."
+
+#: src/lib/downloads.ts
+msgid "Connection lost. Trying again…"
+msgstr "اتصال قطع شد. تلاش دوباره…"
+
 #. How hard the game is.
 #: src/lib/game.ts
 msgid "Easy"
@@ -5665,10 +5686,6 @@ msgstr "آن عکس خالی است: همه‌اش شفاف است."
 #: src/lib/store.ts
 msgid "The controller's battery is at {left}. Plug it in soon; you can keep playing over the cable."
 msgstr "باتری دسته {left} است. زود به برق بزنید؛ با کابل هم می‌توانید ادامه دهید."
-
-#: src/lib/store.ts
-msgid "Download failed: {error}"
-msgstr "دانلود نشد: {error}"
 
 #: src/lib/store.ts
 msgid "PalmSong can write lyrics now"
@@ -6218,14 +6235,38 @@ msgstr "باقی‌مانده‌ها"
 msgid "Old and unused files. Safe to clear."
 msgstr "فایل‌های قدیمی و بی‌استفاده. پاک کردنشان بی‌خطر است."
 
-#. {what} is one of: Downloaded models, Prepared songs, Cover art, Written lyrics and translations, Leftovers, as they're written there. Avoid a form that needs an ending on it.
 #: src/views/DataTab.tsx
-msgid "Clear {what}?"
-msgstr "{what} پاک شود؟"
+msgid "Songs that are already prepared keep working. New ones need the model again."
+msgstr "آهنگ‌های آماده‌شده همچنان کار می‌کنند. آهنگ‌های تازه دوباره به مدل نیاز دارند."
+
+#: src/views/DataTab.tsx
+msgid "Lyrics, {model}"
+msgstr "متن آهنگ، {model}"
+
+#: src/views/DataTab.tsx
+msgid "Lyrics PalmSong already wrote stay. New songs get none until you download it again."
+msgstr "متن‌هایی که PalmSong نوشته می‌مانند. آهنگ‌های تازه تا دانلود دوباره متنی نمی‌گیرند."
+
+#: src/views/DataTab.tsx
+msgid "{model} by the University of Helsinki"
+msgstr "{model} از دانشگاه هلسینکی"
+
+#: src/views/DataTab.tsx
+msgid "Lyrics show as they're sung until you pick a language again. You can download them again any time."
+msgstr "تا وقتی دوباره زبانی انتخاب کنید، متن همان‌طور که خوانده می‌شود نمایش داده می‌شود. هر وقت بخواهید می‌توانید دوباره دانلودشان کنید."
+
+#: src/views/DataTab.tsx
+msgid "Delete the Song mode model?"
+msgstr "مدل حالت آهنگ حذف شود؟"
 
 #: src/views/DataTab.tsx
 msgid "This frees {size}."
 msgstr "{size} آزاد می‌شود."
+
+#. {what} is one of: Downloaded models, Prepared songs, Cover art, Written lyrics and translations, Leftovers, as they're written there. Avoid a form that needs an ending on it.
+#: src/views/DataTab.tsx
+msgid "Clear {what}?"
+msgstr "{what} پاک شود؟"
 
 #: src/views/DataTab.tsx
 msgid "Freed {size}"
@@ -6499,6 +6540,14 @@ msgstr "ماشه‌ها فقط با آهنگ‌های کتابخانه حرکت 
 #: src/views/FeelView.tsx
 msgid "Downloading Song mode · {done}. Using Hybrid for now."
 msgstr "در حال دانلود حالت آهنگ · {done}. فعلاً حالت ترکیبی."
+
+#: src/views/FeelView.tsx
+msgid "Downloading Song mode · {done}"
+msgstr "در حال دانلود حالت آهنگ · {done}"
+
+#: src/views/FeelView.tsx
+msgid "Downloading lyrics · {done}"
+msgstr "در حال دانلود متن آهنگ · {done}"
 
 #: src/views/FeelView.tsx
 msgid "Song mode needs a {size} MB download. Using Hybrid for now."
@@ -7275,12 +7324,20 @@ msgid "One-time setup"
 msgstr "راه‌اندازی یک‌باره"
 
 #: src/views/SongControls.tsx
+msgid "Song mode needs a model"
+msgstr "حالت آهنگ به یک مدل نیاز دارد"
+
+#: src/views/SongControls.tsx
 msgid "To find the notes, Play along uses a {size} MB download to split songs into parts. Nothing is uploaded."
 msgstr "بازی برای یافتن نت‌ها با دانلودی ‎{size} MB آهنگ‌ها را به بخش‌ها جدا می‌کند. چیزی فرستاده نمی‌شود."
 
 #: src/views/SongControls.tsx
-msgid "Song mode uses a {size} MB download to split songs into parts. Nothing is uploaded."
-msgstr "حالت آهنگ با دانلودی ‎{size} MB آهنگ‌ها را به بخش‌ها جدا می‌کند. چیزی فرستاده نمی‌شود."
+msgid "It splits songs into voice, instruments, bass and drums on this computer. {size} MB, downloaded once."
+msgstr "آهنگ‌ها را روی همین رایانه به آواز، سازها، بیس و درامز جدا می‌کند. ‎{size} MB، یک بار دانلود می‌شود."
+
+#: src/views/SongControls.tsx
+msgid "{model} by {maker}, from {site}"
+msgstr "{model} از {maker}، از {site}"
 
 #: src/views/SongControls.tsx
 msgid "Download ({size} MB)"

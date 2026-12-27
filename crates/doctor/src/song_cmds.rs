@@ -46,7 +46,7 @@ pub fn model_dir() -> Result<PathBuf> {
         dir.display()
     );
     let mut last = 0u64;
-    m.ensure(&dir, |got, total| {
+    m.ensure(&dir, |engine::song::models::Far { got, total, .. }| {
         if got - last > 8 << 20 || got == total {
             last = got;
             println!("  {:5.1}%  {:.0} MB", got as f64 / total as f64 * 100.0, got as f64 / 1e6);

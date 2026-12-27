@@ -37,6 +37,7 @@ export const RUST_TEXTS = [
   "Couldn't save the translation next to the song ({file}): {e}",
   "Couldn't delete the models: {e}",
   "Couldn't delete the model: {e}",
+  "That model is still downloading.",
   "That song has no cover art.",
   "No picture given.",
   "Couldn't read {file}: {e}",

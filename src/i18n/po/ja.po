@@ -407,20 +407,20 @@ msgid "Back to {to}"
 msgstr "{to}に戻る"
 
 #: src/components/Downloads.tsx
-msgid "Optional downloads"
-msgstr "追加ダウンロード（任意）"
+msgid "Get Song mode and lyrics"
+msgstr "ソングモードと歌詞をダウンロード"
 
 #: src/components/Downloads.tsx
-msgid "One-time download. Your music is never uploaded."
-msgstr "ダウンロードは一度だけ。音楽がアップロードされることはありません。"
+msgid "Each needs a model, downloaded once. They run on this computer, and your music is never uploaded."
+msgstr "どちらもモデルを一度だけダウンロードします。モデルはこのコンピューター上で動き、音楽がアップロードされることはありません。"
 
 #: src/components/Downloads.tsx
 msgid "Song mode · {songMb} MB"
 msgstr "ソングモード · {songMb} MB"
 
 #: src/components/Downloads.tsx
-msgid "Feel each part of a song. Without it, you get Hybrid."
-msgstr "曲をパートごとに体感できます。ない場合はハイブリッドになります。"
+msgid "Splits a song into voice, instruments, bass and drums, so you can feel each one. Without it, Song mode feels like Hybrid."
+msgstr "曲をボーカル、楽器、ベース、ドラムに分け、それぞれを体感できます。ない場合、ソングモードはハイブリッドと同じ感触になります。"
 
 #: src/components/Downloads.tsx
 msgid "Download Song mode"
@@ -431,20 +431,16 @@ msgid "Lyrics · {mb} MB"
 msgstr "歌詞 · {mb} MB"
 
 #: src/components/Downloads.tsx
-msgid "Adds lyrics to songs that have none."
-msgstr "歌詞のない曲に歌詞を付けます。"
+msgid "Listens to the singing and writes lyrics for songs that have none."
+msgstr "歌声を聴き取り、歌詞のない曲の歌詞を書き起こします。"
 
 #: src/components/Downloads.tsx
 msgid "Download lyrics"
 msgstr "歌詞機能をダウンロード"
 
 #: src/components/Downloads.tsx
-msgid "Can be slow on older computers."
-msgstr "古いコンピューターでは遅くなることがあります。"
-
-#: src/components/Downloads.tsx
-msgid "You can change this or download later: lyrics in Settings on the Lyrics page, Song mode on the Feel page."
-msgstr "あとから変更やダウンロードもできます。歌詞は「歌詞」ページの設定、ソングモードは「体感」ページにあります。"
+msgid "You can delete them in Settings > Storage and backup."
+msgstr "「設定 > データ管理」で削除できます。"
 
 #: src/components/Downloads.tsx
 #: src/components/Prepare.tsx
@@ -892,6 +888,7 @@ msgstr "すべて"
 #: src/components/music/GlowScene.tsx
 #: src/components/music/ScoreScene.tsx
 #: src/lib/game.ts
+#: src/views/FeelView.tsx
 #: src/views/LookTab.tsx
 #: src/views/SongControls.tsx
 msgid "Voice"
@@ -1051,6 +1048,7 @@ msgstr "このプレイリストを削除（曲はライブラリに残ります
 #: src/components/TranslationWindow.tsx
 #: src/components/design/LooksMenu.tsx
 #: src/components/lyrics/LyricsSettings.tsx
+#: src/views/DataTab.tsx
 msgid "Delete"
 msgstr "削除"
 
@@ -1350,6 +1348,7 @@ msgstr "正方形"
 
 #: src/components/ShareCard.tsx
 #: src/components/lyrics/Lyrics.tsx
+#: src/views/DataTab.tsx
 msgid "Translation"
 msgstr "翻訳"
 
@@ -2135,6 +2134,7 @@ msgstr "待たずにソングモードで再生できます"
 #. The name of the mode that splits a song into voice, instruments, bass and drums and lets each be felt. Use the same name everywhere.
 #: src/components/SongTable.tsx
 #: src/lib/commands.tsx
+#: src/views/DataTab.tsx
 #: src/views/FeelView.tsx
 #: src/views/SongControls.tsx
 msgid "Song mode"
@@ -2319,6 +2319,7 @@ msgid "This frees {size}. Translations from {language} will be less accurate. Yo
 msgstr "{size}が空きます。{language}からの翻訳の精度が下がります。再ダウンロードできます。"
 
 #: src/components/TranslationWindow.tsx
+#: src/views/DataTab.tsx
 msgid "Delete all translation models?"
 msgstr "翻訳モデルをすべて削除しますか？"
 
@@ -2392,8 +2393,7 @@ msgid "Opus-MT models, University of Helsinki, CC BY 4.0. Kept when PalmSong upd
 msgstr "Opus-MTモデル、ヘルシンキ大学、CC BY 4.0。PalmSongをアップデートしても残ります。"
 
 #: src/components/TranslationWindow.tsx
-#: src/components/lyrics/LyricsSettings.tsx
-#: src/views/SongControls.tsx
+#: src/lib/downloads.ts
 msgid "Downloading {done}"
 msgstr "ダウンロード中 {done}"
 
@@ -2473,6 +2473,7 @@ msgstr "PalmSongを再起動"
 
 #: src/components/UpdateWindow.tsx
 #: src/components/lyrics/LyricsSettings.tsx
+#: src/views/FeelView.tsx
 #: src/views/SongControls.tsx
 msgid "Try again"
 msgstr "再試行"
@@ -2581,6 +2582,7 @@ msgstr "声が高くなるほど細かくなる振動。{inhand}に伝わりま�
 #: src/components/Welcome.tsx
 #: src/components/music/GlowScene.tsx
 #: src/lib/game.ts
+#: src/views/FeelView.tsx
 #: src/views/LookTab.tsx
 #: src/views/SongControls.tsx
 msgid "Instruments"
@@ -3891,22 +3893,28 @@ msgid "Hide this"
 msgstr "これを隠す"
 
 #: src/components/lyrics/LyricsSettings.tsx
-msgid "Better"
-msgstr "高精度"
+#: src/lib/downloads.ts
+msgid "{model} by {maker}"
+msgstr "{model}（{maker}）"
 
 #: src/components/lyrics/LyricsSettings.tsx
-msgid "Whisper Large v3 Turbo. Gets more words right."
-msgstr "Whisper Large v3 Turbo。より多くの言葉を正しく聞き取ります。"
+msgid "Accurate"
+msgstr "正確"
 
 #: src/components/lyrics/LyricsSettings.tsx
-msgid "Lighter"
-msgstr "軽量"
+msgid "Gets more words right. {size} MB, and slower on older computers."
+msgstr "より多くの言葉を正しく書き起こします。{size} MB。古いコンピューターでは遅めです。"
 
 #: src/components/lyrics/LyricsSettings.tsx
-msgid "Whisper Small. Faster and a smaller download, with more mistakes."
-msgstr "Whisper Small。速くてダウンロードも小さめですが、間違いは増えます。"
+msgid "Fast"
+msgstr "高速"
 
 #: src/components/lyrics/LyricsSettings.tsx
+msgid "Gets more words wrong, but is quicker. {size} MB."
+msgstr "間違いは増えますが、速く終わります。{size} MB。"
+
+#: src/components/lyrics/LyricsSettings.tsx
+#: src/views/DataTab.tsx
 msgid "Delete the “{name}” lyrics model?"
 msgstr "歌詞モデル「{name}」を削除しますか？"
 
@@ -3937,10 +3945,6 @@ msgstr "モデルを削除"
 #: src/components/lyrics/LyricsSettings.tsx
 msgid "One download first"
 msgstr "最初に一度だけダウンロード"
-
-#: src/components/lyrics/LyricsSettings.tsx
-msgid "That didn't work: {error}"
-msgstr "うまくいきませんでした：{error}"
 
 #: src/components/lyrics/LyricsSettings.tsx
 msgid "{size} MB, once. Checked before it's used."
@@ -4505,6 +4509,11 @@ msgstr "モデルを削除できませんでした：{e}"
 #: src/i18n/rust.ts
 msgid "Couldn't delete the model: {e}"
 msgstr "モデルを削除できませんでした：{e}"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "That model is still downloading."
+msgstr "このモデルはまだダウンロード中です。"
 
 #. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
 #: src/i18n/rust.ts
@@ -5132,6 +5141,18 @@ msgstr "丸い"
 msgid "Extra round"
 msgstr "とても丸い"
 
+#: src/lib/downloads.ts
+msgid "Download failed: {error}"
+msgstr "ダウンロードに失敗しました：{error}"
+
+#: src/lib/downloads.ts
+msgid "The download stopped at {done}. Check your internet, then try again. It continues from there."
+msgstr "ダウンロードが{done}で止まりました。インターネット接続を確認して、もう一度お試しください。続きから再開します。"
+
+#: src/lib/downloads.ts
+msgid "Connection lost. Trying again…"
+msgstr "接続が切れました。再試行中…"
+
 #. How hard the game is.
 #: src/lib/game.ts
 msgid "Easy"
@@ -5631,10 +5652,6 @@ msgstr "この画像は空です。全体が透明になっています。"
 #: src/lib/store.ts
 msgid "The controller's battery is at {left}. Plug it in soon; you can keep playing over the cable."
 msgstr "コントローラーのバッテリー残量は{left}です。早めにケーブルをつないでください。充電しながら続けられます。"
-
-#: src/lib/store.ts
-msgid "Download failed: {error}"
-msgstr "ダウンロードに失敗しました：{error}"
 
 #: src/lib/store.ts
 msgid "PalmSong can write lyrics now"
@@ -6182,14 +6199,38 @@ msgstr "不要なデータ"
 msgid "Old and unused files. Safe to clear."
 msgstr "古いファイルや使われていないファイルです。消去しても問題ありません。"
 
-#. {what} is one of: Downloaded models, Prepared songs, Cover art, Written lyrics and translations, Leftovers, as they're written there. Avoid a form that needs an ending on it.
 #: src/views/DataTab.tsx
-msgid "Clear {what}?"
-msgstr "{what}を消去しますか？"
+msgid "Songs that are already prepared keep working. New ones need the model again."
+msgstr "準備済みの曲はそのまま使えます。新しい曲にはもう一度モデルが必要です。"
+
+#: src/views/DataTab.tsx
+msgid "Lyrics, {model}"
+msgstr "歌詞、{model}"
+
+#: src/views/DataTab.tsx
+msgid "Lyrics PalmSong already wrote stay. New songs get none until you download it again."
+msgstr "PalmSongが書き起こした歌詞は残ります。再ダウンロードするまで、新しい曲に歌詞は付きません。"
+
+#: src/views/DataTab.tsx
+msgid "{model} by the University of Helsinki"
+msgstr "{model}（ヘルシンキ大学）"
+
+#: src/views/DataTab.tsx
+msgid "Lyrics show as they're sung until you pick a language again. You can download them again any time."
+msgstr "もう一度言語を選ぶまで、歌詞は歌われているままの言語で表示されます。いつでも再ダウンロードできます。"
+
+#: src/views/DataTab.tsx
+msgid "Delete the Song mode model?"
+msgstr "ソングモードのモデルを削除しますか？"
 
 #: src/views/DataTab.tsx
 msgid "This frees {size}."
 msgstr "{size}が空きます。"
+
+#. {what} is one of: Downloaded models, Prepared songs, Cover art, Written lyrics and translations, Leftovers, as they're written there. Avoid a form that needs an ending on it.
+#: src/views/DataTab.tsx
+msgid "Clear {what}?"
+msgstr "{what}を消去しますか？"
 
 #: src/views/DataTab.tsx
 msgid "Freed {size}"
@@ -6461,6 +6502,14 @@ msgstr "トリガーが動くのは、ライブラリの曲を再生している
 #: src/views/FeelView.tsx
 msgid "Downloading Song mode · {done}. Using Hybrid for now."
 msgstr "ソングモードをダウンロード中 · {done}。今はハイブリッドを使っています。"
+
+#: src/views/FeelView.tsx
+msgid "Downloading Song mode · {done}"
+msgstr "ソングモードをダウンロード中 · {done}"
+
+#: src/views/FeelView.tsx
+msgid "Downloading lyrics · {done}"
+msgstr "歌詞をダウンロード中 · {done}"
 
 #: src/views/FeelView.tsx
 msgid "Song mode needs a {size} MB download. Using Hybrid for now."
@@ -7230,12 +7279,20 @@ msgid "One-time setup"
 msgstr "初回のみの設定"
 
 #: src/views/SongControls.tsx
+msgid "Song mode needs a model"
+msgstr "ソングモードにはモデルが必要です"
+
+#: src/views/SongControls.tsx
 msgid "To find the notes, Play along uses a {size} MB download to split songs into parts. Nothing is uploaded."
 msgstr "リズムゲームでは、音符を見つけるために曲をパートに分けます。そのために{size} MBのダウンロードが必要です。何もアップロードされません。"
 
 #: src/views/SongControls.tsx
-msgid "Song mode uses a {size} MB download to split songs into parts. Nothing is uploaded."
-msgstr "ソングモードでは、曲をパートに分けるために{size} MBのダウンロードが必要です。何もアップロードされません。"
+msgid "It splits songs into voice, instruments, bass and drums on this computer. {size} MB, downloaded once."
+msgstr "このコンピューター上で、曲をボーカル、楽器、ベース、ドラムに分けます。{size} MB、ダウンロードは一度だけです。"
+
+#: src/views/SongControls.tsx
+msgid "{model} by {maker}, from {site}"
+msgstr "{model}（{maker}）、{site}より"
 
 #: src/views/SongControls.tsx
 msgid "Download ({size} MB)"

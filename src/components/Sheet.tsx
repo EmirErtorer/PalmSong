@@ -26,9 +26,9 @@ export const rise = {
 } as const;
 
 /** The dimmed page under a sheet, fading in and out with it. `esc`: false
- *  when the sheet handles Escape itself. */
-export function Overlay(props: { open: boolean; onClose: () => void; esc?: boolean; className?: string; children: ReactNode }) {
-  const { open, onClose, esc = true, className = "", children } = props;
+ *  when the sheet handles Escape itself. `beside`: false when a click beside it doesn't close it. */
+export function Overlay(props: { open: boolean; onClose: () => void; esc?: boolean; beside?: boolean; className?: string; children: ReactNode }) {
+  const { open, onClose, esc = true, beside = true, className = "", children } = props;
   useEscape(open && esc, onClose);
   return (
     <AnimatePresence>
@@ -39,7 +39,7 @@ export function Overlay(props: { open: boolean; onClose: () => void; esc?: boole
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15 }}
-          onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+          onMouseDown={(e) => beside && e.target === e.currentTarget && onClose()}
         >
           {children}
         </motion.div>

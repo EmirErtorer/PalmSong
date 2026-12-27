@@ -6,11 +6,14 @@ import type { LyricsModelName, LyricsOn, LyricsWrites } from "../../lib/types";
 import { openTranslation } from "../TranslationWindow";
 import { Segmented, Toggle } from "../Controls";
 import { fromRust, num, percent, tx } from "../../i18n";
+import { howFar, whyStopped } from "../../lib/downloads";
 import { isMac } from "../../lib/os";
 
-export const LYRICS_MODELS: Record<LyricsModelName, { label: string; about: string; mb: number }> = {
-  turbo: { label: tx("Better"), about: tx("Whisper Large v3 Turbo. Gets more words right."), mb: 574 },
-  small: { label: tx("Lighter"), about: tx("Whisper Small. Faster and a smaller download, with more mistakes."), mb: 190 },
+const whisper = (model: string) => tx("{model} by {maker}", { model, maker: "OpenAI" });
+
+export const LYRICS_MODELS: Record<LyricsModelName, { label: string; about: string; source: string; mb: number }> = {
+  turbo: { label: tx("Accurate"), about: tx("Gets more words right. {size} MB, and slower on older computers.", { size: 574 }), source: whisper("Whisper Large v3 Turbo"), mb: 574 },
+  small: { label: tx("Fast"), about: tx("Gets more words wrong, but is quicker. {size} MB.", { size: 190 }), source: whisper("Whisper Small"), mb: 190 },
 };
 
 export function LyricsSettings() {
@@ -61,6 +64,7 @@ export function LyricsSettings() {
             <div className="setting-text">
               <div className="setting-title">{tx("Model")}</div>
               <div className="setting-sub">{LYRICS_MODELS[model].about}</div>
+              <div className="setting-sub source">{LYRICS_MODELS[model].source}</div>
             </div>
             <Segmented<LyricsModelName>
               id="lyrics-model"
@@ -81,7 +85,7 @@ export function LyricsSettings() {
               </>
             ) : mine?.downloading ? (
               <div className="setting-text">
-                <div className="setting-title">{tx("Downloading {done}", { done: percent(mine.progress) })}</div>
+                <div className="setting-title">{howFar(mine)}</div>
                 <div className="progress" style={{ marginTop: 8 }}>
                   <div className="progress-fill" style={{ width: `${Math.round(mine.progress * 100)}%` }} />
                 </div>
@@ -91,7 +95,7 @@ export function LyricsSettings() {
                 <div className="setting-text">
                   <div className="setting-title">{tx("One download first")}</div>
                   <div className="setting-sub">
-                    {mine?.error ? tx("That didn't work: {error}", { error: fromRust(mine.error) }) : tx("{size} MB, once. Checked before it's used.", { size: LYRICS_MODELS[model].mb })}
+                    {mine?.error ? whyStopped(mine) : tx("{size} MB, once. Checked before it's used.", { size: LYRICS_MODELS[model].mb })}
                   </div>
                 </div>
                 <button className="btn primary" onClick={() => api.lyricsModelDownload(model)}>

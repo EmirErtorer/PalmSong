@@ -270,6 +270,8 @@ pub fn run() {
             commands::models::lyrics_model_status,
             commands::models::lyrics_model_download,
             commands::models::lyrics_model_delete,
+            commands::models::models_kept,
+            commands::models::model_delete,
             commands::models::lyrics_written_on,
             commands::lyrics::lyrics_state,
             commands::library::picture,

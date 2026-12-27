@@ -407,20 +407,20 @@ msgid "Back to {to}"
 msgstr "返回{to}"
 
 #: src/components/Downloads.tsx
-msgid "Optional downloads"
-msgstr "可选下载"
+msgid "Get Song mode and lyrics"
+msgstr "获取歌曲模式和歌词"
 
 #: src/components/Downloads.tsx
-msgid "One-time download. Your music is never uploaded."
-msgstr "只需下载一次。你的音乐绝不会被上传。"
+msgid "Each needs a model, downloaded once. They run on this computer, and your music is never uploaded."
+msgstr "两者各需要一个模型，只需下载一次。模型在这台电脑上运行，你的音乐绝不会被上传。"
 
 #: src/components/Downloads.tsx
 msgid "Song mode · {songMb} MB"
 msgstr "歌曲模式 · {songMb} MB"
 
 #: src/components/Downloads.tsx
-msgid "Feel each part of a song. Without it, you get Hybrid."
-msgstr "感受歌曲的每个声部。不下载则使用混合模式。"
+msgid "Splits a song into voice, instruments, bass and drums, so you can feel each one. Without it, Song mode feels like Hybrid."
+msgstr "将歌曲拆分成人声、乐器、贝斯和鼓，让你感受每个声部。没有它，歌曲模式的感觉与混合模式相同。"
 
 #: src/components/Downloads.tsx
 msgid "Download Song mode"
@@ -431,20 +431,16 @@ msgid "Lyrics · {mb} MB"
 msgstr "歌词 · {mb} MB"
 
 #: src/components/Downloads.tsx
-msgid "Adds lyrics to songs that have none."
-msgstr "为没有歌词的歌曲添加歌词。"
+msgid "Listens to the singing and writes lyrics for songs that have none."
+msgstr "聆听演唱，为没有歌词的歌曲写出歌词。"
 
 #: src/components/Downloads.tsx
 msgid "Download lyrics"
 msgstr "下载歌词功能"
 
 #: src/components/Downloads.tsx
-msgid "Can be slow on older computers."
-msgstr "在较旧的电脑上可能较慢。"
-
-#: src/components/Downloads.tsx
-msgid "You can change this or download later: lyrics in Settings on the Lyrics page, Song mode on the Feel page."
-msgstr "以后也可以更改或下载：歌词在“歌词”页面的设置中，歌曲模式在“感受”页面。"
+msgid "You can delete them in Settings > Storage and backup."
+msgstr "可以在“设置 > 存储与备份”中删除。"
 
 #: src/components/Downloads.tsx
 #: src/components/Prepare.tsx
@@ -892,6 +888,7 @@ msgstr "全部"
 #: src/components/music/GlowScene.tsx
 #: src/components/music/ScoreScene.tsx
 #: src/lib/game.ts
+#: src/views/FeelView.tsx
 #: src/views/LookTab.tsx
 #: src/views/SongControls.tsx
 msgid "Voice"
@@ -1051,6 +1048,7 @@ msgstr "删除此歌单（歌曲仍保留在音乐库中）"
 #: src/components/TranslationWindow.tsx
 #: src/components/design/LooksMenu.tsx
 #: src/components/lyrics/LyricsSettings.tsx
+#: src/views/DataTab.tsx
 msgid "Delete"
 msgstr "删除"
 
@@ -1350,6 +1348,7 @@ msgstr "方形"
 
 #: src/components/ShareCard.tsx
 #: src/components/lyrics/Lyrics.tsx
+#: src/views/DataTab.tsx
 msgid "Translation"
 msgstr "翻译"
 
@@ -2135,6 +2134,7 @@ msgstr "已准备好歌曲模式，无需等待"
 #. The name of the mode that splits a song into voice, instruments, bass and drums and lets each be felt. Use the same name everywhere.
 #: src/components/SongTable.tsx
 #: src/lib/commands.tsx
+#: src/views/DataTab.tsx
 #: src/views/FeelView.tsx
 #: src/views/SongControls.tsx
 msgid "Song mode"
@@ -2319,6 +2319,7 @@ msgid "This frees {size}. Translations from {language} will be less accurate. Yo
 msgstr "这会释放 {size}。从{language}翻译的准确度会降低。你可以重新下载。"
 
 #: src/components/TranslationWindow.tsx
+#: src/views/DataTab.tsx
 msgid "Delete all translation models?"
 msgstr "删除所有翻译模型？"
 
@@ -2392,8 +2393,7 @@ msgid "Opus-MT models, University of Helsinki, CC BY 4.0. Kept when PalmSong upd
 msgstr "Opus-MT 模型，赫尔辛基大学，CC BY 4.0。PalmSong 更新时会保留。"
 
 #: src/components/TranslationWindow.tsx
-#: src/components/lyrics/LyricsSettings.tsx
-#: src/views/SongControls.tsx
+#: src/lib/downloads.ts
 msgid "Downloading {done}"
 msgstr "正在下载 {done}"
 
@@ -2473,6 +2473,7 @@ msgstr "重启 PalmSong"
 
 #: src/components/UpdateWindow.tsx
 #: src/components/lyrics/LyricsSettings.tsx
+#: src/views/FeelView.tsx
 #: src/views/SongControls.tsx
 msgid "Try again"
 msgstr "重试"
@@ -2581,6 +2582,7 @@ msgstr "嗓音越高，振动越细腻，由{inhand}感受"
 #: src/components/Welcome.tsx
 #: src/components/music/GlowScene.tsx
 #: src/lib/game.ts
+#: src/views/FeelView.tsx
 #: src/views/LookTab.tsx
 #: src/views/SongControls.tsx
 msgid "Instruments"
@@ -3891,22 +3893,28 @@ msgid "Hide this"
 msgstr "隐藏此项"
 
 #: src/components/lyrics/LyricsSettings.tsx
-msgid "Better"
-msgstr "更准确"
+#: src/lib/downloads.ts
+msgid "{model} by {maker}"
+msgstr "{model}，来自 {maker}"
 
 #: src/components/lyrics/LyricsSettings.tsx
-msgid "Whisper Large v3 Turbo. Gets more words right."
-msgstr "Whisper Large v3 Turbo。写对的字词更多。"
+msgid "Accurate"
+msgstr "准确"
 
 #: src/components/lyrics/LyricsSettings.tsx
-msgid "Lighter"
-msgstr "更轻量"
+msgid "Gets more words right. {size} MB, and slower on older computers."
+msgstr "写对的词更多。{size} MB，在较旧的电脑上较慢。"
 
 #: src/components/lyrics/LyricsSettings.tsx
-msgid "Whisper Small. Faster and a smaller download, with more mistakes."
-msgstr "Whisper Small。速度更快，下载更小，但错误更多。"
+msgid "Fast"
+msgstr "快速"
 
 #: src/components/lyrics/LyricsSettings.tsx
+msgid "Gets more words wrong, but is quicker. {size} MB."
+msgstr "写错的词更多，但速度更快。{size} MB。"
+
+#: src/components/lyrics/LyricsSettings.tsx
+#: src/views/DataTab.tsx
 msgid "Delete the “{name}” lyrics model?"
 msgstr "删除“{name}”歌词模型？"
 
@@ -3937,10 +3945,6 @@ msgstr "删除模型"
 #: src/components/lyrics/LyricsSettings.tsx
 msgid "One download first"
 msgstr "先下载一次"
-
-#: src/components/lyrics/LyricsSettings.tsx
-msgid "That didn't work: {error}"
-msgstr "未成功：{error}"
 
 #: src/components/lyrics/LyricsSettings.tsx
 msgid "{size} MB, once. Checked before it's used."
@@ -4505,6 +4509,11 @@ msgstr "无法删除这些模型：{e}"
 #: src/i18n/rust.ts
 msgid "Couldn't delete the model: {e}"
 msgstr "无法删除该模型：{e}"
+
+#. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
+#: src/i18n/rust.ts
+msgid "That model is still downloading."
+msgstr "该模型仍在下载。"
 
 #. An error from the engine. Can stand after a colon, as in “Can't play this song: file not found”.
 #: src/i18n/rust.ts
@@ -5132,6 +5141,18 @@ msgstr "圆润"
 msgid "Extra round"
 msgstr "特别圆润"
 
+#: src/lib/downloads.ts
+msgid "Download failed: {error}"
+msgstr "下载失败：{error}"
+
+#: src/lib/downloads.ts
+msgid "The download stopped at {done}. Check your internet, then try again. It continues from there."
+msgstr "下载在 {done} 处中断。请检查网络连接后重试，会从中断处继续。"
+
+#: src/lib/downloads.ts
+msgid "Connection lost. Trying again…"
+msgstr "连接已断开，正在重试…"
+
 #. How hard the game is.
 #: src/lib/game.ts
 msgid "Easy"
@@ -5631,10 +5652,6 @@ msgstr "该图片是空的：整张都是透明的。"
 #: src/lib/store.ts
 msgid "The controller's battery is at {left}. Plug it in soon; you can keep playing over the cable."
 msgstr "手柄电量为 {left}。请尽快插上数据线，充电时可以继续使用。"
-
-#: src/lib/store.ts
-msgid "Download failed: {error}"
-msgstr "下载失败：{error}"
 
 #: src/lib/store.ts
 msgid "PalmSong can write lyrics now"
@@ -6182,14 +6199,38 @@ msgstr "残留文件"
 msgid "Old and unused files. Safe to clear."
 msgstr "旧的和未使用的文件。可以放心清除。"
 
-#. {what} is one of: Downloaded models, Prepared songs, Cover art, Written lyrics and translations, Leftovers, as they're written there. Avoid a form that needs an ending on it.
 #: src/views/DataTab.tsx
-msgid "Clear {what}?"
-msgstr "清除{what}？"
+msgid "Songs that are already prepared keep working. New ones need the model again."
+msgstr "已准备好的歌曲仍可使用。新歌曲需要重新下载模型。"
+
+#: src/views/DataTab.tsx
+msgid "Lyrics, {model}"
+msgstr "歌词，{model}"
+
+#: src/views/DataTab.tsx
+msgid "Lyrics PalmSong already wrote stay. New songs get none until you download it again."
+msgstr "PalmSong 已写好的歌词会保留。在你重新下载之前，新歌曲不会有歌词。"
+
+#: src/views/DataTab.tsx
+msgid "{model} by the University of Helsinki"
+msgstr "{model}，来自赫尔辛基大学"
+
+#: src/views/DataTab.tsx
+msgid "Lyrics show as they're sung until you pick a language again. You can download them again any time."
+msgstr "在你重新选择语言之前，歌词会以演唱的原文显示。你可以随时重新下载。"
+
+#: src/views/DataTab.tsx
+msgid "Delete the Song mode model?"
+msgstr "删除歌曲模式的模型？"
 
 #: src/views/DataTab.tsx
 msgid "This frees {size}."
 msgstr "这会释放 {size}。"
+
+#. {what} is one of: Downloaded models, Prepared songs, Cover art, Written lyrics and translations, Leftovers, as they're written there. Avoid a form that needs an ending on it.
+#: src/views/DataTab.tsx
+msgid "Clear {what}?"
+msgstr "清除{what}？"
 
 #: src/views/DataTab.tsx
 msgid "Freed {size}"
@@ -6461,6 +6502,14 @@ msgstr "只有播放音乐库中的歌曲时，扳机才会动。"
 #: src/views/FeelView.tsx
 msgid "Downloading Song mode · {done}. Using Hybrid for now."
 msgstr "正在下载歌曲模式 · {done}。暂时使用混合模式。"
+
+#: src/views/FeelView.tsx
+msgid "Downloading Song mode · {done}"
+msgstr "正在下载歌曲模式 · {done}"
+
+#: src/views/FeelView.tsx
+msgid "Downloading lyrics · {done}"
+msgstr "正在下载歌词 · {done}"
 
 #: src/views/FeelView.tsx
 msgid "Song mode needs a {size} MB download. Using Hybrid for now."
@@ -7230,12 +7279,20 @@ msgid "One-time setup"
 msgstr "一次性设置"
 
 #: src/views/SongControls.tsx
+msgid "Song mode needs a model"
+msgstr "歌曲模式需要一个模型"
+
+#: src/views/SongControls.tsx
 msgid "To find the notes, Play along uses a {size} MB download to split songs into parts. Nothing is uploaded."
 msgstr "为了找到音符，节奏游戏需要下载 {size} MB 的数据，用来将歌曲拆分成各个声部。不会上传任何内容。"
 
 #: src/views/SongControls.tsx
-msgid "Song mode uses a {size} MB download to split songs into parts. Nothing is uploaded."
-msgstr "歌曲模式需要下载 {size} MB 的数据，用来将歌曲拆分成各个声部。不会上传任何内容。"
+msgid "It splits songs into voice, instruments, bass and drums on this computer. {size} MB, downloaded once."
+msgstr "它在这台电脑上将歌曲拆分成人声、乐器、贝斯和鼓。{size} MB，只需下载一次。"
+
+#: src/views/SongControls.tsx
+msgid "{model} by {maker}, from {site}"
+msgstr "{model}，来自 {maker}，从 {site} 下载"
 
 #: src/views/SongControls.tsx
 msgid "Download ({size} MB)"

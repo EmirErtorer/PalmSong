@@ -10,7 +10,7 @@ import type {
   Details, CoverInfo,
   Lyrics,
   LyricsLine,
-  LyricsModelName,
+  KeptModel, LyricsModelName,
   LyricsWrites,
   LyricsModelStatus,
   LyricsState,
@@ -131,6 +131,8 @@ export const api = {
   playlistImport: (path: string) => invoke<string>("playlist_import", { path }),
   /** A folder with the list and its songs' lyrics; how many have some. */
   playlistShare: (path: string, entries: PlaylistEntry[]) => invoke<number>("playlist_share", { path, entries }),
+  modelsKept: () => invoke<KeptModel[]>("models_kept"),
+  modelDelete: (model: KeptModel["model"]) => invoke<void>("model_delete", { model }),
   storageInfo: () => invoke<Space[]>("storage_info"),
   storageClear: (kind: Space["kind"]) => invoke<Space[]>("storage_clear", { kind }),
   bugReport: () => invoke<BugReport>("bug_report"),

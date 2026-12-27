@@ -116,7 +116,7 @@ pub fn write_lyrics_cmd(path: &Path, model: &str, backend_name: &str, on: engine
     let dir = model_dir()?;
     if !lm.installed(&dir) {
         eprintln!("downloading {} ({} MB)", lm.spec().file, lm.spec().size / 1_000_000);
-        lm.ensure(&dir, |got, total| eprint!("\r  {:3.0}%", got as f64 / total as f64 * 100.0))?;
+        lm.ensure(&dir, |f| eprint!("\r  {:3.0}%", f.got as f64 / f.total as f64 * 100.0))?;
         eprintln!();
     }
     let t0 = std::time::Instant::now();
@@ -128,7 +128,7 @@ pub fn write_lyrics_cmd(path: &Path, model: &str, backend_name: &str, on: engine
     let sung = draft.sung();
     let t2 = std::time::Instant::now();
     let model = engine::song::models::installed(&dir, lm.spec()).unwrap();
-    engine::song::card::write(&dir, &model, &mut draft, on, &AtomicBool::new(false), |d, trying| {
+    engine::song::card::write(&dir, &model, &mut draft, on, true, &AtomicBool::new(false), |d, trying| {
         eprintln!("{:6.1} s  {:3.0}%{}", t2.elapsed().as_secs_f32(), 100.0 * d.part(), if trying { "  trying the card" } else { "" });
     })?;
     let (lines, lang) = draft.finish();
@@ -166,8 +166,8 @@ pub fn translate_cmd(path: &Path, to: &str, from: Option<&str>) -> Result<()> {
     for (kind, code) in std::iter::once((Kind::To, to)).chain(from.map(|f| (Kind::From, f))) {
         if !engine::translate::installed(&dir, kind, code) {
             eprintln!("downloading the {kind:?} model for {code}");
-            engine::translate::ensure(&dir, kind, code, |got, total| {
-                eprint!("\r  {:3.0}%", got as f64 / total as f64 * 100.0)
+            engine::translate::ensure(&dir, kind, code, |f| {
+                eprint!("\r  {:3.0}%", f.got as f64 / f.total as f64 * 100.0)
             })?;
             eprintln!();
         }

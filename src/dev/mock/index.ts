@@ -158,11 +158,11 @@ const device: DeviceStatus = {
   blocked: false,
   error: null,
   test_playing: null,
-  colour: null,
+  colour: params.has("body") ? { code: params.get("body")! } : null,
 };
 
 // ?nopad shows it without a controller, ?blocked with one Linux keeps to itself, ?battery=9 with
-// a low battery.
+// a low battery, ?body=01 a black one.
 if (params.has("nopad")) Object.assign(device, { connected: false, link: null, product: null, battery: null, charging: null, haptic_stream: false });
 if (params.has("blocked")) Object.assign(device, { connected: false, blocked: true });
 if (params.has("battery")) Object.assign(device, { battery: Number(params.get("battery")), charging: "discharging" });
@@ -486,7 +486,12 @@ function fakeMeters() {
   const kick = playing ? Math.exp(-ph * 9) : 0;
   const bass = playing ? 0.35 + 0.25 * Math.sin(t * 2.1) ** 2 : 0;
   const sub = playing ? 0.3 + 0.3 * Math.sin(t * 0.7) ** 2 : 0;
-  const out = Math.min(1, kick * 0.5 + bass * 0.5);
+  const voice = playing ? Math.max(0, Math.sin(t * 0.9)) * (0.25 + 0.1 * Math.sin(t * 7)) : 0;
+  const instrument = playing ? 0.15 + 0.12 * Math.sin(t * 0.5) ** 2 : 0;
+  const drums = playing ? Math.exp(-((beat * 2) % 1) * 9) * 0.45 : 0;
+  // In Song mode, one part alone is all there is in both hands.
+  const focus = (settings.params.mode === "song" && settings.params.song?.focus) || "all";
+  const out = Math.min(1, { all: kick * 0.5 + bass * 0.5, voice: voice * 1.6, instrument: instrument * 1.8, bass, drums: drums * 1.4 }[focus]);
   const meters = {
     out_l: out,
     out_r: out * (0.85 + 0.15 * Math.sin(t)),
@@ -497,9 +502,9 @@ function fakeMeters() {
     music_r: out,
     limiter_db: 0,
     auto_gain_db: 1.8,
-    voice: playing ? Math.max(0, Math.sin(t * 0.9)) * (0.25 + 0.1 * Math.sin(t * 7)) : 0,
-    instrument: playing ? 0.15 + 0.12 * Math.sin(t * 0.5) ** 2 : 0,
-    drums: playing ? Math.exp(-((beat * 2) % 1) * 9) * 0.45 : 0,
+    voice,
+    instrument,
+    drums: focus === "all" || focus === "drums" ? drums : 0,
     orient: [1, 0, 0, 0],
     position,
     // window.mockButtons holds buttons down (see MeterFrame.buttons).

@@ -42,7 +42,7 @@ export type Scene = {
   drumPrev: number;
   ringAge: number;
   kick: number;
-  colours: { at: number; voice: string; inst: string; bass: string; drums: string; ink: string; accent: string };
+  colours: { at: number; voice: string; inst: string; bass: string; drums: string; ink: string; hits: string; accent: string };
   /** The look it wears, and what that comes to: its colours (see `paintOf`). */
   look: Look | null;
   body: { paint: Paint; own: boolean } | null;
@@ -120,7 +120,7 @@ function createScene(): Scene {
     drumPrev: 0,
     ringAge: 9,
     kick: 0,
-    colours: { at: -1e9, voice: "", inst: "", bass: "", drums: "", ink: "", accent: "" },
+    colours: { at: -1e9, voice: "", inst: "", bass: "", drums: "", ink: "", hits: "", accent: "" },
     look: null,
     body: null,
     bodyOverride: null,
@@ -279,7 +279,8 @@ function readColours(s: Scene, now: number) {
   const css = getComputedStyle(document.documentElement);
   const v = (n: string) => css.getPropertyValue(n).trim();
   s.body = paintOf(s.bodyOverride ?? s.look?.colour ?? "match", getState().device?.colour?.code);
-  s.colours = { at: now, voice: v("--pad-voice"), inst: v("--pad-inst"), bass: v("--pad-bass"), drums: seenOn(CORE, v("--pad-drums"), "#f4ecea"), ink: seenOn(SHELL, v("--pad-drums"), "#2a1216"), accent: v("--accent") };
+  const [drums, ink] = [seenOn(CORE, v("--pad-drums"), "#f4ecea"), seenOn(SHELL, v("--pad-drums"), "#2a1216")];
+  s.colours = { at: now, voice: v("--pad-voice"), inst: v("--pad-inst"), bass: v("--pad-bass"), drums, ink, hits: s.body ? seenOn(s.body.paint.shell, drums, ink) : drums, accent: v("--accent") };
 }
 
 /** Paints the model in the look's colours. */
@@ -342,10 +343,12 @@ export function frame(s: Scene, dt: number, now: number, live: boolean) {
   const melody = m.instrument > m.voice * 1.2 ? c.inst : c.voice;
   const U = model.uniforms;
   if (s.body) applyBody(model, s.body);
-  // With both hands carrying everything, each shows whichever is stronger.
-  const both = m.voice + m.instrument >= m.bass * 0.8 ? melody : c.bass;
-  U.uColL.value.set(!song ? c.bass : hand === "both" ? both : hand === "left" ? melody : c.bass);
-  U.uColR.value.set(!song ? c.bass : hand === "both" ? both : hand === "right" ? melody : c.bass);
+  // With both hands carrying everything, each shows whichever is stronger. A part alone is in both.
+  const focus = st.settings?.params.song?.focus ?? "all";
+  const alone = { all: null, voice: c.voice, instrument: c.inst, bass: c.bass, drums: c.hits }[focus];
+  const both = alone ?? (m.voice + m.instrument >= m.bass * 0.8 ? melody : c.bass);
+  U.uColL.value.set(!song ? c.bass : hand === "both" || alone ? both : hand === "left" ? melody : c.bass);
+  U.uColR.value.set(!song ? c.bass : hand === "both" || alone ? both : hand === "right" ? melody : c.bass);
   U.uDrumLight.value.set(c.drums);
   U.uDrumDark.value.set(c.ink);
   const level = (x: number) => (playing ? Math.min(1, x * 1.7) : 0);

@@ -246,11 +246,16 @@ function SongNotice() {
   );
 }
 
+/** One part of the song alone is in both hands. */
+const PART = { voice: tx("Voice"), instrument: tx("Instruments"), bass: tx("Bass"), drums: tx("Drums") };
+
 /** What each hand feels, under the grips. */
 function HandLabels({ mode, params }: { mode: FeelMode; params: FeelParams }) {
   const hand: Hand = params.song?.melody_hand ?? "right";
+  const focus = params.song?.focus ?? "all";
   const same = params.sub.mono || params.sub.width === 0;
   const say = (side: "left" | "right") => {
+    if (mode === "song" && focus !== "all") return PART[focus];
     if (mode === "song") return hand === "both" ? tx("Everything") : hand === side ? tx("Voice and instruments · drums") : tx("Bass · drums");
     if (mode === "beat") return tx("Kicks, snares and hi-hats");
     const bass = same ? tx("Bass") : side === "left" ? tx("Bass, left side") : tx("Bass, right side");

@@ -419,7 +419,6 @@ export function FeelView() {
         {live && <ListenCard />}
         <FoldCard
           id="strength"
-          startsFolded
           title={tx("Strength")}
           summary={percent(settings.params.master)}
           resets={{

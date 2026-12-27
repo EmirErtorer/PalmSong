@@ -1,15 +1,17 @@
-"""The PalmSong logo: a DualSense seen from the front with a song running
-through it, peaking in each grip where the palms sit.
+"""The PalmSong logo: a DualSense seen from the front, drawn in neon. A song
+runs through it, beating in each grip where the palms sit, and in the middle
+the sun sets behind it with a palm tree in front.
 
-Builds the geometry (one smooth outline, bumper caps, seams that end on
-the outline, a rounded touchpad and a smooth song line) and writes the
-icon sources:
+Builds the geometry (one smooth outline, bumper caps, the song line, the sun
+and the palm) and writes the icon sources:
 
-  assets/icon.svg        app icon (macOS grid: 824 px body on 1024)
-  assets/icon-small.svg  the app icon for 32 px and below (bold)
-  public/logo.svg        sidebar logo (bold, for its small size)
-  assets/tray.svg        menu-bar template icon (silhouette)
-  assets/tray-pulse.svg  menu-bar beat flash (song cut out of it)
+  assets/icon.svg             app icon (macOS grid: 824 px body on 1024)
+  assets/icon-small.svg       the app icon for 32 px and below (bold, no palm or glow)
+  public/logo.svg             the logo inside the app (no glow, for small sizes)
+  assets/tray.svg             menu-bar template icon (outline and sun)
+  assets/tray-pulse.svg       menu-bar beat flash (the song runs through it)
+  assets/tray-colour.svg      the same two for Windows and Linux, in colour
+  assets/tray-pulse-colour.svg
 
 Run from the repository root:  python3 tools/logo.py && tools/make-icons.sh
 """
@@ -64,57 +66,60 @@ def on_body(target_x, side_top):
             if best is None or abs(p[0]-target_x) < abs(best[0]-target_x): best = p
     return tuple(best)
 
-# The seam between white wing and dark core: from the top edge beside the
-# touchpad, down past it, curving out to the inside of the grip's foot.
-top = on_body(20.6, True)
-foot = on_body(38.6, False)
-seam_r = [top, (21.4, -22), (22.0, -13), (24.6, -5), (29.4, 4.5), (33.4, 14), (36.4, 24), foot]
-seams = [centripetal(seam_r, False), centripetal([(-x, y) for x, y in seam_r], False)]
-
-# Touchpad: rounded trapezoid sitting just below the top edge.
-pt, pb, hwt, hwb, r = -28.0, -11.8, 17.0, 14.0, 2.8
-def pad_path():
-    f = lambda v: f"{v:.2f}".rstrip("0").rstrip(".")
-    # Corners rounded with quadratic curves along each edge.
-    pts = [(-hwt, pt), (hwt, pt), (hwb, pb), (-hwb, pb)]
-    d = ""
-    for i in range(4):
-        a, b, c = pts[i-1], pts[i], pts[(i+1) % 4]
-        la, lc = math.dist(a, b), math.dist(b, c)
-        s = (b[0] + (a[0]-b[0])*r/la, b[1] + (a[1]-b[1])*r/la)
-        e = (b[0] + (c[0]-b[0])*r/lc, b[1] + (c[1]-b[1])*r/lc)
-        d += (f"M{f(s[0])} {f(s[1])}" if i == 0 else f"L{f(s[0])} {f(s[1])}") + f"Q{f(b[0])} {f(b[1])} {f(e[0])} {f(e[1])}"
-    return d + "Z"
-
-# The song: bass through the left grip (a few slow, broad swells), the
-# melody through the right (quicker peaks of uneven height), a gentle
-# swell between them. Each detail level keeps its peaks far enough apart
-# not to merge at the size it's drawn: "full" for big icons, "small" for
-# the sidebar, "tiny" for 32 px and below and the menu bar.
-y0 = 1.0
+# The song: beats that swell and fade in each grip, a calm swell between them.
+# (x, height) of every peak and dip. Smaller sizes have fewer, bolder ones,
+# so they don't run together.
+CALM = [(-24, 1), (-12, 2.2), (0, -1.2), (12, 2.2), (24, 1)]
 SONGS = {
-    # (bass extremes, melody extremes): (offset from grip centre, height)
-    "full": ([(-7.5, -4), (-2.5, 8.5), (2.5, -9), (7.5, 4)],
-             [(-8, -3), (-4.8, 7), (-1.6, -11.5), (1.6, 6), (4.8, -8.5), (8, 3)]),
-    "small": ([(-6, -6), (0, 8.5), (6, -5)],
-              [(-5.5, -4), (-1.5, -12), (2.5, 7), (6.5, -5)]),
-    "tiny": ([(-4.5, -7), (4.5, 7)],
-             [(-3, 5), (2, -12)]),
+    "full": [(-57, 1), (-49, 1), (-44.5, -7), (-40, 13), (-35.3, -18), (-30.8, 9), (-27, -4)] + CALM
+            + [(27, -4), (30.8, 8), (35.3, -21), (40, 17), (44.5, -8), (49, 1), (57, 1)],
+    "small": [(-57, 1), (-49, 1), (-43.5, -10), (-37, 15), (-30, -15)] + CALM
+             + [(30, 10), (36.5, -19), (43, 13), (49, 1), (57, 1)],
+    "tiny": [(-57, 1), (-48, 1), (-40, -15), (-31, 13), (-24, 1), (24, 1), (31, -17), (40, 14), (48, 1), (57, 1)],
 }
 
-def song(level, centre=37.0):
-    bass, melody = SONGS[level]
-    pts = [(-62, y0), (-52, y0), (-centre - 10, y0)]
-    pts += [(-centre + dx, y0 + a) for dx, a in bass]
-    pts += [(-centre + 10, y0), (-24, y0)]
-    if level != "tiny":
-        pts += [(x, y0 + 2.2*math.sin((x+20)/40*3*math.pi) * math.sin((x+20)/40*math.pi)) for x in range(-20, 21, 4)]
-    pts += [(24, y0), (centre - 10, y0)]
-    pts += [(centre + dx, y0 + a) for dx, a in melody]
-    pts += [(centre + 10, y0), (52, y0), (62, y0)]
-    return centripetal(sorted(pts), False)
+def smooth(points):
+    """One line through peaks and dips, level at each of them."""
+    d = f"M{points[0][0]:g} {points[0][1]:g}"
+    for (x0, y0), (x1, y1) in zip(points, points[1:]):
+        h = (x1 - x0) * .42
+        d += f"C{x0+h:.2f} {y0:g} {x1-h:.2f} {y1:g} {x1:g} {y1:g}"
+    return d
 
-wave = song("full")
+# The palm, with its foot on the song line. Leaves: (degrees up from the
+# right, length, how far the tip hangs), the last two as parts of 12.1.
+def curve(a, b, c, t):
+    p = [(1-t)**2*a[k] + 2*(1-t)*t*b[k] + t*t*c[k] for k in (0, 1)]
+    d = [2*(1-t)*(b[k]-a[k]) + 2*t*(c[k]-b[k]) for k in (0, 1)]
+    n = math.hypot(*d) or 1
+    return p, (d[0]/n, d[1]/n)
+
+def shape(a, b, c, width, steps):
+    """A band along a curve, width(t) wide."""
+    left, right = [], []
+    for k in range(steps + 1):
+        t = k / steps
+        (x, y), (dx, dy) = curve(a, b, c, t)
+        w = width(t) / 2
+        left.append((x - dy*w, y + dx*w))
+        right.append((x + dy*w, y - dx*w))
+    return "M" + "L".join(f"{x:.2f} {y:.2f}" for x, y in left + right[::-1]) + "Z"
+
+def leaf(o, angle, length, hang, fat):
+    dx, dy = math.cos(math.radians(angle)), -math.sin(math.radians(angle))
+    bend = (o[0] + dx*length*.6, o[1] + dy*length*1.05 - length*.16)
+    tip = (o[0] + dx*length, o[1] + dy*length*.75 + hang*length)
+    return shape(o, bend, tip, lambda t: fat*length*math.sin(math.pi*t**.8)**.8 if 0 < t < 1 else 0, 24)
+
+CROWN = (0.76, -10.45)
+LEAVES = [(190, .90, .56), (161, 1.08, .30), (127, .98, .12), (53, .98, .12), (19, 1.08, .30), (-10, .90, .56)]
+
+def palm(k=1.0):
+    """k: how thick it is."""
+    trunk = lambda t: k * (2.27 - .91*t**.8) * (1 + .5*(1-t/.12)**2 if t < .12 else 1)
+    return shape((-3.03, 3.1), (-2.58, -4.55), CROWN, trunk, 30) + "".join(leaf(CROWN, a, 12.12*l, h, .19*k) for a, l, h in LEAVES)
+
+SUN = 23.94   # its radius; it sets behind the song line, at a height of 1
 
 # Bumpers: a cap on each shoulder, rising and dropping steeply onto the
 # flat of the top edge (clear of the corner, so no slivers).
@@ -131,34 +136,65 @@ bump_r, bump_l = cap(1), cap(-1)
 P = {
     "body": path(body, True),
     "bumpers": path(bump_r, False) + path(bump_l, False),
-    "seams": path(seams[0], False) + path(seams[1], False),
-    "pad": pad_path(),
-    "wave": path(wave, False),
-    "wave_small": path(song("small"), False),
-    "wave_tiny": path(song("tiny"), False),
+    "palm": palm(),
+    "palm_bold": palm(1.35),
+    **{f"song_{level}": smooth(points) for level, points in SONGS.items()},
 }
+# Everything over the calm part of the song: the sun and the palm end there.
+SKY = smooth(CALM) + "L24 -60L-24 -60Z"
 
-INK, CHERRY, CREAM = "#120c0d", "#ff3d7f", "#f4ecea"
-
-
-def outline(line, song, k=1.0):
-    """The drawn version: outline, caps, faint seams and pad, the song."""
-    return f"""<g fill="none" stroke-linejoin="round" stroke-linecap="round">
-<path d="{P['seams']}" stroke="{line}" stroke-width="{1.7*k:g}" stroke-opacity="0.45"/>
-<path d="{P['pad']}" stroke="{line}" stroke-width="{1.9*k:g}" stroke-opacity="0.6"/>
-<path d="{P['body']}" stroke="{line}" stroke-width="{3.2*k:g}"/>
-<path d="{P['bumpers']}" stroke="{line}" stroke-width="{3.2*k:g}"/>
-<path d="{P['wave']}" stroke="{song}" stroke-width="{2.1*k:g}"/>
-</g>"""
+INK, PINK, ROSE, ORANGE, CORAL, BLUE = "#120c0d", "#ff3d7f", "#ff8fb4", "#ffb45e", "#ff7a62", "#19e6e0"
+SUNSET = f'<linearGradient id="sun" gradientUnits="userSpaceOnUse" x1="0" y1="{1-SUN:g}" x2="0" y2="1">%s</linearGradient>'
 
 
-def bold(fill, cut, cut_width, level="small"):
-    """The filled version for small sizes: silhouette with the song cut out."""
-    return f"""<g stroke-linejoin="round" stroke-linecap="round">
-<path d="{P['bumpers']}" fill="none" stroke="{fill}" stroke-width="3.6"/>
-<path d="{P['body']}" fill="{fill}"/>
-<path d="{P['wave_' + level]}" fill="none" stroke="{cut}" stroke-width="{cut_width:g}"/>
-</g>"""
+def draw(d, colour, width, extra=""):
+    return f'<path d="{d}" fill="none" stroke="{colour}" stroke-width="{width:.4g}" stroke-linecap="round" stroke-linejoin="round"{extra}/>'
+
+
+def caps(colour, width):
+    """The bumpers filled, so no slivers are left in them."""
+    return draw(P["bumpers"], colour, width).replace('fill="none"', f'fill="{colour}"')
+
+
+def halo(d, colour, width):
+    """The wide, soft light around a neon tube."""
+    return draw(d, colour, width*2.6, ' opacity=".55" filter="url(#wide)"')
+
+
+def tube(d, colour, width, core):
+    """A neon tube: a glow close to it, its colour, and its bright middle."""
+    return draw(d, colour, width*1.3, ' opacity=".9" filter="url(#near)"') + draw(d, colour, width) + draw(d, core, width*.42, ' opacity=".92"')
+
+
+def neon():
+    """The whole logo in neon, for big sizes. The song's wide glow lies under
+    the sun and the outline, so it doesn't turn their colours grey."""
+    outline = lambda d, w: halo(d, PINK, w) + tube(d, PINK, w, ROSE)
+    song = P["song_full"]
+    return f"""<defs>
+<filter id="wide" x="-40%" y="-150%" width="180%" height="400%"><feGaussianBlur stdDeviation="2.6"/></filter>
+<filter id="near" x="-40%" y="-150%" width="180%" height="400%"><feGaussianBlur stdDeviation=".9"/></filter>
+<clipPath id="sky"><path d="{SKY}"/></clipPath>
+{SUNSET % f'<stop offset="0" stop-color="{ORANGE}"/><stop offset=".42" stop-color="{CORAL}"/><stop offset="1" stop-color="{PINK}"/>'}
+</defs>
+{outline(P["bumpers"], 2.6)}
+<path d="{P["body"]}" fill="{INK}"/>
+{halo(song, BLUE, 2.64)}
+<g clip-path="url(#sky)"><circle cy="1" r="{SUN}" fill="url(#sun)"/><path d="{P["palm"]}" fill="{INK}"/></g>
+{outline(P["body"], 2.8)}
+{tube(song, BLUE, 2.64, "#fff")}"""
+
+
+def flat(level, line, song, with_palm):
+    """The logo without its glow, for small sizes."""
+    tree = f'<path d="{P["palm_bold"]}" fill="{INK}"/>' if with_palm else ""
+    sky = SKY if level != "tiny" else "M-24 1H24V-60H-24Z"
+    return f"""<defs><clipPath id="sky"><path d="{sky}"/></clipPath>
+{SUNSET % f'<stop offset="0" stop-color="{ORANGE}"/><stop offset="1" stop-color="{PINK}"/>'}</defs>
+{caps(PINK, line)}
+<g clip-path="url(#sky)"><circle cy="1" r="{SUN if with_palm else 20}" fill="url(#sun)"/>{tree}</g>
+{draw(P["body"], PINK, line)}
+{draw(P["song_" + level], BLUE, song)}"""
 
 
 def write(name, svg):
@@ -169,39 +205,41 @@ def write(name, svg):
 # App icon on Apple's grid: an 824 px rounded square centred on 1024.
 write("assets/icon.svg", f"""<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
 <rect x="100" y="100" width="824" height="824" rx="185" fill="{INK}"/>
-<g transform="translate(512 518) scale(6.1)">{outline(CHERRY, CREAM, 1.1)}</g>
+<g transform="translate(512 516) scale(6.6)">{neon()}</g>
 </svg>
 """)
 
 # The same icon for 32 px and smaller, where thin lines fade: bold version.
 write("assets/icon-small.svg", f"""<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
 <rect x="100" y="100" width="824" height="824" rx="185" fill="{INK}"/>
-<g transform="translate(512 522) scale(6.4)">{bold(CHERRY, INK, 4.4, "tiny")}</g>
+<g transform="translate(512 516) scale(6.5)">{flat("tiny", 5.6, 5.6, False)}</g>
 </svg>
 """)
 
-# Sidebar logo: shown at about 34 px, so the bold version.
+# In the app: about 34 px in the sidebar, 42 to 52 on saved pictures.
 write("public/logo.svg", f"""<svg xmlns="http://www.w3.org/2000/svg" width="140" height="140" viewBox="-70 -70 140 140">
 <rect x="-70" y="-70" width="140" height="140" rx="31" fill="{INK}"/>
-<g transform="translate(0 1.5) scale(1.06)">{bold(CHERRY, INK, 3.6, "small")}</g>
+<g transform="scale(1.1)">{flat("small", 4.2, 4, True)}</g>
 </svg>
 """)
 
-# Menu bar: template images (black + transparency, macOS tints them).
-# The flash cuts the song out of the silhouette with a mask.
-TRAY = 'viewBox="-54 -54 108 108" width="36" height="36"'
-write("assets/tray.svg", f"""<svg xmlns="http://www.w3.org/2000/svg" {TRAY}>
-<path d="{P['bumpers']}" fill="none" stroke="#000" stroke-width="4.5" stroke-linecap="round"/>
-<path d="{P['body']}" fill="#000"/>
-</svg>
-""")
-write("assets/tray-pulse.svg", f"""<svg xmlns="http://www.w3.org/2000/svg" {TRAY}>
-<defs><mask id="m"><rect x="-54" y="-54" width="108" height="108" fill="#fff"/>
-<path d="{P['wave_tiny']}" fill="none" stroke="#000" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round"/></mask></defs>
-<g mask="url(#m)">
-<path d="{P['bumpers']}" fill="none" stroke="#000" stroke-width="4.5" stroke-linecap="round"/>
-<path d="{P['body']}" fill="#000"/>
+# Menu bar: template images (black + transparency, macOS tints them), and in
+# colour for Windows and Linux. The song runs through on each beat.
+def tray(beat, line, sun, song):
+    """The song keeps a clear gap around it, or it would melt into the rest."""
+    gap = f'<mask id="gap"><rect x="-60" y="-60" width="120" height="120" fill="#fff"/>{draw(P["song_tiny"], "#000", 12.5)}</mask>' if beat else ""
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="-60 -60 120 120" width="36" height="36">
+<defs>{gap}{SUNSET % f'<stop offset="0" stop-color="{ORANGE}"/><stop offset="1" stop-color="{PINK}"/>'}</defs>
+<g{' mask="url(#gap)"' if beat else ""}>
+{caps(line, 6)}
+{draw(P["body"], line, 7)}
+<path d="M-20 1A20 20 0 0 1 20 1Z" fill="{sun}"/>
 </g>
+{draw(P["song_tiny"], song, 6) if beat else ""}
 </svg>
-""")
-print("wrote assets/icon.svg, assets/icon-small.svg, public/logo.svg, assets/tray.svg, assets/tray-pulse.svg")
+"""
+
+for beat, name in ((False, "tray"), (True, "tray-pulse")):
+    write(f"assets/{name}.svg", tray(beat, "#000", "#000", "#000"))
+    write(f"assets/{name}-colour.svg", tray(beat, PINK, "url(#sun)", BLUE))
+print("wrote assets/icon.svg, icon-small.svg, tray.svg, tray-pulse.svg, tray-colour.svg, tray-pulse-colour.svg and public/logo.svg")

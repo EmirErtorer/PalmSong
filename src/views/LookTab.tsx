@@ -6,7 +6,7 @@ import { NowCover } from "../components/Chrome";
 import { Logo } from "../components/Logo";
 import { IconPlus, IconShuffle, IconTrash } from "../components/Icons";
 import { contrast, fromHsv, toHex } from "../lib/colour";
-import { chooseTheme, COVER, DEFAULT, deleteTheme, isOwn, lookOf, matchAll, newTheme, renameTheme, setColour, useColours, type Mode, type Palette, type Part, type Theme } from "../lib/colours";
+import { chooseTheme, COVER, DEFAULT, deleteTheme, isOwn, LOGO, lookOf, matchAll, newTheme, renameTheme, setColour, useColours, type Mode, type Palette, type Part, type Theme } from "../lib/colours";
 import { CORNERS, useCorners } from "../lib/corners";
 import { api } from "../lib/api";
 import { canFrost, setFrost, useFrost } from "../lib/frost";
@@ -131,7 +131,7 @@ function Tile({ theme, mode, on }: { theme: Theme; mode: Mode; on: boolean }) {
   const cover = theme.id === COVER;
   return (
     <button className={`theme ${own ? "default" : ""} ${cover ? "from-cover" : ""} ${on ? "on" : ""}`} aria-pressed={on} onClick={() => chooseTheme(theme.id)} title={own ? tx("{name}: PalmSong's own colours", { name: theme.name }) : cover ? tx("The colours of the cover of what plays") : theme.name}>
-      <span className="theme-picture" style={{ "--bg-solid": c.background, "--accent": c.accent, "--blood": c.second, "--text": c.text } as CSSProperties}>
+      <span className="theme-picture" style={{ "--bg-solid": c.background, "--accent": c.accent, "--blood": c.second, "--text": c.text, "--logo-sun": LOGO[mode].sun, "--logo-song": LOGO[mode].song } as CSSProperties}>
         {own ? <Logo /> : cover ? <NowCover /> : <i />}
         <b />
       </span>

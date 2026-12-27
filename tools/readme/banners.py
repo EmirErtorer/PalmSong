@@ -3,14 +3,12 @@ shows it exactly, with no font to load.
 
 Needs fontTools and an italic serif from Google Fonts (SIL OFL 1.1). The title
 uses Fraunces Italic at weight 600, optical size 144, SOFT 50, WONK 1; make that
-instance from the variable font with fontTools.varLib.instancer first.
-    python3 tools/readme/banners.py <font.ttf>              writes assets/readme/
+instance from the variable font with fontTools.varLib.instancer first. Without
+a font, the word stays as it's drawn in assets/readme/ now.
+    python3 tools/readme/banners.py [font.ttf]              writes assets/readme/
     python3 tools/readme/banners.py --candidates <dir> <a.ttf> <b.ttf> ...
 """
 import os, re, sys
-from fontTools.ttLib import TTFont
-from fontTools.pens.svgPathPen import SVGPathPen
-from fontTools.pens.transformPen import TransformPen
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUT = os.path.join(REPO, "assets", "readme")
@@ -19,6 +17,9 @@ PINK = "#ff3d7f"
 
 def text_path(font_file, text, size, x=0, y=0, tracking=0):
     """The text as one SVG path, baseline at y; returns (d, width)."""
+    from fontTools.ttLib import TTFont
+    from fontTools.pens.svgPathPen import SVGPathPen
+    from fontTools.pens.transformPen import TransformPen
     font = TTFont(font_file)
     glyphs, cmap = font.getGlyphSet(), font.getBestCmap()
     scale = size / font["head"].unitsPerEm
@@ -31,24 +32,13 @@ def text_path(font_file, text, size, x=0, y=0, tracking=0):
     return pen.getCommands(), cx - x - tracking
 
 
-def logo_parts():
-    """The controller body, bumpers and song line from the app's logo."""
-    s = open(os.path.join(REPO, "public", "logo.svg")).read()
-    paths = re.findall(r'<path d="([^"]+)"', s)
-    return paths[0], paths[1], paths[2]   # bumpers, body, song
-
-
-def mark(cx, cy, scale, uid):
-    """The logo mark centred at (cx, cy): the song is cut out of the body,
-    so it reads on light and dark pages alike."""
-    bumpers, body, song = logo_parts()
-    t = f"translate({cx} {cy}) scale({scale})"
-    return (f'<defs><mask id="cut{uid}" maskUnits="userSpaceOnUse" x="-80" y="-60" width="160" height="120">'
-            f'<rect x="-80" y="-60" width="160" height="120" fill="#fff"/>'
-            f'<path d="{song}" fill="none" stroke="#000" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></mask></defs>'
-            f'<g transform="{t}"><g mask="url(#cut{uid})">'
-            f'<path d="{bumpers}" fill="none" stroke="{PINK}" stroke-width="3.6" stroke-linecap="round"/>'
-            f'<path d="{body}" fill="{PINK}"/></g></g>')
+def mark(x, y, size, uid):
+    """The app icon, its dark square included, so it's the same on light and dark pages."""
+    icon = open(os.path.join(REPO, "assets", "icon.svg")).read()
+    inside = icon[icon.index(">") + 1:icon.rindex("</svg>")]
+    inside = re.sub(r'(id="|url\(#)(\w+)', rf'\g<1>\g<2>{uid}', inside)
+    k = size / 824   # the square is 824 px, 100 from each edge
+    return f'<g transform="translate({x - 100 * k:g} {y - 100 * k:g}) scale({k:g})">{inside}</g>'
 
 
 def svg(w, h, body, label=None):
@@ -87,20 +77,24 @@ def divider(uid=""):
     return svg(W, H, body)
 
 
-def title(font_file, uid=""):
-    size = 120
-    d, w = text_path(font_file, "PalmSong", size, 150, 112)
-    W, H = int(150 + w + 16), 150
-    return svg(W, H, mark(66, 78, 1.18, uid) + f'<path d="{d}" fill="{PINK}"/>', "PalmSong")
+def title(font_file=None, uid=""):
+    if font_file:
+        d, w = text_path(font_file, "PalmSong", 120, 0, 0)
+        word, W = f'<path transform="translate(168 112)" d="{d}" fill="{PINK}"/>', int(168 + w + 16)
+    else:
+        now = open(os.path.join(OUT, "palmsong-title.svg")).read()
+        word, W = re.findall(r'<path [^>]*/>', now)[-1], int(re.search(r'width="(\d+)"', now)[1])
+    return svg(W, 150, mark(4, 8, 134, uid) + word, "PalmSong")
 
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    if sys.argv[1] == "--candidates":
+    if sys.argv[1:2] == ["--candidates"]:
         out = sys.argv[2]
         for i, f in enumerate(sys.argv[3:]):
             open(os.path.join(out, f"title-{i}.svg"), "w").write(title(f, str(i)))
         open(os.path.join(out, "divider.svg"), "w").write(divider())
     else:
-        open(os.path.join(OUT, "palmsong-title.svg"), "w").write(title(sys.argv[1]))
+        new_title = title(*sys.argv[1:2])
+        open(os.path.join(OUT, "palmsong-title.svg"), "w").write(new_title)
         open(os.path.join(OUT, "readme-divider.svg"), "w").write(divider())

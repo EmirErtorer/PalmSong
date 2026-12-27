@@ -17,6 +17,9 @@
   --on-accent: #16070b;
   /* Blood red: the second voice of the palette. */
   --blood: #c0122a;
+  /* The logo's sun, which sets into the accent, and the song through it. */
+  --logo-sun: #ffb45e;
+  --logo-song: #19e6e0;
   /* Singers in a duet, in the order they first sing. */
   --singer-0: var(--accent);
   --singer-1: var(--singer-1-over);
@@ -94,6 +97,8 @@
   --accent: #e8195e;
   --on-accent: #fff6f8;
   --blood: #a50f24;
+  --logo-sun: #ff9a3d;
+  --logo-song: #00a5ad;
   /* The second singer's mint, deep enough to read on paper. */
   --singer-1-paper: #00875f;
   --singer-1: var(--singer-1-paper);

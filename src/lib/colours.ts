@@ -36,6 +36,9 @@ export const THEMES: Theme[] = [
   { id: "graphite", name: tx("Graphite"), dark: { accent: "#ececee", second: "#8b8b92", background: "#0e0e10", voice: "#ff4f8b", inst: "#ffb547", bass: "#7a63ff" } },
 ];
 
+/** The logo in PalmSong's own colours. The same as in tokens.css. */
+export const LOGO: Record<Mode, { sun: string; song: string }> = { dark: { sun: "#ffb45e", song: "#19e6e0" }, light: { sun: "#ff9a3d", song: "#00a5ad" } };
+
 /** The theme that follows the cover of what plays. PalmSong's own until there is one (coverColours.ts). */
 export const COVER = "cover";
 
@@ -124,6 +127,8 @@ export function shades(c: Palette): Record<string, string> {
     "c-inst": c.inst,
     "c-bass": c.bass,
     "c-drums": c.drums,
+    "logo-sun": c.inst,
+    "logo-song": text,
   };
   for (const [name, part] of Object.entries(STEPS)) out[name] = mix(bg, text, part);
   return out;

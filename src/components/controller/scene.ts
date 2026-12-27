@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { wake } from "../../lib/frames";
 import { feltMode } from "../../lib/listen";
+import { contrast } from "../../lib/colour";
 import { calm } from "../../lib/motion";
 import { getState, meters } from "../../lib/store";
 import { lookOn, type Look, type Paint, type Sticker } from "../../lib/looks";
@@ -267,12 +268,18 @@ export function show(host: HTMLElement): { scene: Scene; stop: () => void } {
   };
 }
 
+/** A light shell and the dark middle, for the drums' dots, which are on both. */
+const SHELL = "#e9e6ea";
+const CORE = "#1c1a1f";
+/** The colour, or another one where it would hardly show. */
+const seenOn = (on: string, colour: string, other: string) => (!colour || contrast(colour, on) < 1.7 ? other : colour);
+
 function readColours(s: Scene, now: number) {
   if (now - s.colours.at < 1000) return;
   const css = getComputedStyle(document.documentElement);
   const v = (n: string) => css.getPropertyValue(n).trim();
   s.body = paintOf(s.bodyOverride ?? s.look?.colour ?? "match", getState().device?.colour?.code);
-  s.colours = { at: now, voice: v("--c-voice"), inst: v("--c-inst"), bass: v("--c-bass"), drums: v("--c-drums"), ink: "#2a1216", accent: v("--accent") };
+  s.colours = { at: now, voice: v("--pad-voice"), inst: v("--pad-inst"), bass: v("--pad-bass"), drums: seenOn(CORE, v("--pad-drums"), "#f4ecea"), ink: seenOn(SHELL, v("--pad-drums"), "#2a1216"), accent: v("--accent") };
 }
 
 /** Paints the model in the look's colours. */

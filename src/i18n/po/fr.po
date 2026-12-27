@@ -270,6 +270,11 @@ msgid "Songs ({shortcut})"
 msgstr "Morceaux ({shortcut})"
 
 #: src/components/Chrome.tsx
+#: src/components/SongTable.tsx
+msgid "More"
+msgstr "Plus"
+
+#: src/components/Chrome.tsx
 msgid "Queue: what's next, and what played"
 msgstr "File d’attente : la suite, et ce qui a été joué"
 
@@ -2177,10 +2182,6 @@ msgid "Analysing {done}"
 msgstr "Analyse {done}"
 
 #: src/components/SongTable.tsx
-msgid "More"
-msgstr "Plus"
-
-#: src/components/SongTable.tsx
 msgid "Nothing matches “{query}”."
 msgstr "Aucun résultat pour « {query} »."
 
@@ -2868,7 +2869,7 @@ msgstr "espace"
 msgid "Find a song"
 msgstr "Trouver un morceau"
 
-#. The keys 1 to 6.
+#. The keys 1 to 7.
 #: src/components/Welcome.tsx
 msgid "<key>1</key> to <key>7</key>"
 msgstr "<key>1</key> à <key>7</key>"
@@ -6771,6 +6772,10 @@ msgstr "Aucun morceau n’a d’album dans ses tags."
 msgid "No artist matches “{q}”."
 msgstr "Aucun artiste pour « {q} »."
 
+#: src/views/LookTab.tsx
+msgid "The dots that light up on the 3D controller"
+msgstr "Les points qui s'allument sur la manette 3D"
+
 #. The main colour of a theme, for buttons and what's selected.
 #: src/views/LookTab.tsx
 msgid "Highlight"
@@ -6816,6 +6821,14 @@ msgstr "La basse sur la manette, la partition et le halo"
 #: src/views/LookTab.tsx
 msgid "The drums on the controller, the Score and the Glow"
 msgstr "La batterie sur la manette, la partition et le halo"
+
+#: src/views/LookTab.tsx
+msgid "Glow on the controller"
+msgstr "Lueur sur la manette"
+
+#: src/views/LookTab.tsx
+msgid "The ring on each beat, on the 3D controller"
+msgstr "L'anneau à chaque temps sur la manette 3D"
 
 #: src/views/LookTab.tsx
 msgid "The words of a song, up to the one being sung"

@@ -282,6 +282,11 @@ msgid "Songs ({shortcut})"
 msgstr "الأغاني ({shortcut})"
 
 #: src/components/Chrome.tsx
+#: src/components/SongTable.tsx
+msgid "More"
+msgstr "المزيد"
+
+#: src/components/Chrome.tsx
 msgid "Queue: what's next, and what played"
 msgstr "قائمة الانتظار: ما التالي وما سبق تشغيله"
 
@@ -2277,10 +2282,6 @@ msgid "Analysing {done}"
 msgstr "جارٍ التحليل {done}"
 
 #: src/components/SongTable.tsx
-msgid "More"
-msgstr "المزيد"
-
-#: src/components/SongTable.tsx
 msgid "Nothing matches “{query}”."
 msgstr "لا نتائج لـ“{query}”."
 
@@ -2972,7 +2973,7 @@ msgstr "المسافة"
 msgid "Find a song"
 msgstr "البحث عن أغنية"
 
-#. The keys 1 to 6.
+#. The keys 1 to 7.
 #: src/components/Welcome.tsx
 msgid "<key>1</key> to <key>7</key>"
 msgstr "من <key>1</key> إلى <key>7</key>"
@@ -6943,6 +6944,10 @@ msgstr "لا توجد أغانٍ ذُكر ألبومها في وسومها."
 msgid "No artist matches “{q}”."
 msgstr "لا فنان يطابق “{q}”."
 
+#: src/views/LookTab.tsx
+msgid "The dots that light up on the 3D controller"
+msgstr "النقاط التي تضيء على وحدة التحكم ثلاثية الأبعاد"
+
 #. The main colour of a theme, for buttons and what's selected.
 #: src/views/LookTab.tsx
 msgid "Highlight"
@@ -6988,6 +6993,14 @@ msgstr "الباص على وحدة التحكم وفي النوتة والتوه
 #: src/views/LookTab.tsx
 msgid "The drums on the controller, the Score and the Glow"
 msgstr "الطبول على وحدة التحكم وفي النوتة والتوهج"
+
+#: src/views/LookTab.tsx
+msgid "Glow on the controller"
+msgstr "التوهج على وحدة التحكم"
+
+#: src/views/LookTab.tsx
+msgid "The ring on each beat, on the 3D controller"
+msgstr "الحلقة مع كل إيقاع على وحدة التحكم ثلاثية الأبعاد"
 
 #: src/views/LookTab.tsx
 msgid "The words of a song, up to the one being sung"

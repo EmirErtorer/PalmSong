@@ -267,6 +267,11 @@ msgid "Songs ({shortcut})"
 msgstr "歌曲（{shortcut}）"
 
 #: src/components/Chrome.tsx
+#: src/components/SongTable.tsx
+msgid "More"
+msgstr "更多"
+
+#: src/components/Chrome.tsx
 msgid "Queue: what's next, and what played"
 msgstr "队列：接下来和已经播放的歌曲"
 
@@ -2152,10 +2157,6 @@ msgid "Analysing {done}"
 msgstr "正在分析 {done}"
 
 #: src/components/SongTable.tsx
-msgid "More"
-msgstr "更多"
-
-#: src/components/SongTable.tsx
 msgid "Nothing matches “{query}”."
 msgstr "没有与“{query}”匹配的结果。"
 
@@ -2842,7 +2843,7 @@ msgstr "空格"
 msgid "Find a song"
 msgstr "查找歌曲"
 
-#. The keys 1 to 6.
+#. The keys 1 to 7.
 #: src/components/Welcome.tsx
 msgid "<key>1</key> to <key>7</key>"
 msgstr "<key>1</key> 到 <key>7</key>"
@@ -6728,6 +6729,10 @@ msgstr "没有歌曲的标签中包含专辑。"
 msgid "No artist matches “{q}”."
 msgstr "没有与“{q}”匹配的艺人。"
 
+#: src/views/LookTab.tsx
+msgid "The dots that light up on the 3D controller"
+msgstr "3D 手柄上亮起的点"
+
 #. The main colour of a theme, for buttons and what's selected.
 #: src/views/LookTab.tsx
 msgid "Highlight"
@@ -6773,6 +6778,14 @@ msgstr "手柄、乐谱和光晕中的贝斯"
 #: src/views/LookTab.tsx
 msgid "The drums on the controller, the Score and the Glow"
 msgstr "手柄、乐谱和光晕中的鼓"
+
+#: src/views/LookTab.tsx
+msgid "Glow on the controller"
+msgstr "手柄上的光点"
+
+#: src/views/LookTab.tsx
+msgid "The ring on each beat, on the 3D controller"
+msgstr "3D 手柄上随每个节拍扩散的光环"
 
 #: src/views/LookTab.tsx
 msgid "The words of a song, up to the one being sung"

@@ -327,7 +327,7 @@
 }
 
 .results-kinds .miss .bar div {
-  background: var(--blood);
+  background: var(--bad);
 }
 
 .course {

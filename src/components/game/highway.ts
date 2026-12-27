@@ -19,7 +19,7 @@ const DOT = 24;
 const CLEAR = 330;
 const WORDS: Record<Judgment, string> = { perfect: tx("Perfect"), great: tx("Great"), good: tx("Good"), miss: tx("Missed") };
 
-const TOKENS = ["--bg", "--surface", "--surface-2", "--line", "--line-strong", "--text", "--text-2", "--text-3", "--accent", "--dot-off", "--font-display", "--mono", "--font", "--note-ink-light", "--note-ink-dark", "--on-accent", "--c-bass", "--c-inst", "--c-voice", "--c-drums"] as const;
+const TOKENS = ["--bg", "--surface", "--surface-2", "--line", "--line-strong", "--text", "--text-2", "--text-3", "--accent", "--dot-off", "--font-display", "--mono", "--font", "--on-bass", "--note-ink-dark", "--on-accent", "--c-bass", "--c-inst", "--c-voice", "--c-drums"] as const;
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 

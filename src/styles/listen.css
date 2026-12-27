@@ -29,7 +29,7 @@
 
 .listen-choice.on {
   background: var(--surface-2);
-  box-shadow: inset calc(3px * var(--side)) 0 0 var(--blood);
+  box-shadow: inset calc(3px * var(--side)) 0 0 var(--second);
   color: var(--text);
 }
 

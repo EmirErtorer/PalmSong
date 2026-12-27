@@ -15,7 +15,7 @@ export interface Lane {
 }
 
 export const LANES: Lane[] = [
-  { color: "--c-bass", ink: "--note-ink-light" },
+  { color: "--c-bass", ink: "--on-bass" },
   { color: "--c-inst", ink: "--note-ink-dark" },
   { color: "--c-voice", ink: "--on-accent" },
   { color: "--c-drums", ink: "--bg" },

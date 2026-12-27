@@ -6,7 +6,9 @@ import { atLight, contrast, fromHex, fromLab, toLab } from "./colour";
 import { tx } from "../i18n";
 
 export type Mode = "dark" | "light";
-export type Part = "accent" | "second" | "background" | "text" | "words" | "voice" | "inst" | "bass" | "drums" | "singer1" | "singer2" | "singer3";
+/** The dots on the 3D controller, one colour for each part of a song. */
+export type PadPart = "padVoice" | "padInst" | "padBass" | "padDrums";
+export type Part = "accent" | "second" | "background" | "text" | "words" | "voice" | "inst" | "bass" | "drums" | "singer1" | "singer2" | "singer3" | PadPart;
 /** The colours someone chose. What's missing is worked out. */
 export type Chosen = { accent: string } & Partial<Record<Part, string>>;
 export type Palette = Record<Part, string>;
@@ -22,8 +24,8 @@ export interface Theme {
 /** PalmSong's own colours: the default. The same as in tokens.css, which has every shade of it. */
 export const DEFAULT = "cherry";
 const CHERRY: Record<Mode, Chosen> = {
-  dark: { accent: "#ff3d7f", second: "#c0122a", background: "#120c0d", text: "#f4ecea", inst: "#ffb4c8", bass: "#d3162f", singer1: "#3dffbd" },
-  light: { accent: "#e8195e", second: "#a50f24", background: "#f6ecea", text: "#1d1112", inst: "#e787a3", bass: "#a50f24", singer1: "#00875f" },
+  dark: { accent: "#ff3d7f", second: "#19c4d6", background: "#120c0d", text: "#f4ecea", inst: "#ffb45e", bass: "#19e6e0", singer1: "#3dffbd" },
+  light: { accent: "#e8195e", second: "#007f8a", background: "#f6ecea", text: "#1d1112", inst: "#e08a2e", bass: "#008f98", singer1: "#00875f" },
 };
 
 export const THEMES: Theme[] = [
@@ -44,7 +46,7 @@ export const COVER = "cover";
 
 /** The Score's and the Glow's colours: four hues that can't be mixed up, on their own dark
  *  backdrop (so they read the same in the light theme). They follow a theme's own layer colours. */
-const SCENE = { voice: "#ff4f8b", inst: "#ffb547", bass: "#7a63ff", drums: "#f4f1ec", text: "#9a8f92" };
+const SCENE = { voice: "#ff4f8b", inst: "#ffb547", bass: "#19e6e0", drums: "#f4f1ec", text: "#9a8f92" };
 export const MUSIC = { ...SCENE };
 
 const hue = (hex: string) => {
@@ -66,10 +68,13 @@ export function mix(from: string, to: string, part: number): string {
   return fromLab([0, 1, 2].map((i) => a[i] + (b[i] - a[i]) * part) as [number, number, number]);
 }
 
+/** How far apart two hues are, at most half a turn. */
+const apart = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+
 /** Singers' colours that can't be taken for the first singer's, which is the accent. */
 function singers(accent: string, on: string): string[] {
   const own = hue(accent);
-  const far = (hex: string) => own.strong < 0.04 || Math.abs(Math.atan2(Math.sin(own.h - hue(hex).h), Math.cos(own.h - hue(hex).h))) > 0.6;
+  const far = (hex: string) => own.strong < 0.04 || apart(own.h, hue(hex).h) > 0.6;
   return ["#3dffbd", "#7cc8ff", "#b59cff", "#ffb547", "#ff9ecb"].filter(far).slice(0, 3).map((c) => readable(c, on, 3.5));
 }
 
@@ -80,7 +85,8 @@ function complete(c: Chosen, mode: Mode): Palette {
   const text = c.text ?? fromLab([dark ? 0.95 : 0.19, ...(toLab(background).slice(1).map((v) => v * 0.8) as [number, number])]);
   const second = c.second ?? atLight(c.accent, Math.max(0.35, toLab(c.accent)[0] - 0.2));
   const [singer1, singer2, singer3] = singers(c.accent, background);
-  return { voice: c.accent, inst: mix(c.accent, dark ? "#ffffff" : background, dark ? 0.6 : 0.45), bass: second, drums: text, words: text, singer1, singer2, singer3, ...c, background, text, second };
+  const p = { voice: c.accent, inst: mix(c.accent, dark ? "#ffffff" : background, dark ? 0.6 : 0.45), bass: second, drums: text, words: text, singer1, singer2, singer3, ...c, background, text, second };
+  return { padVoice: p.voice, padInst: p.inst, padBass: p.bass, padDrums: p.drums, ...p };
 }
 
 /** The same theme for the other mode: its hues, as light or dark as that one needs. */
@@ -88,7 +94,10 @@ function twin(c: Chosen, mode: Mode): Chosen {
   const own = complete(c, mode === "dark" ? "light" : "dark");
   const background = atLight(own.background, mode === "dark" ? 0.16 : 0.95);
   const fit = (hex: string, enough: number) => readable(hex, background, enough);
-  return { accent: fit(own.accent, 4.3), second: fit(own.second, 4.3), background, voice: fit(own.voice, 4.3), inst: fit(own.inst, 2.2), bass: fit(own.bass, 3), ...(c.words && { words: fit(c.words, 4.3) }) };
+  // The 3D controller looks the same in both.
+  const { padVoice, padInst, padBass, padDrums } = c;
+  const pads = Object.fromEntries(Object.entries({ padVoice, padInst, padBass, padDrums }).filter(([, v]) => v));
+  return { accent: fit(own.accent, 4.3), second: fit(own.second, 4.3), background, voice: fit(own.voice, 4.3), inst: fit(own.inst, 2.2), bass: fit(own.bass, 3), ...(c.words && { words: fit(c.words, 4.3) }), ...pads };
 }
 
 const chosenIn = (t: Theme, mode: Mode): Chosen => t[mode] ?? twin((mode === "dark" ? t.light : t.dark)!, mode);
@@ -108,7 +117,7 @@ export function shades(c: Palette): Record<string, string> {
   const out: Record<string, string> = {
     accent: c.accent,
     "on-accent": inkOn(c.accent),
-    blood: c.second,
+    second: c.second,
     bg,
     "bg-solid": bg,
     // On paper a card is lighter than the page.
@@ -126,9 +135,15 @@ export function shades(c: Palette): Record<string, string> {
     "c-voice": c.voice,
     "c-inst": c.inst,
     "c-bass": c.bass,
+    "on-bass": inkOn(c.bass),
     "c-drums": c.drums,
+    "pad-voice": c.padVoice,
+    "pad-inst": c.padInst,
+    "pad-bass": c.padBass,
+    "pad-drums": c.padDrums,
     "logo-sun": c.inst,
-    "logo-song": text,
+    // Its song has to stand out from its outline.
+    "logo-song": apart(hue(c.accent).h, hue(c.second).h) > 0.9 ? c.second : text,
   };
   for (const [name, part] of Object.entries(STEPS)) out[name] = mix(bg, text, part);
   return out;

@@ -208,11 +208,11 @@
   font-weight: 500;
 }
 
-/* Blood red carries the "how much" marks: slider fills, the seek bar and
-   the notch on selected rows. Cherry pink stays the signal colour. */
+/* The second colour carries the "how much" marks: slider fills, the seek bar and
+   the notch on selected rows. Pink stays the signal colour. */
 .slider-fill,
 .seek-fill {
-  background: var(--blood);
+  background: var(--second);
 }
 
 /* Long words go on a second line instead of being cut. */

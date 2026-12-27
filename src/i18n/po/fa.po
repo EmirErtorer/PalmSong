@@ -270,6 +270,11 @@ msgid "Songs ({shortcut})"
 msgstr "آهنگ‌ها ({shortcut})"
 
 #: src/components/Chrome.tsx
+#: src/components/SongTable.tsx
+msgid "More"
+msgstr "بیشتر"
+
+#: src/components/Chrome.tsx
 msgid "Queue: what's next, and what played"
 msgstr "صف پخش: چه چیزی بعدی است و چه پخش شده"
 
@@ -2177,10 +2182,6 @@ msgid "Analysing {done}"
 msgstr "در حال تحلیل {done}"
 
 #: src/components/SongTable.tsx
-msgid "More"
-msgstr "بیشتر"
-
-#: src/components/SongTable.tsx
 msgid "Nothing matches “{query}”."
 msgstr "چیزی با «{query}» پیدا نشد."
 
@@ -2868,7 +2869,7 @@ msgstr "فاصله"
 msgid "Find a song"
 msgstr "یافتن آهنگ"
 
-#. The keys 1 to 6.
+#. The keys 1 to 7.
 #: src/components/Welcome.tsx
 msgid "<key>1</key> to <key>7</key>"
 msgstr "<key>1</key> تا <key>7</key>"
@@ -6771,6 +6772,10 @@ msgstr "هیچ آهنگی در برچسب‌هایش آلبوم ندارد."
 msgid "No artist matches “{q}”."
 msgstr "هنرمندی با «{q}» پیدا نشد."
 
+#: src/views/LookTab.tsx
+msgid "The dots that light up on the 3D controller"
+msgstr "نقطه‌هایی که روی دستهٔ سه‌بعدی روشن می‌شوند"
+
 #. The main colour of a theme, for buttons and what's selected.
 #: src/views/LookTab.tsx
 msgid "Highlight"
@@ -6816,6 +6821,14 @@ msgstr "بیس روی دسته، نت‌نگار و درخشش"
 #: src/views/LookTab.tsx
 msgid "The drums on the controller, the Score and the Glow"
 msgstr "درامز روی دسته، نت‌نگار و درخشش"
+
+#: src/views/LookTab.tsx
+msgid "Glow on the controller"
+msgstr "درخشش روی دسته"
+
+#: src/views/LookTab.tsx
+msgid "The ring on each beat, on the 3D controller"
+msgstr "حلقهٔ هر ضرب روی دستهٔ سه‌بعدی"
 
 #: src/views/LookTab.tsx
 msgid "The words of a song, up to the one being sung"

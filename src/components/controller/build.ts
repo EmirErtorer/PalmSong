@@ -281,7 +281,7 @@ export function vibeUniforms(): VibeUniforms {
     ...stickerUniforms(),
     uHandL: { value: new THREE.Vector4(LAYOUT.actuatorL[0], LAYOUT.actuatorL[1], 0, 9) },
     uHandR: { value: new THREE.Vector4(LAYOUT.actuatorR[0], LAYOUT.actuatorR[1], 0, 9) },
-    uColL: { value: new THREE.Color("#d3162f") },
+    uColL: { value: new THREE.Color("#19e6e0") },
     uColR: { value: new THREE.Color("#ff3d7f") },
     uDrumLight: { value: new THREE.Color("#f4ecea") },
     uDrumDark: { value: new THREE.Color("#2a1216") },

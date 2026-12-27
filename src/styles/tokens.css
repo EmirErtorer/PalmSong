@@ -1,5 +1,5 @@
-/* Design tokens: wine-black ink, cherry pink as the signal colour, blood red beside it, and a
-   flat colour for every layer of a song. No gradients or glow. Headings are an editorial serif,
+/* Design tokens: wine-black ink, and the logo's neon: pink as the signal colour, blue beside it,
+   and a flat colour for every layer of a song. Only the play button glows. Headings are an editorial serif,
    labels small monospaced capitals. The frosted window changes some of these: frost.css. */
 :root {
   color-scheme: light dark;
@@ -15,8 +15,8 @@
   /* The signal colour: primary actions, what's on, what's live. */
   --accent: #ff3d7f;
   --on-accent: #16070b;
-  /* Blood red: the second voice of the palette. */
-  --blood: #c0122a;
+  /* Blue: the second voice of the palette. */
+  --second: #19c4d6;
   /* The logo's sun, which sets into the accent, and the song through it. */
   --logo-sun: #ffb45e;
   --logo-song: #19e6e0;
@@ -28,11 +28,16 @@
   --singer-3: #b59cff;
   /* One colour per layer of a song. */
   --c-voice: #ff3d7f;
-  --c-inst: #ffb4c8;
-  --c-bass: #d3162f;
+  --c-inst: #ffb45e;
+  --c-bass: #19e6e0;
   --c-drums: #f4ecea;
+  /* The dots on the 3D controller. */
+  --pad-voice: var(--c-voice);
+  --pad-inst: var(--c-inst);
+  --pad-bass: var(--c-bass);
+  --pad-drums: var(--c-drums);
   /* Letters on the notes of the game. */
-  --note-ink-light: #fff1ee;
+  --on-bass: #16070b;
   --note-ink-dark: #16070b;
   /* Words over a cover, which stays dark in both themes: rgb(var(--on-cover)),
      with / and an amount to dim them. */
@@ -96,15 +101,16 @@
   /* light: blush paper */
   --accent: #e8195e;
   --on-accent: #fff6f8;
-  --blood: #a50f24;
+  --second: #007f8a;
   --logo-sun: #ff9a3d;
   --logo-song: #00a5ad;
   /* The second singer's mint, deep enough to read on paper. */
   --singer-1-paper: #00875f;
   --singer-1: var(--singer-1-paper);
   --c-voice: #e8195e;
-  --c-inst: #e787a3;
-  --c-bass: #a50f24;
+  --c-inst: #e08a2e;
+  --c-bass: #008f98;
+  --on-bass: #fff6f8;
   --c-drums: #1d1112;
   --bg: #f6ecea;
   --bg-solid: #f6ecea;

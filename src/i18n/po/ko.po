@@ -267,6 +267,11 @@ msgid "Songs ({shortcut})"
 msgstr "곡({shortcut})"
 
 #: src/components/Chrome.tsx
+#: src/components/SongTable.tsx
+msgid "More"
+msgstr "더 보기"
+
+#: src/components/Chrome.tsx
 msgid "Queue: what's next, and what played"
 msgstr "대기열: 다음 곡과 재생한 곡"
 
@@ -2152,10 +2157,6 @@ msgid "Analysing {done}"
 msgstr "분석 중 {done}"
 
 #: src/components/SongTable.tsx
-msgid "More"
-msgstr "더 보기"
-
-#: src/components/SongTable.tsx
 msgid "Nothing matches “{query}”."
 msgstr "‘{query}’ 검색 결과가 없어요."
 
@@ -2842,7 +2843,7 @@ msgstr "스페이스"
 msgid "Find a song"
 msgstr "곡 찾기"
 
-#. The keys 1 to 6.
+#. The keys 1 to 7.
 #: src/components/Welcome.tsx
 msgid "<key>1</key> to <key>7</key>"
 msgstr "<key>1</key>~<key>7</key>"
@@ -6728,6 +6729,10 @@ msgstr "태그에 앨범이 있는 곡이 없어요."
 msgid "No artist matches “{q}”."
 msgstr "‘{q}’ 아티스트를 찾지 못했어요."
 
+#: src/views/LookTab.tsx
+msgid "The dots that light up on the 3D controller"
+msgstr "3D 컨트롤러에서 빛나는 점"
+
 #. The main colour of a theme, for buttons and what's selected.
 #: src/views/LookTab.tsx
 msgid "Highlight"
@@ -6773,6 +6778,14 @@ msgstr "컨트롤러, 악보, 글로우에 표시되는 베이스"
 #: src/views/LookTab.tsx
 msgid "The drums on the controller, the Score and the Glow"
 msgstr "컨트롤러, 악보, 글로우에 표시되는 드럼"
+
+#: src/views/LookTab.tsx
+msgid "Glow on the controller"
+msgstr "컨트롤러의 빛"
+
+#: src/views/LookTab.tsx
+msgid "The ring on each beat, on the 3D controller"
+msgstr "3D 컨트롤러에서 비트마다 퍼지는 고리"
 
 #: src/views/LookTab.tsx
 msgid "The words of a song, up to the one being sung"

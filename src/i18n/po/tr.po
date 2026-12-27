@@ -270,6 +270,11 @@ msgid "Songs ({shortcut})"
 msgstr "Şarkılar ({shortcut})"
 
 #: src/components/Chrome.tsx
+#: src/components/SongTable.tsx
+msgid "More"
+msgstr "Daha fazla"
+
+#: src/components/Chrome.tsx
 msgid "Queue: what's next, and what played"
 msgstr "Sıra: sırada ne var, ne çaldı"
 
@@ -2177,10 +2182,6 @@ msgid "Analysing {done}"
 msgstr "İnceleniyor: {done}"
 
 #: src/components/SongTable.tsx
-msgid "More"
-msgstr "Daha fazla"
-
-#: src/components/SongTable.tsx
 msgid "Nothing matches “{query}”."
 msgstr "“{query}” için sonuç yok."
 
@@ -2868,7 +2869,7 @@ msgstr "boşluk"
 msgid "Find a song"
 msgstr "Şarkı bul"
 
-#. The keys 1 to 6.
+#. The keys 1 to 7.
 #: src/components/Welcome.tsx
 msgid "<key>1</key> to <key>7</key>"
 msgstr "<key>1</key> ile <key>7</key> arası"
@@ -6771,6 +6772,10 @@ msgstr "Hiçbir şarkının etiketinde albüm yazmıyor."
 msgid "No artist matches “{q}”."
 msgstr "“{q}” ile eşleşen sanatçı yok."
 
+#: src/views/LookTab.tsx
+msgid "The dots that light up on the 3D controller"
+msgstr "3D kolda yanan noktalar"
+
 #. The main colour of a theme, for buttons and what's selected.
 #: src/views/LookTab.tsx
 msgid "Highlight"
@@ -6816,6 +6821,14 @@ msgstr "Kolda, Notalar’da ve Işıltı’da bas"
 #: src/views/LookTab.tsx
 msgid "The drums on the controller, the Score and the Glow"
 msgstr "Kolda, Notalar’da ve Işıltı’da davul"
+
+#: src/views/LookTab.tsx
+msgid "Glow on the controller"
+msgstr "Kolun ışıltısı"
+
+#: src/views/LookTab.tsx
+msgid "The ring on each beat, on the 3D controller"
+msgstr "3D kolda her vuruşta çıkan halka"
 
 #: src/views/LookTab.tsx
 msgid "The words of a song, up to the one being sung"

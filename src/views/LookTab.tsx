@@ -14,6 +14,8 @@ import { updateSettings, useStore } from "../lib/store";
 import { tx, txc } from "../i18n";
 import { isMac } from "../lib/os";
 
+const PAD = tx("The dots that light up on the 3D controller");
+
 const GROUPS: { name: string; parts: { key: Part; name: string; what: string }[] }[] = [
   {
     name: tx("App"),
@@ -31,6 +33,15 @@ const GROUPS: { name: string; parts: { key: Part; name: string; what: string }[]
       { key: "inst", name: tx("Instruments"), what: tx("The instruments on the controller, the Score and the Glow") },
       { key: "bass", name: tx("Bass"), what: tx("The bass on the controller, the Score and the Glow") },
       { key: "drums", name: tx("Drums"), what: tx("The drums on the controller, the Score and the Glow") },
+    ],
+  },
+  {
+    name: tx("Glow on the controller"),
+    parts: [
+      { key: "padVoice", name: tx("Voice"), what: PAD },
+      { key: "padInst", name: tx("Instruments"), what: PAD },
+      { key: "padBass", name: tx("Bass"), what: PAD },
+      { key: "padDrums", name: tx("Drums"), what: tx("The ring on each beat, on the 3D controller") },
     ],
   },
   {
@@ -131,7 +142,7 @@ function Tile({ theme, mode, on }: { theme: Theme; mode: Mode; on: boolean }) {
   const cover = theme.id === COVER;
   return (
     <button className={`theme ${own ? "default" : ""} ${cover ? "from-cover" : ""} ${on ? "on" : ""}`} aria-pressed={on} onClick={() => chooseTheme(theme.id)} title={own ? tx("{name}: PalmSong's own colours", { name: theme.name }) : cover ? tx("The colours of the cover of what plays") : theme.name}>
-      <span className="theme-picture" style={{ "--bg-solid": c.background, "--accent": c.accent, "--blood": c.second, "--text": c.text, "--logo-sun": LOGO[mode].sun, "--logo-song": LOGO[mode].song } as CSSProperties}>
+      <span className="theme-picture" style={{ "--bg-solid": c.background, "--accent": c.accent, "--second": c.second, "--text": c.text, "--logo-sun": LOGO[mode].sun, "--logo-song": LOGO[mode].song } as CSSProperties}>
         {own ? <Logo /> : cover ? <NowCover /> : <i />}
         <b />
       </span>

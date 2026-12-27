@@ -161,6 +161,8 @@ pub fn run() {
             };
             state.apply_settings(&settings, None);
             state.resume.restore(&state.engine, &state.library.lock().tracks);
+            let engine = state.engine.clone();
+            std::thread::spawn(move || engine.load_restored());
             app.manage(state);
             let (gtx, grx) = crossbeam_channel::unbounded();
             app.manage(game::GameState {

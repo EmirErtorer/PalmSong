@@ -158,6 +158,11 @@ impl Engine {
     /// played.
     pub fn restore_queue(&self, s: &Saved, find: impl Fn(&str) -> Option<Track>) {
         self.queue.lock().restore(s, find);
+    }
+
+    /// What the restored song shows. It reads the song's files, which waits as long as macOS asks
+    /// whether PalmSong may open their folder: not for the thread the windows are on.
+    pub fn load_restored(&self) {
         // The restored song waits paused. Load its map now if it's prepared, so its facts and
         // lyrics show; one that isn't waits for play, as launch does no heavy work.
         let Some(cur) = self.current_path() else { return };

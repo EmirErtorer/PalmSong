@@ -76,7 +76,7 @@ The light bar follows the music too, and the controller moves around the whole a
 ## Install
 
 1. Download PalmSong for your computer from [Releases](../../releases/latest):
-   - **Mac** (Apple silicon, macOS 13.4 or newer): unzip **PalmSong.zip** and move **PalmSong** to **Applications**. The first time, macOS blocks it: see [Opening it on a Mac](#opening-it-on-a-mac).
+   - **Mac** (Apple silicon, macOS 13.4 or newer): unzip **PalmSong.zip** and move **PalmSong** to **Applications**. Your Mac will block it the first time, here's [how to open it](#opening-it-on-a-mac).
    - **Windows** (Windows 11, or Windows 10 build 20348): open the file ending in **-setup.exe**. If Windows warns about an unknown app, click **More info**, then **Run anyway**.
    - **Linux** (x64 or Arm): install the **.deb** on Ubuntu 24.04, Debian 13, Mint 22 or newer. On others from 2024 or later use the **.AppImage**. When you plug in the controller, click **Allow** and type your password once.
 2. Open PalmSong and plug in the controller with a USB-C cable. If a Mac asks **Allow accessory to connect?**, click **Allow**. The app says **Haptics live**.
@@ -87,14 +87,13 @@ The first time you play a song, PalmSong prepares it, which can take a few minut
 
 ### Opening it on a Mac
 
-Apple hasn't checked PalmSong yet, so macOS stops it the first time. You do this once:
+Your Mac will block PalmSong the first time you open it. That's because I'm still waiting for Apple to approve my developer account, so for now you have to let it through yourself:
 
-1. Open PalmSong. macOS says it can't check it. Click **Done** (**Cancel** on older versions of macOS), not **Move to Trash**.
-2. Open **System Settings > Privacy & Security** and scroll down to **Security**.
-3. Next to the message about PalmSong, click **Open Anyway**. The button is there for about an hour after step 1.
-4. Click **Open Anyway** again and type your Mac's password.
+1. Open PalmSong and click **Done** on the warning (it's **Cancel** on older versions of macOS). Don't click **Move to Trash**, that deletes the app.
+2. Go to **System Settings > Privacy & Security** and scroll down until you see PalmSong mentioned.
+3. Click **Open Anyway** next to it, then **Open Anyway** again, and type your Mac's password.
 
-PalmSong opens, and from then on it opens like any other app.
+If the button isn't there, open PalmSong again and go back. It goes away after about an hour. You only have to do all this once.
 
 <details>
 <summary><b>Bluetooth</b></summary>

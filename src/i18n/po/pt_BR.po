@@ -449,6 +449,7 @@ msgstr "Você pode apagar os modelos em Ajustes > Dados."
 
 #: src/components/Downloads.tsx
 #: src/components/Prepare.tsx
+#: src/views/FeelView.tsx
 msgid "Not now"
 msgstr "Agora não"
 
@@ -1056,6 +1057,7 @@ msgid "Delete this playlist (the songs stay in the library)"
 msgstr "Apagar esta playlist (as músicas continuam na biblioteca)"
 
 #: src/components/Playlists.tsx
+#: src/components/SongMenu.tsx
 #: src/components/TranslationWindow.tsx
 #: src/components/design/LooksMenu.tsx
 #: src/components/lyrics/LyricsSettings.tsx
@@ -1935,6 +1937,27 @@ msgstr "Parar de preparar para o modo Música"
 #: src/components/SongMenu.tsx
 msgid "Preparing for Song mode"
 msgstr "Preparando para o modo Música"
+
+#: src/components/SongMenu.tsx
+msgid "The songs and their lyrics stay."
+msgstr "As músicas e as letras ficam."
+
+#: src/components/SongMenu.tsx
+msgid "The songs and their lyrics stay. They have to be prepared again before Song mode works for them."
+msgstr "As músicas e as letras ficam. Elas precisam ser preparadas de novo para o modo Música funcionar."
+
+#: src/components/SongMenu.tsx
+msgid "Delete prepared data?"
+msgstr "Apagar os dados preparados?"
+
+#: src/components/SongMenu.tsx
+#: src/views/DataTab.tsx
+msgid "Freed {size}"
+msgstr "{size} liberados"
+
+#: src/components/SongMenu.tsx
+msgid "Delete prepared data"
+msgstr "Apagar os dados preparados"
 
 #: src/components/SongMenu.tsx
 msgid "Remove from {name}"
@@ -6267,10 +6290,6 @@ msgstr "Isso libera {size}."
 #: src/views/DataTab.tsx
 msgid "Clear {what}?"
 msgstr "Limpar isto: {what}?"
-
-#: src/views/DataTab.tsx
-msgid "Freed {size}"
-msgstr "{size} liberados"
 
 #: src/views/DataTab.tsx
 msgid "Storage"

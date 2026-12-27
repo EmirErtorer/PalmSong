@@ -449,6 +449,7 @@ msgstr "Modelleri Ayarlar > Depolama ve yedek bölümünden silebilirsin."
 
 #: src/components/Downloads.tsx
 #: src/components/Prepare.tsx
+#: src/views/FeelView.tsx
 msgid "Not now"
 msgstr "Şimdi değil"
 
@@ -1056,6 +1057,7 @@ msgid "Delete this playlist (the songs stay in the library)"
 msgstr "Bu çalma listesini sil (şarkılar kitaplıkta kalır)"
 
 #: src/components/Playlists.tsx
+#: src/components/SongMenu.tsx
 #: src/components/TranslationWindow.tsx
 #: src/components/design/LooksMenu.tsx
 #: src/components/lyrics/LyricsSettings.tsx
@@ -1935,6 +1937,27 @@ msgstr "Şarkı moduna hazırlamayı durdur"
 #: src/components/SongMenu.tsx
 msgid "Preparing for Song mode"
 msgstr "Şarkı moduna hazırlanıyor"
+
+#: src/components/SongMenu.tsx
+msgid "The songs and their lyrics stay."
+msgstr "Şarkılar ve sözleri kalır."
+
+#: src/components/SongMenu.tsx
+msgid "The songs and their lyrics stay. They have to be prepared again before Song mode works for them."
+msgstr "Şarkılar ve sözleri kalır. Şarkı modunun çalışması için yeniden hazırlanmaları gerekir."
+
+#: src/components/SongMenu.tsx
+msgid "Delete prepared data?"
+msgstr "Hazırlık verileri silinsin mi?"
+
+#: src/components/SongMenu.tsx
+#: src/views/DataTab.tsx
+msgid "Freed {size}"
+msgstr "{size} yer açıldı"
+
+#: src/components/SongMenu.tsx
+msgid "Delete prepared data"
+msgstr "Hazırlık verilerini sil"
 
 #: src/components/SongMenu.tsx
 msgid "Remove from {name}"
@@ -6267,10 +6290,6 @@ msgstr "{size} yer açılır."
 #: src/views/DataTab.tsx
 msgid "Clear {what}?"
 msgstr "Temizlensin mi: {what}?"
-
-#: src/views/DataTab.tsx
-msgid "Freed {size}"
-msgstr "{size} yer açıldı"
 
 #: src/views/DataTab.tsx
 msgid "Storage"

@@ -449,6 +449,7 @@ msgstr "Vous pouvez les supprimer dans Réglages > Stockage."
 
 #: src/components/Downloads.tsx
 #: src/components/Prepare.tsx
+#: src/views/FeelView.tsx
 msgid "Not now"
 msgstr "Pas maintenant"
 
@@ -1056,6 +1057,7 @@ msgid "Delete this playlist (the songs stay in the library)"
 msgstr "Supprimer cette playlist (les morceaux restent dans la bibliothèque)"
 
 #: src/components/Playlists.tsx
+#: src/components/SongMenu.tsx
 #: src/components/TranslationWindow.tsx
 #: src/components/design/LooksMenu.tsx
 #: src/components/lyrics/LyricsSettings.tsx
@@ -1935,6 +1937,27 @@ msgstr "Arrêter la préparation pour le mode Morceau"
 #: src/components/SongMenu.tsx
 msgid "Preparing for Song mode"
 msgstr "Préparation pour le mode Morceau"
+
+#: src/components/SongMenu.tsx
+msgid "The songs and their lyrics stay."
+msgstr "Les morceaux et leurs paroles restent."
+
+#: src/components/SongMenu.tsx
+msgid "The songs and their lyrics stay. They have to be prepared again before Song mode works for them."
+msgstr "Les morceaux et leurs paroles restent. Il faudra les préparer à nouveau pour le mode Morceau."
+
+#: src/components/SongMenu.tsx
+msgid "Delete prepared data?"
+msgstr "Supprimer les données préparées ?"
+
+#: src/components/SongMenu.tsx
+#: src/views/DataTab.tsx
+msgid "Freed {size}"
+msgstr "{size} libérés"
+
+#: src/components/SongMenu.tsx
+msgid "Delete prepared data"
+msgstr "Supprimer les données préparées"
 
 #: src/components/SongMenu.tsx
 msgid "Remove from {name}"
@@ -6267,10 +6290,6 @@ msgstr "Cela libère {size}."
 #: src/views/DataTab.tsx
 msgid "Clear {what}?"
 msgstr "Vider : {what} ?"
-
-#: src/views/DataTab.tsx
-msgid "Freed {size}"
-msgstr "{size} libérés"
 
 #: src/views/DataTab.tsx
 msgid "Storage"

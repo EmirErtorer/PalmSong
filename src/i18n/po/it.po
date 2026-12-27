@@ -449,6 +449,7 @@ msgstr "Puoi eliminarli in Opzioni > Dati e backup."
 
 #: src/components/Downloads.tsx
 #: src/components/Prepare.tsx
+#: src/views/FeelView.tsx
 msgid "Not now"
 msgstr "Non ora"
 
@@ -1056,6 +1057,7 @@ msgid "Delete this playlist (the songs stay in the library)"
 msgstr "Elimina questa playlist (i brani restano nella libreria)"
 
 #: src/components/Playlists.tsx
+#: src/components/SongMenu.tsx
 #: src/components/TranslationWindow.tsx
 #: src/components/design/LooksMenu.tsx
 #: src/components/lyrics/LyricsSettings.tsx
@@ -1935,6 +1937,27 @@ msgstr "Interrompi la preparazione per la modalità Brano"
 #: src/components/SongMenu.tsx
 msgid "Preparing for Song mode"
 msgstr "Preparazione per la modalità Brano"
+
+#: src/components/SongMenu.tsx
+msgid "The songs and their lyrics stay."
+msgstr "I brani e i loro testi restano."
+
+#: src/components/SongMenu.tsx
+msgid "The songs and their lyrics stay. They have to be prepared again before Song mode works for them."
+msgstr "I brani e i loro testi restano. Andranno preparati di nuovo prima di usarli in modalità Brano."
+
+#: src/components/SongMenu.tsx
+msgid "Delete prepared data?"
+msgstr "Eliminare i dati preparati?"
+
+#: src/components/SongMenu.tsx
+#: src/views/DataTab.tsx
+msgid "Freed {size}"
+msgstr "{size} liberati"
+
+#: src/components/SongMenu.tsx
+msgid "Delete prepared data"
+msgstr "Elimina i dati preparati"
 
 #: src/components/SongMenu.tsx
 msgid "Remove from {name}"
@@ -6267,10 +6290,6 @@ msgstr "Libera {size}."
 #: src/views/DataTab.tsx
 msgid "Clear {what}?"
 msgstr "Cancellare: {what}?"
-
-#: src/views/DataTab.tsx
-msgid "Freed {size}"
-msgstr "{size} liberati"
 
 #: src/views/DataTab.tsx
 msgid "Storage"

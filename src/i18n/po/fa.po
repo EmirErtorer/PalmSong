@@ -449,6 +449,7 @@ msgstr "می‌توانید آن‌ها را در تنظیمات > فضا و پ�
 
 #: src/components/Downloads.tsx
 #: src/components/Prepare.tsx
+#: src/views/FeelView.tsx
 msgid "Not now"
 msgstr "حالا نه"
 
@@ -1056,6 +1057,7 @@ msgid "Delete this playlist (the songs stay in the library)"
 msgstr "حذف این پلی‌لیست (آهنگ‌ها در کتابخانه می‌مانند)"
 
 #: src/components/Playlists.tsx
+#: src/components/SongMenu.tsx
 #: src/components/TranslationWindow.tsx
 #: src/components/design/LooksMenu.tsx
 #: src/components/lyrics/LyricsSettings.tsx
@@ -1935,6 +1937,27 @@ msgstr "توقف آماده‌سازی برای حالت آهنگ"
 #: src/components/SongMenu.tsx
 msgid "Preparing for Song mode"
 msgstr "در حال آماده‌سازی برای حالت آهنگ"
+
+#: src/components/SongMenu.tsx
+msgid "The songs and their lyrics stay."
+msgstr "آهنگ‌ها و متنشان می‌مانند."
+
+#: src/components/SongMenu.tsx
+msgid "The songs and their lyrics stay. They have to be prepared again before Song mode works for them."
+msgstr "آهنگ‌ها و متنشان می‌مانند. برای کار کردن حالت آهنگ باید دوباره آماده شوند."
+
+#: src/components/SongMenu.tsx
+msgid "Delete prepared data?"
+msgstr "داده‌های آماده‌سازی حذف شوند؟"
+
+#: src/components/SongMenu.tsx
+#: src/views/DataTab.tsx
+msgid "Freed {size}"
+msgstr "{size} آزاد شد"
+
+#: src/components/SongMenu.tsx
+msgid "Delete prepared data"
+msgstr "حذف داده‌های آماده‌سازی"
 
 #: src/components/SongMenu.tsx
 msgid "Remove from {name}"
@@ -6267,10 +6290,6 @@ msgstr "{size} آزاد می‌شود."
 #: src/views/DataTab.tsx
 msgid "Clear {what}?"
 msgstr "{what} پاک شود؟"
-
-#: src/views/DataTab.tsx
-msgid "Freed {size}"
-msgstr "{size} آزاد شد"
 
 #: src/views/DataTab.tsx
 msgid "Storage"

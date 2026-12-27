@@ -444,6 +444,7 @@ msgstr "설정 > 저장 및 백업에서 삭제할 수 있어요."
 
 #: src/components/Downloads.tsx
 #: src/components/Prepare.tsx
+#: src/views/FeelView.tsx
 msgid "Not now"
 msgstr "나중에"
 
@@ -1045,6 +1046,7 @@ msgid "Delete this playlist (the songs stay in the library)"
 msgstr "이 플레이리스트 삭제(곡은 보관함에 남아요)"
 
 #: src/components/Playlists.tsx
+#: src/components/SongMenu.tsx
 #: src/components/TranslationWindow.tsx
 #: src/components/design/LooksMenu.tsx
 #: src/components/lyrics/LyricsSettings.tsx
@@ -1915,6 +1917,27 @@ msgstr "노래 모드 준비 중지"
 #: src/components/SongMenu.tsx
 msgid "Preparing for Song mode"
 msgstr "노래 모드 준비 중"
+
+#: src/components/SongMenu.tsx
+msgid "The songs and their lyrics stay."
+msgstr "노래와 가사는 그대로 남아요."
+
+#: src/components/SongMenu.tsx
+msgid "The songs and their lyrics stay. They have to be prepared again before Song mode works for them."
+msgstr "노래와 가사는 그대로 남아요. 노래 모드를 쓰려면 다시 준비해야 해요."
+
+#: src/components/SongMenu.tsx
+msgid "Delete prepared data?"
+msgstr "준비 데이터를 삭제할까요?"
+
+#: src/components/SongMenu.tsx
+#: src/views/DataTab.tsx
+msgid "Freed {size}"
+msgstr "{size}를 확보했어요"
+
+#: src/components/SongMenu.tsx
+msgid "Delete prepared data"
+msgstr "준비 데이터 삭제"
 
 #: src/components/SongMenu.tsx
 msgid "Remove from {name}"
@@ -6231,10 +6254,6 @@ msgstr "{size}가 확보돼요."
 #: src/views/DataTab.tsx
 msgid "Clear {what}?"
 msgstr "{what} 지울까요?"
-
-#: src/views/DataTab.tsx
-msgid "Freed {size}"
-msgstr "{size}를 확보했어요"
 
 #: src/views/DataTab.tsx
 msgid "Storage"

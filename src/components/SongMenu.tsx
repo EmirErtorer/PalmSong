@@ -6,11 +6,12 @@ import { createPortal } from "react-dom";
 import { api } from "../lib/api";
 import { albumKey, isFav, setFav, splitArtists } from "../lib/music";
 import { addToPlaylist, createPlaylist, draftSmart, removeIndexes, removeSongs } from "../lib/playlists";
-import { askConfirm, getState, playTrack, prepareSongs, setState, toast, useStore } from "../lib/store";
+import { askConfirm, getState, loadPrepared, playTrack, prepareSongs, setState, toast, useStore } from "../lib/store";
 import type { Playlist, Track } from "../lib/types";
 import { shareLyric } from "./ShareCard";
 import { editDetails } from "./EditDetails";
 import { canFindAlike, closest } from "../lib/alike";
+import { size } from "../lib/size";
 import { CLOSE } from "../lib/smart";
 import {
   IconAlbum,
@@ -92,6 +93,29 @@ function PrepareItem({ songs, act }: { songs: Track[]; act: (f: () => void) => (
       {missing.length ? <IconBolt /> : <IconCheck />}
       {missing.length ? tx("Preparing for Song mode") : tx("Ready for Song mode")}
     </button>
+  );
+}
+
+/** Deletes what was prepared for the songs. */
+function UnprepareItem({ songs, act }: { songs: Track[]; act: (f: () => void) => () => void }) {
+  const prepared = useStore((s) => s.prepared);
+  const done = songs.filter((t) => prepared[t.path]);
+  if (!done.length) return null;
+  return (
+    <button
+      title={tx("The songs and their lyrics stay.")}
+      onClick={act(async () => {
+        const text = tx("The songs and their lyrics stay. They have to be prepared again before Song mode works for them.");
+        if (done.length > 1 && !(await askConfirm({ title: tx("Delete prepared data?"), text, yes: tx("Delete"), danger: true }))) return;
+        try {
+          toast(tx("Freed {size}", { size: size(await api.unprepare(done.map((t) => t.id))) }));
+          await loadPrepared();
+        } catch (e) {
+          toast(fromRust(e), "error");
+        }
+      })}
+    >
+      <IconTrash />{tx("Delete prepared data")}</button>
   );
 }
 
@@ -220,6 +244,7 @@ export function SongMenuHost() {
           )}
           <i className="menu-sep" />
           <PrepareItem songs={ok} act={act} />
+          <UnprepareItem songs={ok} act={act} />
           <i className="menu-sep" />
           <div className="song-menu-sub" onMouseEnter={() => setSub(true)} onMouseLeave={() => setSub(false)}>
             <button onClick={() => setSub(!sub)} aria-expanded={sub}>

@@ -454,6 +454,7 @@ msgstr "Удалить их можно в разделе «Настройки > 
 
 #: src/components/Downloads.tsx
 #: src/components/Prepare.tsx
+#: src/views/FeelView.tsx
 msgid "Not now"
 msgstr "Не сейчас"
 
@@ -1067,6 +1068,7 @@ msgid "Delete this playlist (the songs stay in the library)"
 msgstr "Удалить этот плейлист (песни останутся в медиатеке)"
 
 #: src/components/Playlists.tsx
+#: src/components/SongMenu.tsx
 #: src/components/TranslationWindow.tsx
 #: src/components/design/LooksMenu.tsx
 #: src/components/lyrics/LyricsSettings.tsx
@@ -1955,6 +1957,27 @@ msgstr "Остановить подготовку к режиму «Песня»
 #: src/components/SongMenu.tsx
 msgid "Preparing for Song mode"
 msgstr "Подготовка к режиму «Песня»"
+
+#: src/components/SongMenu.tsx
+msgid "The songs and their lyrics stay."
+msgstr "Песни и их тексты останутся."
+
+#: src/components/SongMenu.tsx
+msgid "The songs and their lyrics stay. They have to be prepared again before Song mode works for them."
+msgstr "Песни и их тексты останутся. Для режима «Песня» их придётся подготовить заново."
+
+#: src/components/SongMenu.tsx
+msgid "Delete prepared data?"
+msgstr "Удалить подготовленные данные?"
+
+#: src/components/SongMenu.tsx
+#: src/views/DataTab.tsx
+msgid "Freed {size}"
+msgstr "Освобождено {size}"
+
+#: src/components/SongMenu.tsx
+msgid "Delete prepared data"
+msgstr "Удалить подготовленные данные"
 
 #: src/components/SongMenu.tsx
 msgid "Remove from {name}"
@@ -6303,10 +6326,6 @@ msgstr "Освободится {size}."
 #: src/views/DataTab.tsx
 msgid "Clear {what}?"
 msgstr "Очистить: {what}?"
-
-#: src/views/DataTab.tsx
-msgid "Freed {size}"
-msgstr "Освобождено {size}"
 
 #: src/views/DataTab.tsx
 msgid "Storage"

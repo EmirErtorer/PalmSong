@@ -337,6 +337,7 @@ pub fn run() {
             commands::song::prepare_all,
             commands::song::prepare_stop,
             commands::song::prepare_skip,
+            commands::song::unprepare,
             game::game_start,
             game::game_stop,
             game::game_pause,

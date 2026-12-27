@@ -444,6 +444,7 @@ msgstr "「設定 > データ管理」で削除できます。"
 
 #: src/components/Downloads.tsx
 #: src/components/Prepare.tsx
+#: src/views/FeelView.tsx
 msgid "Not now"
 msgstr "今はしない"
 
@@ -1045,6 +1046,7 @@ msgid "Delete this playlist (the songs stay in the library)"
 msgstr "このプレイリストを削除（曲はライブラリに残ります）"
 
 #: src/components/Playlists.tsx
+#: src/components/SongMenu.tsx
 #: src/components/TranslationWindow.tsx
 #: src/components/design/LooksMenu.tsx
 #: src/components/lyrics/LyricsSettings.tsx
@@ -1915,6 +1917,27 @@ msgstr "ソングモードの準備を停止"
 #: src/components/SongMenu.tsx
 msgid "Preparing for Song mode"
 msgstr "ソングモードの準備中"
+
+#: src/components/SongMenu.tsx
+msgid "The songs and their lyrics stay."
+msgstr "曲と歌詞は残ります。"
+
+#: src/components/SongMenu.tsx
+msgid "The songs and their lyrics stay. They have to be prepared again before Song mode works for them."
+msgstr "曲と歌詞は残ります。ソングモードを使うには、もう一度準備が必要です。"
+
+#: src/components/SongMenu.tsx
+msgid "Delete prepared data?"
+msgstr "準備データを削除しますか？"
+
+#: src/components/SongMenu.tsx
+#: src/views/DataTab.tsx
+msgid "Freed {size}"
+msgstr "{size}を空けました"
+
+#: src/components/SongMenu.tsx
+msgid "Delete prepared data"
+msgstr "準備データを削除"
 
 #: src/components/SongMenu.tsx
 msgid "Remove from {name}"
@@ -6231,10 +6254,6 @@ msgstr "{size}が空きます。"
 #: src/views/DataTab.tsx
 msgid "Clear {what}?"
 msgstr "{what}を消去しますか？"
-
-#: src/views/DataTab.tsx
-msgid "Freed {size}"
-msgstr "{size}を空けました"
 
 #: src/views/DataTab.tsx
 msgid "Storage"

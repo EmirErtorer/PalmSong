@@ -48,3 +48,12 @@ pub fn prepare_skip(st: State<'_, AppState>, ids: Vec<String>) {
     let tracks = st.library.lock().by_ids(&ids);
     st.engine.prepare_forget(&tracks.into_iter().map(|t| t.path).collect());
 }
+
+/// Delete what was prepared for these songs. Gives the bytes freed.
+#[tauri::command(async)]
+pub fn unprepare(st: State<'_, AppState>, ids: Vec<String>) -> u64 {
+    let tracks = st.library.lock().by_ids(&ids);
+    let freed = st.engine.unprepare(&tracks.into_iter().map(|t| t.path).collect());
+    crate::facts::refresh();
+    freed
+}

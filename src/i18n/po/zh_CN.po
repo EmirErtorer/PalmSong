@@ -444,6 +444,7 @@ msgstr "可以在“设置 > 存储与备份”中删除。"
 
 #: src/components/Downloads.tsx
 #: src/components/Prepare.tsx
+#: src/views/FeelView.tsx
 msgid "Not now"
 msgstr "暂不"
 
@@ -1045,6 +1046,7 @@ msgid "Delete this playlist (the songs stay in the library)"
 msgstr "删除此歌单（歌曲仍保留在音乐库中）"
 
 #: src/components/Playlists.tsx
+#: src/components/SongMenu.tsx
 #: src/components/TranslationWindow.tsx
 #: src/components/design/LooksMenu.tsx
 #: src/components/lyrics/LyricsSettings.tsx
@@ -1915,6 +1917,27 @@ msgstr "停止准备歌曲模式"
 #: src/components/SongMenu.tsx
 msgid "Preparing for Song mode"
 msgstr "正在准备歌曲模式"
+
+#: src/components/SongMenu.tsx
+msgid "The songs and their lyrics stay."
+msgstr "歌曲和歌词会保留。"
+
+#: src/components/SongMenu.tsx
+msgid "The songs and their lyrics stay. They have to be prepared again before Song mode works for them."
+msgstr "歌曲和歌词会保留。需要重新准备后才能使用歌曲模式。"
+
+#: src/components/SongMenu.tsx
+msgid "Delete prepared data?"
+msgstr "要删除准备数据吗？"
+
+#: src/components/SongMenu.tsx
+#: src/views/DataTab.tsx
+msgid "Freed {size}"
+msgstr "已释放 {size}"
+
+#: src/components/SongMenu.tsx
+msgid "Delete prepared data"
+msgstr "删除准备数据"
 
 #: src/components/SongMenu.tsx
 msgid "Remove from {name}"
@@ -6231,10 +6254,6 @@ msgstr "这会释放 {size}。"
 #: src/views/DataTab.tsx
 msgid "Clear {what}?"
 msgstr "清除{what}？"
-
-#: src/views/DataTab.tsx
-msgid "Freed {size}"
-msgstr "已释放 {size}"
 
 #: src/views/DataTab.tsx
 msgid "Storage"

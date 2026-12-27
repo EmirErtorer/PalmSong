@@ -729,6 +729,20 @@ impl Engine {
         self.send_prepare_status();
     }
 
+    /// Delete what was prepared for these songs, with every model. Their lyrics stay, and the song
+    /// that's playing keeps its feel until it ends. Gives the bytes freed.
+    pub fn unprepare(&self, paths: &std::collections::HashSet<PathBuf>) -> u64 {
+        self.prepare_forget(paths);
+        let playing = self.current_path();
+        self.songs.lock().retain(|p, _| !paths.contains(p) || playing.as_ref() == Some(p));
+        #[cfg(feature = "stems")]
+        let suffixes = [crate::song::models::Model::Spleeter, crate::song::models::Model::HtDemucs].map(|m| m.key_suffix());
+        #[cfg(not(feature = "stems"))]
+        let suffixes = [self.key_suffix()];
+        let keys = paths.iter().filter_map(|p| self.file_keys.known(p));
+        keys.map(|k| suffixes.iter().map(|s| self.song_cache.remove(&format!("{k}{s}"))).sum::<u64>()).sum()
+    }
+
     pub fn prepare_status(&self) -> PrepareStatus {
         self.song_jobs.plan.lock().status()
     }

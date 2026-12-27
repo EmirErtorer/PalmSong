@@ -242,6 +242,12 @@ export function installMock() {
         case "prepare_all":
           simulatePrepare([...new Set([...onList(), ...pathsOf(a.ids)])].filter((p) => !ready.includes(p)));
           return null;
+        case "unprepare": {
+          const gone = pathsOf(a.ids);
+          const had = ready.filter((p) => gone.includes(p)).length;
+          ready.splice(0, ready.length, ...ready.filter((p) => !gone.includes(p)));
+          return had * 1.4e6;
+        }
         case "prepare_skip": {
           const gone = pathsOf(a.ids);
           simulatePrepare(onList().filter((p) => !gone.includes(p)));

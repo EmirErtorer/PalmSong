@@ -173,6 +173,8 @@ export const api = {
   prepareAll: (ids: string[]) => invoke<void>("prepare_all", { ids }),
   prepareStop: () => invoke<void>("prepare_stop"),
   prepareSkip: (ids: string[]) => invoke<void>("prepare_skip", { ids }),
+  /** Gives the bytes freed. */
+  unprepare: (ids: string[]) => invoke<number>("unprepare", { ids }),
   openMain: () => invoke<void>("open_main"),
 };
 

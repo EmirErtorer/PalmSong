@@ -108,6 +108,18 @@ impl SongCache {
         fs::rename(tmp, self.print_path(key))
     }
 
+    /// Delete what was prepared for a song, but not its lyrics. Gives the bytes freed.
+    pub fn remove(&self, key: &str) -> u64 {
+        Self::kept()
+            .map(|v| self.path_for(key, v))
+            .chain([self.print_path(key)])
+            .filter_map(|p| {
+                let size = p.metadata().ok()?.len();
+                fs::remove_file(p).ok().map(|_| size)
+            })
+            .sum()
+    }
+
     pub fn store(&self, key: &str, m: &SongMap) -> io::Result<()> {
         fs::create_dir_all(&self.dir)?;
         let bytes = postcard::to_stdvec(m).map_err(io::Error::other)?;
@@ -191,5 +203,18 @@ mod tests {
         assert_eq!(c.load("k"), Some(m));
         assert_eq!(c.load("missing"), None);
         let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn deleting_a_prepared_song_keeps_its_lyrics() {
+        let dir = std::env::temp_dir().join(format!("palmsong-unprepare-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        for f in ["a.song.v13.bin", "a.voice.v1.bin", "a.lyrics.json", "b.song.v13.bin"] {
+            fs::write(dir.join(f), b"12345").unwrap();
+        }
+        let c = SongCache::new(&dir);
+        assert_eq!((c.remove("a"), c.remove("a")), (10, 0));
+        assert_eq!((c.has("a"), c.has_print("a"), c.has_lyrics("a"), c.has("b")), (false, false, true, true));
+        fs::remove_dir_all(dir).unwrap();
     }
 }

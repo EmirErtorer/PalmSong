@@ -469,6 +469,7 @@ msgstr "يمكنك حذفهما من الإعدادات > التخزين وال�
 
 #: src/components/Downloads.tsx
 #: src/components/Prepare.tsx
+#: src/views/FeelView.tsx
 msgid "Not now"
 msgstr "ليس الآن"
 
@@ -1100,6 +1101,7 @@ msgid "Delete this playlist (the songs stay in the library)"
 msgstr "حذف هذه القائمة (تبقى الأغاني في المكتبة)"
 
 #: src/components/Playlists.tsx
+#: src/components/SongMenu.tsx
 #: src/components/TranslationWindow.tsx
 #: src/components/design/LooksMenu.tsx
 #: src/components/lyrics/LyricsSettings.tsx
@@ -2015,6 +2017,27 @@ msgstr "إيقاف التجهيز لوضع الأغنية"
 #: src/components/SongMenu.tsx
 msgid "Preparing for Song mode"
 msgstr "جارٍ التجهيز لوضع الأغنية"
+
+#: src/components/SongMenu.tsx
+msgid "The songs and their lyrics stay."
+msgstr "تبقى الأغاني وكلماتها."
+
+#: src/components/SongMenu.tsx
+msgid "The songs and their lyrics stay. They have to be prepared again before Song mode works for them."
+msgstr "تبقى الأغاني وكلماتها. يجب تجهيزها من جديد ليعمل معها وضع الأغنية."
+
+#: src/components/SongMenu.tsx
+msgid "Delete prepared data?"
+msgstr "هل تريد حذف بيانات التجهيز؟"
+
+#: src/components/SongMenu.tsx
+#: src/views/DataTab.tsx
+msgid "Freed {size}"
+msgstr "تم توفير {size}"
+
+#: src/components/SongMenu.tsx
+msgid "Delete prepared data"
+msgstr "حذف بيانات التجهيز"
 
 #: src/components/SongMenu.tsx
 msgid "Remove from {name}"
@@ -6411,10 +6434,6 @@ msgstr "يوفّر هذا {size}."
 #: src/views/DataTab.tsx
 msgid "Clear {what}?"
 msgstr "مسح: {what}؟"
-
-#: src/views/DataTab.tsx
-msgid "Freed {size}"
-msgstr "تم توفير {size}"
 
 #: src/views/DataTab.tsx
 msgid "Storage"

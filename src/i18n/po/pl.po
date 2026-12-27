@@ -454,6 +454,7 @@ msgstr "Możesz je usunąć w Ustawienia > Pamięć i kopia."
 
 #: src/components/Downloads.tsx
 #: src/components/Prepare.tsx
+#: src/views/FeelView.tsx
 msgid "Not now"
 msgstr "Nie teraz"
 
@@ -1067,6 +1068,7 @@ msgid "Delete this playlist (the songs stay in the library)"
 msgstr "Usuń tę playlistę (utwory zostają w bibliotece)"
 
 #: src/components/Playlists.tsx
+#: src/components/SongMenu.tsx
 #: src/components/TranslationWindow.tsx
 #: src/components/design/LooksMenu.tsx
 #: src/components/lyrics/LyricsSettings.tsx
@@ -1955,6 +1957,27 @@ msgstr "Przestań przygotowywać do trybu Utwór"
 #: src/components/SongMenu.tsx
 msgid "Preparing for Song mode"
 msgstr "Przygotowywanie do trybu Utwór"
+
+#: src/components/SongMenu.tsx
+msgid "The songs and their lyrics stay."
+msgstr "Utwory i ich teksty zostają."
+
+#: src/components/SongMenu.tsx
+msgid "The songs and their lyrics stay. They have to be prepared again before Song mode works for them."
+msgstr "Utwory i ich teksty zostają. Trzeba je przygotować od nowa, zanim zadziała z nimi tryb Utwór."
+
+#: src/components/SongMenu.tsx
+msgid "Delete prepared data?"
+msgstr "Usunąć przygotowane dane?"
+
+#: src/components/SongMenu.tsx
+#: src/views/DataTab.tsx
+msgid "Freed {size}"
+msgstr "Zwolniono {size}"
+
+#: src/components/SongMenu.tsx
+msgid "Delete prepared data"
+msgstr "Usuń przygotowane dane"
 
 #: src/components/SongMenu.tsx
 msgid "Remove from {name}"
@@ -6303,10 +6326,6 @@ msgstr "To zwolni {size}."
 #: src/views/DataTab.tsx
 msgid "Clear {what}?"
 msgstr "Wyczyścić: {what}?"
-
-#: src/views/DataTab.tsx
-msgid "Freed {size}"
-msgstr "Zwolniono {size}"
 
 #: src/views/DataTab.tsx
 msgid "Storage"

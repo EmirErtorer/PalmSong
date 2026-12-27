@@ -80,11 +80,14 @@ def divider(uid=""):
 def title(font_file=None, uid=""):
     if font_file:
         d, w = text_path(font_file, "PalmSong", 120, 0, 0)
-        word, W = f'<path transform="translate(168 112)" d="{d}" fill="{PINK}"/>', int(168 + w + 16)
+        word, W = f'transform="translate(168 118)" d="{d}"', int(168 + w + 26)
     else:
         now = open(os.path.join(OUT, "palmsong-title.svg")).read()
-        word, W = re.findall(r'<path [^>]*/>', now)[-1], int(re.search(r'width="(\d+)"', now)[1])
-    return svg(W, 150, mark(4, 8, 134, uid) + word, "PalmSong")
+        last = re.findall(r'<path [^>]*/>', now)[-1]
+        word, W = re.search(r'transform="[^"]*" d="[^"]*"', last)[0], int(re.search(r'width="(\d+)"', now)[1])
+    glow = (f'<defs><filter id="glow{uid}" x="-10%" y="-40%" width="120%" height="180%"><feGaussianBlur stdDeviation="8"/></filter></defs>'
+            f'<path {word} fill="{PINK}" opacity=".6" filter="url(#glow{uid})"/>')
+    return svg(W, 172, mark(4, 19, 134, uid) + glow + f'<path {word} fill="{PINK}"/>', "PalmSong")
 
 
 if __name__ == "__main__":

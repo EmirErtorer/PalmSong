@@ -173,6 +173,10 @@ On the keyboard: **Space** plays or pauses, **⌘K** finds a song, **⌘1** to *
 Your music, your library and the sound of other apps never leave your computer. PalmSong goes online only to download what you ask for (Song mode, lyrics, translation), once each, and to ask GitHub once a day whether there's a newer version, which you can turn off in Settings.
 </details>
 
+## How it's made
+
+I design PalmSong and test it by feel on my own controller, and Claude writes the code. It's been in the works since October 2026.
+
 ## Support
 
 If PalmSong means something to you, you can [buy me a coffee](https://buymeacoffee.com/emirertorer).

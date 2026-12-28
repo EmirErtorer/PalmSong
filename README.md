@@ -79,7 +79,7 @@ The light bar follows the music too, and the controller moves around the whole a
    - **Mac** (Apple silicon, macOS 13.4 or newer): unzip **PalmSong.zip** and move **PalmSong** to **Applications**. Your Mac will block it the first time, here's [how to open it](#opening-it-on-a-mac).
    - **Windows** (Windows 11, or Windows 10 build 20348): open the file ending in **-setup.exe**. If Windows warns about an unknown app, click **More info**, then **Run anyway**.
    - **Linux** (x64 or Arm): install the **.deb** on Ubuntu 24.04, Debian 13, Mint 22 or newer. On others from 2024 or later use the **.AppImage**. When you plug in the controller, click **Allow** and type your password once.
-2. Open PalmSong and plug in the controller with a USB-C cable. If a Mac asks **Allow accessory to connect?**, click **Allow**. The app says **Haptics live**.
+2. Open PalmSong and plug in the controller with a USB-C cable. If a Mac asks **Allow accessory to connect?**, click **Allow**. The app says **Haptics live**. USB works best. For wireless, see [Bluetooth](#bluetooth).
 3. Click **Add folder** and pick your music, or drag files onto the window. MP3, FLAC, WAV, AIFF, ALAC, AAC and Ogg all work.
 4. Play a song. PalmSong asks once whether to download the models for **Song mode** (157 MB), to feel each part of a song, and **Lyrics** (190 or 574 MB), to write the words of songs that have none. You can also do it later.
 
@@ -102,6 +102,7 @@ If the button isn't there, open PalmSong again and go back. It goes away after a
 - **Mac and Linux:** delete the models and clear the prepared songs in **Settings > Storage and backup** before you remove PalmSong. They stay on your computer otherwise.
 </details>
 
+<a name="bluetooth"></a>
 <details>
 <summary><b>Bluetooth</b></summary>
 
@@ -111,6 +112,8 @@ If the button isn't there, open PalmSong again and go back. It goes away after a
 4. On a Mac, click **Full screen** above the controller. macOS turns on Game Mode, and within a few seconds the app says **Haptics live**.
 
 If it says **Simple rumble**, you get plain vibration instead of full haptics. On a Mac, full haptics over Bluetooth need full screen and macOS 14. Plugging in the cable switches over by itself.
+
+Your own songs stay in time over Bluetooth. Other apps and the notes you hit in Play along feel slightly late, so use the cable for those. I haven't tried Bluetooth on Windows or Linux yet.
 
 Pairing with a computer makes the controller forget the PS5. To go back, plug it into the PS5 and press **PS**.
 </details>

@@ -199,8 +199,13 @@ pub fn run() {
         })
         .on_window_event(|window, event| match event {
             WindowEvent::CloseRequested { api, .. } if window.label() == "main" => {
-                // Keep running in the menu bar.
                 api.prevent_close();
+                // On Windows and Linux closing the window ends the app, like Quit in the icon's menu.
+                if cfg!(not(target_os = "macos")) {
+                    window.app_handle().exit(0);
+                    return;
+                }
+                // A Mac keeps it running in the menu bar.
                 if !window.is_fullscreen().unwrap_or(false) {
                     let _ = window.hide();
                     return;

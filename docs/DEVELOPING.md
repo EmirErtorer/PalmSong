@@ -222,15 +222,11 @@ To build, on the system itself:
 pnpm tauri build
 ```
 
-The results are in `target/release/bundle/nsis/` (Windows installer), `target/release/bundle/appimage/` and `target/release/bundle/deb/`. The **Build Windows and Linux** workflow (`.github/workflows/build.yml`) builds all four on GitHub when started by hand from the Actions tab.
+The results are in `target/release/bundle/nsis/` (Windows installer), `target/release/bundle/appimage/` and `target/release/bundle/deb/`. The **Build PalmSong** workflow (`.github/workflows/build.yml`) builds these and the Mac app on GitHub when started by hand from the Actions tab.
 
 ## Intel Macs
 
-A universal (Intel + Apple silicon) build was tested before Song mode added ONNX Runtime; it hasn't been re-tested since. Its result is `target/universal-apple-darwin/release/bundle/macos/PalmSong.app`:
-
-```bash
-pnpm tauri build --target universal-apple-darwin
-```
+PalmSong doesn't run on Intel Macs. Song mode needs ONNX Runtime, and `ort` has no ready build of it for them.
 
 ## Releasing
 
@@ -239,18 +235,14 @@ PalmSong looks at this repository's releases, offers a newer one, and installs i
 The private key is never in the repository. Keep a copy somewhere safe: without it, the PalmSongs people already have can't be updated from inside the app again.
 
 1. Set the version in `Cargo.toml` (under `[workspace.package]`), `src-tauri/tauri.conf.json` and `package.json`. A version with a dash, like `0.2.0-beta.1`, is an early version: only people who switched on **Early versions** in Settings get it.
-2. Build the Mac app, signed:
+2. Run the **Build PalmSong** workflow and download its results into one folder, here called `out`:
 
    ```bash
-   pnpm tauri build --config src-tauri/tauri.release.conf.json
+   gh run download <run id> --dir out
    ```
 
-   Set `TAURI_SIGNING_PRIVATE_KEY` to the key and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` to its password first.
-
-   It makes `PalmSong.app.tar.gz` and `PalmSong.app.tar.gz.sig` in `target/release/bundle/macos/`.
-3. Run the **Build Windows and Linux** workflow and download its results. It signs them when the repository has a secret called `TAURI_SIGNING_PRIVATE_KEY` with the key, and one called `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` if it has a password (GitHub: Settings, Secrets and variables, Actions).
-4. Make a folder, here called `out`, with the two Mac files in `out/arm64/` and the unzipped workflow results next to it. Add `PalmSong.zip`, the zipped app that the README points to.
-5. Write what's new in `notes.md`, as `## Heading` and `- point` lines, then:
+   It signs them when the repository has a secret called `TAURI_SIGNING_PRIVATE_KEY` with the key, and one called `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` if it has a password (GitHub: Settings, Secrets and variables, Actions). The run id is the number at the end of the run's address.
+3. Write what's new in `notes.md`, as `## Heading` and `- point` lines, then:
 
    ```bash
    python3 tools/release.py out --notes notes.md

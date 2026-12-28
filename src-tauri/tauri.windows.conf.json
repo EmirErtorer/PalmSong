@@ -48,7 +48,9 @@
     },
     "windows": {
       "nsis": {
-        "installMode": "currentUser"
+        "installMode": "currentUser",
+        "languages": ["English"],
+        "customLanguageFiles": { "English": "windows/English.nsh" }
       }
     }
   }

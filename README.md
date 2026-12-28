@@ -81,7 +81,7 @@ The light bar follows the music too, and the controller moves around the whole a
    - **Linux** (x64 or Arm): install the **.deb** on Ubuntu 24.04, Debian 13, Mint 22 or newer. On others from 2024 or later use the **.AppImage**. When you plug in the controller, click **Allow** and type your password once.
 2. Open PalmSong and plug in the controller with a USB-C cable. If a Mac asks **Allow accessory to connect?**, click **Allow**. The app says **Haptics live**.
 3. Click **Add folder** and pick your music, or drag files onto the window. MP3, FLAC, WAV, AIFF, ALAC, AAC and Ogg all work.
-4. Play a song. PalmSong asks once whether to download **Song mode** (157 MB), to feel each part of a song, and **Lyrics** (190 or 574 MB), to write the words of songs that have none. You can also do it later.
+4. Play a song. PalmSong asks once whether to download the models for **Song mode** (157 MB), to feel each part of a song, and **Lyrics** (190 or 574 MB), to write the words of songs that have none. You can also do it later.
 
 The first time you play a song, PalmSong prepares it, which can take a few minutes on an older laptop. After that it's ready right away. To prepare songs in advance, select them in the library, right-click and choose **Prepare for Song mode**.
 
@@ -94,6 +94,13 @@ Your Mac will block PalmSong the first time you open it. That's because I'm stil
 3. Click **Open Anyway** next to it. Your Mac asks if you're sure, so say yes and type your password.
 
 If the button isn't there, open PalmSong again and go back. It goes away after about an hour. You only have to do all this once.
+
+<details>
+<summary><b>Removing PalmSong</b></summary>
+
+- **Windows:** when you uninstall it, tick **Also delete models, library, playlists and settings** if you don't want to keep them.
+- **Mac and Linux:** delete the models and clear the prepared songs in **Settings > Storage and backup** before you remove PalmSong. They stay on your computer otherwise.
+</details>
 
 <details>
 <summary><b>Bluetooth</b></summary>

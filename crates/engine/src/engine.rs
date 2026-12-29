@@ -302,9 +302,6 @@ pub struct Engine {
     song_autoplay: Mutex<Option<PathBuf>>,
     /// Folder holding the stem separation model.
     pub models_dir: PathBuf,
-    /// The model that splits songs for Song mode.
-    #[cfg(feature = "stems")]
-    separation: Mutex<crate::song::models::Model>,
     /// The model that writes lyrics for songs without any; None: off.
     #[cfg(feature = "whisper")]
     lyrics_model: Mutex<Option<crate::song::whisper::LyricsModel>>,
@@ -350,8 +347,6 @@ impl Engine {
             models_dir: crate::song::models::default_dir(),
             #[cfg(not(feature = "stems"))]
             models_dir: PathBuf::new(),
-            #[cfg(feature = "stems")]
-            separation: Mutex::new(Default::default()),
             #[cfg(feature = "whisper")]
             lyrics_model: Mutex::new(None),
             #[cfg(feature = "whisper")]

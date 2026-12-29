@@ -126,20 +126,6 @@ impl Plan {
         self.words.truncate(WORDS_WAITING);
     }
 
-    /// Songs are split by another model: stop the song being built (a background one goes back to
-    /// the front) and forget the pace.
-    pub fn model_changed(&mut self) {
-        // The list was made of songs the old model hadn't prepared: end it,
-        // so the library shows what the new model has and can start again.
-        self.stop_batch();
-        self.words.clear();
-        if let Some(r) = &mut self.running {
-            r.words = false;
-            r.cancel.store(true, Ordering::Relaxed);
-        }
-        self.pace = None;
-    }
-
     /// Start the background list, or add to it while it runs. Songs already
     /// on it are left where they are.
     pub fn start_batch(&mut self, songs: impl IntoIterator<Item = PathBuf>) {
@@ -308,7 +294,7 @@ impl Plan {
 }
 
 /// How far a build is as a whole, so one number climbs evenly from 0 to 1. `split` is the
-/// separation's share of the time (measured: 0.95 for HT-Demucs, 0.8 for Spleeter), decoding
+/// separation's share of the time (measured: 0.8), decoding
 /// takes 2%, the melody 45% of the rest.
 pub fn overall(stage: &str, p: f32, split: f32) -> f32 {
     let decode = 0.02;
@@ -458,19 +444,6 @@ mod tests {
         let j = plan.take().unwrap();
         assert_eq!(j.path, p("b"));
         assert!(!j.cancel.load(Ordering::Relaxed));
-    }
-
-    #[test]
-    fn another_model_ends_the_list_and_drops_the_build() {
-        let mut plan = Plan::default();
-        plan.start_batch(songs("a b c"));
-        let j = plan.take().unwrap();
-        plan.model_changed();
-        assert!(j.cancel.load(Ordering::Relaxed));
-        assert!(!plan.status().active);
-        plan.finish(Outcome::Cancelled);
-        assert!(plan.take().is_none());
-        assert!(plan.status().waiting.is_empty());
     }
 
     #[test]

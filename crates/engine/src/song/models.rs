@@ -22,17 +22,6 @@ pub struct ModelSpec {
     pub description: &'static str,
 }
 
-/// HT-Demucs v4 (drums, bass, other, vocals) as ONNX with the STFT inside, weights as fp16
-/// (within 5e-5 of fp32). The export says MIT, but Demucs' author calls the weights' licence
-/// unclear (some training data is research only), so it stays a choice for testing.
-pub const HTDEMUCS: ModelSpec = ModelSpec {
-    file: "htdemucs_fp16weights.onnx",
-    url: "https://huggingface.co/StemSplitio/htdemucs-onnx/resolve/d54ed9eb60e258ea82131c6ee14578628816456a/htdemucs_fp16weights.onnx",
-    size: 165_612_636,
-    sha256: "d05c269d0178d2a72ad484b10b11dd370193fc923201c3b27a99f848745db70a",
-    description: "Stem separation model (HT-Demucs): splits songs into voice, drums, bass and other",
-};
-
 /// Deezer's Spleeter, one network per stem, as ONNX with an open frequency axis (for the 16 kHz
 /// setup). The fp32 files: the fp16 ones give NaN in parts of some songs.
 /// The models are MIT by the authors' paper (JOSS 5(50) 2154, 2020), the export Apache-2.0.
@@ -76,22 +65,15 @@ pub const SPLEETER: [ModelSpec; 4] = [
 /// Which model splits songs for Song mode.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Model {
-    /// Free to use and fast; separates less cleanly.
     #[default]
     #[serde(rename = "spleeter")]
     Spleeter,
-    /// Cleaner, but its weights are only cleared for research.
-    #[serde(rename = "htdemucs")]
-    HtDemucs,
 }
 
 impl Model {
-    pub const ALL: [Model; 2] = [Model::Spleeter, Model::HtDemucs];
-
     pub fn files(self) -> &'static [ModelSpec] {
         match self {
             Model::Spleeter => &SPLEETER,
-            Model::HtDemucs => std::slice::from_ref(&HTDEMUCS),
         }
     }
 
@@ -103,7 +85,6 @@ impl Model {
     pub fn name(self) -> &'static str {
         match self {
             Model::Spleeter => "Spleeter",
-            Model::HtDemucs => "HT-Demucs",
         }
     }
 
@@ -111,16 +92,13 @@ impl Model {
     pub fn split_share(self) -> f32 {
         match self {
             Model::Spleeter => 0.8,
-            Model::HtDemucs => 0.95,
         }
     }
 
-    /// Added to a song's cache key, so each model keeps its own song maps.
-    /// HT-Demucs came first and keeps the plain key.
+    /// Added to a song's cache key, so its song map says which model made it.
     pub fn key_suffix(self) -> &'static str {
         match self {
             Model::Spleeter => "-spleeter",
-            Model::HtDemucs => "",
         }
     }
 

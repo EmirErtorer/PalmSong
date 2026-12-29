@@ -22,9 +22,6 @@ mod song_render;
 #[derive(Parser)]
 #[command(about = "Controller hardware checks")]
 struct Cli {
-    /// Stem separation model for Song mode: spleeter or htdemucs.
-    #[arg(long, global = true, default_value = "spleeter")]
-    model: String,
     #[command(subcommand)]
     cmd: Option<Cmd>,
 }
@@ -265,7 +262,6 @@ enum Cmd {
 
 fn main() -> Result<()> {
     let cli = Cli::parse();
-    song_cmds::choose_model(&cli.model)?;
     match cli.cmd.unwrap_or(Cmd::Report) {
         Cmd::Report => report(),
         Cmd::Led { r, g, b } => lightbar(r, g, b),

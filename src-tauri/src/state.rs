@@ -71,7 +71,7 @@ impl AppState {
     pub fn prepare_unfinished(&self) {
         let playable = self.library.lock().tracks.iter().filter(|t| t.error.is_none()).map(|t| t.path.clone()).collect();
         let songs = self.unfinished.lock().take(&playable);
-        if !songs.is_empty() && self.engine.separation().installed(&self.engine.models_dir) {
+        if !songs.is_empty() && engine::song::models::Model::Spleeter.installed(&self.engine.models_dir) {
             log::info!("{} songs were still to be prepared", songs.len());
             self.engine.prepare_all(songs);
         }
@@ -230,11 +230,6 @@ impl AppState {
         }
         if changed!(triggers) {
             e.device_cmd(DeviceCmd::SetTriggers(s.triggers));
-        }
-        // HT-Demucs's weights may not be shared, so release builds always use
-        // Spleeter; the choice is only for testing in debug builds.
-        if changed!(separation) && cfg!(debug_assertions) {
-            e.set_separation(s.separation);
         }
         if changed!(translate_to) {
             e.set_translate_to(s.translate_to.clone());

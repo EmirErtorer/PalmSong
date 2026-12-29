@@ -50,11 +50,6 @@ const MODELS: Record<KeptModel["model"], { name: string; source: string; lose: s
     source: songSource,
     lose: tx("Songs that are already prepared keep working. New ones need the model again."),
   },
-  htdemucs: {
-    name: tx("Song mode"),
-    source: "HT-Demucs",
-    lose: tx("Songs that are already prepared keep working. New ones need the model again."),
-  },
   turbo: { name: tx("Lyrics, {model}", { model: LYRICS_MODELS.turbo.label }), source: LYRICS_MODELS.turbo.source, lose: tx("Lyrics PalmSong already wrote stay. New songs get none until you download it again.") },
   small: { name: tx("Lyrics, {model}", { model: LYRICS_MODELS.small.label }), source: LYRICS_MODELS.small.source, lose: tx("Lyrics PalmSong already wrote stay. New songs get none until you download it again.") },
   translation: {

@@ -8,7 +8,7 @@ use anyhow::{Context, Result};
 use engine::song::SongCache;
 use engine::song::stems::Separator;
 
-use crate::song_cmds::{backend, cache_dir, chosen, model_dir, song_map};
+use crate::song_cmds::{MODEL, backend, cache_dir, model_dir, song_map};
 
 /// The app's own analysis cache, so `doctor` and the app build each
 /// song's analysis and song map only once between them.
@@ -18,7 +18,7 @@ pub fn lyrics_cmd(path: &Path, backend_name: &str, text: Option<&Path>, written:
     let l = match text {
         Some(t) => lyrics::from_text(&std::fs::read_to_string(t)?, Source::File, Some(&map.melody)),
         None if written => {
-            let key = format!("{}{}", engine::cache::file_key(path)?, chosen().key_suffix());
+            let key = format!("{}{}", engine::cache::file_key(path)?, MODEL.key_suffix());
             let mut w = SongCache::new(cache_dir()).load_lyrics(&key);
             if std::env::var_os("RAW").is_none()
                 && let Some(w) = &mut w
@@ -29,7 +29,7 @@ pub fn lyrics_cmd(path: &Path, backend_name: &str, text: Option<&Path>, written:
         }
         None => {
             let tag = engine::decode::FileDecoder::open(path)?.tags.lyrics;
-            let key = format!("{}{}", engine::cache::file_key(path)?, chosen().key_suffix());
+            let key = format!("{}{}", engine::cache::file_key(path)?, MODEL.key_suffix());
             let heard = if std::env::var_os("NOHEARD").is_some() {
                 None
             } else {
@@ -120,7 +120,7 @@ pub fn write_lyrics_cmd(path: &Path, model: &str, backend_name: &str, on: engine
         eprintln!();
     }
     let t0 = std::time::Instant::now();
-    let mut sep = Separator::load(&dir, chosen(), backend(backend_name))?;
+    let mut sep = Separator::load(&dir, MODEL, backend(backend_name))?;
     let (m, voice) = engine::song::build_with_voice(path, &mut sep, true, |_, _| {})?;
     drop(sep);
     let split = t0.elapsed().as_secs_f32();
@@ -138,7 +138,7 @@ pub fn write_lyrics_cmd(path: &Path, model: &str, backend_name: &str, on: engine
     }
     // Kept like the app keeps it: it writes lyrics for songs without any
     // and times the words of plain ones.
-    let key = format!("{}{}", engine::cache::file_key(path)?, chosen().key_suffix());
+    let key = format!("{}{}", engine::cache::file_key(path)?, MODEL.key_suffix());
     let l = engine::lyrics::Lyrics {
         lines: lines.clone(),
         timing: engine::lyrics::Timing::Words,
@@ -232,7 +232,7 @@ pub fn captions_cmd(dir: Option<std::path::PathBuf>, all: bool, songs: &[PathBuf
     let mut per_min = Vec::new();
     for k in &keys {
         let Some(a) = analyses.load(k) else { continue };
-        let map = maps.load(&format!("{k}-spleeter")).or_else(|| maps.load(k));
+        let map = maps.load(&format!("{k}{}", MODEL.key_suffix()));
         let t = std::time::Instant::now();
         let c = engine::captions::build(map.as_ref(), Some(&a), 0.0);
         let ms = t.elapsed().as_secs_f64() * 1000.0;
@@ -282,7 +282,7 @@ fn dirs_home() -> std::path::PathBuf {
 /// is, and the turns as a strip (A, B, . for unknown).
 pub fn voices_cmd(songs: &[PathBuf], backend_name: &str) -> Result<()> {
     let dir = model_dir()?;
-    let mut sep = Separator::load(&dir, chosen(), backend(backend_name))?;
+    let mut sep = Separator::load(&dir, MODEL, backend(backend_name))?;
     for path in songs {
         let t0 = Instant::now();
         // Kept in a scratch cache of its own, so a second run is quick.
@@ -349,7 +349,7 @@ pub fn voices_cmd(songs: &[PathBuf], backend_name: &str) -> Result<()> {
         // The song's own lyrics lines, when it's prepared in the app's cache.
         // One prepared before voice prints were kept gets its print there.
         let real = SongCache::new(cache_dir());
-        let real_key = format!("{key}{}", chosen().key_suffix());
+        let real_key = format!("{key}{}", MODEL.key_suffix());
         if real.has(&real_key) && !real.has_print(&real_key) {
             real.store_print(&real_key, &print)?;
             println!("  voice print added to the app's cache");

@@ -58,7 +58,7 @@ cargo run -p doctor --release -- report
 | `game <path>` | runs a short game session without the UI |
 | `listen apps`, `listen levels` | which apps have sound open, and the levels PalmSong gets from them (`--app Spotify` for one) |
 | `listen hits <paths>` | how well live hits match the real drums of songs that are ready for Song mode |
-| `model fetch` | downloads and checks the stem separation model (Spleeter, 157 MB, needed for Song mode). Add `--model htdemucs` for HT-Demucs (166 MB, for comparisons only); `--model` works the same way for `stems`, `song` and `model status` |
+| `model fetch` | downloads and checks the stem separation model (Spleeter, 157 MB, needed for Song mode) |
 | `stems <path>` | splits a file into drums, bass, other and vocals WAVs (`--start`, `--secs`, `--out`) |
 | `song <path>` | builds the song map, prints the melody as text, and with `--export <folder>` writes haptic renders and a chart |
 | `melody <path>` | tracks the melody of a file (for example a vocal stem) and writes it as CSV |
@@ -119,8 +119,6 @@ cargo run -p doctor --release -- model fetch
 ```
 
 It ends with `model ready:` and the path (`~/Library/Application Support/dev.emir.palmsong/models/`).
-
-**HT-Demucs** (Meta's Demucs v4) is also built in, for comparisons only: its weights may not be shared, so release builds always use Spleeter. In debug builds, **Splitting songs** at the bottom of the Song panel switches between the two, and each keeps its own prepared songs.
 
 To check a song without a controller:
 

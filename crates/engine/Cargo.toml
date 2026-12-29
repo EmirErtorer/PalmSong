@@ -26,7 +26,7 @@ crossbeam-channel.workspace = true
 parking_lot.workspace = true
 anyhow.workspace = true
 serde_json.workspace = true
-# Stem separation (HT-Demucs through ONNX Runtime) and its model download.
+# Stem separation (Spleeter through ONNX Runtime) and its model download.
 ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "download-binaries", "tls-native", "copy-dylibs", "api-22"], optional = true }
 ureq = { version = "3.4", optional = true }
 sha2 = { version = "0.11", optional = true }

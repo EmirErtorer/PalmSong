@@ -145,7 +145,7 @@ fn status_of<M: Copy + PartialEq>(
 
 #[tauri::command]
 pub fn model_status(st: State<'_, AppState>) -> ModelStatus<Model> {
-    let model = st.engine.separation();
+    let model = Model::Spleeter;
     status_of(&SONG, model, model.size(), model.installed(&st.engine.models_dir))
 }
 
@@ -153,7 +153,7 @@ pub fn model_status(st: State<'_, AppState>) -> ModelStatus<Model> {
 /// prepared right after.
 #[tauri::command]
 pub fn model_download(app: AppHandle, st: State<'_, AppState>) {
-    let model = st.engine.separation();
+    let model = Model::Spleeter;
     let status = ModelStatus { model, size_mb: model.size() as f32 / 1e6, download: Download::STARTING };
     let (engine, dir) = (st.engine.clone(), st.engine.models_dir.clone());
     start(
@@ -214,7 +214,6 @@ fn forget<M: PartialEq>(latest: &Latest<ModelStatus<M>>, model: M) -> Result<(),
 #[serde(rename_all = "lowercase")]
 pub enum Kept {
     Spleeter,
-    HtDemucs,
     Turbo,
     Small,
     Translation,
@@ -234,7 +233,6 @@ pub fn models_kept(st: State<'_, AppState>) -> Vec<KeptModel> {
     let lyrics = |m: LyricsModel| models::on_disk(dir, m.spec());
     [
         (Kept::Spleeter, song(Model::Spleeter)),
-        (Kept::HtDemucs, song(Model::HtDemucs)),
         (Kept::Turbo, lyrics(LyricsModel::Turbo)),
         (Kept::Small, lyrics(LyricsModel::Small)),
         (Kept::Translation, engine::translate::on_disk(dir)),
@@ -250,9 +248,7 @@ pub fn models_kept(st: State<'_, AppState>) -> Vec<KeptModel> {
 pub fn model_delete(st: State<'_, AppState>, model: Kept) -> Result<(), String> {
     let song = |m: Model| {
         forget(&SONG, m)?;
-        if m == st.engine.separation() {
-            st.engine.prepare_stop();
-        }
+        st.engine.prepare_stop();
         m.files()
             .iter()
             .try_for_each(|f| models::remove(&st.engine.models_dir, f))
@@ -260,7 +256,6 @@ pub fn model_delete(st: State<'_, AppState>, model: Kept) -> Result<(), String> 
     };
     match model {
         Kept::Spleeter => song(Model::Spleeter),
-        Kept::HtDemucs => song(Model::HtDemucs),
         Kept::Turbo => lyrics_model_delete(st, LyricsModel::Turbo),
         Kept::Small => lyrics_model_delete(st, LyricsModel::Small),
         Kept::Translation if running(&TRANSLATION) => Err("That model is still downloading.".into()),

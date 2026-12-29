@@ -229,9 +229,9 @@ export function installMock() {
           return null;
         case "model_status":
           return {
-            model: settings.separation ?? "spleeter",
+            model: "spleeter",
             installed: !params.has("setup") && !dl,
-            sizeMb: settings.separation === "htdemucs" ? 166 : 157,
+            sizeMb: 157,
             downloading: dl === "running" || dl === "lost",
             progress: dl ? 0.42 : 1,
             lost: dl === "lost" || dl === "stopped",

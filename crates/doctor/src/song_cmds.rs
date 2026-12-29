@@ -2,7 +2,6 @@
 //! the song map itself, with exports you can check without a controller.
 
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
 use std::time::Instant;
 
 use anyhow::{Context, Result};
@@ -14,27 +13,13 @@ pub fn backend(name: &str) -> Backend {
     if name == "cpu" { Backend::Cpu } else { Backend::CoreMl }
 }
 
-static MODEL: OnceLock<Model> = OnceLock::new();
+/// The model that splits songs.
+pub const MODEL: Model = Model::Spleeter;
 
-/// The `--model` option.
-pub fn choose_model(name: &str) -> Result<()> {
-    let m = match name {
-        "spleeter" => Model::Spleeter,
-        "htdemucs" => Model::HtDemucs,
-        _ => anyhow::bail!("unknown model {name:?}: use spleeter or htdemucs"),
-    };
-    MODEL.set(m).ok();
-    Ok(())
-}
-
-pub fn chosen() -> Model {
-    *MODEL.get().unwrap_or(&Model::Spleeter)
-}
-
-/// The models folder with the chosen model in it, downloading it if needed.
+/// The models folder with the model in it, downloading it if needed.
 pub fn model_dir() -> Result<PathBuf> {
     let dir = models::default_dir();
-    let m = chosen();
+    let m = MODEL;
     if m.installed(&dir) {
         return Ok(dir);
     }
@@ -58,7 +43,7 @@ pub fn model_dir() -> Result<PathBuf> {
 
 pub fn model(action: &str) -> Result<()> {
     let dir = models::default_dir();
-    let m = chosen();
+    let m = MODEL;
     match action {
         "fetch" => {
             let p = model_dir()?;
@@ -78,17 +63,14 @@ pub fn model(action: &str) -> Result<()> {
             }
         }
         _ => {
-            for m in Model::ALL {
-                if m.installed(&dir) {
-                    println!("{}: installed in {}", m.name(), dir.display());
-                } else {
-                    println!(
-                        "{}: not downloaded ({:.0} MB). Run `doctor --model {} model fetch`.",
-                        m.name(),
-                        m.size() as f64 / 1e6,
-                        if m == Model::Spleeter { "spleeter" } else { "htdemucs" }
-                    );
-                }
+            if m.installed(&dir) {
+                println!("{}: installed in {}", m.name(), dir.display());
+            } else {
+                println!(
+                    "{}: not downloaded ({:.0} MB). Run `doctor model fetch`.",
+                    m.name(),
+                    m.size() as f64 / 1e6
+                );
             }
         }
     }
@@ -99,8 +81,8 @@ pub fn model(action: &str) -> Result<()> {
 pub fn stems_cmd(path: &Path, out: &Path, start: f64, secs: f64, backend_name: &str) -> Result<()> {
     let dir = model_dir()?;
     let t = Instant::now();
-    let mut sep = Separator::load(&dir, chosen(), backend(backend_name))?;
-    println!("{} loaded on {:?} in {:.1} s", chosen().name(), sep.backend, t.elapsed().as_secs_f32());
+    let mut sep = Separator::load(&dir, MODEL, backend(backend_name))?;
+    println!("{} loaded on {:?} in {:.1} s", MODEL.name(), sep.backend, t.elapsed().as_secs_f32());
     let mut mix = engine::song::decode_planar(path, stems::RATE)?;
     let a = ((start * stems::RATE as f64) as usize).min(mix[0].len());
     let b = if secs > 0.0 { (a + (secs * stems::RATE as f64) as usize).min(mix[0].len()) } else { mix[0].len() };
@@ -138,12 +120,12 @@ pub fn stems_cmd(path: &Path, out: &Path, start: f64, secs: f64, backend_name: &
 /// Song map for a file: from the cache, or built now.
 pub fn song_map(path: &Path, backend_name: &str, rebuild: bool) -> Result<SongMap> {
     let cache = SongCache::new(cache_dir());
-    let key = format!("{}{}", engine::cache::file_key(path)?, chosen().key_suffix());
+    let key = format!("{}{}", engine::cache::file_key(path)?, MODEL.key_suffix());
     if !rebuild && let Some(m) = cache.load(&key) {
         return Ok(m);
     }
     let dir = model_dir()?;
-    let mut sep = Separator::load(&dir, chosen(), backend(backend_name))?;
+    let mut sep = Separator::load(&dir, MODEL, backend(backend_name))?;
     let mut last = String::new();
     let m = engine::song::build(path, &mut sep, |stage, p| {
         let line = format!("  {stage} {:3.0}%", p * 100.0);

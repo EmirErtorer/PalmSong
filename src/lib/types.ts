@@ -139,8 +139,6 @@ export interface Settings {
   /** Sync per sound output, by its id. Only the app changes these two. */
   outputs: Record<string, OutputSync>;
   output: string;
-  /** The model that splits songs for Song mode. */
-  separation?: SeparationModel;
   /** Write lyrics for songs without any. */
   writeLyrics?: boolean;
   lyricsModel?: LyricsModelName;
@@ -165,7 +163,7 @@ export interface Settings {
 
 /** A downloaded model and the space it takes. */
 export interface KeptModel {
-  model: "spleeter" | "htdemucs" | "turbo" | "small" | "translation";
+  model: "spleeter" | "turbo" | "small" | "translation";
   bytes: number;
 }
 
@@ -321,8 +319,6 @@ export interface LyricsModelStatus {
   error: string | null;
 }
 
-export type SeparationModel = "spleeter" | "htdemucs";
-
 export type Repeat = "off" | "all" | "one";
 
 interface OutputSync {
@@ -386,7 +382,7 @@ export interface Details {
 
 /** The stem separation model Song mode needs. */
 export interface ModelStatus {
-  model: SeparationModel;
+  model: "spleeter";
   installed: boolean;
   sizeMb: number;
   downloading: boolean;

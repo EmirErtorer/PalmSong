@@ -8,12 +8,12 @@ use engine::analysis::Analysis;
 use engine::chart::{Chart, Difficulty, Event, L2, LANES, Note, Part, Parts, R2, RIGHT, SQUARE, events, generate};
 use engine::song::{ACTIVITY_RATE, STEM_DRUMS, STEM_OTHER, STEM_VOCALS, SongMap};
 
-use crate::song_cmds::{cache_dir, chosen};
+use crate::song_cmds::{MODEL, cache_dir};
 
-/// A song that Song mode has prepared with the chosen model. Only reads the cache.
+/// A song that Song mode has prepared. Only reads the cache.
 fn load(path: &Path) -> Result<(SongMap, Analysis)> {
     let file = engine::cache::file_key(path)?;
-    let key = format!("{file}{}", chosen().key_suffix());
+    let key = format!("{file}{}", MODEL.key_suffix());
     let map = engine::song::SongCache::new(cache_dir()).load(&key).context("not prepared for Song mode yet")?;
     let a = engine::cache::AnalysisCache::new(cache_dir()).load(&file).context("not analysed yet")?;
     Ok((map, a))

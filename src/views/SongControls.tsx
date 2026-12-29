@@ -1,8 +1,8 @@
 // Song mode's side panel: what state the current song is in (model download,
 // preparing, ready, problem) and the controls for each layer.
 import { api } from "../lib/api";
-import { openPicker, setState, updateParams, updateSettings, useStore } from "../lib/store";
-import { SONG_DEFAULTS, type SeparationModel, type SongParams } from "../lib/types";
+import { openPicker, updateParams, useStore } from "../lib/store";
+import { SONG_DEFAULTS, type SongParams } from "../lib/types";
 import { Segmented, Slider, Toggle } from "../components/Controls";
 import { FoldCard, pick, type Resets } from "../components/FoldCard";
 import { FocusPicker } from "../components/Picks";
@@ -129,36 +129,6 @@ function SongStatus() {
       <div className="faint" style={{ fontSize: 12 }}>{tx("This song hasn't been prepared for Song mode yet.")}</div>
       <button className="btn" style={{ marginTop: 12 }} onClick={() => api.songRetry()}>{tx("Prepare now")}</button>
     </div>
-  );
-}
-
-/** Which model splits songs into their parts (development builds only).
- * Each keeps its own prepared songs. */
-function Separation() {
-  const model = useStore((s) => s.settings?.separation ?? "spleeter");
-  const choose = (separation: SeparationModel) => {
-    updateSettings((s) => ({ ...s, separation }));
-    // The engine has it once the settings are saved.
-    setTimeout(() => api.modelStatus().then((m) => setState({ model: m })), 300);
-  };
-  return (
-    <FoldCard id="splitting" title={tx("Splitting songs")}>
-      <div className="col" style={{ gap: 8 }}>
-        <div className="seg-full">
-          <Segmented<SeparationModel>
-            id="song-model"
-            value={model}
-            options={[
-              { value: "spleeter", label: "Spleeter" },
-              { value: "htdemucs", label: "HT-Demucs" },
-            ]}
-            onChange={choose}
-          />
-        </div>
-        <div className="faint" style={{ fontSize: 12 }}>{model === "spleeter" ? tx("Fast and free to share. Separates a little less cleanly. 157 MB.") : tx("Cleaner, but slower, and only for testing: its licence doesn't allow sharing PalmSong with it. 166 MB.")}{" "}
-          {tx("Songs prepared with one stay prepared when you switch back.")}</div>
-      </div>
-    </FoldCard>
   );
 }
 
@@ -316,8 +286,6 @@ export function SongControls() {
           />
         </div>
       </FoldCard>
-      {/* HT-Demucs may not be shared: the choice is for development builds only. */}
-      {import.meta.env.DEV && <Separation />}
     </>
   );
 }

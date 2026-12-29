@@ -73,8 +73,6 @@ pub struct Settings {
     pub outputs: BTreeMap<String, OutputSync>,
     /// The id of the current sound output.
     pub output: String,
-    /// The model that splits songs for Song mode.
-    pub separation: engine::song::models::Model,
     /// Write lyrics for songs without any (needs a model download).
     pub write_lyrics: bool,
     pub lyrics_model: engine::song::whisper::LyricsModel,
@@ -324,7 +322,6 @@ impl Default for Settings {
             welcomed: false,
             outputs: BTreeMap::new(),
             output: String::new(),
-            separation: Default::default(),
             write_lyrics: true,
             lyrics_model: Default::default(),
             lyrics_on: Default::default(),

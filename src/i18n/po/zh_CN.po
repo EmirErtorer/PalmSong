@@ -7421,22 +7421,6 @@ msgid "Prepare now"
 msgstr "立即准备"
 
 #: src/views/SongControls.tsx
-msgid "Splitting songs"
-msgstr "拆分歌曲"
-
-#: src/views/SongControls.tsx
-msgid "Fast and free to share. Separates a little less cleanly. 157 MB."
-msgstr "速度快，可自由分发。分离得稍微不那么干净。157 MB。"
-
-#: src/views/SongControls.tsx
-msgid "Cleaner, but slower, and only for testing: its licence doesn't allow sharing PalmSong with it. 166 MB."
-msgstr "更干净，但更慢，且仅供测试：其许可证不允许随 PalmSong 一起分发。166 MB。"
-
-#: src/views/SongControls.tsx
-msgid "Songs prepared with one stay prepared when you switch back."
-msgstr "用其中一种准备过的歌曲，切换回来后仍是已准备好的状态。"
-
-#: src/views/SongControls.tsx
 msgid "Wait until a song is ready"
 msgstr "等歌曲准备好再播放"
 

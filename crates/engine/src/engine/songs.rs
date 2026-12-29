@@ -13,6 +13,8 @@ use crate::player::PlayState;
 use crate::prepare::{Job, Outcome, PrepareStatus};
 use crate::queue::Repeat;
 use crate::song::SongMap;
+#[cfg(feature = "stems")]
+use crate::song::models::Model;
 use crate::source::LocalFileSource;
 
 /// Songs kept in memory before the old ones go.
@@ -188,20 +190,10 @@ impl Engine {
 
     fn build_job(&self, job: Job) {
         let path = job.path.clone();
-        #[cfg(feature = "stems")]
-        let model = self.separation();
         // A panic on one odd file must not end preparing for good.
         let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.build_song(&job)))
             .unwrap_or_else(|_| Err(anyhow::anyhow!("something in this file can't be handled")));
         let finish = |o| self.song_jobs.plan.lock().finish(o);
-        #[cfg(feature = "stems")]
-        if model != self.separation() && res.is_ok() {
-            // Built with the model that was chosen before: it's kept on
-            // disk for that model, and this song is wanted with the new one.
-            finish(Outcome::Ready { pace: None });
-            self.prepare_song();
-            return;
-        }
         match res {
             Ok(built) => {
                 let Built { map: built, pace } = built;
@@ -304,7 +296,7 @@ impl Engine {
     #[cfg(feature = "stems")]
     fn split_song(&self, job: &Job, key: &str) -> anyhow::Result<SongMap> {
         let path = &job.path;
-        let split = self.separation().split_share();
+        let split = Model::Spleeter.split_share();
         #[cfg(feature = "whisper")]
         let keep_voice = self.lyrics_wanted(path, key).is_some();
         #[cfg(not(feature = "whisper"))]
@@ -361,18 +353,16 @@ impl Engine {
         }
     }
 
-    /// The model that splits songs, on the Mac's graphics chip if `chip` and if it's Spleeter:
-    /// much faster there, while HT-Demucs is much slower.
+    /// The model that splits songs, on the Mac's graphics chip if `chip`: much faster there.
     #[cfg(feature = "stems")]
     fn separator(&self, job: &Job, chip: bool) -> anyhow::Result<crate::song::stems::Separator> {
-        use crate::song::models::Model;
         use crate::song::stems::{Backend, Separator};
-        let model = self.separation();
+        let model = Model::Spleeter;
         if !model.installed(&self.models_dir) {
             return Err(NoModel.into());
         }
         let load = if job.background { Separator::load_background } else { Separator::load };
-        let chip = chip && cfg!(target_os = "macos") && model == Model::Spleeter;
+        let chip = chip && cfg!(target_os = "macos");
         let mut sep = load(&self.models_dir, model, if chip { Backend::CoreMl } else { Backend::Cpu })?;
         sep.cancel = Some(job.cancel.clone());
         Ok(sep)
@@ -425,7 +415,7 @@ impl Engine {
     /// tell them apart by.
     #[cfg(feature = "stems")]
     pub fn print_wanted(&self, path: &Path, key: &str) -> bool {
-        if self.song_cache.has_print(key) || !self.song_cache.has(key) || !self.separation().installed(&self.models_dir)
+        if self.song_cache.has_print(key) || !self.song_cache.has(key) || !Model::Spleeter.installed(&self.models_dir)
         {
             return false;
         }
@@ -519,44 +509,20 @@ impl Engine {
         #[cfg(feature = "stems")]
         {
             // Without the model nothing will be built: don't hold.
-            self.separation().installed(&self.models_dir)
+            Model::Spleeter.installed(&self.models_dir)
         }
         #[cfg(not(feature = "stems"))]
         false
     }
 
-    /// The model that splits songs for Song mode.
-    #[cfg(feature = "stems")]
-    pub fn separation(&self) -> crate::song::models::Model {
-        *self.separation.lock()
-    }
-
-    /// Split songs with another model from now on. Each model keeps its own
-    /// prepared songs, so switching back finds them again.
-    #[cfg(feature = "stems")]
-    pub fn set_separation(&self, model: crate::song::models::Model) {
-        {
-            let mut cur = self.separation.lock();
-            if *cur == model {
-                return;
-            }
-            *cur = model;
-        }
-        self.song_jobs.plan.lock().model_changed();
-        self.songs.lock().clear();
-        self.player.set_song(None);
-        self.prepare_song();
-        self.send_prepare_status();
-    }
-
     pub(super) fn key_suffix(&self) -> &'static str {
         #[cfg(feature = "stems")]
-        return self.separation().key_suffix();
+        return Model::Spleeter.key_suffix();
         #[cfg(not(feature = "stems"))]
         ""
     }
 
-    /// A file's key in the song cache, for the model in use.
+    /// A file's key in the song cache.
     pub(super) fn song_key(&self, path: &Path) -> std::io::Result<String> {
         Ok(format!("{}{}", self.file_keys.key(path)?, self.key_suffix()))
     }
@@ -590,7 +556,7 @@ impl Engine {
         let mut map = self.song_for(path).or_else(stored);
         if map.is_none() {
             #[cfg(feature = "stems")]
-            if !self.separation().installed(&self.models_dir) {
+            if !Model::Spleeter.installed(&self.models_dir) {
                 return Err(NoModel.into());
             }
             self.song_jobs.plan.lock().want(&[path.to_path_buf()], path);
@@ -753,18 +719,15 @@ impl Engine {
         self.send_prepare_status();
     }
 
-    /// Delete what was prepared for these songs, with every model. Their lyrics stay, and the song
+    /// Delete what was prepared for these songs. Their lyrics stay, and the song
     /// that's playing keeps its feel until it ends. Gives the bytes freed.
     pub fn unprepare(&self, paths: &std::collections::HashSet<PathBuf>) -> u64 {
         self.prepare_forget(paths);
         let playing = self.current_path();
         self.songs.lock().retain(|p, _| !paths.contains(p) || playing.as_ref() == Some(p));
-        #[cfg(feature = "stems")]
-        let suffixes = [crate::song::models::Model::Spleeter, crate::song::models::Model::HtDemucs].map(|m| m.key_suffix());
-        #[cfg(not(feature = "stems"))]
-        let suffixes = [self.key_suffix()];
+        let suffix = self.key_suffix();
         let keys = paths.iter().filter_map(|p| self.file_keys.known(p));
-        keys.map(|k| suffixes.iter().map(|s| self.song_cache.remove(&format!("{k}{s}"))).sum::<u64>()).sum()
+        keys.map(|k| self.song_cache.remove(&format!("{k}{suffix}"))).sum()
     }
 
     /// The keys of songs that left the library, whose files nobody needs. A key counts only when
